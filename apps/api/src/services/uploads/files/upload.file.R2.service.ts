@@ -1,7 +1,8 @@
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { generateConfig } from '@/config/generate.config';
-import { BadRequest, DatabaseError, InternalServerError } from '@/core/error';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { BadRequest, DatabaseError, InternalServerError, ServiceUnavailable } from '@/core/error';
 import { FileProcessingStatus } from '@/types/generate/generate.type';
 import { PresignedUrlRequest, PresignedUrlResponse } from '@/types/uploads/upload.types';
 import { getSystemDate } from '@/utils/date';
@@ -119,7 +120,7 @@ export class UploadFileService {
     private SECRET_ACCESS_KEY: string;
     private END_POINT: string;
     private REGION: string = 'auto'; // Default region, can be changed if needed
-    private R2Client: S3Client;
+    private readonly R2Client: S3Client | null;
 
     constructor(config?: Partial<FileUploadConfig>) {
         this.ACCOUNT_ID = process.env.CLOUDFLARE_R2_ACCOUNT_ID!;
@@ -135,7 +136,7 @@ export class UploadFileService {
             allowedExtensions: config?.allowedExtensions || DEFAULT_ALLOWED_EXTENSIONS,
         };
 
-        this.R2Client = new S3Client({
+        this.R2Client = isDesktopRuntime ? null : new S3Client({
             region: this.REGION,
             endpoint: this.END_POINT,
             credentials: {
@@ -143,6 +144,11 @@ export class UploadFileService {
                 secretAccessKey: this.SECRET_ACCESS_KEY,
             },
         });
+    }
+
+    private requireR2Client(): S3Client {
+        if (!this.R2Client) throw new ServiceUnavailable('Website file storage is unavailable in desktop mode');
+        return this.R2Client;
     }
 
     /**
@@ -197,6 +203,7 @@ export class UploadFileService {
         request: PresignedUrlRequest,
         expiresInMinutes = 5
     ): Promise<PresignedUrlResponse> {
+        const client = this.requireR2Client();
         // Validate request
         this.validatePresignedUrlRequest(request);
 
@@ -214,7 +221,7 @@ export class UploadFileService {
                 ContentType: fileType,
             });
 
-            const presignedUrl = await getSignedUrl(this.R2Client, command, {
+            const presignedUrl = await getSignedUrl(client, command, {
                 expiresIn,
             });
 
@@ -241,13 +248,14 @@ export class UploadFileService {
      * @param fileKey - The file key in R2 storage
      */
     public async getFileFromR2Cloudflare(fileKey: string): Promise<FileDownloadResult> {
+        const client = this.requireR2Client();
         try {
             const command = new GetObjectCommand({
                 Bucket: this.BUCKET_NAME,
                 Key: fileKey,
             });
 
-            const response = await this.R2Client.send(command);
+            const response = await client.send(command);
 
             if (!response.Body) {
                 throw new InternalServerError('File content not found');
@@ -309,6 +317,7 @@ export class UploadFileService {
         fileKey: string,
         expiresInMinutes = 1440
     ): Promise<{ downloadUrl: string; expiresIn: number }> {
+        const client = this.requireR2Client();
         const expiresIn = expiresInMinutes * 60;
 
         try {
@@ -317,7 +326,7 @@ export class UploadFileService {
                 Key: fileKey,
             });
 
-            const downloadUrl = await getSignedUrl(this.R2Client, command, {
+            const downloadUrl = await getSignedUrl(client, command, {
                 expiresIn,
             });
 
@@ -391,6 +400,7 @@ export class UploadFileService {
         fileKey: string;
         userId: number;
     }) {
+        this.requireR2Client();
         try {
             const result = await insertInputSet({
                 userId,
@@ -415,6 +425,7 @@ export class UploadFileService {
      * @returns File key and download URL
      */
     public async uploadFileFromBuffer(file: Express.Multer.File): Promise<{ fileKey: string; downloadUrl: string }> {
+        const client = this.requireR2Client();
         try {
             if (!file.buffer) {
                 throw new BadRequest('File buffer is required');
@@ -431,7 +442,7 @@ export class UploadFileService {
                 ContentType: file.mimetype,
             });
 
-            await this.R2Client.send(command);
+            await client.send(command);
 
             logger.info(`File uploaded to R2 successfully: ${file.originalname} (${(file.size / 1024).toFixed(2)}KB)`);
 

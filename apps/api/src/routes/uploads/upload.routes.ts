@@ -15,6 +15,7 @@ import {
     validateExpirationMinutes,
 } from '@/middleware/validations/upload.validation';
 import { rateLimitMiddleware } from '@/config/middlewares/rate-limit.config';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 
 const router = Router();
 
@@ -67,29 +68,30 @@ router.delete('/batch', validateFileIds(), uploadFileController.deleteMultipleFi
 // Cleanup operations
 router.post('/cleanup', validateCleanupRequest(), uploadFileController.cleanupOldFiles.bind(uploadFileController));
 
-// Presigned URL routes
-router.post(
-    '/presigned-url',
-    validatePresignedUrlRequest(),
-    uploadFileController.generatePresignedUrl.bind(uploadFileController)
-);
+if (!isDesktopRuntime) {
+    router.post(
+        '/presigned-url',
+        validatePresignedUrlRequest(),
+        uploadFileController.generatePresignedUrl.bind(uploadFileController)
+    );
 
-router.get('/r2/:fileKey', validateFileKey(), uploadFileController.getFileFromR2.bind(uploadFileController));
+    router.get('/r2/:fileKey', validateFileKey(), uploadFileController.getFileFromR2.bind(uploadFileController));
 
-router.get(
-    '/r2/:fileKey/download',
-    validateFileKey(),
-    uploadFileController.downloadFileFromR2.bind(uploadFileController)
-);
+    router.get(
+        '/r2/:fileKey/download',
+        validateFileKey(),
+        uploadFileController.downloadFileFromR2.bind(uploadFileController)
+    );
 
-router.get(
-    '/r2/:fileKey/presigned-download',
-    validateFileKey(),
-    validateExpirationMinutes(),
-    uploadFileController.generateR2DownloadUrl.bind(uploadFileController)
-);
+    router.get(
+        '/r2/:fileKey/presigned-download',
+        validateFileKey(),
+        validateExpirationMinutes(),
+        uploadFileController.generateR2DownloadUrl.bind(uploadFileController)
+    );
 
-router.post('/file/single/complete', uploadFileController.completeSingleFileUpload.bind(uploadFileController));
+    router.post('/file/single/complete', uploadFileController.completeSingleFileUpload.bind(uploadFileController));
+}
 
 // Register the route
 registerRoute('/upload', router, {
