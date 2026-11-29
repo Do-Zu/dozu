@@ -1,5 +1,9 @@
 import { sql } from 'drizzle-orm';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { db } from '@/libs/drizzleClient.lib';
+
+const BASE_MIGRATION_ID = '000-desktop-base';
 
 const DESKTOP_MIGRATIONS = [
     {
@@ -50,12 +54,21 @@ export const migrateDesktopSchema = async (): Promise<void> => {
                 applied_at timestamptz NOT NULL DEFAULT now()
             )
         `);
-        for (const migration of DESKTOP_MIGRATIONS) {
-            const applied = await tx.execute(sql`
-                SELECT migration_id FROM public.dozu_desktop_migration
-                WHERE migration_id = ${migration.id}
+        const ledger = await tx.execute<{ migration_id: string }>(sql`
+            SELECT migration_id FROM public.dozu_desktop_migration
+        `);
+        const applied = new Set(ledger.rows.map(row => row.migration_id));
+        if (!applied.has(BASE_MIGRATION_ID)) {
+            if (applied.size > 0) throw new Error('Desktop base migration is missing from the ledger');
+            const sqlFile = path.resolve(__dirname, '../../desktop-schema/000-base.sql');
+            const baseSchema = await readFile(sqlFile, 'utf8');
+            await tx.execute(sql.raw(baseSchema));
+            await tx.execute(sql`
+                INSERT INTO public.dozu_desktop_migration (migration_id) VALUES (${BASE_MIGRATION_ID})
             `);
-            if (applied.rows.length > 0) continue;
+        }
+        for (const migration of DESKTOP_MIGRATIONS) {
+            if (applied.has(migration.id)) continue;
             for (const statement of migration.statements) await tx.execute(statement);
             await tx.execute(sql`
                 INSERT INTO public.dozu_desktop_migration (migration_id) VALUES (${migration.id})

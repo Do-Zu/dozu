@@ -21,20 +21,20 @@ flowchart LR
   M -->|file ID| D
 ```
 
-The supervisor supplies a credentialed PostgreSQL URL in `DOZU_DESKTOP_DATABASE_URL`. Express requires the literal host `127.0.0.1`, an explicit port and database name, and refuses URL options. Provision the base schema, including `public.users`, before launching Express. Reserve creation of `public.local_upload` for the desktop startup migration so its ledger and table are committed together.
+The supervisor supplies a credentialed PostgreSQL URL in `DOZU_DESKTOP_DATABASE_URL`. Express requires the literal host `127.0.0.1`, an explicit port and database name, and refuses URL options. On a new database it applies the generated base schema, followed by the upload and embedding migrations, before it binds to loopback.
 
 ```mermaid
 flowchart LR
-  S[Supervisor provisions base local database] --> C[Express validates desktop connection]
+  S[Supervisor starts private PostgreSQL database] --> C[Express validates desktop connection]
   C --> L[Acquire PostgreSQL transaction lock]
   L --> M{Upload migration recorded?}
-  M -->|no| T[Create upload table and record migration]
+  M -->|no| T[Apply pending base and feature migrations]
   T --> A[Commit and bind loopback API]
   M -->|yes| A
   T -->|error| E[Roll back and leave API unbound]
 ```
 
-Verify migration on first launch, repeat launch, and rollback when the base schema is missing. Metadata lookup should succeed after restart and deny a different owner.
+Verify migration on first launch, repeat launch, and rollback when provisioning fails. Metadata lookup should succeed after restart and deny a different owner.
 
 The desktop download route is `GET /api/upload/:fileId/download`. It uses the same owner-and-ID lookup, checks the stored filename under the upload root, and delegates streaming and byte ranges to [Express download](https://expressjs.com/en/4x/api/response/#res.download). The response is an attachment with no shared caching. The preflight checks the path before Express opens it, so same-user path replacement remains a limitation.
 

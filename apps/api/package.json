@@ -23,6 +23,7 @@
         "test:coverage": "jest --coverage",
         "generate:api": "node scripts/generate/generate-api.js",
         "db:generate:dev": "cross-env NODE_ENV=development drizzle-kit generate --config=drizzle.config.ts",
+        "db:generate:desktop-base": "node tooling/generate-desktop-base.cjs",
         "db:migrate:dev": "cross-env NODE_ENV=development drizzle-kit migrate --config=drizzle.config.ts",
         "db:generate:prod": "cross-env NODE_ENV=production drizzle-kit generate --config=drizzle.config.ts",
         "db:migrate:prod": "cross-env NODE_ENV=production drizzle-kit migrate --config=drizzle.config.ts",
