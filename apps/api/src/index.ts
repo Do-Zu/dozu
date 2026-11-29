@@ -11,7 +11,7 @@ import helmet from './config/middlewares/helmet.config';
 import cookieParser from 'cookie-parser';
 import cors from './config/middlewares/cors.config';
 import rateLimit from './config/middlewares/rate-limit.config';
-import { db } from './libs/drizzleClient.lib';
+import { closeDb, db } from './libs/drizzleClient.lib';
 import NotificationScheduler from './services/notification/notification.scheduler';
 import { createServer } from 'http';
 import { webSocketService } from './libs/websocket/socket.io';
@@ -19,6 +19,7 @@ import { webSocketService } from './libs/websocket/socket.io';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { isDesktopRuntime } from './config/runtimePaths.config';
+import { migrateDesktopUploads } from './config/desktopMigrations.config';
 
 setupGlobalErrorHandlers();
 
@@ -96,7 +97,7 @@ const handleServerListening = () => {
     // NotificationScheduler.init();
 
     // Start class quiz scheduler
-    startClassQuizScheduler();
+    if (!isDesktopRuntime) startClassQuizScheduler();
 
     const listeningHost = isDesktopRuntime ? '127.0.0.1' : host;
     logger.info(`Server is running at http://${listeningHost}:${port}`);
@@ -105,18 +106,36 @@ const handleServerListening = () => {
 
 // Desktop services must stay on loopback even when the caller supplies a broad HOST value.
 // Preserve the website's historical wildcard listener behavior.
-const server = isDesktopRuntime
-    ? httpServer.listen(port, '127.0.0.1', handleServerListening)
-    : httpServer.listen(port, handleServerListening);
+let shuttingDown = false;
+if (isDesktopRuntime) {
+    void migrateDesktopUploads()
+        .then(() => {
+            if (!shuttingDown) httpServer.listen(port, '127.0.0.1', handleServerListening);
+        })
+        .catch(async () => {
+            logger.error('Desktop upload schema migration failed. Verify local database provisioning.');
+            process.exitCode = 1;
+            await closeDb();
+        });
+} else {
+    httpServer.listen(port, handleServerListening);
+}
 
 // Handle graceful shutdown
 process.on('SIGTERM', () => {
+    shuttingDown = true;
     logger.info('SIGTERM received. Shutting down gracefully');
 
     // Stop notification scheduler
     NotificationScheduler.stopAll();
 
-    server.close(() => {
+    if (isDesktopRuntime && !httpServer.listening) {
+        void closeDb();
+        return;
+    }
+
+    httpServer.close(() => {
+        if (isDesktopRuntime) void closeDb();
         logger.info('Process terminated');
     });
 });
