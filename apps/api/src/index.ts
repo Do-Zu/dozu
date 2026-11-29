@@ -19,7 +19,7 @@ import { webSocketService } from './libs/websocket/socket.io';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { isDesktopRuntime } from './config/runtimePaths.config';
-import { migrateDesktopUploads } from './config/desktopMigrations.config';
+import { migrateDesktopSchema } from './config/desktopMigrations.config';
 
 setupGlobalErrorHandlers();
 
@@ -108,12 +108,12 @@ const handleServerListening = () => {
 // Preserve the website's historical wildcard listener behavior.
 let shuttingDown = false;
 if (isDesktopRuntime) {
-    void migrateDesktopUploads()
+    void migrateDesktopSchema()
         .then(() => {
             if (!shuttingDown) httpServer.listen(port, '127.0.0.1', handleServerListening);
         })
         .catch(async () => {
-            logger.error('Desktop upload schema migration failed. Verify local database provisioning.');
+            logger.error('Desktop schema migration failed. Verify local database provisioning.');
             process.exitCode = 1;
             await closeDb();
         });

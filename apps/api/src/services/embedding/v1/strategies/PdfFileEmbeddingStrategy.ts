@@ -5,7 +5,7 @@ import { EmbeddingInputType, EmbeddingResult, EnumEmbeddingInput, EmbeddingInput
 import { compareIgnoreCapitalization, isNilOrEmpty } from '@/utils/common';
 import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
 import { resolveLocalUploadDownload } from '@/services/uploads/files/localUpload.service';
-import { requestDesktopPdfEmbedding } from '../api/desktopPdf.api';
+import { requestDesktopEmbedding } from '../api/desktopEmbedding.api';
 import { isDesktopRuntime } from '@/config/runtimePaths.config';
 import { EnumContentSegmentType } from '@/models';
 import { UploadFileResponse as FileMetaDataInput } from '@/services/inputSet/types/inputSet.type';
@@ -65,7 +65,7 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
     private async embedOwnedDesktopPdf(fileKey: string, ownerId: number | undefined) {
         if (ownerId === undefined) throw new BadRequest('Desktop PDF embedding requires a local owner');
         const { filePath } = await resolveLocalUploadDownload(ownerId, fileKey);
-        return requestDesktopPdfEmbedding(filePath);
+        return requestDesktopEmbedding('/pdf/page/embedding', { fileUrl: filePath });
     }
 
     private async embedWebsitePdf(fileKey: string) {

@@ -25,6 +25,7 @@ interface IQuerySimilarity {
     type: EmbeddingInputType;
     query: string;
     topicId: number;
+    ownerId?: number;
     topK?: number;
 }
 

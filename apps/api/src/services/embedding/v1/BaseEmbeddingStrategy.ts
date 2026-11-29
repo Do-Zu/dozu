@@ -13,6 +13,8 @@ import { HTTP_STATUS } from '@/constants/index.constant';
 import { TypeMetaDataChunkEmbed } from '@/models/embedding';
 import logger from '@/utils/logger';
 import { BASE_API_EMBEDDING_SERVICE } from './api/api';
+import { requestDesktopEmbedding } from './api/desktopEmbedding.api';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 
 /**
  * Base strategy interface for different embedding types
@@ -52,6 +54,19 @@ export abstract class BaseEmbeddingStrategy implements IEmbeddingStrategy {
      * @param payload IQuerySimilarity
      */
     public async queryTopSimilarity(payload: IQuerySimilarity): Promise<IReturnItemQuery[]> {
+        if (isDesktopRuntime) {
+            const { query, topicId, topK, ownerId } = payload;
+            if (ownerId === undefined) throw new BadRequest('Desktop search requires a local owner');
+            const result = await requestDesktopEmbedding('/single/text/embedding', { query });
+            if (typeof result !== 'object' || result === null || !('embedding' in result)
+                || !Array.isArray(result.embedding)) {
+                throw new ServiceUnavailable('Invalid local query embedding');
+            }
+            const rows = await embeddingRepo.findSimilarEmbeddings({
+                queryEmbedding: result.embedding, topicId, topK, ownerId,
+            });
+            return rows.map(row => ({ ...row, originContent: row.originContent as TypeMetaDataChunkEmbed }));
+        }
         try {
             const { query, topicId, topK } = payload;
 
