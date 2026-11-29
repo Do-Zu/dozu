@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Socket, io } from 'socket.io-client';
 import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 export interface QuizActivityEventData {
   classQuizId: number;
@@ -68,7 +69,7 @@ export function useQuizActivityWebSocket(options: UseQuizActivityWebSocketOption
 
   useEffect(() => {
     // Don't connect if disabled, not authenticated, or no classQuizId
-    if (!enabled || !isAuthenticated || !userId || !classQuizId) {
+    if (isDesktopBuild || !enabled || !isAuthenticated || !userId || !classQuizId) {
       return;
     }
 

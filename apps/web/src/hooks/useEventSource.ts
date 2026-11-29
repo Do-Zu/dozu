@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getDesktopApiUrl, isDesktopBuild } from '@/configs/desktopRuntime';
 
 interface EventSourceOptions {
     onOpen?: () => void;
@@ -27,66 +28,81 @@ export function useEventSource<T>(url: string | null, options: EventSourceOption
 
         setStatus('connecting');
 
-        // console.log('Connecting to SSE:', `${BASE_URL}${url}`);
+        let disposed = false;
+        let disconnect: (() => void) | undefined;
 
-        const eventSource = new EventSource(`${BASE_URL}${url}`, {
-            withCredentials: options?.withCredentials || false,
-        });
+        const connect = (endpoint: string) => {
+            const eventSource = new EventSource(endpoint, {
+                withCredentials: isDesktopBuild || options?.withCredentials || false,
+            });
 
-        const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+            const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+            let completionTimer: ReturnType<typeof setTimeout> | undefined;
+            const timeoutId = setTimeout(() => {
+                setStatus('timeout');
+                eventSource.close();
+                options.onTimeout?.();
+            }, timeoutMs);
 
-        const timeoutId = setTimeout(() => {
-            setStatus('timeout');
-            eventSource.close();
-            if (options.onTimeout) options.onTimeout();
-        }, timeoutMs);
+            eventSource.onopen = () => {
+                setStatus('open');
+                options.onOpen?.();
+            };
 
-        eventSource.onopen = () => {
-            setStatus('open');
-            if (options.onOpen) options.onOpen();
-        };
+            eventSource.onerror = (error) => {
+                console.error('EventSource error:', error);
+                setStatus('closed');
+                eventSource.close();
+                clearTimeout(timeoutId);
+            };
 
-        eventSource.onerror = (error) => {
-            console.error('EventSource error:', error);
-            setStatus('closed');
-            eventSource.close();
-            clearTimeout(timeoutId);
-        };
+            eventSource.onmessage = (event) => {
+                try {
+                    const parsedData = JSON.parse(event.data);
+                    if (parsedData) setData(parsedData);
 
-        eventSource.onmessage = (event) => {
-            try {
-                // console.log('Received SSE data:', event);
-
-                const parsedData = JSON.parse(event.data);
-
-                if (parsedData) {
-                    setData(parsedData);
-                }
-
-                if (parsedData?.status === 'completed') {
-                    setStatus('completed');
-                    clearTimeout(timeoutId);
-                    setTimeout(() => {
+                    if (parsedData?.status === 'completed') {
+                        setStatus('completed');
+                        clearTimeout(timeoutId);
+                        clearTimeout(completionTimer);
+                        completionTimer = setTimeout(() => eventSource.close(), 1000);
+                    } else if (parsedData?.status === 'error') {
+                        setStatus('error');
+                        clearTimeout(timeoutId);
                         eventSource.close();
-                    }, 1000);
-                } else if (parsedData?.status === 'error') {
-                    setStatus('error');
-                    clearTimeout(timeoutId);
-                    eventSource.close();
-                }
+                    }
 
-                if (options.onMessage) options.onMessage(event);
-            } catch (error) {
-                console.error('Failed to parse SSE data:', error);
-            }
+                    options.onMessage?.(event);
+                } catch (error) {
+                    console.error('Failed to parse SSE data:', error);
+                }
+            };
+
+            eventSourceRef.current = eventSource;
+            disconnect = () => {
+                eventSource.close();
+                clearTimeout(timeoutId);
+                clearTimeout(completionTimer);
+                eventSourceRef.current = null;
+            };
         };
 
-        eventSourceRef.current = eventSource;
+        if (isDesktopBuild) {
+            void getDesktopApiUrl(url).then((endpoint) => {
+                if (!disposed) connect(endpoint);
+            }).catch((error: unknown) => {
+                if (disposed) return;
+                console.error('Desktop event stream setup failed:', error);
+                setStatus('error');
+            });
+        } else {
+            connect(`${BASE_URL}${url}`);
+        }
 
         return () => {
-            eventSource.close();
+            disposed = true;
+            disconnect?.();
             setStatus('closed');
-            clearTimeout(timeoutId);
         };
     }, [url, options?.withCredentials, options?.timeoutMs]);
 

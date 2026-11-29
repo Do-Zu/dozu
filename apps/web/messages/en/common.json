@@ -1,4 +1,8 @@
 {
+    "desktopSession": {
+        "unavailable": "The local workspace session is unavailable. Retry, or restart Do-Zu.",
+        "retry": "Retry"
+    },
     "LocaleSwitcher": {
         "label": "Select Language",
         "locale": "{locale} Language"

@@ -1,27 +1,27 @@
 import { ProfileData } from '../../types/profile';
-import { getRequest, postRequest, putRequest, deleteRequest } from '@/api/api';
-import { ApiResponse } from '@/api/type';
+import { getRequest, putRequest, deleteRequest } from '@/api/api';
+import { getDesktopApiOrigin, getDesktopApiUrl, isDesktopBuild } from '@/configs/desktopRuntime';
+
+const websiteApiOrigin = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
 
 export class ProfileService {
+  private static async resolveAvatarLocation(avatarUrl: string): Promise<string> {
+    if (!avatarUrl.startsWith('/uploads/')) return avatarUrl;
+    if (!isDesktopBuild) return `${websiteApiOrigin}${avatarUrl}`;
+
+    const origin = await getDesktopApiOrigin();
+    const target = new URL(avatarUrl, origin);
+    if (target.origin !== origin || !target.pathname.startsWith('/uploads/')) {
+      throw new Error('Avatar URL is outside the desktop uploads path');
+    }
+    return target.href;
+  }
+
   // Helper method to convert relative avatar URL to absolute URL
-  private static convertAvatarUrl(avatarUrl: string | null | undefined): string {
-    if (!avatarUrl) {
-      return 'https://via.placeholder.com/150x150?text=No+Avatar';
-    }
-    
-    // If it's already an absolute URL (starts with http), return as is
-    if (avatarUrl.startsWith('http')) {
-      return avatarUrl;
-    }
-    
-    // If it's a relative URL starting with /uploads/, convert to absolute
-    if (avatarUrl.startsWith('/uploads/')) {
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
-      return `${API_BASE_URL}${avatarUrl}`;
-    }
-    
-    // Return as is for other cases
-    return avatarUrl;
+  private static convertAvatarUrl(avatarUrl: string | null | undefined): Promise<string> {
+    return avatarUrl
+      ? this.resolveAvatarLocation(avatarUrl)
+      : Promise.resolve('https://via.placeholder.com/150x150?text=No+Avatar');
   }
 
   // Get user profile
@@ -38,7 +38,7 @@ export class ProfileService {
         location: backendData.location || '',
         bio: backendData.bio || backendData.hobbiesTopic || '',
         joinDate: backendData.createdAt || new Date().toISOString(),
-        avatar: this.convertAvatarUrl(backendData.avatarUrl) || '/api/placeholder/150/150',
+        avatar: await this.convertAvatarUrl(backendData.avatarUrl),
         university: backendData.university || '',
         major: backendData.major || '',
         notificationSettings: backendData.notificationSettings || undefined,
@@ -73,7 +73,7 @@ export class ProfileService {
         location: backendData.location || '',
         bio: backendData.bio || backendData.hobbiesTopic || '',
         joinDate: backendData.createdAt || new Date().toISOString(),
-        avatar: this.convertAvatarUrl(backendData.avatarUrl) || 'https://via.placeholder.com/150x150?text=No+Avatar',
+        avatar: await this.convertAvatarUrl(backendData.avatarUrl),
         university: backendData.university || '',
         major: backendData.major || ''
       };
@@ -88,53 +88,37 @@ export class ProfileService {
     formData.append('avatar', file);
 
     // Get auth token from localStorage
-    const userString = localStorage.getItem('user');
+    const userString = isDesktopBuild ? null : localStorage.getItem('user');
     const token = userString ? JSON.parse(userString)?.accessToken : null;
 
-    if (!token) {
+    if (!isDesktopBuild && !token) {
       throw new Error('No authentication token found');
     }
 
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
+    const endpoint = isDesktopBuild
+      ? await getDesktopApiUrl('/profile/avatar')
+      : `${websiteApiOrigin}/api/profile/avatar`;
 
-      const response = await fetch(`${API_BASE_URL}/api/profile/avatar`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          // Don't set Content-Type for FormData, let browser set it with boundary
-        },
-        body: formData,
-      });
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      ...(isDesktopBuild
+        ? { redirect: 'error' as const, credentials: 'include' as const }
+        : { headers: { Authorization: `Bearer ${token}` } }),
+      body: formData,
+    });
 
+    if (!response.ok) {
+      throw new Error(`Avatar upload failed (${response.status})`);
+    }
 
-      if (!response.ok) {
-        const errorText = await response.text();
-      }
+    const result = await response.json();
+    const avatarUrl = result?.data?.avatarUrl ?? result?.avatarUrl
+      ?? (typeof result?.data === 'string' ? result.data : result);
+    if (typeof avatarUrl !== 'string' || !avatarUrl) {
+      throw new Error('Invalid response format from avatar upload');
+    }
 
-      const result = await response.json();
- 
-      // Handle different response formats
-      let avatarUrl = '';
-      if (result.data && result.data.avatarUrl) {
-        avatarUrl = result.data.avatarUrl;
-      } else if (result.avatarUrl) {
-        avatarUrl = result.avatarUrl;
-      } else if (result.data && typeof result.data === 'string') {
-        avatarUrl = result.data;
-      } else if (typeof result === 'string') {
-        avatarUrl = result;
-      } else {
-        throw new Error('Invalid response format from avatar upload');
-      }
-      
-      // Convert relative URL to absolute URL for backend server
-      if (avatarUrl.startsWith('/uploads/')) {
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
-        avatarUrl = `${API_BASE_URL}${avatarUrl}`;
-      }
-
-      return { avatarUrl };
-  
+    return { avatarUrl: await this.resolveAvatarLocation(avatarUrl) };
   }
 
   // Remove avatar

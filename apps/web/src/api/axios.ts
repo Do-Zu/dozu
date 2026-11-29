@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getDesktopApiOrigin, isDesktopBuild } from '@/configs/desktopRuntime';
 import { openUpgradeModal } from '@/stores/features/subscription/subscriptionUtils';
 import { getTimestampWithClientOffset } from '@/utils';
 import { ROUTES } from '@/utils/constants/routes';
@@ -7,7 +8,7 @@ import toastHelper from '@/utils/toast.helper';
 const BASE_URL_MAI_API = process.env.NEXT_PUBLIC_API_URL;
 
 const Axios = axios.create({
-    baseURL: `${BASE_URL_MAI_API}/api`,
+    baseURL: isDesktopBuild ? undefined : `${BASE_URL_MAI_API}/api`,
     // attach headers in requestInterceptor later
     // headers: {
     //     'Content-Type': 'application/json',
@@ -33,12 +34,21 @@ const fallBackToken = () => {
 // Request Interceptor
 const requestInterceptor = Axios.interceptors.request.use(
     async (config) => {
+        if (isDesktopBuild) {
+            const origin = await getDesktopApiOrigin();
+            config.baseURL = `${origin}/api`;
+            const target = new URL(Axios.getUri(config), origin);
+            if (target.origin !== origin || !/^\/api(?:\/|$)/.test(target.pathname)) {
+                throw new Error('Request target is outside the desktop API');
+            }
+        }
+
         if (!(config.data instanceof FormData)) {
             config.headers['Content-Type'] = 'application/json';
         }
 
         // If the user is authenticated, attach the token to the request
-        const userString = localStorage.getItem('user'); //get user object saved in localStorage
+        const userString = isDesktopBuild ? null : localStorage.getItem('user');
 
         if (userString) {
             const userObject = JSON.parse(userString);
@@ -72,6 +82,10 @@ const responseInterceptor = Axios.interceptors.response.use(
         return response;
     },
     async (error) => {
+        if (isDesktopBuild && (error.response?.status === 401 || error.response?.status === 402)) {
+            return Promise.reject(error);
+        }
+
         // Global Error Handling: Catch specific error status codes and handle them
         const originalRequest = error.config;
         if (error.response) {

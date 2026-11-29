@@ -17,6 +17,7 @@ import { useRoleChecker } from '@/hooks/useRoleChecker';
 import { BackgroundGradient } from '@/components/common/BackgroundGradient';
 import GuestLibraryPlaceholder from './components/GuestLibraryPlaceholder';
 import Title from './components/Title';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 type Section = {
     key: string;
@@ -40,23 +41,25 @@ const Home: React.FC = () => {
     const router = useRouter();
     const { isAuthenticated } = useAuthStorage();
     const { isAdmin } = useRoleChecker();
+    const redirectAdmin = !isDesktopBuild && isAdmin;
+    const redirectToClass = !isDesktopBuild && learningMode === MODE_ACCESS_PAGE_ROLE.classBased;
 
     // Block admin from accessing home page
     useEffect(() => {
-        if (isAdmin) {
+        if (redirectAdmin) {
             router.replace(ROUTES.ADMIN);
             return;
         }
-    }, [isAdmin, router]);
+    }, [redirectAdmin, router]);
 
     useEffect(() => {
-        if (learningMode === MODE_ACCESS_PAGE_ROLE.classBased) {
+        if (redirectToClass) {
             router.push(ROUTES.CLASS_BASED);
         }
-    }, [learningMode, router]);
+    }, [redirectToClass, router]);
 
     // Show loading if redirecting admin or changing learning mode
-    if (isAdmin || learningMode === MODE_ACCESS_PAGE_ROLE.classBased) {
+    if (redirectAdmin || redirectToClass) {
         return <LoadingPage />;
     }
 
