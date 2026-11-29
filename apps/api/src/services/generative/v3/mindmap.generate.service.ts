@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import { readFileContent } from '@/utils/file/file.util';
 import { createLargeFileMindmapPrompt, createMindmapPrompt } from '@/utils/prompt/mindmap.prompt';
 import { GenerationOptions } from '../base/base.abstract';
+import { assertOwnedDataFilePath, isDesktopRuntime } from '@/config/runtimePaths.config';
 
 /**
  * Dedicated service for mindmap generation from files using OpenAI API
@@ -50,8 +51,10 @@ export class MindmapGenerateService {
         try {
             logger.info(`Starting mindmap generation for file: ${fileName}`);
 
+            const inputPath = isDesktopRuntime ? assertOwnedDataFilePath(filePath) : filePath;
+
             // Get file metadata first
-            const fileStats = await this.getFileMetadata(filePath);
+            const fileStats = await this.getFileMetadata(inputPath);
             if (!fileStats) {
                 logger.error('Failed to get file metadata');
                 return null;
@@ -60,13 +63,13 @@ export class MindmapGenerateService {
             // Choose processing strategy based on file size
             if (fileStats.sizeInMB > 50) {
                 logger.info(`Large file detected (${fileStats.sizeInMB}MB), using hierarchical processing`);
-                return await this.processLargeFileHierarchically(filePath, fileName, customPrompt);
+                return await this.processLargeFileHierarchically(inputPath, fileName, customPrompt);
             } else if (fileStats.sizeInMB > 10) {
                 logger.info(`Medium file detected (${fileStats.sizeInMB}MB), using chunked processing`);
-                return await this.processFileInChunks(filePath, fileName, customPrompt);
+                return await this.processFileInChunks(inputPath, fileName, customPrompt);
             } else {
                 logger.info(`Small file detected (${fileStats.sizeInMB}MB), using standard processing`);
-                return await this.processFileStandard(filePath, fileName, customPrompt);
+                return await this.processFileStandard(inputPath, fileName, customPrompt);
             }
         } catch (error) {
             logger.error(
@@ -81,7 +84,8 @@ export class MindmapGenerateService {
      */
     private async getFileMetadata(filePath: string): Promise<{ sizeInMB: number; sizeInBytes: number } | null> {
         try {
-            const stats = fs.statSync(filePath);
+            const sourcePath = isDesktopRuntime ? assertOwnedDataFilePath(filePath) : filePath;
+            const stats = fs.statSync(sourcePath);
             const sizeInBytes = stats.size;
             const sizeInMB = sizeInBytes / (1024 * 1024);
 
@@ -319,7 +323,8 @@ export class MindmapGenerateService {
         try {
             const chunks: string[] = [];
             const buffer = Buffer.alloc(chunkSize);
-            const fd = fs.openSync(filePath, 'r');
+            const sourcePath = isDesktopRuntime ? assertOwnedDataFilePath(filePath) : filePath;
+            const fd = fs.openSync(sourcePath, 'r');
 
             let position = 0;
             let bytesRead: number;
@@ -533,7 +538,8 @@ export class MindmapGenerateService {
      */
     private readJSONFile(filePath: string): string | null {
         try {
-            const jsonContent = fs.readFileSync(filePath, 'utf-8');
+            const sourcePath = isDesktopRuntime ? assertOwnedDataFilePath(filePath) : filePath;
+            const jsonContent = fs.readFileSync(sourcePath, 'utf-8');
             const parsed = JSON.parse(jsonContent);
 
             // Convert JSON to readable format for mindmap generation

@@ -1,7 +1,12 @@
 import { createLogger, format, transports } from 'winston';
 import { config } from '@/config/env.config';
 import path from 'node:path';
-import { runtimePaths } from '@/config/runtimePaths.config';
+import { assertOwnedDataFilePath, isDesktopRuntime, runtimePaths } from '@/config/runtimePaths.config';
+
+const resolveLogFilePath = (filename: string): string => {
+    const logPath = path.join(runtimePaths.logs, filename);
+    return isDesktopRuntime ? assertOwnedDataFilePath(logPath, true) : logPath;
+};
 
 //  log levels and colors
 const levels = {
@@ -49,12 +54,12 @@ const logTransports = [
     }),
 
     new transports.File({
-        filename: path.join(runtimePaths.logs, 'error.log'),
+        filename: resolveLogFilePath('error.log'),
         level: 'error',
     }),
 
     new transports.File({
-        filename: path.join(runtimePaths.logs, 'all.log'),
+        filename: resolveLogFilePath('all.log'),
         level: config?.isProduction ? 'error' : 'info', // Only log error in production, info+ in dev
     }),
 ];

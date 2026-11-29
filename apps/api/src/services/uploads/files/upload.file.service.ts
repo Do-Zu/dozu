@@ -9,6 +9,13 @@ import logger from '@/utils/logger';
 import { FileProcessingStatus } from '@/types/generate/generate.type';
 import { PresignedUrlRequest, PresignedUrlResponse } from '@/types/uploads/upload.types';
 import { getSystemDate } from '@/utils/date';
+import sanitize from 'sanitize-filename';
+import {
+    assertOwnedDataFilePath,
+    ensureOwnedDataDirectory,
+    isDesktopRuntime,
+    resolveDataPath,
+} from '@/config/runtimePaths.config';
 
 /**
  * File upload configuration interface
@@ -98,7 +105,7 @@ export class UploadFileService {
                 'application/x-tar',
                 'application/gzip',
             ],
-            uploadDir: config?.uploadDir || generateConfig.uploadDir,
+            uploadDir: resolveDataPath(config?.uploadDir, generateConfig.uploadDir),
             allowedExtensions: config?.allowedExtensions || [
                 '.pdf',
                 '.doc',
@@ -121,10 +128,7 @@ export class UploadFileService {
      */
     private ensureUploadDirectory(): void {
         try {
-            if (!fs.existsSync(this.defaultConfig.uploadDir!)) {
-                fs.mkdirSync(this.defaultConfig.uploadDir!, { recursive: true });
-                logger.info(`Created upload directory: ${this.defaultConfig.uploadDir}`);
-            }
+            ensureOwnedDataDirectory(this.defaultConfig.uploadDir!);
         } catch (error) {
             logger.error(
                 `Failed to create upload directory: ${error instanceof Error ? error.message : String(error)}`
@@ -179,7 +183,13 @@ export class UploadFileService {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
         const extension = path.extname(originalName);
         const baseName = path.basename(originalName, extension);
-        return `${uniqueSuffix}-${baseName}${extension}`;
+        if (!isDesktopRuntime) {
+            return `${uniqueSuffix}-${baseName}${extension}`;
+        }
+
+        const safeBaseName = sanitize(baseName) || 'upload';
+        const safeExtension = sanitize(extension);
+        return `${uniqueSuffix}-${safeBaseName}${safeExtension}`;
     }
 
     /**
@@ -188,10 +198,17 @@ export class UploadFileService {
      */
     public getMulterStorage(config?: FileUploadConfig): multer.StorageEngine {
         const currentConfig = { ...this.defaultConfig, ...config };
+        const uploadDir = resolveDataPath(currentConfig.uploadDir, generateConfig.uploadDir);
+        ensureOwnedDataDirectory(uploadDir);
 
         return multer.diskStorage({
             destination: (req, file, cb) => {
-                cb(null, currentConfig.uploadDir!);
+                try {
+                    ensureOwnedDataDirectory(uploadDir);
+                    cb(null, uploadDir);
+                } catch (error) {
+                    cb(error instanceof Error ? error : new Error(String(error)), '');
+                }
             },
             filename: (req, file, cb) => {
                 const fileName = this.generateFileName(file.originalname);
@@ -262,12 +279,13 @@ export class UploadFileService {
     public async processSingleFile(file: Express.Multer.File, _userId?: string): Promise<FileUploadResult> {
         try {
             const fileId = uuidv4();
+            const filePath = isDesktopRuntime ? assertOwnedDataFilePath(file.path) : file.path;
 
             const result: FileUploadResult = {
                 id: fileId,
                 originalName: file.originalname,
                 fileName: file.filename,
-                filePath: file.path,
+                filePath,
                 size: file.size,
                 mimeType: file.mimetype,
                 uploadedAt: getSystemDate(),
@@ -290,9 +308,13 @@ export class UploadFileService {
             logger.error(`Error processing uploaded file: ${error instanceof Error ? error.message : String(error)}`);
 
             // Clean up file if processing failed
-            if (file.path && fs.existsSync(file.path)) {
+            if (file.path) {
                 try {
-                    fs.unlinkSync(file.path);
+                    const filePath = isDesktopRuntime ? assertOwnedDataFilePath(file.path, true) : file.path;
+                    if (fs.existsSync(filePath)) {
+                        const pathToDelete = isDesktopRuntime ? assertOwnedDataFilePath(filePath, true) : filePath;
+                        fs.unlinkSync(pathToDelete);
+                    }
                 } catch (cleanupError) {
                     logger.warn(
                         `Failed to clean up file after processing error: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`
@@ -366,8 +388,12 @@ export class UploadFileService {
             }
 
             // Delete physical file
-            if (fs.existsSync(fileInfo.filePath)) {
-                fs.unlinkSync(fileInfo.filePath);
+            const filePath = isDesktopRuntime
+                ? assertOwnedDataFilePath(fileInfo.filePath, true)
+                : fileInfo.filePath;
+            if (fs.existsSync(filePath)) {
+                const pathToDelete = isDesktopRuntime ? assertOwnedDataFilePath(filePath, true) : filePath;
+                fs.unlinkSync(pathToDelete);
                 logger.info(`Deleted file: ${fileInfo.filePath}`);
             }
 
@@ -429,11 +455,17 @@ export class UploadFileService {
     public async getFileContent(fileId: string): Promise<Buffer | null> {
         try {
             const fileInfo = this.uploadedFiles.get(fileId);
-            if (!fileInfo || !fs.existsSync(fileInfo.filePath)) {
+            if (!fileInfo) {
                 return null;
             }
 
-            return fs.readFileSync(fileInfo.filePath);
+            const filePath = isDesktopRuntime ? assertOwnedDataFilePath(fileInfo.filePath) : fileInfo.filePath;
+            if (!fs.existsSync(filePath)) {
+                return null;
+            }
+
+            const pathToRead = isDesktopRuntime ? assertOwnedDataFilePath(filePath) : filePath;
+            return fs.readFileSync(pathToRead);
         } catch (error) {
             logger.error(
                 `Error reading file content ${fileId}: ${error instanceof Error ? error.message : String(error)}`

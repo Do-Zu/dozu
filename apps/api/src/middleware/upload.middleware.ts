@@ -1,21 +1,30 @@
 import { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
+import sanitize from 'sanitize-filename';
 import { generateConfig } from '@/config/generate.config';
+import { ensureOwnedDataDirectory, isDesktopRuntime } from '@/config/runtimePaths.config';
 
 // Ensure upload directory exists
-import * as fs from 'fs';
-
-if (!fs.existsSync(generateConfig.uploadDir)) {
-  fs.mkdirSync(generateConfig.uploadDir, { recursive: true });
-}
+ensureOwnedDataDirectory(generateConfig.uploadDir);
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, generateConfig.uploadDir);
+    try {
+      ensureOwnedDataDirectory(generateConfig.uploadDir);
+      cb(null, generateConfig.uploadDir);
+    } catch (error) {
+      cb(error instanceof Error ? error : new Error(String(error)), '');
+    }
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, `${uniqueSuffix}-${file.originalname}`);
+    if (!isDesktopRuntime) {
+      cb(null, `${uniqueSuffix}-${file.originalname}`);
+      return;
+    }
+
+    const safeName = sanitize(file.originalname) || 'upload';
+    cb(null, `${uniqueSuffix}-${safeName}`);
   },
 });
 
