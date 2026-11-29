@@ -4,11 +4,12 @@ The local Next.js server exposes `GET /api/desktop/runtime-config` as its entry 
 
 | Setting | Contract |
 | --- | --- |
+| `NEXT_PUBLIC_DOZU_BUILD_PROFILE` | Set to `desktop` when building the desktop Next.js artifact. This marker selects the browser behavior. It carries no URL or credentials. |
 | `DOZU_RUNTIME_PROFILE` | Must be `desktop` to enable the endpoint. |
 | `DOZU_DESKTOP_UI_ORIGIN` | Canonical HTTP origin with literal `127.0.0.1` and an explicit port, matching the request's host. |
 | `DOZU_DESKTOP_API_ORIGIN` | Same format as the UI origin, with a different port selected for Express. |
 
-The route returns `{ "uiOrigin": "...", "apiOrigin": "..." }`. Website mode and unexpected hosts receive 404. Missing or invalid desktop settings receive 503. The response contains only the two public runtime origins.
+The route returns `{ "uiOrigin": "...", "apiOrigin": "..." }`. Website mode and unexpected hosts receive 404. Missing or invalid desktop settings or a website artifact launched in desktop mode receive 503. The response contains only the two public runtime origins. The supervisor must check this response before opening Electron or advertising the local browser URL.
 
 ```mermaid
 flowchart TD
@@ -18,8 +19,11 @@ flowchart TD
   R --> V{Valid desktop settings and matching host?}
   V -->|yes| O[Return UI and Express origins]
   V -->|no| E[Return 404 or 503]
-  O -.-> C[Planned client resolver for all first-party transports]
-  C -.-> A[Local Express API]
+  O --> C[Desktop browser validates and shares origin discovery]
+  C --> X[Shared Axios client validates request target]
+  X --> A[Local Express API]
 ```
 
-The remaining work in [#11](https://github.com/Do-Zu/dozu/issues/11) is to connect the client resolver, migrate every first-party transport, and verify random-port startup, browser access, local database readback, and the website profile. The local owner session in #40 and runtime wiring in #28 remain separate implementation inputs.
+The shared Axios client waits for validated discovery before attaching headers or dispatching desktop requests. A failed lookup can be retried on a later request. Desktop 401 and 402 responses surface to callers without triggering hosted refresh, login redirects, or subscription modals.
+
+The remaining work in [#11](https://github.com/Do-Zu/dozu/issues/11) includes direct profile and activity fetches, upload URL construction and responses, Socket.IO, EventSource, and a server-side resolver for any retained SSR requests. Verify random-port startup, browser access, local database readback, and the website profile. The local owner session in #40 and supervisor wiring in #28 remain separate implementation inputs.
