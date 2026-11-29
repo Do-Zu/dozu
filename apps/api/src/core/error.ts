@@ -161,7 +161,7 @@ const handleError = (error: unknown, _req: Request, res: Response, next: NextFun
     }
 };
 
-const setupGlobalErrorHandlers = (): void => {
+const setupGlobalErrorHandlers = (handleTermination = true): void => {
     process.on('uncaughtException', (error: Error) => {
         logger.error(LOG_MESSAGES.UNCAUGHT_EXCEPTION, {
             message: error.message,
@@ -183,12 +183,13 @@ const setupGlobalErrorHandlers = (): void => {
         // Implement graceful shutdown but don't exit immediately
     });
 
-    process.on('SIGTERM', async () => {
-        logger.info(LOG_MESSAGES.SIGTERM_RECEIVED);
-        await closeDb();
-        process.exit(0);
-        // Implement graceful shutdown but don't exit immediately
-    });
+    if (handleTermination) {
+        process.on('SIGTERM', async () => {
+            logger.info(LOG_MESSAGES.SIGTERM_RECEIVED);
+            await closeDb();
+            process.exit(0);
+        });
+    }
 };
 
 export {

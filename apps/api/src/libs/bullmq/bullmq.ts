@@ -1,7 +1,7 @@
 import { Queue, Worker, Job, QueueEvents } from 'bullmq';
 import { RedisPubSubManager } from '../redis/pub-sub/redisPubsub.connect';
 import logger from '@/utils/logger';
-import Redis from 'ioredis';
+import type Redis from 'ioredis';
 
 export interface JobOptions {
     attempts?: number;
@@ -23,7 +23,6 @@ export class BullMQService {
     protected redis: Redis;
 
     protected constructor() {
-        // this.redisManager = RedisManager.getInstance();
         this.redis = RedisPubSubManager.getInstance().connect();
     }
 
@@ -205,5 +204,3 @@ export class BullMQService {
         await this.redis.quit();
     }
 }
-
-export const bullMQService = BullMQService.getInstance();

@@ -20,13 +20,14 @@ import { quizActivityWebSocketService } from './libs/websocket/quizActivity.webs
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { isDesktopRuntime } from './config/runtimePaths.config';
 import { migrateDesktopSchema } from './config/desktopMigrations.config';
+import { startDesktopQueueProvider, stopDesktopQueueProvider } from './libs/bullmq/desktopQueue.lib';
 import { readDesktopSessionConfig } from './config/desktopSession.config';
 import { asyncHandler } from './middleware/handler/handler.v2';
 import { DESKTOP_SESSION_BOOTSTRAP_PATH, desktopSessionBoundary } from './middleware/desktopSession.middleware';
 import { DESKTOP_SESSION_COOKIE, issueDesktopOwnerSession } from './services/auth/desktopOwnerSession.service';
 import { SuccessResponse } from './core/success';
 
-setupGlobalErrorHandlers();
+setupGlobalErrorHandlers(!isDesktopRuntime);
 
 const app: Application = express();
 
@@ -130,15 +131,18 @@ const handleServerListening = () => {
 // Desktop services must stay on loopback even when the caller supplies a broad HOST value.
 // Preserve the website's historical wildcard listener behavior.
 let shuttingDown = false;
-if (isDesktopRuntime) {
-    void migrateDesktopSchema()
+const desktopStartup = isDesktopRuntime
+    ? migrateDesktopSchema().then(() => startDesktopQueueProvider())
+    : undefined;
+if (desktopStartup) {
+    void desktopStartup
         .then(() => {
             if (!shuttingDown) httpServer.listen(port, '127.0.0.1', handleServerListening);
         })
         .catch(async () => {
-            logger.error('Desktop schema migration failed. Verify local database provisioning.');
-            process.exitCode = 1;
+            logger.error('Desktop database or queue migration failed. Verify local database provisioning.');
             await closeDb();
+            process.exit(1);
         });
 } else {
     httpServer.listen(port, handleServerListening);
@@ -146,19 +150,30 @@ if (isDesktopRuntime) {
 
 // Handle graceful shutdown
 process.on('SIGTERM', () => {
+    if (shuttingDown) return;
     shuttingDown = true;
     logger.info('SIGTERM received. Shutting down gracefully');
 
     // Stop notification scheduler
     NotificationScheduler.stopAll();
 
-    if (isDesktopRuntime && !httpServer.listening) {
-        void closeDb();
+    if (desktopStartup) {
+        const httpClosed = httpServer.listening
+            ? new Promise<void>(resolve => httpServer.close(() => resolve()))
+            : Promise.resolve();
+        void desktopStartup.catch(() => undefined)
+            .then(() => httpClosed)
+            .then(stopDesktopQueueProvider)
+            .catch(() => {
+                process.exitCode = 1;
+                logger.error('Desktop queue shutdown failed.');
+            })
+            .finally(closeDb)
+            .then(() => process.exit(process.exitCode ?? 0));
         return;
     }
 
     httpServer.close(() => {
-        if (isDesktopRuntime) void closeDb();
         logger.info('Process terminated');
     });
 });

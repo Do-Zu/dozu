@@ -1,11 +1,10 @@
-import { Worker, Job } from 'bullmq';
-import { pubSubGenerateManager as queue } from '../pub-sub/pubSub.generate';
+import type { Worker, Job } from 'bullmq';
+import type { PubSubGenerateManager } from '../pub-sub/pubSub.generate';
 import { BaseGenerativeService } from '../base/base.abstract';
 import { convertJsonToArray, generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
 import { v4 as uuidv4 } from 'uuid';
 import logger from '@/utils/logger';
-import { redisInstance } from '@/libs/redis/pub-sub/redisPubsub.connect';
-import { lambdaService } from '../lambda/lambda.service';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 import { sseManager } from '@/services/sse/sse.service';
 import { BadRequest, Forbidden, InternalServerError, PayloadTooLarge, ServiceUnavailable } from '@/core/error';
 
@@ -51,7 +50,7 @@ class GenerativeService extends BaseGenerativeService {
     };
 
     // BullMQ Worker configuration
-    private worker: Worker;
+    private websiteQueue?: PubSubGenerateManager;
     private readonly RESULT_TTL: number = 60 * 5; // 5 minutes
     private readonly MAX_JOB_RETRIES: number = 3;
     private readonly DEFAULT_MAX_TOKEN_CONFIG = 8000;
@@ -80,23 +79,36 @@ class GenerativeService extends BaseGenerativeService {
 
     constructor() {
         super();
+        if (!isDesktopRuntime) {
+            const { PubSubGenerateManager }: typeof import('../pub-sub/pubSub.generate') =
+                require('../pub-sub/pubSub.generate');
+            this.websiteQueue = PubSubGenerateManager.getInstance();
+            const worker = this.websiteQueue.createWorker(WORKER_NAME, this.processor.bind(this), 2);
+            this.setupWorkerErrorHandlers(worker);
+        }
+    }
 
-        // Initialize worker with concurrency of 2
-        this.worker = queue.createWorker(WORKER_NAME, this.processor.bind(this), 2);
+    private getWebsiteQueue() {
+        if (!this.websiteQueue) throw new ServiceUnavailable('Local background generation is unavailable');
+        return this.websiteQueue;
+    }
 
-        // Set up error handling for worker
-        this.setupWorkerErrorHandlers();
+    private getWebsiteResultStore() {
+        this.getWebsiteQueue();
+        const { redisInstance }: typeof import('@/libs/redis/pub-sub/redisPubsub.connect') =
+            require('@/libs/redis/pub-sub/redisPubsub.connect');
+        return redisInstance;
     }
 
     /**
      * Set up error handlers for BullMQ worker
      */
-    private setupWorkerErrorHandlers(): void {
-        this.worker.on('error', error => {
+    private setupWorkerErrorHandlers(worker: Worker): void {
+        worker.on('error', error => {
             logger.error(`Worker error: ${error.message}`, { stack: error.stack });
         });
 
-        this.worker.on('failed', (job, error) => {
+        worker.on('failed', (job, error) => {
             if (job) {
                 logger.error(`Job ${job.id} failed: ${error.message}`, {
                     jobId: job.data?.jobId,
@@ -143,7 +155,7 @@ class GenerativeService extends BaseGenerativeService {
             const { id } = job;
 
             if (id) {
-                await redisInstance.set(
+                await this.getWebsiteResultStore().set(
                     `${this.PREFIX_KEY_CACHED_JOB}:${id}`,
                     {
                         type,
@@ -203,7 +215,7 @@ class GenerativeService extends BaseGenerativeService {
      */
     private async storeData(data: unknown, jobId: string, type: string): Promise<void> {
         const key = `${type}:result:${jobId}`;
-        await redisInstance.set(key, data, this.RESULT_TTL);
+        await this.getWebsiteResultStore().set(key, data, this.RESULT_TTL);
     }
 
     /**
@@ -240,6 +252,7 @@ class GenerativeService extends BaseGenerativeService {
     public override async registerGenerateContentByLLM(
         requestData: GenerateContentRequestInterface
     ): Promise<GenerateContentResponseInterface> {
+        this.getWebsiteQueue();
         const { content, type, options } = requestData;
 
         // Generate unique ID for job tracking
@@ -322,7 +335,7 @@ class GenerativeService extends BaseGenerativeService {
      */
     public async getJobStatus(jobId: string, type: TYPE_PROMPT): Promise<JobStatusResponseInterface> {
         // First try to get cached result from Redis
-        const cachedResult = await redisInstance.get(`${type}:result:${jobId}`);
+        const cachedResult = await this.getWebsiteResultStore().get(`${type}:result:${jobId}`);
 
         // If result is in cache, return it
         if (cachedResult) {
@@ -334,7 +347,7 @@ class GenerativeService extends BaseGenerativeService {
         }
 
         // If not in cache, check job status from queue
-        const job = await queue.getJob(WORKER_NAME, jobId);
+        const job = await this.getWebsiteQueue().getJob(WORKER_NAME, jobId);
 
         // If job doesn't exist, it's an error
         if (!job) {
@@ -374,6 +387,7 @@ class GenerativeService extends BaseGenerativeService {
 
         try {
             // Trigger Lambda function
+            const { lambdaService } = await import('../lambda/lambda.service');
             lambdaTriggered = await lambdaService.triggerContentGenerationAsync(dataSendOnLambda, type);
 
             // Handle Lambda errors
@@ -425,6 +439,7 @@ class GenerativeService extends BaseGenerativeService {
         };
 
         try {
+            const { lambdaService } = await import('../lambda/lambda.service');
             const result = await lambdaService.triggerContentGenerationSync(dataSendOnLambda, type);
 
             if (!result) {
@@ -506,6 +521,7 @@ class GenerativeService extends BaseGenerativeService {
      * This is used as a fallback when Lambda processing fails
      */
     private async processWithQueue(queueName: string, data: IJobPushQueue): Promise<GenerateContentResponseInterface> {
+        const queue = this.getWebsiteQueue();
         const { jobId } = data;
         const jobName = `${JOB_NAME}:${jobId}`;
 
@@ -556,10 +572,10 @@ class GenerativeService extends BaseGenerativeService {
     }
 
     private async checkStatusOfMessage(bullJobId: string) {
-        const bullJob = await queue.getJob(WORKER_NAME, bullJobId);
+        const bullJob = await this.getWebsiteQueue().getJob(WORKER_NAME, bullJobId);
 
         if (isEmpty(bullJob?.data)) {
-            return await redisInstance.get(`${this.PREFIX_KEY_CACHED_JOB}:${bullJobId}`);
+            return await this.getWebsiteResultStore().get(`${this.PREFIX_KEY_CACHED_JOB}:${bullJobId}`);
         }
 
         const { jobId, type, isError, statusCode } = safeDestructure(bullJob!.data);
@@ -598,7 +614,7 @@ class GenerativeService extends BaseGenerativeService {
 
                 // Retry 5 times for result presence
                 for (let i = 0; i < 5; i++) {
-                    cached = await redisInstance.get(resultKey);
+                    cached = await this.getWebsiteResultStore().get(resultKey);
                     if (cached) break;
                 }
             }

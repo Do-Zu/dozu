@@ -42,5 +42,3 @@ export class PubSubGenerateManager extends BullMQService {
         // You can add monitoring, alerting, or auto-recovery logic here
     }
 }
-
-export const pubSubGenerateManager = PubSubGenerateManager.getInstance();
