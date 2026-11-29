@@ -1,7 +1,7 @@
 import db from '@/libs/drizzleClient.lib';
 import { inputSetTable, TypeInsertInputSet, TypeSelectInputSet } from '@/models';
 import { ContentTypeInputSet } from '@/types/inputSet/inputSet.type';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 
 type updateTopicIdOfInputIdParams = {
     inputSetId: number;
@@ -22,6 +22,14 @@ export const getInputSetByTopicId = async (
         : eq(inputSetTable.topicId, topicId);
 
     const [result] = await db.select().from(inputSetTable).where(query);
+    return result;
+};
+
+export const getOwnedInputSetByTopicId = async (topicId: number, ownerId: number) => {
+    const [result] = await db.select().from(inputSetTable)
+        .where(and(eq(inputSetTable.topicId, topicId), eq(inputSetTable.userId, ownerId)))
+        .orderBy(desc(inputSetTable.setId))
+        .limit(1);
     return result;
 };
 

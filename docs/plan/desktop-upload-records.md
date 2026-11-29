@@ -17,6 +17,8 @@ flowchart LR
   I[Authenticated owner attaches a PDF to a topic] -->|owner and UUID| D
   D -->|internal path| F[Authenticated loopback call to FastAPI]
   F --> E[FastAPI validates path and embeds the PDF]
+  T[Open a saved topic] --> M[Read the owner's latest input set]
+  M -->|file ID| D
 ```
 
 Generate and apply the additive `local_upload` schema through the desktop database migration workflow before enabling the upload UI. Verify that metadata lookup succeeds after restart and denies a different owner.
@@ -27,4 +29,6 @@ Desktop Express skips public R2 upload, completion, and download routes. The sha
 
 Desktop file input set creation looks up the upload using the authenticated owner and saves the authoritative display metadata. Express resolves the path again for embedding and sends it only to FastAPI. The supervisor must pass both processes the shared uploads root and supply Express with `EMBEDDING_API_URL=http://127.0.0.1:<port>` and the same `DOZU_EMBEDDING_TOKEN` used by FastAPI. The private request disallows redirects and proxies. The direct public embedding entry point cannot provide an owner ID for this operation.
 
-Open work includes upload rollback and orphan cleanup, input-set recovery if embedding fails, inline preview and deletion, migration policy for prior absolute-path records, local input-set readback and feedback, and the UI upload flow. Verify streamed data, range handling, restart readback, owner isolation, and the paired FastAPI setup on Windows before enabling the UI.
+Desktop document metadata returns `fileId` and `mimeType` for the owner's latest saved file or media input set. Media also retains its transcript. The renderer can use the file ID with the authenticated download route and use the MIME type for its local preview. Website metadata continues to return the signed file URL.
+
+Open work includes upload rollback and orphan cleanup, input-set recovery if embedding fails, deletion, migration policy for prior absolute-path records, local feedback, and the UI upload and readback flows. Verify streamed data, range handling, restart readback, owner isolation, and the paired FastAPI setup on Windows before enabling the UI.

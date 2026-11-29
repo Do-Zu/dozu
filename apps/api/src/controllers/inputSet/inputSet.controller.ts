@@ -12,7 +12,7 @@ class InputSetController {
             throw new BadRequest('topicId is required');
         }
 
-        const inputSetDocumentData = await inputSetService.getDocumentService(topicId);
+        const inputSetDocumentData = await inputSetService.getDocumentService(topicId, getUserIdFromRequest(req));
 
         SuccessResponse.ok(res, inputSetDocumentData, 'Input set document retrieved successfully');
     };
