@@ -38,13 +38,17 @@ Run `<component>/python/python.exe -I -B <component>/service/run.py` from any wo
 | `DOZU_EMBEDDING_MODEL_PATH` | Absolute installed model directory; default is the component's `service/resources/model` |
 | `DOZU_EMBEDDING_BACKEND` | `torch` default; `onnx-int8` evaluation only |
 | `DOZU_EMBEDDING_THREADS` | 1–8; default 2; inference serialized in batches of at most 16 |
-| `DOZU_EMBEDDING_FILE_ROOT` | Explicit authorized absolute local PDF root; final ownership/path integration waits for #34/#18 |
+| `DOZU_DATA_DIR` | Required absolute per-user data root for desktop; supplied by the supervisor |
+| `UPLOAD_DIR` | Shared desktop uploads path used by Express and FastAPI; relative values resolve against `DOZU_DATA_DIR`. #28 must pass the same value to both processes. |
+| `DOZU_EMBEDDING_FILE_ROOT` | Optional absolute compatibility override; it must exactly match Express's resolved `UPLOAD_DIR`. The desktop launcher derives the root from `UPLOAD_DIR` and rejects a mismatch. |
 | `DOZU_EMBEDDING_FILE_ORIGIN` | Optional exact numeric HTTP loopback origin with port for a local authenticated file server |
 | `DOZU_EMBEDDING_FILE_TOKEN` | Separate file-server bearer secret of at least 32 characters; redirects and external origins rejected |
 
 The launcher defaults to the `desktop` profile, binds only `127.0.0.1`, and disables proxy-header trust. All desktop endpoints require `Authorization: Bearer <per-launch-token>` from loopback, reject browser Origin headers, and validate Host. `/health` succeeds only after checksum verification and CPU inference. Authenticated `POST /shutdown` drains through Uvicorn and unloads the model; startup failure exits nonzero.
 
-`fileUrl` accepts an absolute PDF path within the canonical configured root or a URL on the exact authenticated loopback origin. Relative/UNC paths, root escapes, redirects and external URLs are rejected in desktop mode. PDF input is capped at 32 MiB. This is a component boundary: user/account ownership, caller token forwarding, durable local file storage, path-race/permission guarantees and read-only installation acceptance remain with #18/#28/#34.
+Before importing Uvicorn or model dependencies, the desktop launcher validates `DOZU_DATA_DIR`, then creates `tmp/embedding-<DOZU_INSTANCE_ID>` and `cache/embedding` beneath it. On Windows it rejects UNC/device paths and requires `GetDriveTypeW` to report `DRIVE_FIXED`, including for mapped-drive inputs; service settings repeat this check. It routes `TMP`, `TEMP`, `TMPDIR`, Hugging Face/Transformers/Sentence-Transformers caches, and `TORCH_HOME` into those directories and disables Python bytecode writes. The supervisor remains responsible for stopping the process and removing its instance temp directory; website mode keeps its existing environment behavior.
+
+`fileUrl` accepts an absolute PDF path within the canonical configured root or a URL on the exact authenticated loopback origin. Relative/UNC paths, parent-directory components, root escapes, redirects, external URLs, and symlink/junction/reparse-point components are rejected in desktop mode. The file path is checked again component by component immediately before opening it. The desktop launcher provisions the configured file root beneath `DOZU_DATA_DIR`; the supervisor must set it to the same directory used by Express for uploaded PDFs when either service has a path override. The default is the manifest-owned uploads directory. PDF input is capped at 32 MiB. A same-user path replacement race remains because path inspection and file opening are separate operations. This is a component boundary: user/account ownership, caller token forwarding, durable local file storage, path-race/permission guarantees and read-only installation acceptance remain with #18/#28/#34.
 
 ## Retained website deployment
 
