@@ -1,0 +1,83 @@
+# Windows runtime assembly and verification plan (#38)
+
+Status: candidate inventories exist, but this worktree has no complete Do-Zu Electron package. The preserved frontend also has no completed runtime-local API-origin path yet, so it cannot be safely packaged as a desktop build. Koffi's Windows x64 PE and MIT notice are recorded as source/developer-host evidence only. Do not call the candidate inventory a release payload or mark #38 acceptance complete.
+
+## Scope and boundaries
+
+- First release target is Windows x64: Windows 10 22H2 compatibility and Windows 11 primary; NSIS is the primary installer and MSI remains optional.
+- Electron supervises standalone Node children for the preserved Next.js UI and Express API, plus the local FastAPI embedding service and private PostgreSQL. Native Node modules must load in the standalone Node child that owns them, not in Electron's different ABI process.
+- Bundle immutable executables, model files, frontend assets, conversion/browser resources, and notices separately from the per-user data root defined by [Windows data ownership](windows-data-ownership.md).
+- Website deployment remains a separate runtime profile. Its existing hosted database, R2 behavior, and Redis queue/cache are unchanged by desktop packaging.
+- The desktop does not require a central Do-Zu server, cloud database, sync service, or user-installed runtimes. Real third-party APIs may use the internet when their existing feature requires them.
+- Full-app backup/restore is deferred beyond v1. Data-safe upgrades and uninstall Keep/Delete remain required; see [release lifecycle](release-parity-and-lifecycle.md).
+
+## Assembly flow
+
+```mermaid
+flowchart TD
+  LOCKS[Versioned source locks and approved artifact pins] --> FETCH[Controlled build acquires exact bytes]
+  FETCH --> VERIFY[Verify path names, hash, size, architecture, provenance, and notice]
+  VERIFY --> ORIGIN[Finish #11 runtime API origin and #40 local backend profile]
+  ORIGIN --> BUILD[Build preserved Next.js UI, Express API, and FastAPI service]
+  BUILD --> STAGE[Stage immutable Windows runtime tree]
+  STAGE --> SCAN[Inventory files, PE imports, native ABIs, and licenses]
+  SCAN --> PROBE[Load native modules with standalone Node and scrubbed PATH]
+  PROBE --> SEAL[Generate target manifest and signed-root evidence]
+  PROBE -->|native load or FFI call fails| FIX[Record failing gate and update owning issue]
+  SEAL --> PACKAGE[Electron/NSIS packages the full local stack]
+  PACKAGE --> CLEAN[Install on clean Windows 10 and Windows 11]
+  CLEAN --> START[Verify supervision, local readiness, native consumers, and real workflows]
+  START --> ACCEPT{All runtime, resource, security, and lifecycle gates pass?}
+  ACCEPT -->|yes| RELEASE[Release candidate]
+  ACCEPT -->|no| FIX[Record failing gate and update owning issue]
+  FIX --> LOCKS
+  WEBSITE[Existing website build and deployment] -->|separate profile and resources| WEB[Website remains unchanged]
+```
+
+## Prerequisites and gate owners
+
+- #7 supplies the narrowed JavaScript tooling foundation; it does not prove release compatibility.
+- #11 must route Axios, uploads, direct fetches, WebSockets, and SSE through one runtime-discovered local API origin or same-origin proxy while preserving website configuration. #40 must provide the local API profile, loopback startup/readiness, and first-owner initialization. These are execution gates for a usable packaged UI, not new GitHub dependency edges from #38.
+- #8 owns the retained Windows CPU embedding runtime/model closure used for PDF and YouTube semantic references.
+- #29/#30 own the local PostgreSQL schema and PostgreSQL-backed desktop durable-job migration; preserve website Redis behavior.
+- #32 owns complete Windows frontend, PDF, browser, conversion, font, and media resources.
+- #34 owns the local data-root and path boundary. #12 resolves Electron's current-user Local AppData; #28 applies the user-scoped ACL and supervises local processes.
+- #48 reviews the supported versions, security posture, and final production dependency closure.
+- #22/#23/#24/#25/#36 own clean release, installer, signing, data-safe upgrade, and uninstall lifecycle evidence.
+
+These are work/gate ownership references, not newly asserted GitHub dependency edges. Keep the issue's live dependency list and Project #6 fields as the tracker authority.
+
+## Frontend and local API package gate
+
+The current frontend source still reads build-time `NEXT_PUBLIC_API_URL` in `apps/web/src/api/axios.ts`, upload/profile services and WebSocket hooks; both SSE hooks separately read `NEXT_PUBLIC_API_STREAM_SSE_URL`. Other callers use hard-coded localhost fallbacks. The current environment has no `NEXT_PUBLIC_API_URL` and `apps/web` has no `.env*` files, so a build now cannot prove that the full UI targets the supervised local API. A fixed build-time URL would also fail the random-port/port-conflict requirement in #11.
+
+Complete #11 before claiming a desktop UI package: route every retained transport through one injected runtime origin or a same-origin local proxy, keep the website's configured origin unchanged, and ensure local browser mode uses the same backend. Complete #40 so the API binds loopback, initializes the personal local owner, exposes readiness, and starts without required publisher credentials. Keep the local service token and launch credentials out of renderer URLs and public frontend configuration. After these gates, build the full web/API/embedding outputs and package the actual staged tree; do not use a preview page as #38 acceptance.
+
+## Implementation sequence
+
+1. Freeze the Windows x64 release scope and selected per-process runtime strategy in `resources/manifests/scope.json` and target manifests.
+2. For every shipping component, bind exact version, source, architecture, hash/size, lock integrity, license/notice, and redistribution status. Acquire bytes only on a controlled build host; never fetch runtimes at application startup.
+3. Assemble the final production dependency closures for Electron, standalone Node/Next/API, Python/FastAPI/model, PostgreSQL, and retained native resources. Keep development caches, source credentials, and user data outside the staging allowlist.
+4. Generate inventories from the exact staged directory: complete file hashes, PE machine/import/delay-import data, resolved native-library origins, package notices, and a signed-root digest. In the standalone Node candidate probe, load Koffi from the installed production package location and call `GetDriveTypeW` through its FFI binding; capture Node ABI, Node-API, return value, and the scrubbed environment. Regenerate snapshots after any dependency or payload change.
+5. Integrate the manifest into Electron's immutable resources and have the supervisor verify it before starting children. Reject missing, changed, extra, or wrong-target resources; do not download replacements.
+6. Package the NSIS installer and validate install, first launch, restart, upgrade, rollback/recovery, uninstall Keep, and uninstall Delete. Delete only manifest-owned user paths and Do-Zu-scoped credentials after all owned processes stop.
+7. Run on clean Windows 10 22H2 and Windows 11 x64 machines with no developer runtimes. Capture process readiness, real retained workflows, native DLL load origins, licensing notices, installer/installed size, memory, and startup timings against the accepted #8 resource contract.
+8. Update #38 evidence and Project #6 only from verified package/clean-machine results. Keep every acceptance box unchecked until its full criterion is proven.
+
+## Current evidence and limitations
+
+- `resources/manifests/native-windows-x64.json` now includes 457 inventoried PE files, including `@koromix/koffi-win32-x64@3.3.8`; the Koffi record binds `win32_x64/koffi.node` to its hash, machine, imports, and pnpm integrity. The MIT notice is recorded in `resources/manifests/license-evidence.json`.
+- The Windows resource-inventory helper now rejects Windows-invalid filename characters, control characters, and DOS/console device names in every target path component before creating or verifying a `win32-x64` inventory. This protects manifest path safety; it does not prove a final staged package or its runtime behavior.
+- File SHA-256 calculation now reads in 1 MiB chunks rather than loading each complete resource into memory, which keeps large model inventory generation bounded in memory.
+- Manifest creation now canonicalizes the destination's parent directory before confirming the inventory output stays outside the immutable resource root, preventing a symlinked parent from redirecting the write into that root. This is source-level build-host validation and does not cover concurrent parent replacement.
+- On 2026-11-28, the installed workspace module was reconciled against that record: `koffi.node` is 1,060,352 bytes with SHA-256 `b3d02113959ead19111ce8f4042829f7fe8b88f9c829bdb333d93c2c7ef484e4`; both values match the manifest. The MIT notice file SHA-256 `22bcbbbacd739b026a8dc484f62a31484ce4c4e31f3408b60b29b4e41d62b290` matches its evidence record, and the native package integrity matches `pnpm-lock.yaml`. This validates the developer workspace artifact and records only; it does not prove installer inclusion or redistribution rights.
+- `planning/runtime-manifests/inspect_windows.py --koffi-probe-only` passed on the current Windows developer host. The pinned standalone Node candidate loaded the Koffi Windows x64 module, reported Node ABI 127/Node-API 10, and called `GetDriveTypeW` successfully (`DRIVE_FIXED`, 3). Sanitized output is in [`koffi-load-probe.json`](../../planning/runtime-manifests/koffi-load-probe.json); it records relative component paths and hashes rather than the developer account path. The probe uses a scrubbed `PATH` and stages only the manifest-approved Node executable and license when needed. This is host candidate evidence, not a packaged Do-Zu or clean-machine result. The full inspection still needs the other pinned runtime inputs.
+- The saved `planning/runtime-manifests/validation.json` is still the previous 456-file report. `resources/manifests/application-resources.json` is a frozen source/build snapshot; the current worktree lacks the recorded built static directory and installed PDF.js module, so it cannot be regenerated as current payload evidence.
+- There is no completed `apps/desktop` package or Do-Zu Electron installer in this worktree. Koffi package inclusion, final standalone-Node loading, full production import/notice closure, signed-resource enforcement, clean Windows 10/11 behavior, and whole-app size/startup/memory are therefore unverified.
+- Candidate/host probes do not satisfy release acceptance. In particular, a static PE scan does not prove dynamic library resolution, an installed Electron sample is not the Do-Zu application, and successful component probes do not establish full-stack readiness.
+
+## Acceptance evidence
+
+For each #38 criterion, attach exact artifact hashes and a reproducible command/result. Require: complete target production SBOM and notices; validated redistribution rights; installed-resource tamper detection; proof no source credentials or user data enter the installer; clean Windows 10/11 native load and actual-feature evidence; and safe upgrade/uninstall behavior. Record missing evidence as a named gate with an owner instead of inferring success from a manifest or build.
+
+The detailed candidate tables and reproduction commands remain in [runtime manifest evidence](../../planning/runtime-manifests/README.md), [native/license review](../../planning/runtime-manifests/licenses-and-native.md), and [the selected desktop-state decision](../../planning/windows-cache/decision.md).
