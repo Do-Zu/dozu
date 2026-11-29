@@ -6,7 +6,7 @@ Status: design plan. The website still uses its current API configuration; deskt
 
 Keep one Next.js frontend source and one Express backend implementation. The website continues to use its current configured backend deployment. Desktop starts the same Express code locally and must route every retained UI transport to that local instance after the supervisor discovers its port. Do not bake a remote Do-Zu API URL into the desktop client or assume a free fixed port.
 
-Desktop scope also excludes login, payment, and classroom flows. The frontend profile must start with the automatically created local owner and must not call those removed mechanisms. See the [personal desktop scope amendment](../../planning/personal-desktop-scope-amendment-2026-11-28.md).
+Desktop scope also excludes login, payment, and classroom flows. The frontend profile must start with the automatically created local owner and must not call those removed mechanisms. See the [product and data boundary in the project Wiki](https://github.com/Do-Zu/dozu/wiki/Desktop-Architecture-and-Roadmap#product-and-data-boundary).
 
 ## Recommended runtime configuration boundary
 

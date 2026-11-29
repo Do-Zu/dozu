@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "productId": "dozu-desktop",
+  "status": "proposed-contract",
+  "issue": "https://github.com/Do-Zu/dozu/issues/34",
+  "currentReleaseTargets": ["win32-x64"],
+  "futureTargetsNotInWindowsAcceptance": [
+    "darwin-x64",
+    "darwin-arm64",
+    "linux-x64"
+  ],
+  "platformRoots": {
+    "win32": {
+      "base": "%LOCALAPPDATA%",
+      "relative": "Do-Zu/Dozu",
+      "roaming": false
+    },
+    "darwin-future": {
+      "base": "~/Library/Application Support",
+      "relative": "Do-Zu/Dozu",
+      "status": "proposal-only-native-validation-required"
+    },
+    "linux-future": {
+      "base": "$XDG_DATA_HOME",
+      "fallbackBase": "$HOME/.local/share",
+      "relative": "dozu",
+      "status": "proposal-only-native-validation-required"
+    }
+  },
+  "rootEnvironment": {
+    "name": "DOZU_DATA_DIR",
+    "setBy": "electron-main-before-managed-services-start",
+    "mustBeAbsolute": true,
+    "mustBeOwnedByCurrentOsUser": true,
+    "runtimeProfileName": "DOZU_RUNTIME_PROFILE",
+    "desktopProfileValue": "desktop",
+    "desktopProfileRequiresDataRoot": true,
+    "websiteDefault": "process.cwd()",
+    "websiteMaySetCustomDataRoot": true,
+    "desktopMayWriteOutsideRoot": "only-explicit-user-selected-import-or-export"
+  },
+  "installedResources": {
+    "root": "Electron process.resourcesPath",
+    "mutableByOrdinaryUser": false,
+    "contains": [
+      "frontend and backend runtimes",
+      "PostgreSQL executables and required native libraries",
+      "Python runtime and embedding service",
+      "pinned baseline model and tokenizer",
+      "conversion, browser, font, and media resources"
+    ],
+    "missingResourceBehavior": "fail-with-repair-guidance; never-download-at-runtime",
+    "modelPathPolicy": {
+      "desktopPathSource": "supervisor-selected DOZU_EMBEDDING_MODEL_PATH referencing a manifest-listed installed resource",
+      "desktopUserProvidedOverrideInV1": false,
+      "websiteBehavior": "preserve administrator-configured DOZU_EMBEDDING_MODEL_PATH"
+    }
+  },
+  "directories": [
+    {
+      "id": "postgres-cluster",
+      "path": "database/cluster",
+      "owner": "postgres-process-as-current-os-user",
+      "contains": ["database-files", "write-ahead-log"],
+      "sourceOfTruth": true,
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "user-uploads",
+      "path": "files/uploads",
+      "owner": "express-api",
+      "sourceOfTruth": true,
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "generated-content",
+      "path": "files/generated",
+      "owner": "express-api",
+      "sourceOfTruth": true,
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "conversion-inputs",
+      "path": "files/conversion/incoming",
+      "owner": "conversion-worker",
+      "sourceOfTruth": false,
+      "cleanup": "remove-after-owning-job-completes"
+    },
+    {
+      "id": "conversion-output-staging",
+      "path": "files/conversion/outgoing",
+      "owner": "conversion-worker",
+      "sourceOfTruth": false,
+      "cleanup": "promote-retained-output-to-files/generated-otherwise-remove-after-job"
+    },
+    {
+      "id": "logs",
+      "path": "logs",
+      "owner": "supervisor-and-managed-services",
+      "containsSecrets": false,
+      "sourceOfTruth": false,
+      "cleanup": "delete-only-after-explicit-uninstall-choice",
+      "retentionPolicy": "rotation-limit-to-be-decided-by-implementation"
+    },
+    {
+      "id": "cache",
+      "path": "cache",
+      "owner": "desktop-and-managed-services",
+      "sourceOfTruth": false,
+      "cleanup": "disposable-after-stopping-owning-process"
+    },
+    {
+      "id": "electron-user-data",
+      "path": "electron",
+      "owner": "electron",
+      "sourceOfTruth": "mixed",
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "electron-session",
+      "path": "browser/session",
+      "owner": "electron-session",
+      "contains": [
+        "cookies",
+        "localStorage, including existing web auth/profile values when written, local quiz questions, memory-match progress, quiz milestones, gamification activity, and Pomodoro settings/custom-sound references",
+        "indexedDB, including user-selected Pomodoro audio Blob records in pomodoro_audio_db/audio_files (up to 30 MB per supported file)",
+        "session-storage and browser-session-state",
+        "CacheStorage and service-worker data only if introduced; current frontend source inventory found no app-owned use",
+        "rebuildable Chromium disk cache and browser runtime state"
+      ],
+      "sourceOfTruth": "may-contain-user-owned-renderer-feature-state-auth-profile-and-session-data",
+      "cleanup": "delete-only-after-explicit-uninstall-choice",
+      "evidenceSources": [
+        "apps/web/src/hooks/useLocalStorage.ts",
+        "apps/web/src/hooks/useSessionStorage.ts",
+        "apps/web/src/utils/storage.ts",
+        "apps/web/src/app/[locale]/quiz/utils/localQuiz.storage.ts",
+        "apps/web/src/app/[locale]/games/memory-match/utils/BatchManager.ts",
+        "apps/web/src/app/[locale]/flashcards/learning/hooks/useQuizMilestones.ts",
+        "apps/web/src/app/[locale]/class-based/[id]/class-quiz/[classQuizId]/start/page.tsx",
+        "apps/web/src/contexts/gamification/GamificationContext.tsx",
+        "apps/web/src/services/gamification/activityTracking.service.ts",
+        "apps/web/src/services/gamification/gamification.service.ts",
+        "apps/web/src/services/activity/activity.service.ts",
+        "apps/web/src/services/profile/profileService.ts",
+        "apps/web/src/components/pomodoro/Pomodoro.tsx",
+        "apps/web/src/lib/DBIndex/indexedDbAudio.ts",
+        "apps/web/src/app/[locale]/auth/hooks/useAuthStorage.ts",
+        "apps/web/src/utils/auth/redirectChainService.ts"
+      ]
+    },
+    {
+      "id": "temporary-work",
+      "path": "tmp/<instance-id>",
+      "owner": "owning-app-instance",
+      "sourceOfTruth": false,
+      "cleanup": "remove-only-after-owning-process-is-stopped"
+    },
+    {
+      "id": "update-staging",
+      "path": "updates/staging",
+      "owner": "updater",
+      "sourceOfTruth": false,
+      "cleanup": "retain-while-update-or-recovery-is-active"
+    }
+  ],
+  "candidateTransientArtifacts": [
+    {
+      "id": "postgres-initdb-password-ascii-temp-candidate",
+      "status": "unselected-unverified",
+      "issue": "https://github.com/Do-Zu/dozu/issues/29",
+      "activeForRuntime": false,
+      "activeForCleanup": false,
+      "containsSecret": true,
+      "secretPurpose": "One-time PostgreSQL initdb bootstrap password",
+      "locationCandidate": {
+        "base": "%SystemRoot%/Temp",
+        "relativePattern": "DoZu-<current-user-SID>/postgres-initdb/<per-launch-instance-id>/postgres-initdb-password",
+        "outsideDataRoot": true,
+        "requiresAsciiPathComponents": true,
+        "requiresNoReparsePointComponents": true
+      },
+      "requiredAccessControl": "Create a dedicated SID-scoped app directory and per-launch child directory with protected DACLs granting only the current user and required SYSTEM access; verify effective ACLs before writing the secret.",
+      "requiredLifecycle": [
+        "Create each per-launch directory and file exclusively; fail closed if ownership or ACL setup cannot be verified.",
+        "Do not log the secret or place its value in process arguments or environment variables; the --pwfile path itself is not the secret.",
+        "Remove the file and exact per-launch directory after initdb success or failure.",
+        "After forced termination, enumerate only per-launch children under the exact SID-scoped postgres-initdb directory; verify ownership and ACL, confirm no managed initdb process remains, and remove stale children. Never sweep the shared temporary directory."
+      ],
+      "activationGate": "#29 must select and prove this route; #34 must promote its exact path, ACL, owner, lifecycle, and cleanup behavior into active ownership and permission rules before implementation."
+    },
+    {
+      "id": "postgres-initdb-password-data-root-candidate",
+      "status": "unselected-unverified",
+      "issue": "https://github.com/Do-Zu/dozu/issues/29",
+      "activeForRuntime": false,
+      "activeForCleanup": false,
+      "containsSecret": true,
+      "secretPurpose": "One-time PostgreSQL initdb bootstrap password",
+      "locationCandidate": {
+        "base": "DOZU_DATA_DIR",
+        "relativePattern": "tmp/postgres-initdb/<per-launch-instance-id>/postgres-initdb-password",
+        "outsideDataRoot": false,
+        "requiresPatchedWidePathInitdb": true
+      },
+      "requiredAccessControl": "Use the active app-root DACL owned by #28; create the file exclusively and verify the effective ACL before writing the secret.",
+      "requiredLifecycle": [
+        "Create the file exclusively; fail closed if ownership or ACL setup cannot be verified.",
+        "Do not log the secret or place its value in process arguments or environment variables; the --pwfile path itself is not the secret.",
+        "Remove the file and exact per-launch directory after initdb success or failure.",
+        "After forced termination, enumerate only per-launch children under the exact app-owned tmp/postgres-initdb directory; verify ownership and ACL, confirm no managed initdb process remains, and remove stale children."
+      ],
+      "activationGate": "#29 must select and prove a reproducible Windows initdb build that supports Unicode paths; #34 must promote the exact path and lifecycle into active ownership rules before implementation."
+    }
+  ],
+  "databaseRecords": {
+    "owner": "per-user-postgresql",
+    "sourceOfTruth": [
+      "single automatically created local owner profile and its internal authorization role",
+      "API-backed settings and study progress",
+      "durable desktop job metadata and results when issue 30 is implemented",
+      "opaque file IDs mapped to canonical relative paths and generated-content ownership"
+    ],
+    "websiteRedisProfile": "unchanged",
+    "desktopJobMigrationStatus": "decision-recorded-implementation-pending"
+  },
+  "externalStores": [
+    {
+      "id": "windows-credential-manager",
+      "platform": "win32",
+      "contains": ["provider credentials", "DoZu Desktop bootstrap secrets"],
+      "serviceNameScope": "DoZu Desktop only",
+      "cleanup": "remove-app-scoped-entries-only-after-explicit-delete-choice",
+      "plaintextFilesAllowed": false
+    }
+  ],
+  "externalUserPaths": {
+    "examples": [
+      "user-selected-import-source",
+      "user-selected-export-destination"
+    ],
+    "insideDataRootRequired": false,
+    "appMayDelete": false,
+    "accessPolicy": "only-for-explicit-user-request"
+  },
+  "permissions": {
+    "owner": "current-windows-user-sid",
+    "otherUsers": "no-access-by-default",
+    "installedResourcesWritable": false,
+    "requiredSystemPrincipals": "minimum-needed-by-installer-and-managed-processes",
+    "pathChecks": [
+      "absolute-root",
+      "reject-device-namespace",
+      "reject-unc-and-mapped-network-root",
+      "require-local-fixed-volume",
+      "canonical-root-and-existing-ancestors",
+      "reject-traversal-outside-root",
+      "reject-symlink-or-reparse-point-escape",
+      "verify-ownership-before-create-and-use"
+    ]
+  },
+  "uninstall": {
+    "offersKeepData": true,
+    "offersDeleteAllAppOwnedData": true,
+    "defaultChoice": "keep-data",
+    "deleteAppScopedCredentials": true,
+    "neverDelete": [
+      "external-user-paths",
+      "unrelated-browser-profiles",
+      "other-app-credentials"
+    ],
+    "reportPartialCleanup": true
+  },
+  "evidenceStatus": {
+    "windowsPathContractDefined": true,
+    "desktopLexicalPathContainment": "implemented-unverified",
+    "parentPathTraversalRejected": "implemented-unverified",
+    "runtimeDirectoryLinkChecks": "implemented-unverified",
+    "windowsReparsePointQuery": "implemented-unverified",
+    "missingLeafParentBoundary": "implemented-unverified",
+    "desktopProfileGuard": "implemented-unverified",
+    "windowsLocalVolumeGuard": "implemented-unverified",
+    "windowsPathComponentValidation": "implemented-unverified",
+    "apiRuntimePathIntegration": "partial-unverified",
+    "converterOutputBoundary": "implemented-unverified",
+    "converterInputAndDeleteBoundary": "implemented-unverified",
+    "embeddingFileRootBoundary": "implemented-unverified",
+    "embeddingLocalVolumeGuard": "implemented-unverified",
+    "embeddingLocalPdfOpenBoundary": "implemented-unverified",
+    "embeddingTempCacheBoundary": "implemented-unverified",
+    "embeddingUploadRootCoordination": "pending-supervisor-integration",
+    "apiEmbeddingFileOperationInventory": "static-source-sweep-complete-runtime-unverified",
+    "frontendBrowserStorageInventory": "source-sweep-complete-sessionData-root-unverified",
+    "desktopRendererAuthStateReview": "pending-local-owner-flow",
+    "electronSessionDataRooting": false,
+    "browserSessionStorageReporting": false,
+    "windowsPackagedPathResolution": false,
+    "windowsAclEnforcement": false,
+    "fileOpenBoundaryValidation": "source-sweep-complete-path-preflight-only",
+    "canonicalEscapeEnforcement": "implemented-unverified",
+    "portableFileReferences": "pending-issue-18-storage-adapter",
+    "backupRestoreIntegration": "deferred-beyond-v1",
+    "uninstallDeleteIntegration": false,
+    "macosLinuxNativeValidation": "deferred-to-future-platform-support"
+  },
+  "backupRestore": {
+    "enabledInV1": false,
+    "status": "deferred-beyond-v1",
+    "issue": "https://github.com/Do-Zu/dozu/issues/35"
+  }
+}
