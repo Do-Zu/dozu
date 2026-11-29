@@ -23,6 +23,9 @@ flowchart TD
   C --> X[Shared Axios client validates request target]
   C --> T[GET and POST event streams resolve the local API path]
   C --> P[Profile resolves relative avatar URLs and upload destination]
+  C --> U[General upload checks storage profile]
+  U -->|website| W[Existing R2 upload flow]
+  U -->|desktop| L[Local upload pending issue 18]
   X --> A[Local Express API]
   T --> A
   P --> A
@@ -33,5 +36,7 @@ The shared Axios client waits for validated discovery before attaching headers o
 Both event stream hooks share runtime discovery for desktop and use the configured SSE origin on the website. Cleanup prevents a pending lookup from opening a stale connection after an effect ends or a POST stream is replaced. Packaged verification must cover cookies or local owner authorization, events and completion, and confirm that local GET stream routes serve the response directly. Browser EventSource follows redirects.
 
 Profile avatar paths under `/uploads/` and the existing avatar upload caller now use runtime discovery on desktop. The Express avatar upload route is currently disabled. File serving and avatar upload need the desktop storage and authorization contract before they can be verified end to end. The classroom quiz socket is disabled in the desktop build under the personal app scope.
+
+The shared upload API rejects R2 presigning, upload completion, and multipart operations in the desktop build before making a request. The existing single-file Express route persists an absolute path. General desktop uploads therefore await [#18](https://github.com/Do-Zu/dozu/issues/18), which supplies the local upload and readback contract with stable file references. The API must also enforce the storage profile before packaged release.
 
 The remaining work in [#11](https://github.com/Do-Zu/dozu/issues/11) includes activity fetches, general upload URL construction and responses, the notification socket, and a server-side resolver for any retained SSR requests. Verify random-port startup, browser access, local database readback, and the website profile. The local owner session in #40 and supervisor wiring in #28 remain separate implementation inputs.
