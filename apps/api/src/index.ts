@@ -20,6 +20,11 @@ import { quizActivityWebSocketService } from './libs/websocket/quizActivity.webs
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { isDesktopRuntime } from './config/runtimePaths.config';
 import { migrateDesktopSchema } from './config/desktopMigrations.config';
+import { readDesktopSessionConfig } from './config/desktopSession.config';
+import { asyncHandler } from './middleware/handler/handler.v2';
+import { DESKTOP_SESSION_BOOTSTRAP_PATH, desktopSessionBoundary } from './middleware/desktopSession.middleware';
+import { DESKTOP_SESSION_COOKIE, issueDesktopOwnerSession } from './services/auth/desktopOwnerSession.service';
+import { SuccessResponse } from './core/success';
 
 setupGlobalErrorHandlers();
 
@@ -28,11 +33,16 @@ const app: Application = express();
 // Configure trust proxy for rate limiting and IP detection
 // This allows Express to trust reverse proxy headers like X-Forwarded-For
 // Essential for apps running behind reverse proxies.
-app.set('trust proxy', config.trustProxy);
+app.set('trust proxy', isDesktopRuntime ? false : config.trustProxy);
 
 // const httpServer = createServer(app);
 
 const { host, port } = config.server;
+
+if (isDesktopRuntime) {
+    app.use(cookieParser());
+    app.use(desktopSessionBoundary(readDesktopSessionConfig().uiOrigin));
+}
 
 //Parsing middleware
 app.use(parserMiddleware.json());
@@ -41,7 +51,7 @@ app.use(parserMiddleware.urlencoded());
 app.use(helmet());
 app.use(cors());
 
-app.use(cookieParser());
+if (!isDesktopRuntime) app.use(cookieParser());
 
 // Middleware to log requests
 app.use(morganConfig);
@@ -64,6 +74,19 @@ app.get('/health', async (req: Request, res: Response) => {
     });
 });
 
+if (isDesktopRuntime) {
+    app.post(DESKTOP_SESSION_BOOTSTRAP_PATH, asyncHandler(async (req, res) => {
+        const token = await issueDesktopOwnerSession(req.headers.authorization);
+        res.setHeader('Cache-Control', 'no-store');
+        res.cookie(DESKTOP_SESSION_COOKIE, token, { httpOnly: true, sameSite: 'strict', path: '/api' });
+        res.status(204).end();
+    }));
+    app.get('/api/desktop/session', (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        SuccessResponse.ok(res, req.currentUser?.user);
+    });
+}
+
 app.use('/api', router);
 
 // Handle 404 errors for undefined routes
@@ -79,7 +102,7 @@ const httpServer = createServer(app);
 
 // Initialize base WebSocket server first (for job-based connections)
 // This creates the Socket.IO server instance
-webSocketService.initialize(httpServer);
+if (!isDesktopRuntime) webSocketService.initialize(httpServer);
 
 // Initialize Notification WebSocket service
 // This reuses the same Socket.IO instance from base service to avoid conflicts
@@ -87,7 +110,7 @@ webSocketService.initialize(httpServer);
 
 // Initialize Quiz Activity WebSocket service
 // This reuses the same Socket.IO instance for realtime quiz activity tracking
-quizActivityWebSocketService.initialize(httpServer);
+if (!isDesktopRuntime) quizActivityWebSocketService.initialize(httpServer);
 
 // Start server
 const handleServerListening = () => {
@@ -101,7 +124,7 @@ const handleServerListening = () => {
 
     const listeningHost = isDesktopRuntime ? '127.0.0.1' : host;
     logger.info(`Server is running at http://${listeningHost}:${port}`);
-    logger.info('WebSocket server initialized and ready for connections');
+    if (!isDesktopRuntime) logger.info('WebSocket server initialized and ready for connections');
 };
 
 // Desktop services must stay on loopback even when the caller supplies a broad HOST value.
