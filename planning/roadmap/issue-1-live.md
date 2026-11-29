@@ -150,7 +150,7 @@ Execute and attach fresh evidence through these existing delivery children, reta
 - [ ] #11–#17/#39/#40: reviewed adoption of candidate fixes, full retained Next UI and website, real local bootstrap/seeds, shared browser/backend behavior and complete workflows; 84-page source inventory is not runtime parity.
 - [ ] #7/#23/#32/#38: complete pinned runtime/model/browser/font/conversion resources, genuine installer and installed footprint; 250 MB/750 MB targets and all startup/memory targets remain unchanged.
 - [ ] #22/#45/#46/#47: native Windows 10/11 x64, macOS 13+ Intel/ARM64, Ubuntu 22.04/Debian 12 x64 evidence on required configurations. Windows developer-host smoke checks do not pass this matrix.
-- [ ] #25/#28/#31/#33–#37: lifecycle, clean-machine setup, process readiness/recovery, security/credentials, backup/restore/upgrades, and uninstall keep/delete evidence.
+- [ ] #25/#28/#31/#33–#37: lifecycle, clean-machine setup, process readiness/recovery, security/credentials, data-safe upgrades, and uninstall keep/delete evidence. Full-app backup/export/restore remains deferred beyond v1 under #35.
 - [ ] #18–#21/#27/#30/#42–#44: local state/files/jobs/cache plus genuine external integrations and authoritative same-LAN classroom host. Payment execution stays deferred/blocked under #41; payment/history/admin pages stay inventoried.
 
 The 2026-11-11 amendment remains authoritative: local speech-to-text and speech-only assets are excluded; media playback and genuine YouTube transcript text retrieval remain; PostgreSQL stays and pgvector is deferred. No required Dozu-hosted service/cloud synchronization or new scope reduction is introduced.
