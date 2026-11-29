@@ -22,7 +22,7 @@ const listeners = new Set<() => void>();
 
 function setOwner(value: User) {
     owner = value;
-    for (const notify of listeners) notify();
+    listeners.forEach((notify) => notify());
 }
 
 function subscribe(notify: () => void) {

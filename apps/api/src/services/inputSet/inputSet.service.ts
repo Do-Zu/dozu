@@ -132,7 +132,7 @@ class InputSetService {
         title?: string;
     }) => {
         // Storage input set of topic
-        let formattedMetadata = await this.convertYoutubeContentToBalancedSegments({ metadata, contentType });
+        let formattedMetadata: MetaDataInputSet = await this.convertYoutubeContentToBalancedSegments({ metadata, contentType });
         const desktopFile = isDesktopRuntime && contentType === RESOURCE_CONTENT_TYPE.FILE;
         const desktopMedia = isDesktopRuntime && contentType === RESOURCE_CONTENT_TYPE.MEDIA;
         if (desktopFile || desktopMedia) {
@@ -226,11 +226,12 @@ class InputSetService {
     }: {
         metadata: MetaDataInputSet;
         contentType: ResourceContentType;
-    }) {
+    }): Promise<MetaDataInputSet> {
         if (contentType !== RESOURCE_CONTENT_TYPE.YOUTUBE) {
             return metadata;
         }
-        const { content, segments } = safeDestructure(metadata) as YoutubeResourceMetadata;
+        const youtubeMetadata = safeDestructure(metadata) as YoutubeResourceMetadata;
+        const { content, segments } = youtubeMetadata;
 
         try {
             const balancedSegments = youtubeService.generateBalanceSegment({
@@ -239,7 +240,7 @@ class InputSetService {
             });
 
             return {
-                ...metadata,
+                ...youtubeMetadata,
                 content: balancedSegments,
             };
         } catch (error) {
