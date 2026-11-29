@@ -1,5 +1,7 @@
 # Active delivery reconciliation
 
+> Historical reconciliation notes below are dated snapshots, not the current product contract. The 2026-11-29 approved Windows v1 scope is in [desktop-v1-scope.md](../../docs/plan/desktop-v1-scope.md); full-app backup/export/restore is deferred under #35, and desktop sign-in, payment execution and classroom workflows are excluded. macOS/Linux are later expansion targets. Use live GitHub issues and Project #6 as the delivery tracker.
+
 **#7 foundation closure — 2026-11-13:** The user explicitly authorized separating the delivered JavaScript tooling foundation from later desktop proof. [The closure ledger](../toolchains/closure/README.md) records revised completed criteria, original unpassed criteria/owners, #48/#49 moved to this open roadmap, and #38 Ready as the next executable step. This supersedes the earlier #7-open checkpoint below; #1's product/release acceptance remains open.
 
 **#7 follow-ups — 2026-11-13:** The user's completion review leaves #7 open/In Progress. [The gap ledger](../toolchains/follow-ups/README.md) links every unpassed criterion to an existing delivery issue or new #48/#49, which are open #7 subissues on Project #6. No full runtime/platform acceptance is inferred, and existing dependency/ownership fields are preserved.
@@ -33,4 +35,4 @@ The 2026-11-11 amendment remains authoritative: local speech-to-text and speech-
 #5 source import depends only on completed #3 and starts now; #6 workspace/build graph waits for #5 acceptance. First step: tracked-source provenance, exclusion ledger, bounded secret preflight and history/attribution/license review, preserving all three originals. No owner is invented; #1's existing assignment and #5's current assignment are preserved. Unsanitized source history must not be pushed. Existing #4 prerequisite links on #7/#12/#15/#34 and native proof tasks remain unresolved architecture gates pending a reviewed dependency transition; cancellation does not satisfy them or make them ready.
 <!-- dozu-roadmap-checkpoint-2026-11-12:end -->
 
-Local snapshot preparation: `python planning/roadmap/reconcile.py`. Live issue/project snapshots are stored alongside this report. The original 44-item dashboard and the 47-item board are distinct inventories.
+Historical snapshot preparation used `python planning/roadmap/reconcile.py`; do not use it to publish current criteria until its cached issue inputs and generated acceptance text are refreshed from the live tracker. Live issue/project snapshots are stored alongside this report. The original 44-item dashboard and the older 47-item board are distinct inventories.

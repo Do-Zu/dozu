@@ -2,7 +2,7 @@
 
 Main board: [Dozu Project #6](https://github.com/orgs/Do-Zu/projects/6). [Roadmap #1](https://github.com/Do-Zu/dozu/issues/1). [Tracking rules](work-tracking.md).
 
-44 published issues: 4 tickets and 40 tasks. All existing UI inventory remains; payment execution is explicitly deferred under #41 and classroom v1 is LAN per the 2026-11-10 user decision. See platform-support.md and integration-decisions.md. Values below are planning snapshots; use the live board/issue metadata for current status and ownership. Complexity estimates are provisional, not delivery dates; XL items need executable breakdown.
+Historical issue snapshot: 44 published issues (4 tickets, 40 tasks) at the time this manifest was created; later follow-ups have been published. The currently approved product boundary is Windows x64 desktop v1, with macOS/Linux later; desktop sign-in, payment execution and classroom workflows are excluded, while the website remains unchanged. Full-app backup/export/restore is deferred beyond v1 under #35; safe upgrades and uninstall Keep/Delete remain required. See [platform-support.md](platform-support.md), [integration-decisions.md](integration-decisions.md), and [desktop v1 scope](../docs/plan/desktop-v1-scope.md). Values below are historical planning snapshots; use live issues and Project #6 for status, ownership and criteria. Complexity estimates are provisional, not delivery dates; XL items need executable breakdown.
 
 | Issue | Type | Status snapshot | Priority | Complexity | Phase | Prerequisites |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -62,23 +62,23 @@ Planning complexity: XL - Umbrella delivery spanning the full product; execute t
 Dependencies: None
 
 ## Outcome
-Package the complete existing website, backend and local data stack for Windows, macOS and Linux. Internet-enabled third-party features remain genuine integrations. Each user's computer is the primary source of truth.
+Package the existing Next.js UI, backend and local data stack as a Windows 10/11 x64 desktop app. Keep the website deployment unchanged; macOS and Linux are later expansion targets. Internet-enabled third-party integrations remain genuine where technically feasible. Each desktop user's computer is the primary source of truth.
 
 ## Acceptance criteria
-- [ ] Next.js frontend, Express/business logic, PostgreSQL/pgvector, local files/jobs and FastAPI run on the user's machine without manual runtime/database setup.
-- [ ] Preserve ALL pages, layouts, components, navigation, roles, locales and features; retain the website build and a localhost browser interface using the same local backend.
-- [ ] Google/YouTube/email/payments/AI/classroom integration limitations have verified desktop-compatible designs; no online feature is silently removed or replaced with a simulation.
-- [ ] Application data, accounts, progress, settings, jobs and uploads remain local; no required central Dozu service, cloud database or synchronization.
-- [ ] Clean-machine installation, restart/crash recovery, data-safe upgrade/migration, complete feature parity and uninstall keep/delete options pass on each supported platform. Full-app backup/restore is deferred beyond v1 under #35.
+- [ ] Existing Next.js UI, Express/business logic, PostgreSQL, local files/jobs and FastAPI run on Windows x64 without manual runtime/database setup; do not make v1 depend on pgvector.
+- [ ] Preserve included pages, layouts, components, navigation, locales and owner/admin tools; keep the website build and its existing routes/behavior unchanged.
+- [ ] Desktop public sign-in, payment execution and classroom workflows are excluded. Retain other genuine third-party integrations where feasible; document provider-specific callback, secret and remote-state limits.
+- [ ] Desktop application data, progress, settings, jobs and uploads remain local; no central Dozu service, cloud database or synchronization is required.
+- [ ] Clean-machine Windows installation, restart/recovery, data-safe in-place upgrades, retained-feature parity and uninstall Keep/Delete pass. Full-app backup/export/restore is deferred beyond v1 under #35.
 
 ## Architecture constraints
-The complete existing Next.js UI and Express backend run locally with a local database/files. Desktop and local browser use the same localhost backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. All pages/features remain in release scope.
+The retained Next.js UI and Express backend run locally with a local database/files on desktop; the existing website uses its current hosted runtime profile. Desktop and any supported local browser interface use the same loopback-only backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. Desktop capability exclusions do not remove website pages or behavior.
 
 ## Authoritative requirement update
 The user's latest clarification requires a self-hosted, local-first desktop with optional internet connectivity. It supersedes both earlier remote-backend and fully air-gapped assumptions. Third-party APIs are allowed; the application backend and authoritative storage remain local.
 
 ## Recommended stack
-Electron + TypeScript supervising the existing Next.js standalone app, existing Express API, bundled PostgreSQL/pgvector, durable local jobs/cache adapters, and bundled FastAPI/embedding model. Preserve external AI provider interfaces with scoped user-owned credentials. pnpm workspaces/Turborepo + uv for development/build tooling.
+Electron + TypeScript supervising the existing Next.js standalone app, existing Express API, bundled PostgreSQL, durable local jobs/cache adapters, and bundled FastAPI/embedding model. Preserve PostgreSQL and the approved pgvector deferral. Preserve retained external provider interfaces with scoped user-owned credentials. pnpm workspaces/Turborepo + uv for development/build tooling.
 
 ## Repository
 ```text

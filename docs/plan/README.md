@@ -11,6 +11,7 @@ This is the implementation-plan index. Each building step gets its own Markdown 
 - Store desktop accounts, progress, settings, jobs, and application-owned files locally. No central Do-Zu backend, cloud database, or synchronization service is required.
 - Allow internet access for retained features that need real third-party services, such as YouTube retrieval, configured AI APIs, and email delivery where an included workflow uses it. Desktop account sign-in, payment, and classroom flows are excluded; the website is unchanged. Store user-owned provider credentials securely and do not ship shared publisher secrets.
 - First native target: Windows x64. Treat macOS and Linux as later expansion targets that need their own native packaging and acceptance.
+- The current approved product boundary and implementation dependencies are recorded in [desktop v1 scope and architecture](desktop-v1-scope.md). Full-app backup/export/restore is future-only; in-place upgrade safety and uninstall Keep/Delete remain required.
 
 ## Recommended stack
 
@@ -63,6 +64,8 @@ flowchart LR
 The desktop and website share backend source and contracts. Their runtime profiles, databases, and file providers stay separate. A local browser, if supported, talks to the same running desktop API through localhost.
 
 ## Delivery sequence
+
+The sequence is constrained by the approved scope in [desktop-v1-scope.md](desktop-v1-scope.md); issue descriptions/acceptance are the live delivery contract. The historical backlog snapshot may not reflect every live amendment.
 
 | Step                                                                     | Issues                                      | Plan                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

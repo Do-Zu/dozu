@@ -17,24 +17,26 @@ Keep exactly one status, priority and complexity label per issue. Assign an owne
 Priority: P0 architecture/foundation unblockers; P1 required feature/integration/release work; P2 required supporting work later in the sequence; P3 optional/future only if explicitly added. Complexity: S contained; M moderate; L cross-system/native/security; XL umbrella/high uncertainty requiring breakdown.
 <!-- dozu-tracking:end -->
 
+> Scope mirror updated 2026-11-29. The live [GitHub #1](https://github.com/Do-Zu/dozu/issues/1) issue and [approved v1 plan](../../docs/plan/desktop-v1-scope.md) are authoritative; historical amendments below record prior decisions.
+
 ## Outcome
-Package the complete existing website, backend and local data stack for Windows, macOS and Linux. Internet-enabled third-party features remain genuine integrations. Each user's computer is the primary source of truth.
+Package the existing Next.js UI, backend and local data stack as a Windows 10/11 x64 desktop app. Keep the website deployment unchanged; macOS and Linux are later expansion targets. Preserve genuine third-party integrations where technically feasible. Each desktop user's computer is the primary source of truth.
 
 ## Acceptance criteria
-- [ ] Next.js frontend, Express/business logic, PostgreSQL, local files/jobs and FastAPI run on the user's machine without manual runtime/database setup.
-- [ ] Preserve ALL pages, layouts, components, navigation, roles, locales and features; retain the website build and a localhost browser interface using the same local backend.
-- [ ] Google/YouTube/email/payments/AI/classroom integration limitations have verified desktop-compatible designs; no online feature is silently removed or replaced with a simulation.
-- [ ] Application data, accounts, progress, settings, jobs and uploads remain local; no required central Dozu service, cloud database or synchronization.
-- [ ] Clean-machine installation, restart/crash recovery, upgrade/backup/restore, complete feature parity and uninstall keep/delete options pass on every supported platform.
+- [ ] Existing Next.js UI, Express/business logic, PostgreSQL, local files/jobs and FastAPI run on Windows x64 without manual runtime/database setup; pgvector is not a v1 prerequisite.
+- [ ] Preserve included pages, layouts, components, navigation, locales and owner/admin tools; retain the website build and all existing website routes/behavior.
+- [ ] Desktop public sign-in, payment execution and classroom workflows are excluded. Retain other genuine integrations where feasible; document callback, secret and remote-state limitations.
+- [ ] Desktop data, progress, settings, jobs and uploads remain local; no central Do-Zu backend, cloud database or synchronization is required.
+- [ ] Clean-machine Windows install, restart/recovery, safe in-place upgrades, retained-feature parity and uninstall Keep/Delete pass. Full-app backup/export/restore is deferred beyond v1 under #35.
 
 ## Architecture constraints
-The complete existing Next.js UI and Express backend run locally with a local database/files. Desktop and local browser use the same localhost backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. All existing pages remain in scope; explicit v1 capability deferrals in the 2026-11-11 amendment below apply.
+The retained Next.js UI and Express backend run locally with a local database/files on desktop; the website retains its current hosted runtime. Desktop and any supported local browser interface use the same loopback-only backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Do-Zu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. Desktop exclusions do not remove website pages or behavior.
 
 ## Authoritative requirement update
 The user's latest clarification requires a self-hosted, local-first desktop with optional internet connectivity. It supersedes both earlier remote-backend and fully air-gapped assumptions. Third-party APIs are allowed; the application backend and authoritative storage remain local.
 
 ## Recommended stack
-Electron + TypeScript supervising the existing Next.js standalone app, existing Express API, bundled PostgreSQL, durable local jobs/cache adapters, and bundled FastAPI/embedding model. Preserve external AI provider interfaces with scoped user-owned credentials. pnpm workspaces/Turborepo + uv for development/build tooling.
+Electron + TypeScript supervising the existing Next.js standalone app, existing Express API, bundled PostgreSQL, durable local jobs/cache adapters, and bundled FastAPI/embedding model. Preserve PostgreSQL and the approved pgvector deferral. Preserve retained external provider interfaces with scoped user-owned credentials. pnpm workspaces/Turborepo + uv for development/build tooling.
 
 ## Repository
 ```text
