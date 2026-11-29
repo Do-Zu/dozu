@@ -9,6 +9,7 @@ import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { TypeInsertInputSet } from '@/models';
 import { insertInputSet } from '@/repositories/inputSet.repo';
 import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
+import { getLocalUploadInfo, persistLocalUpload } from '@/services/uploads/files/localUpload.service';
 import { assertOwnedDataFilePath, isDesktopRuntime } from '@/config/runtimePaths.config';
 import fs from 'node:fs';
 
@@ -32,6 +33,14 @@ class UploadFileController {
      * POST /api/upload/single
      */
     public async uploadSingleFile(req: Request, res: Response): Promise<void> {
+        if (isDesktopRuntime) {
+            if (!req.file) throw new BadRequest('No file uploaded');
+            const userId = getUserIdFromRequest(req);
+            const upload = await persistLocalUpload(req.file, userId);
+            SuccessResponse.created(res, upload, 'File uploaded successfully');
+            return;
+        }
+
         try {
             const file = req.file;
 
@@ -132,6 +141,12 @@ class UploadFileController {
      * GET /api/upload/:fileId
      */
     public async getFileInfo(req: Request, res: Response): Promise<void> {
+        if (isDesktopRuntime) {
+            const upload = await getLocalUploadInfo(getUserIdFromRequest(req), req.params.fileId);
+            SuccessResponse.ok(res, upload, 'File information retrieved successfully');
+            return;
+        }
+
         try {
             const { fileId } = req.params;
 
