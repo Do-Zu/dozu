@@ -5,13 +5,34 @@ import { BadRequest, NotFoundError, ServiceUnavailable } from '@/core/error';
 import type { IConfigParamLLM, IGenerateOptions } from '@/dtos/generate/models/GenerateContentRequestInterface';
 import { startDesktopQueueProvider } from '@/libs/bullmq/desktopQueue.lib';
 import { getDefaultProviderWithApiKeyAndModels, getRateLimitForModel } from '@/repositories/generate/llm/llm.repo';
-import { reserveDesktopGenerationRequest } from '@/repositories/generate/desktopGenerationQuota.repo';
+import {
+    extendDesktopProviderCooldown,
+    getDesktopProviderCooldown,
+    reserveDesktopGenerationRequest,
+} from '@/repositories/generate/desktopGenerationQuota.repo';
 import { generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
 import { STATUS_GEN } from '../utils/constant';
 
 const MAX_CONTENT_BYTES = 2 * 1024 * 1024;
 const RETENTION_SECONDS = 24 * 60 * 60;
+const DEFAULT_COOLDOWN_SECONDS = 60 * 60;
 const JOB_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+class ProviderCooldown extends ServiceUnavailable {
+    constructor(readonly retryAt: number) {
+        super('The configured generation provider is in cooldown');
+    }
+}
+
+class ProviderCredentialsRejected extends ServiceUnavailable {}
+
+const retryDelaySeconds = (header: string | undefined): number => {
+    if (!header) return DEFAULT_COOLDOWN_SECONDS;
+    const value = header.trim();
+    const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+    return Number.isSafeInteger(seconds) && seconds >= 0 && seconds <= 2147483647
+        ? Math.max(1, seconds) : DEFAULT_COOLDOWN_SECONDS;
+};
 
 interface IDesktopGenerationInput {
     ownerId: number;
@@ -56,7 +77,11 @@ const prepareCompletion = async ({ ownerId, content, type, options, config }: ID
     const dayLimit = limits?.requestPerDay ?? 1000;
     const reserved = minuteLimit > 0 && dayLimit > 0
         && await reserveDesktopGenerationRequest(ownerId, apiKey.keyId, model.modelId, minuteLimit, dayLimit);
-    if (!reserved) throw new Error('Configured generation provider quota reached');
+    if (!reserved) {
+        const cooldown = await getDesktopProviderCooldown(ownerId, apiKey.keyId, model.modelId);
+        if (cooldown !== undefined) throw new ProviderCooldown(cooldown);
+        throw new ServiceUnavailable('The configured generation provider quota or settings changed');
+    }
 
     const client = new OpenAI({ apiKey: apiKey.keyValue, baseURL: provider.baseUrl, maxRetries: 0, timeout: 90_000 });
     const params: OpenAI.Chat.ChatCompletionCreateParams = {
@@ -67,45 +92,73 @@ const prepareCompletion = async ({ ownerId, content, type, options, config }: ID
         top_p: config.top_p,
         response_format: { type: type === 'SHORT_SUMMARY' ? 'text' : 'json_object' },
     };
-    return { client, params };
+    const handleFailure = async (error: unknown): Promise<never> => {
+        if (error instanceof OpenAI.APIError) {
+            if (error.status === 429) {
+                await extendDesktopProviderCooldown(ownerId, apiKey.keyId, model.modelId,
+                    retryDelaySeconds(error.headers?.['retry-after']));
+                throw new ServiceUnavailable('The configured generation provider rate-limited the request');
+            }
+            if (error.status === 401 || error.status === 403) {
+                throw new ProviderCredentialsRejected('The configured generation provider rejected its credentials');
+            }
+        }
+        throw new ServiceUnavailable('The configured generation provider did not return a result');
+    };
+
+    return { client, params, handleFailure };
 };
 
 const generate = async (input: IDesktopGenerationInput) => {
-    const { client, params } = await prepareCompletion(input);
-    const completion = await client.chat.completions.create({ ...params, stream: false }).catch(() => {
-        throw new Error('The configured generation provider did not return a result');
-    });
+    const { client, params, handleFailure } = await prepareCompletion(input);
+    const completion = await client.chat.completions.create({ ...params, stream: false }).catch(handleFailure);
     const body = completion.choices[0]?.message.content?.trim();
     if (!body) throw new Error('The configured generation provider returned an empty result');
-    return input.type === 'SHORT_SUMMARY' ? body : JSON.parse(body) as unknown;
+    if (input.type === 'SHORT_SUMMARY') return body;
+    return Promise.resolve(body).then(text => JSON.parse(text) as unknown).catch(() => {
+        throw new ServiceUnavailable('The configured generation provider returned invalid JSON');
+    });
 };
 
 export const streamDesktopGeneration = async function* (input: IDesktopGenerationInput) {
     if (typeof input.content !== 'string' || !input.content.trim() || Buffer.byteLength(input.content) > MAX_CONTENT_BYTES) {
         throw new BadRequest('Generation content is empty or exceeds the local size limit');
     }
-    const { client, params } = await prepareCompletion(input);
-    const stream = await client.chat.completions.create({ ...params, stream: true }).catch(() => {
-        throw new ServiceUnavailable('The configured generation provider did not open a stream');
-    });
+    const { client, params, handleFailure } = await prepareCompletion(input);
+    const stream = await client.chat.completions.create({ ...params, stream: true }).catch(handleFailure);
+    const iterator = stream[Symbol.asyncIterator]();
     let hasContent = false;
-    for await (const part of stream) {
-        const chunk = part.choices[0]?.delta.content;
-        if (chunk) {
-            hasContent = true;
-            yield { status: STATUS_GEN.connected, data: chunk };
+    try {
+        let next = await iterator.next().catch(handleFailure);
+        while (!next.done) {
+            const chunk = next.value.choices[0]?.delta.content;
+            if (chunk) {
+                hasContent = true;
+                yield { status: STATUS_GEN.connected, data: chunk };
+            }
+            next = await iterator.next().catch(handleFailure);
         }
+    } finally {
+        await iterator.return?.().catch(handleFailure);
     }
     if (!hasContent) throw new ServiceUnavailable('The configured generation provider returned an empty stream');
 };
 
 export const startDesktopGeneration = async () => {
+    const { DelayedError, UnrecoverableError } = await import('bullmq-desktop');
     const provider = await startDesktopQueueProvider();
     const jobs = await getQueue();
     await jobs.waitUntilReady();
-    const worker = provider.createWorker<IDesktopGenerationInput, unknown>(jobs.name, async job => {
+    const worker = provider.createWorker<IDesktopGenerationInput, unknown>(jobs.name, async (job, token) => {
         await job.updateProgress(10);
-        const result = await generate(job.data);
+        const result = await generate(job.data).catch(async (error: unknown) => {
+            if (error instanceof ProviderCredentialsRejected) throw new UnrecoverableError(error.message);
+            if (error instanceof ProviderCooldown && token) {
+                await job.moveToDelayed(Math.max(error.retryAt, Date.now() + 100), token);
+                throw new DelayedError();
+            }
+            throw error;
+        });
         await job.updateProgress(100);
         return result;
     });

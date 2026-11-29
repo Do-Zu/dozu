@@ -142,6 +142,10 @@ const DESKTOP_MIGRATIONS = [
                 FROM public.desktop_generation_quota GROUP BY owner_id, day_bucket`,
         ],
     },
+    {
+        id: '007-desktop-provider-cooldown',
+        statements: [sql`ALTER TABLE public.desktop_generation_quota ADD COLUMN cooldown_until timestamptz`],
+    },
 ];
 
 export const migrateDesktopSchema = async (): Promise<void> => {
