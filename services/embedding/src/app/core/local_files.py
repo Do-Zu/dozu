@@ -3,6 +3,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import requests
 from .config import settings
+from .path_security import resolve_existing_file_without_links
 
 
 def read_pdf(source: str, timeout: int) -> bytes:
@@ -42,9 +43,9 @@ def _read_pdf(source: str, timeout: int) -> bytes:
     if not root.is_absolute() or not path.is_absolute():
         raise RuntimeError("PDF paths must be absolute")
     try:
-        root, path = root.resolve(strict=True), path.resolve(strict=True)
-        if not path.is_relative_to(root) or not path.is_file() or path.suffix.lower() != ".pdf":
-            raise RuntimeError("PDF is outside the authorized file root")
+        path = resolve_existing_file_without_links(root, path, "Local PDF")
+        if path.suffix.lower() != ".pdf":
+            raise RuntimeError("Authorized local file is not a PDF")
         with path.open("rb") as stream:
             data = stream.read(settings.MAX_FILE_BYTES + 1)
         if len(data) > settings.MAX_FILE_BYTES:
