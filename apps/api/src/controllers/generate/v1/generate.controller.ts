@@ -6,7 +6,11 @@ import path from 'node:path';
 import sanitize from 'sanitize-filename';
 import { BadRequest } from '@/core/error';
 import { generateConfig } from '@/config/generate.config';
-import { ensureOwnedDataDirectory, isDesktopRuntime } from '@/config/runtimePaths.config';
+import {
+    assertOwnedDataFilename,
+    ensureOwnedDataDirectory,
+    isDesktopRuntime,
+} from '@/config/runtimePaths.config';
 
 // Configure multer for file uploads
 const uploadDir = generateConfig.uploadDir;
@@ -22,14 +26,19 @@ const storage = multer.diskStorage({
         }
     },
     filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        if (!isDesktopRuntime) {
-            cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-            return;
-        }
+        try {
+            const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+            if (!isDesktopRuntime) {
+                cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+                return;
+            }
 
-        const safeName = sanitize(file.originalname) || 'upload';
-        cb(null, `${file.fieldname}-${uniqueSuffix}-${safeName}`);
+            const safeName = sanitize(file.originalname) || 'upload';
+            const fileName = `${file.fieldname}-${uniqueSuffix}-${safeName}`;
+            cb(null, assertOwnedDataFilename(uploadDir, fileName));
+        } catch (error) {
+            cb(error instanceof Error ? error : new Error(String(error)), '');
+        }
     },
 });
 

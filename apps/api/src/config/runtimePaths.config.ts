@@ -210,6 +210,23 @@ export const assertOwnedDataFilePath = (filePath: string, allowMissing = false):
     return currentPath;
 };
 
+/**
+ * Validate the final leaf generated for a desktop disk-backed upload. Multer
+ * writes after this preflight, so path replacement between validation and use
+ * remains part of the documented same-user race boundary.
+ */
+export const assertOwnedDataFilename = (directoryPath: string, filename: string): string => {
+    if (!isDesktopRuntime) {
+        return filename;
+    }
+    if (!filename || filename === '.' || filename === '..' || path.basename(filename) !== filename) {
+        throw new Error('Desktop upload filenames must be a single safe path component');
+    }
+
+    assertOwnedDataFilePath(path.join(directoryPath, filename), true);
+    return filename;
+};
+
 export const runtimePaths = {
     logs: resolveDataPath(process.env.LOG_DIR, 'logs'),
     uploads: resolveDataPath(process.env.UPLOAD_DIR, isDesktopRuntime ? 'files/uploads' : 'uploads'),

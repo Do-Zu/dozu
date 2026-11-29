@@ -11,6 +11,7 @@ import { PresignedUrlRequest, PresignedUrlResponse } from '@/types/uploads/uploa
 import { getSystemDate } from '@/utils/date';
 import sanitize from 'sanitize-filename';
 import {
+    assertOwnedDataFilename,
     assertOwnedDataFilePath,
     ensureOwnedDataDirectory,
     isDesktopRuntime,
@@ -211,8 +212,12 @@ export class UploadFileService {
                 }
             },
             filename: (req, file, cb) => {
-                const fileName = this.generateFileName(file.originalname);
-                cb(null, fileName);
+                try {
+                    const fileName = this.generateFileName(file.originalname);
+                    cb(null, assertOwnedDataFilename(uploadDir, fileName));
+                } catch (error) {
+                    cb(error instanceof Error ? error : new Error(String(error)), '');
+                }
             },
         });
     }
