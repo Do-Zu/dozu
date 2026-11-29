@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
 import { getAllFeatureBelongPlan, getCurrentPlanSubscription } from '@/services/features/feature.service';
@@ -8,6 +9,11 @@ import { ICurrentPlan } from '@/services/features/feature.type';
 import { User, UserType } from '@/types/auth';
 import { getUserType } from '@/utils/auth/redirectService';
 import { isEmpty, safeDestructure } from '@/utils';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
+import { loadDesktopOwner } from './desktopAuthStorage';
+import LoadingPage from '@/app/loading';
+import en from '../../../messages/en/common.json';
+import vi from '../../../messages/vi/common.json';
 
 interface AuthContextType {
     user: User | null | undefined;
@@ -29,6 +35,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [desktopSessionFailed, setDesktopSessionFailed] = useState(false);
+    const pathname = usePathname();
 
     const { isAuthenticated, user, setAuthData, updateUser, clearAuthData, markOnboardingComplete } = useAuthStorage();
 
@@ -51,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [isAuthenticated]);
 
     const getUserCurrentPlan = useCallback(async () => {
+        if (isDesktopBuild) return;
         const { data } = await getCurrentPlanSubscription();
 
         const { plan, subscription } = data;
@@ -81,11 +90,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
-        checkAuthStatus();
+        if (!isDesktopBuild) {
+            void checkAuthStatus();
+            return;
+        }
+
+        let disposed = false;
+        void loadDesktopOwner().catch(() => {
+            if (!disposed) setDesktopSessionFailed(true);
+        });
+        return () => { disposed = true; };
     }, []);
 
     useEffect(() => {
-        if (isAuthenticated && isEmpty(currentPlanUser)) {
+        if (!isDesktopBuild && isAuthenticated && isEmpty(currentPlanUser)) {
             getUserCurrentPlan();
         }
     }, [isAuthenticated]);
@@ -126,6 +144,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             refreshUserPlan: getUserCurrentPlan,
         };
     }, [user, isLoading, currentPlanUser, clearAuthData]);
+
+    if (isDesktopBuild && !isAuthenticated) {
+        if (!desktopSessionFailed) return <LoadingPage />;
+        const message = pathname?.split('/')[1] === 'vi' ? vi.desktopSession : en.desktopSession;
+        return (
+            <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 p-6 text-center">
+                <p role="alert">{message.unavailable}</p>
+                <button type="button" className="rounded-md border px-4 py-2" onClick={() => window.location.reload()}>
+                    {message.retry}
+                </button>
+            </main>
+        );
+    }
 
     return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }

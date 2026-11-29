@@ -88,10 +88,10 @@ export class ProfileService {
     formData.append('avatar', file);
 
     // Get auth token from localStorage
-    const userString = localStorage.getItem('user');
+    const userString = isDesktopBuild ? null : localStorage.getItem('user');
     const token = userString ? JSON.parse(userString)?.accessToken : null;
 
-    if (!token) {
+    if (!isDesktopBuild && !token) {
       throw new Error('No authentication token found');
     }
 
@@ -101,8 +101,9 @@ export class ProfileService {
 
     const response = await fetch(endpoint, {
       method: 'POST',
-      ...(isDesktopBuild ? { redirect: 'error' as const } : {}),
-      headers: { Authorization: `Bearer ${token}` },
+      ...(isDesktopBuild
+        ? { redirect: 'error' as const, credentials: 'include' as const }
+        : { headers: { Authorization: `Bearer ${token}` } }),
       body: formData,
     });
 

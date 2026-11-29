@@ -48,7 +48,7 @@ const requestInterceptor = Axios.interceptors.request.use(
         }
 
         // If the user is authenticated, attach the token to the request
-        const userString = localStorage.getItem('user'); //get user object saved in localStorage
+        const userString = isDesktopBuild ? null : localStorage.getItem('user');
 
         if (userString) {
             const userObject = JSON.parse(userString);

@@ -33,7 +33,7 @@ export function useEventSource<T>(url: string | null, options: EventSourceOption
 
         const connect = (endpoint: string) => {
             const eventSource = new EventSource(endpoint, {
-                withCredentials: options?.withCredentials || false,
+                withCredentials: isDesktopBuild || options?.withCredentials || false,
             });
 
             const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;

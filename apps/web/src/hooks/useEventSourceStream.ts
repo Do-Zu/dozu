@@ -104,11 +104,11 @@ export function useEventSourceStream<TReq, TRes>(
                     // eslint-disable-next-line @typescript-eslint/naming-convention
                     'Content-Type': 'application/json',
                     // eslint-disable-next-line @typescript-eslint/naming-convention
-                    Authorization: `Bearer ${user?.accessToken}`,
+                    ...(isDesktopBuild ? {} : { Authorization: `Bearer ${user?.accessToken}` }),
                 },
 
                 signal: controller.signal,
-                ...(isDesktopBuild ? { redirect: 'error' as const } : {}),
+                ...(isDesktopBuild ? { redirect: 'error' as const, credentials: 'include' as const } : {}),
 
                 async onopen(response) {
                     if (response.ok && response.headers.get('content-type') === EventStreamContentType) {

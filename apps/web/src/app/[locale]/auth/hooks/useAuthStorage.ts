@@ -5,11 +5,13 @@ import { User } from '@/types/auth';
 import { getISOTime, isNilOrEmpty } from '@/utils';
 import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 import { useCallback } from 'react';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
+import { useDesktopAuthStorage } from '@/contexts/auth/desktopAuthStorage';
 
 /**
  * Hook for managing authentication data in localStorage
  */
-export function useAuthStorage() {
+function useWebsiteAuthStorage() {
     const [user, setUserData, removeUser] = useLocalStorage<User | null>('user', null);
 
     const [isLoggedIn, setIsLoggedIn, removeLoginStatus] = useLocalStorage<boolean>('isLoggedIn', false);
@@ -76,3 +78,5 @@ export function useAuthStorage() {
         isAuthenticated: isAuthenticated(),
     };
 }
+
+export const useAuthStorage = isDesktopBuild ? useDesktopAuthStorage : useWebsiteAuthStorage;

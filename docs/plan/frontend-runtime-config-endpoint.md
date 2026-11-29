@@ -21,6 +21,8 @@ flowchart TD
   V -->|no| E[Return 404 or 503]
   O --> C[Desktop browser validates and shares origin discovery]
   C --> X[Shared Axios client validates request target]
+  X --> O2[Read owner from the HttpOnly session]
+  O2 --> UI[Open the personal study UI]
   C --> T[GET and POST event streams resolve the local API path]
   C --> P[Profile resolves relative avatar URLs and upload destination]
   C --> D[Study viewers request the owned file by ID]
@@ -34,6 +36,8 @@ flowchart TD
 ```
 
 The shared Axios client waits for validated discovery before attaching headers or dispatching desktop requests. A failed lookup can be retried on a later request. Desktop 401 and 402 responses surface to callers without triggering hosted refresh, login redirects, or subscription modals.
+
+The desktop renderer waits for `GET /api/desktop/session` before mounting study pages. The profile stays in React-accessible memory. Axios, avatar fetch, and event streams use the owner cookie rather than a website bearer token. An unavailable session shows a localized retry message. The local admin owner starts in the study home and retains access to applicable admin routes. The host must install the cookie first through the backend bootstrap.
 
 Both event stream hooks share runtime discovery for desktop and use the configured SSE origin on the website. Cleanup prevents a pending lookup from opening a stale connection after an effect ends or a POST stream is replaced. Packaged verification must cover cookies or local owner authorization, events and completion, and confirm that local GET stream routes serve the response directly. Browser EventSource follows redirects.
 
