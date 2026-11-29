@@ -129,6 +129,7 @@ async function start() {
         delete process.env.DOZU_DESKTOP_DATABASE_URL;
         managedRuntime = startManagedRuntime({
             root: stagedRoot, dataRoot, databaseUrl,
+            managePostgres: process.env.DOZU_DESKTOP_MANAGE_POSTGRES === '1',
             onUnexpectedExit: () => {
                 dialog.showErrorBox('Do-Zu', 'A local service stopped. Restart Do-Zu to reopen your workspace.');
                 app.quit();
@@ -160,7 +161,9 @@ app.on('before-quit', (event) => {
     event.preventDefault();
     if (quitting) return;
     quitting = true;
-    void managedRuntime.stop().catch(() => {}).finally(() => {
+    void managedRuntime.stop().catch(() => {
+        dialog.showErrorBox('Do-Zu', 'The local database did not stop cleanly. Check the database process before restarting.');
+    }).finally(() => {
         shutdownComplete = true;
         app.quit();
     });

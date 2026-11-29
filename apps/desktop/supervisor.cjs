@@ -18,10 +18,10 @@ function verifiedFile(root, relative) {
     return filename;
 }
 
-async function allocatePorts() {
+async function allocatePorts(count) {
     const reservations = [];
     try {
-        for (let index = 0; index < 3; index++) {
+        for (let index = 0; index < count; index++) {
             const server = net.createServer();
             reservations.push(server);
             await new Promise((resolve, reject) => {
@@ -45,11 +45,15 @@ async function ownsPort(systemRoot, child, port) {
     return stdout.trim() === String(child.pid) && child.exitCode === null && child.signalCode === null;
 }
 
-function startManagedRuntime({ root, dataRoot, databaseUrl, onUnexpectedExit }) {
+function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, onUnexpectedExit }) {
     if (!path.isAbsolute(root) || path.relative(root, fs.realpathSync.native(root)) !== '') {
         throw new Error('The staged runtime root must be a canonical local directory.');
     }
-    if (!databaseUrl || new URL(databaseUrl).hostname !== HOST) {
+    const database = databaseUrl && new URL(databaseUrl);
+    if (!database || database.hostname !== HOST || !['postgresql:', 'postgres:'].includes(database.protocol)
+        || (!managePostgres && !database.port)
+        || !database.username || !database.password || !/^\/[A-Za-z0-9_-]+$/.test(database.pathname)
+        || /[\s?#]/.test(databaseUrl)) {
         throw new Error('The development supervisor requires a provisioned loopback database.');
     }
     const systemRoot = process.env.SystemRoot;
@@ -63,6 +67,19 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, onUnexpectedExit }) 
     const model = path.join(root, 'embedding/service/resources/model');
     if (!fs.statSync(model).isDirectory() || path.relative(model, fs.realpathSync.native(model)) !== '') {
         throw new Error('The staged embedding model directory is unavailable.');
+    }
+    const postgres = managePostgres ? verifiedFile(root, 'postgresql/bin/postgres.exe') : undefined;
+    const pgCtl = managePostgres ? verifiedFile(root, 'postgresql/bin/pg_ctl.exe') : undefined;
+    const pgIsReady = managePostgres ? verifiedFile(root, 'postgresql/bin/pg_isready.exe') : undefined;
+    const cluster = path.join(dataRoot, 'database', 'cluster');
+    const pidFile = path.join(cluster, 'postmaster.pid');
+    if (managePostgres) {
+        const versionFile = verifiedFile(cluster, 'PG_VERSION');
+        for (const file of ['postgresql.conf', 'pg_hba.conf', 'pg_ident.conf']) verifiedFile(cluster, file);
+        if (fs.readFileSync(versionFile, 'utf8').trim() !== '17'
+            || fs.lstatSync(pidFile, { throwIfNoEntry: false })) {
+            throw new Error('The provisioned PostgreSQL cluster has an unsupported version or requires recovery.');
+        }
     }
 
     const capability = randomBytes(32).toString('base64url');
@@ -79,10 +96,10 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, onUnexpectedExit }) 
     let running = false;
     let stopping;
 
-    function startChild(name, executable, entry, settings, args = []) {
+    function startChild(name, executable, args, cwd, settings = {}) {
         if (stopping) throw new Error('Desktop startup was stopped.');
-        const child = spawn(executable, [...args, entry], {
-            cwd: path.dirname(entry), env: { ...env, ...settings }, windowsHide: true,
+        const child = spawn(executable, args, {
+            cwd, env: { ...env, ...settings }, windowsHide: true,
             shell: false, stdio: 'ignore',
         });
         const record = { child, exited: new Promise(resolve => child.once('close', resolve)), failed: false };
@@ -94,15 +111,12 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, onUnexpectedExit }) 
         return record;
     }
 
-    async function waitUntilReady(record, port, route, token) {
-        const origin = `http://${HOST}:${port}`;
+    async function waitUntilReady(record, port, probe) {
         const deadline = Date.now() + 30_000;
         while (!stopping && !record.failed && record.child.exitCode === null && Date.now() < deadline) {
             try {
                 if (await ownsPort(systemRoot, record.child, port)) {
-                    const headers = token ? { Authorization: `Bearer ${token}` } : {};
-                    const result = await request(origin, route, 'GET', headers);
-                    if (result.status === 200 && record.child.exitCode === null) return;
+                    if (await probe() && record.child.exitCode === null && record.child.signalCode === null) return;
                 }
             } catch {
                 // Retry until the bounded startup deadline.
@@ -123,7 +137,10 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, onUnexpectedExit }) 
                         await graceful().catch(() => {});
                         await Promise.race([exited, delay(8000)]);
                     }
-                    if (child.exitCode === null && child.signalCode === null) child.kill();
+                    if (child.exitCode === null && child.signalCode === null) {
+                        if (record.noForceStop) throw new Error('PostgreSQL did not stop cleanly');
+                        child.kill();
+                    }
                 }
                 await Promise.race([exited, delay(3000)]);
             }
@@ -132,40 +149,70 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, onUnexpectedExit }) 
     }
 
     const ready = (async () => {
-        const [embeddingPort, apiPort, uiPort] = await allocatePorts();
+        const [embeddingPort, apiPort, uiPort, databasePort] = await allocatePorts(managePostgres ? 4 : 3);
         const embeddingOrigin = `http://${HOST}:${embeddingPort}`;
         const apiOrigin = `http://${HOST}:${apiPort}`;
         const uiOrigin = `http://${HOST}:${uiPort}`;
-        const worker = startChild('embedding', python, embedding, {
+        if (managePostgres) {
+            database.port = String(databasePort);
+            const db = startChild('database', postgres, [
+                '-D', cluster, '-h', HOST, '-p', String(databasePort),
+                '-c', `data_directory=${cluster}`,
+                '-c', `config_file=${path.join(cluster, 'postgresql.conf')}`,
+                '-c', `hba_file=${path.join(cluster, 'pg_hba.conf')}`,
+                '-c', `ident_file=${path.join(cluster, 'pg_ident.conf')}`,
+                '-c', 'primary_conninfo=', '-c', 'archive_mode=off', '-c', 'logging_collector=off',
+            ], cluster);
+            db.noForceStop = true;
+            db.graceful = async () => {
+                const pid = fs.readFileSync(verifiedFile(cluster, 'postmaster.pid'), 'utf8').split(/\r?\n/, 1)[0];
+                if (pid !== String(db.child.pid) || db.child.exitCode !== null || db.child.signalCode !== null) {
+                    throw new Error('Database process ownership could not be confirmed');
+                }
+                await runFile(pgCtl, ['stop', '-D', cluster, '-m', 'fast', '-w', '-t', '12'], {
+                    cwd: cluster, env, windowsHide: true, timeout: 15_000,
+                });
+            };
+            await waitUntilReady(db, databasePort, async () => {
+                await runFile(pgIsReady, ['-h', HOST, '-p', String(databasePort), '-t', '2'], {
+                    cwd: cluster, env, windowsHide: true, timeout: 3000,
+                });
+                return true;
+            });
+        }
+
+        const worker = startChild('embedding', python, ['-I', '-B', embedding], path.dirname(embedding), {
             DOZU_EMBEDDING_PROFILE: 'desktop',
             DOZU_EMBEDDING_PORT: String(embeddingPort),
             DOZU_EMBEDDING_TOKEN: embeddingToken,
             DOZU_EMBEDDING_MODEL_PATH: model,
             DOZU_EMBEDDING_FILE_ROOT: path.join(dataRoot, 'files', 'uploads'),
             UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),
-        }, ['-I', '-B']);
+        });
         worker.graceful = async () => {
             if (await ownsPort(systemRoot, worker.child, embeddingPort)) {
                 await request(embeddingOrigin, '/shutdown', 'POST', { Authorization: `Bearer ${embeddingToken}` });
             }
         };
-        await waitUntilReady(worker, embeddingPort, '/health', embeddingToken);
+        await waitUntilReady(worker, embeddingPort, async () =>
+            (await request(embeddingOrigin, '/health', 'GET', { Authorization: `Bearer ${embeddingToken}` })).status === 200);
 
-        const backend = startChild('API', node, api, {
+        const backend = startChild('API', node, [api], path.dirname(api), {
             NODE_ENV: 'production', PORT: String(apiPort), HOST: HOST,
-            DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_DATABASE_URL: databaseUrl,
+            DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_DATABASE_URL: database.href,
             DOZU_DESKTOP_UI_ORIGIN: uiOrigin, DOZU_DESKTOP_BOOTSTRAP_TOKEN: capability,
             EMBEDDING_API_URL: embeddingOrigin, DOZU_EMBEDDING_TOKEN: embeddingToken,
             UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),
         });
-        await waitUntilReady(backend, apiPort, '/health');
+        await waitUntilReady(backend, apiPort, async () => (await request(apiOrigin, '/health')).status === 200);
 
-        const frontend = startChild('UI', node, ui, {
+        const frontend = startChild('UI', node, [ui], path.dirname(ui), {
             NODE_ENV: 'production', PORT: String(uiPort), HOSTNAME: HOST,
             DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_UI_ORIGIN: uiOrigin,
             DOZU_DESKTOP_API_ORIGIN: apiOrigin,
         });
-        await waitUntilReady(frontend, uiPort, '/api/desktop/runtime-config');
+        await waitUntilReady(frontend, uiPort, async () =>
+            (await request(uiOrigin, '/api/desktop/runtime-config')).status === 200);
         if (stopping || children.some(record => record.failed || record.child.exitCode !== null
             || record.child.signalCode !== null)) {
             throw new Error('A managed local service exited during startup.');
