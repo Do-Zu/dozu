@@ -2,7 +2,7 @@
 
 Main board: [Dozu Project #6](https://github.com/orgs/Do-Zu/projects/6). [Roadmap #1](https://github.com/Do-Zu/dozu/issues/1). [Tracking rules](work-tracking.md).
 
-Historical issue snapshot: 44 published issues (4 tickets, 40 tasks) at the time this manifest was created; later follow-ups have been published. The currently approved product boundary is Windows x64 desktop v1, with macOS/Linux later; desktop sign-in, payment execution and classroom workflows are excluded, while the website remains unchanged. Full-app backup/export/restore is deferred beyond v1 under #35; safe upgrades and uninstall Keep/Delete remain required. See [platform-support.md](platform-support.md), [integration-decisions.md](integration-decisions.md), and [desktop v1 scope](../docs/plan/desktop-v1-scope.md). Values below are historical planning snapshots; use live issues and Project #6 for status, ownership and criteria. Complexity estimates are provisional, not delivery dates; XL items need executable breakdown.
+Historical issue snapshot: 44 published issues (4 tickets, 40 tasks) at the time this manifest was created; later follow-ups have been published. The currently approved product boundary is Windows x64 desktop v1, with macOS/Linux later; desktop sign-in, payment execution and classroom workflows are excluded, while the website remains unchanged. Full-app backup/export/restore is deferred beyond v1 under #35; safe upgrades and uninstall Keep/Delete remain required. See [platform-support.md](platform-support.md), [integration-decisions.md](integration-decisions.md), and [desktop v1 scope](../docs/plan/desktop-v1-scope.md). The table and issue-body copies below are historical snapshots; use live issues and Project #6 for current status, ownership, dependencies and acceptance criteria. Complexity estimates are provisional, not delivery dates; XL items need executable breakdown.
 
 | Issue | Type | Status snapshot | Priority | Complexity | Phase | Prerequisites |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Historical issue snapshot: 44 published issues (4 tickets, 40 tasks) at the time
 | [#22](https://github.com/Do-Zu/dozu/issues/22) [Task] Verify complete local-first desktop parity across all supported OSes | task | waiting | P1 | XL | 4 Release | [#17](https://github.com/Do-Zu/dozu/issues/17), [#18](https://github.com/Do-Zu/dozu/issues/18), [#19](https://github.com/Do-Zu/dozu/issues/19), [#21](https://github.com/Do-Zu/dozu/issues/21), [#20](https://github.com/Do-Zu/dozu/issues/20), [#39](https://github.com/Do-Zu/dozu/issues/39), [#37](https://github.com/Do-Zu/dozu/issues/37) |
 | [#23](https://github.com/Do-Zu/dozu/issues/23) [Task] Build self-contained installers with all required local services | task | waiting | P1 | XL | 4 Release | [#15](https://github.com/Do-Zu/dozu/issues/15), [#7](https://github.com/Do-Zu/dozu/issues/7), [#38](https://github.com/Do-Zu/dozu/issues/38), [#33](https://github.com/Do-Zu/dozu/issues/33) |
 | [#24](https://github.com/Do-Zu/dozu/issues/24) [Task] Sign local-first desktop releases and notarize macOS artifacts | task | waiting | P1 | L | 4 Release | [#23](https://github.com/Do-Zu/dozu/issues/23) |
-| [#25](https://github.com/Do-Zu/dozu/issues/25) [Task] Upgrade the bundled local stack with data-safe migrations | task | waiting | P1 | L | 4 Release | [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24), [#35](https://github.com/Do-Zu/dozu/issues/35) |
+| [#25](https://github.com/Do-Zu/dozu/issues/25) [Task] Upgrade the bundled local stack with data-safe migrations | task | waiting | P1 | L | 4 Release | [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24) |
 | [#26](https://github.com/Do-Zu/dozu/issues/26) [Task] Validate local-first beta, distribution and data-lifecycle support | task | waiting | P1 | L | 4 Release | [#22](https://github.com/Do-Zu/dozu/issues/22), [#24](https://github.com/Do-Zu/dozu/issues/24), [#25](https://github.com/Do-Zu/dozu/issues/25), [#10](https://github.com/Do-Zu/dozu/issues/10), [#36](https://github.com/Do-Zu/dozu/issues/36) |
 | [#27](https://github.com/Do-Zu/dozu/issues/27) [Ticket] Resolve desktop integration callbacks, secrets and shared-state limits | ticket | ready | P0 | L | 0 Requirements | [#3](https://github.com/Do-Zu/dozu/issues/3), [#2](https://github.com/Do-Zu/dozu/issues/2) |
 | [#28](https://github.com/Do-Zu/dozu/issues/28) [Task] Supervise local backend, database and embedding process lifecycle | task | waiting | P0 | L | 1 Foundation | [#29](https://github.com/Do-Zu/dozu/issues/29), [#40](https://github.com/Do-Zu/dozu/issues/40), [#8](https://github.com/Do-Zu/dozu/issues/8), [#12](https://github.com/Do-Zu/dozu/issues/12) |
@@ -646,14 +646,14 @@ Planning priority: P1 - Required product, integration or release work after its 
 
 Planning complexity: L - Signed upgrades across app/database/native versions with migration recovery.
 
-Dependencies: [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24), [#35](https://github.com/Do-Zu/dozu/issues/35)
+Dependencies: [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24)
 
 ## Outcome
 Support signed application/resource/database-compatible upgrades without making local use depend on an update server.
 
 ## Acceptance criteria
 - [ ] Verify manual signed installer/package updates; any optional online check is deliberate and not required to start/read local data.
-- [ ] Track app/API/DB/pgvector/Python/model compatibility and migrate local schema/config safely.
+- [ ] Track app/API/PostgreSQL/Python/model compatibility and migrate local schema/config safely; pgvector remains deferred for v1.
 - [ ] Preserve records/files/secrets and recover safely from interrupted or incompatible upgrades through a reviewed migration path; do not require a full-app backup/restore feature.
 - [ ] Reject tampered packages and test failed-update recovery, rollback limits and old cluster/tool compatibility.
 - [ ] Do not introduce data synchronization or require a central Dozu app backend for upgrade/entitlement checks.
