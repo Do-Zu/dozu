@@ -9,8 +9,13 @@ flowchart LR
   V --> D[(Local PostgreSQL upload record)]
   D --> R[Return opaque UUID and display metadata]
   Q[Authenticated metadata lookup] -->|owner and UUID| D
+  G[Authenticated download or range request] -->|owner and UUID| D
+  D --> P[Validate stored relative filename under uploads]
+  P --> H[Stream as an attachment]
 ```
 
 Generate and apply the additive `local_upload` schema through the desktop database migration workflow before enabling the upload UI. Verify that metadata lookup succeeds after restart and denies a different owner.
 
-Open work includes upload rollback and orphan cleanup after database or process failure, file streaming and deletion, migration policy for prior absolute-path records, and updating the UI, input sets, and PDF embedding to use the UUID. Storage failures and native path behavior still need runtime verification.
+The desktop download route is `GET /api/upload/:fileId/download`. It uses the same owner-and-ID lookup, checks the stored filename under the upload root, and delegates streaming and byte ranges to [Express download](https://expressjs.com/en/4x/api/response/#res.download). The response is an attachment with no shared caching. The preflight checks the path before Express opens it, so same-user path replacement remains a limitation.
+
+Open work includes upload rollback and orphan cleanup after database or process failure, inline preview and deletion, migration policy for prior absolute-path records, and updating the UI, input sets, and PDF embedding to use the UUID. Verify streamed data, range handling, restart readback, and Windows path behavior before enabling the UI.

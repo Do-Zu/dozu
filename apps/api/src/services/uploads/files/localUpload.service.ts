@@ -34,11 +34,24 @@ export const persistLocalUpload = async (file: Express.Multer.File, ownerId: num
     return toUploadResponse(upload);
 };
 
-export const getLocalUploadInfo = async (ownerId: number, fileId: string) => {
+const requireOwnedLocalUpload = async (ownerId: number, fileId: string) => {
     if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(fileId) || fileId.length !== 36) {
         throw new BadRequest('Invalid local file ID');
     }
     const upload = await findOwnedLocalUpload(ownerId, fileId);
     if (!upload) throw new NotFoundError('File not found');
-    return toUploadResponse(upload);
+    return upload;
+};
+
+export const getLocalUploadInfo = async (ownerId: number, fileId: string) => {
+    return toUploadResponse(await requireOwnedLocalUpload(ownerId, fileId));
+};
+
+export const resolveLocalUploadDownload = async (ownerId: number, fileId: string) => {
+    const upload = await requireOwnedLocalUpload(ownerId, fileId);
+    const filename = assertOwnedDataFilename(runtimePaths.uploads, upload.relativeFilename);
+    return {
+        filePath: path.join(runtimePaths.uploads, filename),
+        originalName: upload.originalName,
+    };
 };
