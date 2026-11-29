@@ -2,6 +2,7 @@ import { getRequest } from '@/api/api';
 import { IResponseFileFromInputSet } from '@/app/[locale]/mindmap/types/context.types';
 import { EnumLearningMaterial, IInputSetResponse, ITranscriptSegment } from '../types/learningMaterial.type';
 import { RESOURCE_CONTENT_TYPE } from '@/app/[locale]/generate/constants/resource';
+import { getStudyFileBlob } from '@/services/upload/studyFile.service';
 
 export type ILearningMaterial =
     | {
@@ -24,24 +25,10 @@ export type ILearningMaterial =
 
 class LearningMaterialService {
     private async getFileDocument(fileResponse: IResponseFileFromInputSet) {
-        if (!fileResponse?.data?.fileUrl) {
-            throw new Error('No file URL provided');
-        }
-        const fileContent = fileResponse.data;
-
-        const response = await fetch(fileContent.fileUrl, {
-            method: 'GET',
-            headers: {
-                Accept: 'application/pdf, */*',
-                'Cache-Control': 'no-cache',
-            },
+        const blob = await getStudyFileBlob(fileResponse.data, {
+            Accept: 'application/pdf, */*',
+            'Cache-Control': 'no-cache',
         });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const blob = await response.blob();
         const fileName = fileResponse.title;
 
         const file = new File([blob], fileName, {
@@ -55,23 +42,9 @@ class LearningMaterialService {
     }
 
     private async getMediaDocument(fileResponse: IResponseFileFromInputSet) {
-        if (!fileResponse?.data?.fileUrl) {
-            throw new Error('No file URL provided');
-        }
-        const fileContent = fileResponse.data;
-
-        const response = await fetch(fileContent.fileUrl, {
-            method: 'GET',
-            headers: {
-                'Cache-Control': 'no-cache',
-            },
+        const blob = await getStudyFileBlob(fileResponse.data, {
+            'Cache-Control': 'no-cache',
         });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const blob = await response.blob();
         const fileName = fileResponse.title;
 
         const file = new File([blob], fileName, {
@@ -93,7 +66,7 @@ class LearningMaterialService {
 
         switch (response.contentType) {
             case RESOURCE_CONTENT_TYPE.FILE: {
-                if (response?.data?.fileUrl) {
+                if (response.data.fileUrl || response.data.fileId) {
                     const result = await this.getFileDocument(response as IResponseFileFromInputSet);
                     return { ...result, type: EnumLearningMaterial.file };
                 }
@@ -126,7 +99,7 @@ class LearningMaterialService {
             }
 
             case RESOURCE_CONTENT_TYPE.MEDIA: {
-                if (response?.data?.fileUrl) {
+                if (response.data.fileUrl || response.data.fileId) {
                     const result = await this.getMediaDocument(response as IResponseFileFromInputSet);
                     const content = (response.data as { content: ITranscriptSegment[] }).content;
                     if (!content || !Array.isArray(content)) {

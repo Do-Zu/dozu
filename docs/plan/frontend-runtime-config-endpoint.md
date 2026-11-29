@@ -23,6 +23,8 @@ flowchart TD
   C --> X[Shared Axios client validates request target]
   C --> T[GET and POST event streams resolve the local API path]
   C --> P[Profile resolves relative avatar URLs and upload destination]
+  C --> D[Study viewers request the owned file by ID]
+  D --> A
   C --> U[General upload checks storage profile]
   U -->|website| W[Existing R2 upload flow]
   U -->|desktop| L[Local upload pending issue 18]
@@ -37,6 +39,8 @@ Both event stream hooks share runtime discovery for desktop and use the configur
 
 Profile avatar paths under `/uploads/` and the existing avatar upload caller now use runtime discovery on desktop. The Express avatar upload route is currently disabled. File serving and avatar upload need the desktop storage and authorization contract before they can be verified end to end. The classroom quiz socket is disabled in the desktop build under the personal app scope.
 
-The shared upload API rejects R2 presigning, upload completion, and multipart operations in the desktop build before making a request. The existing single-file Express route persists an absolute path. General desktop uploads therefore await [#18](https://github.com/Do-Zu/dozu/issues/18), which supplies the local upload and readback contract with stable file references. The API must also enforce the storage profile before packaged release.
+The shared upload API rejects R2 presigning, upload completion, and multipart operations in the desktop build before making a request. The [#18](https://github.com/Do-Zu/dozu/issues/18) backend branch adds local upload IDs and enforces the provider boundary. General desktop uploads still need the upload UI and the local database migration wired to that contract.
+
+Desktop learning material and mind map viewers use the authenticated Axios download by file ID and create an in-memory preview from the returned bytes. The browser rejects malformed local IDs before requesting a file. The website uses the existing signed URL. This path requires the desktop metadata and download routes on the #18 backend branch.
 
 The remaining work in [#11](https://github.com/Do-Zu/dozu/issues/11) includes activity fetches, general upload URL construction and responses, the notification socket, and a server-side resolver for any retained SSR requests. Verify random-port startup, browser access, local database readback, and the website profile. The local owner session in #40 and supervisor wiring in #28 remain separate implementation inputs.
