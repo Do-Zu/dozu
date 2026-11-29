@@ -1,4 +1,6 @@
-# Authoritative local-first requirements
+# Historical local-first requirements baseline (2026-11-09)
+
+> **This is an archived requirements snapshot, not the current v1 contract.** Later user decisions changed the desktop scope and platform target. Use [the current desktop v1 scope](../docs/plan/desktop-v1-scope.md), [the current plan index](../docs/plan/README.md), and live issue acceptance. Current v1 targets Windows x64, keeps the website unchanged, creates a local owner, excludes desktop sign-in/payments/classrooms, defers pgvector and full-app backup/restore, and retains safe upgrades plus uninstall Keep/Delete.
 
 Recorded from the latest user clarification on 2026-11-09. This file supersedes earlier online-first and fully air-gapped assumptions.
 

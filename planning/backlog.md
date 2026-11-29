@@ -2,7 +2,7 @@
 
 Main board: [Dozu Project #6](https://github.com/orgs/Do-Zu/projects/6). [Roadmap #1](https://github.com/Do-Zu/dozu/issues/1). [Tracking rules](work-tracking.md).
 
-44 published issues: 4 tickets and 40 tasks. All existing UI inventory remains; payment execution is explicitly deferred under #41 and classroom v1 is LAN per the 2026-11-10 user decision. See platform-support.md and integration-decisions.md. Values below are planning snapshots; use the live board/issue metadata for current status and ownership. Complexity estimates are provisional, not delivery dates; XL items need executable breakdown.
+Historical issue snapshot: 44 published issues (4 tickets, 40 tasks) at the time this manifest was created; later follow-ups have been published. The currently approved product boundary is Windows x64 desktop v1, with macOS/Linux later; desktop sign-in, payment execution and classroom workflows are excluded, while the website remains unchanged. Full-app backup/export/restore is deferred beyond v1 under #35; safe upgrades and uninstall Keep/Delete remain required. See [platform-support.md](platform-support.md), [integration-decisions.md](integration-decisions.md), and [desktop v1 scope](../docs/plan/desktop-v1-scope.md). The table and issue-body copies below are historical snapshots; use live issues and Project #6 for current status, ownership, dependencies and acceptance criteria. Complexity estimates are provisional, not delivery dates; XL items need executable breakdown.
 
 | Issue | Type | Status snapshot | Priority | Complexity | Phase | Prerequisites |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Main board: [Dozu Project #6](https://github.com/orgs/Do-Zu/projects/6). [Roadma
 | [#22](https://github.com/Do-Zu/dozu/issues/22) [Task] Verify complete local-first desktop parity across all supported OSes | task | waiting | P1 | XL | 4 Release | [#17](https://github.com/Do-Zu/dozu/issues/17), [#18](https://github.com/Do-Zu/dozu/issues/18), [#19](https://github.com/Do-Zu/dozu/issues/19), [#21](https://github.com/Do-Zu/dozu/issues/21), [#20](https://github.com/Do-Zu/dozu/issues/20), [#39](https://github.com/Do-Zu/dozu/issues/39), [#37](https://github.com/Do-Zu/dozu/issues/37) |
 | [#23](https://github.com/Do-Zu/dozu/issues/23) [Task] Build self-contained installers with all required local services | task | waiting | P1 | XL | 4 Release | [#15](https://github.com/Do-Zu/dozu/issues/15), [#7](https://github.com/Do-Zu/dozu/issues/7), [#38](https://github.com/Do-Zu/dozu/issues/38), [#33](https://github.com/Do-Zu/dozu/issues/33) |
 | [#24](https://github.com/Do-Zu/dozu/issues/24) [Task] Sign local-first desktop releases and notarize macOS artifacts | task | waiting | P1 | L | 4 Release | [#23](https://github.com/Do-Zu/dozu/issues/23) |
-| [#25](https://github.com/Do-Zu/dozu/issues/25) [Task] Upgrade the bundled local stack with data-safe migrations | task | waiting | P1 | L | 4 Release | [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24), [#35](https://github.com/Do-Zu/dozu/issues/35) |
+| [#25](https://github.com/Do-Zu/dozu/issues/25) [Task] Upgrade the bundled local stack with data-safe migrations | task | waiting | P1 | L | 4 Release | [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24) |
 | [#26](https://github.com/Do-Zu/dozu/issues/26) [Task] Validate local-first beta, distribution and data-lifecycle support | task | waiting | P1 | L | 4 Release | [#22](https://github.com/Do-Zu/dozu/issues/22), [#24](https://github.com/Do-Zu/dozu/issues/24), [#25](https://github.com/Do-Zu/dozu/issues/25), [#10](https://github.com/Do-Zu/dozu/issues/10), [#36](https://github.com/Do-Zu/dozu/issues/36) |
 | [#27](https://github.com/Do-Zu/dozu/issues/27) [Ticket] Resolve desktop integration callbacks, secrets and shared-state limits | ticket | ready | P0 | L | 0 Requirements | [#3](https://github.com/Do-Zu/dozu/issues/3), [#2](https://github.com/Do-Zu/dozu/issues/2) |
 | [#28](https://github.com/Do-Zu/dozu/issues/28) [Task] Supervise local backend, database and embedding process lifecycle | task | waiting | P0 | L | 1 Foundation | [#29](https://github.com/Do-Zu/dozu/issues/29), [#40](https://github.com/Do-Zu/dozu/issues/40), [#8](https://github.com/Do-Zu/dozu/issues/8), [#12](https://github.com/Do-Zu/dozu/issues/12) |
@@ -40,7 +40,7 @@ Main board: [Dozu Project #6](https://github.com/orgs/Do-Zu/projects/6). [Roadma
 | [#32](https://github.com/Do-Zu/dozu/issues/32) [Task] Bundle frontend assets and required local processing resources | task | waiting | P1 | M | 1 Foundation | [#5](https://github.com/Do-Zu/dozu/issues/5), [#3](https://github.com/Do-Zu/dozu/issues/3) |
 | [#33](https://github.com/Do-Zu/dozu/issues/33) [Task] Validate automatic first-run setup on clean user machines | task | waiting | P1 | L | 3 Full application | [#15](https://github.com/Do-Zu/dozu/issues/15), [#29](https://github.com/Do-Zu/dozu/issues/29), [#40](https://github.com/Do-Zu/dozu/issues/40), [#8](https://github.com/Do-Zu/dozu/issues/8), [#32](https://github.com/Do-Zu/dozu/issues/32) |
 | [#34](https://github.com/Do-Zu/dozu/issues/34) [Task] Define app-owned local data paths and ownership manifest | task | waiting | P0 | M | 1 Foundation | [#4](https://github.com/Do-Zu/dozu/issues/4) |
-| [#35](https://github.com/Do-Zu/dozu/issues/35) [Task] Back up and restore local database, files and application settings | task | waiting | P1 | L | 4 Release | [#29](https://github.com/Do-Zu/dozu/issues/29), [#18](https://github.com/Do-Zu/dozu/issues/18), [#34](https://github.com/Do-Zu/dozu/issues/34), [#31](https://github.com/Do-Zu/dozu/issues/31) |
+| [#35](https://github.com/Do-Zu/dozu/issues/35) [Task] Back up and restore local database, files and application settings | task | backlog | P3 | L | Future | None; explicitly deferred beyond v1 |
 | [#36](https://github.com/Do-Zu/dozu/issues/36) [Task] Offer keep-data or permanent app-data deletion on every OS | task | waiting | P1 | L | 4 Release | [#23](https://github.com/Do-Zu/dozu/issues/23), [#34](https://github.com/Do-Zu/dozu/issues/34), [#31](https://github.com/Do-Zu/dozu/issues/31) |
 | [#37](https://github.com/Do-Zu/dozu/issues/37) [Task] Verify local data authority and deliberate third-party network use | task | waiting | P1 | L | 4 Release | [#16](https://github.com/Do-Zu/dozu/issues/16), [#18](https://github.com/Do-Zu/dozu/issues/18), [#44](https://github.com/Do-Zu/dozu/issues/44), [#41](https://github.com/Do-Zu/dozu/issues/41), [#42](https://github.com/Do-Zu/dozu/issues/42), [#43](https://github.com/Do-Zu/dozu/issues/43) |
 | [#38](https://github.com/Do-Zu/dozu/issues/38) [Task] Assemble verified per-platform runtimes, binaries and licenses | task | waiting | P0 | L | 1 Foundation | [#7](https://github.com/Do-Zu/dozu/issues/7) |
@@ -62,23 +62,23 @@ Planning complexity: XL - Umbrella delivery spanning the full product; execute t
 Dependencies: None
 
 ## Outcome
-Package the complete existing website, backend and local data stack for Windows, macOS and Linux. Internet-enabled third-party features remain genuine integrations. Each user's computer is the primary source of truth.
+Package the existing Next.js UI, backend and local data stack as a Windows 10/11 x64 desktop app. Keep the website deployment unchanged; macOS and Linux are later expansion targets. Internet-enabled third-party integrations remain genuine where technically feasible. Each desktop user's computer is the primary source of truth.
 
 ## Acceptance criteria
-- [ ] Next.js frontend, Express/business logic, PostgreSQL/pgvector, local files/jobs and FastAPI run on the user's machine without manual runtime/database setup.
-- [ ] Preserve ALL pages, layouts, components, navigation, roles, locales and features; retain the website build and a localhost browser interface using the same local backend.
-- [ ] Google/YouTube/email/payments/AI/classroom integration limitations have verified desktop-compatible designs; no online feature is silently removed or replaced with a simulation.
-- [ ] Application data, accounts, progress, settings, jobs and uploads remain local; no required central Dozu service, cloud database or synchronization.
-- [ ] Clean-machine installation, restart/crash recovery, upgrade/backup/restore, complete feature parity and uninstall keep/delete options pass on every supported platform.
+- [ ] Existing Next.js UI, Express/business logic, PostgreSQL, local files/jobs and FastAPI run on Windows x64 without manual runtime/database setup; do not make v1 depend on pgvector.
+- [ ] Preserve included pages, layouts, components, navigation, locales and owner/admin tools; keep the website build and its existing routes/behavior unchanged.
+- [ ] Desktop public sign-in, payment execution and classroom workflows are excluded. Retain other genuine third-party integrations where feasible; document provider-specific callback, secret and remote-state limits.
+- [ ] Desktop application data, progress, settings, jobs and uploads remain local; no central Dozu service, cloud database or synchronization is required.
+- [ ] Clean-machine Windows installation, restart/recovery, data-safe in-place upgrades, retained-feature parity and uninstall Keep/Delete pass. Full-app backup/export/restore is deferred beyond v1 under #35.
 
 ## Architecture constraints
-The complete existing Next.js UI and Express backend run locally with a local database/files. Desktop and local browser use the same localhost backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. All pages/features remain in release scope.
+The retained Next.js UI and Express backend run locally with a local database/files on desktop; the existing website uses its current hosted runtime profile. Desktop and any supported local browser interface use the same loopback-only backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. Desktop capability exclusions do not remove website pages or behavior.
 
 ## Authoritative requirement update
 The user's latest clarification requires a self-hosted, local-first desktop with optional internet connectivity. It supersedes both earlier remote-backend and fully air-gapped assumptions. Third-party APIs are allowed; the application backend and authoritative storage remain local.
 
 ## Recommended stack
-Electron + TypeScript supervising the existing Next.js standalone app, existing Express API, bundled PostgreSQL/pgvector, durable local jobs/cache adapters, and bundled FastAPI/embedding model. Preserve external AI provider interfaces with scoped user-owned credentials. pnpm workspaces/Turborepo + uv for development/build tooling.
+Electron + TypeScript supervising the existing Next.js standalone app, existing Express API, bundled PostgreSQL, durable local jobs/cache adapters, and bundled FastAPI/embedding model. Preserve PostgreSQL and the approved pgvector deferral. Preserve retained external provider interfaces with scoped user-owned credentials. pnpm workspaces/Turborepo + uv for development/build tooling.
 
 ## Repository
 ```text
@@ -494,7 +494,7 @@ Preserve upload/download/avatar/editor/material workflows while storing applicat
 - [ ] Provide local storage adapters for R2/S3/Cloudinary-backed application storage and authenticated localhost streaming/upload routes.
 - [ ] Retain native/browser file selection, MIME/size validation, progress, export/save and media range requests.
 - [ ] Prevent traversal/arbitrary file reads; use app-owned roots and local authorization.
-- [ ] Persist thumbnails/generated content/attachment references and verify restart/backup consistency.
+- [ ] Persist thumbnails/generated content/attachment references and verify consistency across restart.
 - [ ] Permit genuine remote ingestion/discovery where requested, but do not make uploaded/application-owned files depend on cloud storage.
 
 ## Architecture constraints
@@ -646,15 +646,15 @@ Planning priority: P1 - Required product, integration or release work after its 
 
 Planning complexity: L - Signed upgrades across app/database/native versions with migration recovery.
 
-Dependencies: [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24), [#35](https://github.com/Do-Zu/dozu/issues/35)
+Dependencies: [#23](https://github.com/Do-Zu/dozu/issues/23), [#24](https://github.com/Do-Zu/dozu/issues/24)
 
 ## Outcome
 Support signed application/resource/database-compatible upgrades without making local use depend on an update server.
 
 ## Acceptance criteria
 - [ ] Verify manual signed installer/package updates; any optional online check is deliberate and not required to start/read local data.
-- [ ] Track app/API/DB/pgvector/Python/model compatibility and migrate local schema/config safely.
-- [ ] Create a consistent pre-upgrade backup, preserve records/files/secrets and handle interrupted/incompatible upgrades.
+- [ ] Track app/API/PostgreSQL/Python/model compatibility and migrate local schema/config safely; pgvector remains deferred for v1.
+- [ ] Preserve records/files/secrets and recover safely from interrupted or incompatible upgrades through a reviewed migration path; do not require a full-app backup/restore feature.
 - [ ] Reject tampered packages and test failed-update recovery, rollback limits and old cluster/tool compatibility.
 - [ ] Do not introduce data synchronization or require a central Dozu app backend for upgrade/entitlement checks.
 
@@ -677,7 +677,7 @@ Run release acceptance for the full application, including realistic integration
 ## Acceptance criteria
 - [ ] Document supported OS/CPU/resources, local service lifecycle, per-feature internet requirements and provider credentials/callback limitations.
 - [ ] Complete full feature-matrix beta evidence; triage unresolved provider/classroom/commercial constraints explicitly.
-- [ ] Verify local backup/restore, migration recovery and both retain/delete uninstall paths for every installer type.
+- [ ] Verify migration recovery and both retain/delete uninstall paths for every installer type. Full-app backup/restore is deferred beyond v1 under #35.
 - [ ] Publish install/upgrade/support instructions that require no manual backend/database setup.
 - [ ] Record release owner/exit criteria, known limitations and rollback; do not claim complete parity while material workflows are unverified.
 
@@ -748,7 +748,7 @@ Preserve PostgreSQL/Drizzle/vector behavior with a privately managed local datab
 - [ ] Initialize a user-owned non-global cluster with generated credentials/ACLs and loopback-only database access; handle Unix non-root and Windows permissions.
 - [ ] Apply extension/schema migrations and seed required roles/settings atomically with versioned recovery.
 - [ ] Verify JSONB, vector(384), cosine queries/HNSW and existing repository behavior on clean installations.
-- [ ] Test restart/crash/port conflict/low disk, consistent backup and upgrades with no external DB or manual configuration.
+- [ ] Test restart/crash/port conflict/low disk and safe in-place upgrades with no external DB or manual configuration. Full-app backup/restore is deferred beyond v1 under #35.
 
 ## Architecture constraints
 The complete existing Next.js UI and Express backend run locally with a local database/files. Desktop and local browser use the same localhost backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. All pages/features remain in release scope.
@@ -794,7 +794,7 @@ Support genuine external integrations without bundling shared publisher secrets 
 - [ ] Use supported OS credential storage with explicit handling when secure storage is unavailable; no silent insecure fallback.
 - [ ] Provide in-app setup/test/revoke for required user-owned SMTP/merchant/AI credentials and redact logs/errors.
 - [ ] Replace raw provider-key persistence paths appropriately; renderer receives scoped operations/status rather than secret values.
-- [ ] Verify per-user isolation, backup/export treatment, rotation/revocation and deletion of owned credential entries at uninstall.
+- [ ] Verify per-user isolation, local credential handling, rotation/revocation and deletion of owned credential entries at uninstall; do not expose credentials in diagnostics.
 
 ## Architecture constraints
 The complete existing Next.js UI and Express backend run locally with a local database/files. Desktop and local browser use the same localhost backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. All pages/features remain in release scope.
@@ -856,30 +856,30 @@ Planning complexity: M - Well-bounded ownership manifest and canonical paths/per
 Dependencies: [#4](https://github.com/Do-Zu/dozu/issues/4)
 
 ## Outcome
-Track every persistent and transient application-owned location for data ownership, backup and safe uninstall.
+Track every persistent and transient application-owned location for data ownership and safe uninstall.
 
 ## Acceptance criteria
 - [ ] Use appropriate non-roaming/local per-user data paths on Windows/macOS/Linux and separate immutable installed resources.
-- [ ] Inventory DB/WAL/files/jobs/accounts/settings/generated content, browser storage, logs/cache/temp/models/backups/secrets/update staging.
+- [ ] Inventory DB/WAL/files/jobs/accounts/settings/generated content, browser storage, logs/cache/temp/models/secrets/update staging. No v1 app-owned backup directory is included.
 - [ ] Enforce directory ownership/permissions and canonical path boundaries; support multiple users and Unicode/space paths.
 - [ ] Distinguish app-managed data from user-selected external exports and unrelated resources.
-- [ ] Expose documented storage/size/location information and a machine-readable cleanup/backup ownership manifest.
+- [ ] Expose documented storage/size/location information and a machine-readable data ownership/cleanup manifest.
 
 ## Architecture constraints
 The complete existing Next.js UI and Express backend run locally with a local database/files. Desktop and local browser use the same localhost backend. Real third-party integrations may use the internet; preserve them wherever feasible. No central Dozu backend, cloud database, synchronization, shared publisher secrets in installers, or simulated replacements. All pages/features remain in release scope.
 
-## BACKUP: [Task] Back up and restore local database, files and application settings
+## FUTURE BACKLOG (not v1): [Task] Back up and restore local database, files and application settings
 
-[GitHub #35](https://github.com/Do-Zu/dozu/issues/35) | Type: task | Phase: 4 Release
+[GitHub #35](https://github.com/Do-Zu/dozu/issues/35) | Type: task | Phase: Future backlog only
 
-Planning priority: P1 - Required product, integration or release work after its prerequisites.
+Planning priority: P3 - Future or optional work only if explicitly reprioritized.
 
 Planning complexity: L - Consistent database/files capture, versioned restore, secrets and interrupted recovery.
 
-Dependencies: [#29](https://github.com/Do-Zu/dozu/issues/29), [#18](https://github.com/Do-Zu/dozu/issues/18), [#34](https://github.com/Do-Zu/dozu/issues/34), [#31](https://github.com/Do-Zu/dozu/issues/31)
+Dependencies: None for v1. Reassess prerequisites only if this future item is explicitly reopened.
 
 ## Outcome
-Provide consistent user-controlled local backup/export and restore without a cloud synchronization service.
+Future consideration only: if explicitly reprioritized after v1, provide consistent user-controlled local backup/export and restore without cloud synchronization. This item is not a v1 acceptance criterion, prerequisite, or release gate.
 
 ## Acceptance criteria
 - [ ] Capture database/files/jobs/settings consistently with schema/version/checksum manifest.
@@ -906,7 +906,7 @@ Make each supported uninstall workflow offer retention or permanent deletion of 
 
 ## Acceptance criteria
 - [ ] Implement an explicit keep/delete choice with destructive confirmation for Windows/macOS/Linux installer types; DMG/AppImage removal alone is insufficient.
-- [ ] Stop owned services and verify exact canonical app roots before deleting DB/WAL/files/jobs/settings/browser storage/cache/logs/temp/backups/model overrides and credential entries.
+- [ ] Stop owned services and verify exact canonical app roots before deleting DB/WAL/files/jobs/settings/browser storage/cache/logs/temp/model overrides and credential entries. V1 has no app-owned backup directory.
 - [ ] Preserve unrelated paths and user-chosen exports outside app ownership; report locked files/permissions and partial cleanup accurately.
 - [ ] Test cancellation, retain/reinstall, delete/reinstall, multi-user ownership and failed cleanup with fixtures on each OS.
 - [ ] Describe logical permanent deletion accurately without promising forensic erasure from SSD/snapshots.

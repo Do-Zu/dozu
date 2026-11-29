@@ -1,4 +1,6 @@
-# Dozu local-first desktop planning
+# Historical planning archive and current-scope links
+
+> This directory contains dated requirements, proposals, issue snapshots, and implementation evidence from earlier phases. Some sections below describe scope and tracker states that have since changed. The current v1 contract is [desktop-v1-scope.md](../docs/plan/desktop-v1-scope.md), the current implementation sequence is [docs/plan/README.md](../docs/plan/README.md), and live GitHub issues plus Project #6 are the delivery tracker. Current v1 is Windows x64, keeps the website unchanged, creates a local owner, excludes desktop sign-in/payments/classrooms, defers pgvector and full-app backup/restore, and retains data-safe upgrades and uninstall Keep/Delete.
 
 **Tooling foundation completed — 2026-11-13:** The user authorized narrowing #7 to its delivered, committed JavaScript tooling foundation and transferring later desktop acceptance. [Closure and exact handoff](toolchains/closure/README.md) preserves the original broader criteria as unpassed work under #48/#49 and existing delivery issues. #7 is completed for the revised scope; #38 is the next Ready step. No native/runtime/installer gate is passed by this tracking change. Earlier open-status checkpoints below are historical.
 
@@ -22,14 +24,16 @@ The authoritative architecture is **local-first with optional internet connectiv
 
 Issue #4 started on 2026-11-10. The original roadmap has 44 issues; its native proof subissues [#45 Windows](https://github.com/Do-Zu/dozu/issues/45), [#46 macOS](https://github.com/Do-Zu/dozu/issues/46), and [#47 Linux](https://github.com/Do-Zu/dozu/issues/47) are additional. [First Windows proof evidence](architecture-proof/report.md) records a measured installed-size failure for the unoptimized candidate. #4 remains in progress with all acceptance criteria unchecked. Historical publication/board counts below are not a fresh live snapshot.
 
-- [Latest requirements](requirements.md)
+- [Historical requirements baseline (superseded)](requirements.md)
+- [Current desktop v1 scope and architecture](../docs/plan/desktop-v1-scope.md)
+- [Current desktop implementation plan index](../docs/plan/README.md)
 - [Task #2 full preservation requirements and 84-page matrix](feature-preservation.md)
 - [Agreed v1 platform and performance contract](platform-support.md)
-- [INTEGRATIONS decisions: LAN classrooms, payments deferred](integration-decisions.md)
+- [Historical integration decision record (superseded for v1)](integration-decisions.md)
 - [Completed application baseline audit (#3)](audit/README.md)
 - [84-page feature-parity matrix and audit findings](audit/feature-parity.md)
-- [Architecture, stack and integration feasibility plan](monorepo-desktop-plan.md)
-- [44 GitHub issues with dependencies](backlog.md)
+- [Historical architecture proposal (superseded)](monorepo-desktop-plan.md)
+- [Historical GitHub backlog snapshot](backlog.md)
 - [Complete route preservation inventory](route-inventory.md)
 - [Machine-readable inventory](route-inventory.json)
 - [Issue manifest](issues.json)
@@ -41,12 +45,12 @@ Issue #4 started on 2026-11-10. The original roadmap has 44 issues; its native p
 - [Your Project board](https://github.com/orgs/Do-Zu/projects/6)
 - [Populate missing board items/fields](populate-project-board.ps1)
 
-## Architecture
+## Historical architecture snapshot (superseded)
 Electron hosts the complete existing Next.js application and manages local Express, PostgreSQL/pgvector, files/jobs/cache, and FastAPI/embedding services. A browser uses that same localhost backend. Application data is local; real third-party Google/YouTube/email/payment/AI integrations may use the internet. No required central Dozu backend, cloud database or synchronization.
 
 Preserve all pages/layouts/components/navigation/roles/features, and retain the website build. The source inventory currently has 84 page entrypoints, 20 layouts and 164 shared TSX files; route-scoped code is additional. This is an inventory, not a passing parity test.
 
-## GitHub status
+## Historical GitHub publication snapshot (not live status)
 All 44 issues are published and verified: revised titles, bodies, dependency links, labels, and the roadmap's 43-child checklist match the local manifest.
 - [Roadmap #1](https://github.com/Do-Zu/dozu/issues/1)
 - [Authoritative scope #2](https://github.com/Do-Zu/dozu/issues/2)
@@ -59,7 +63,7 @@ The original 26 issue URLs are retained and revised; 18 items were added. Labels
 
 Your existing [Project #6](https://github.com/orgs/Do-Zu/projects/6) now contains all 44 issues, each verified with Status, Priority, Complexity, Phase, Depends on and Blocker. Initial board counts: 42 Todo, 2 Block, 0 In Progress, 0 Done. The five original columns (including Need Clarify) are retained; owners and dates are not invented. See project-board-guide.md and project-board-verification.json. These counts are snapshots, not a live automation.
 
-## Integration limitations
+## Historical integration assessment (superseded by current v1 scope)
 A desktop binary cannot keep a shared publisher merchant/SMTP/vendor secret confidential from its owner. Use native/public OAuth, user-scoped credentials and supported provider delegation. Inbound webhooks cannot target localhost: verify provider-authenticated status reconciliation or an explicit scoped public endpoint/tunnel when needed. Remote classroom participants require an explicitly reachable local host; separate local installations do not share state automatically.
 
 User decisions recorded on 2026-11-10: payment execution is explicitly deferred under blocked #41; classroom v1 serves other devices on the same LAN from a user-owned authoritative host. The v1 support/resource contract is in platform-support.md. Genuine provider/LAN/installer/benchmark proof remains pending; no simulated success or implicit central service.

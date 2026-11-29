@@ -20,7 +20,7 @@ Authority: the user explicitly accepted the proposed larger initial-release hard
 | Interactive UI after cold launch | ≤ 15 s |
 | Complete local backend/model readiness | ≤ 30 s |
 
-Memory includes Electron, Next, Express, PostgreSQL, Redis and running embedding/conversion workers. The existing warm-UI targets were not changed: ≤5 s on minimum and ≤3 s on recommended hardware. Imported documents/media, growing databases and user backups require additional disk. Installation/update/restore preflight must calculate actual staging and data requirements rather than assuming the initial free-space allowance covers unlimited data.
+Memory includes Electron, Next, Express, PostgreSQL, Redis and running embedding/conversion workers. The existing warm-UI targets were not changed: ≤5 s on minimum and ≤3 s on recommended hardware. Imported documents/media and growing local databases require additional disk. Installation/update preflight must calculate actual staging and data requirements rather than assuming the initial free-space allowance covers unlimited data. Full-app backup/export/restore is deferred beyond v1 under #35 and is not part of v1 update staging.
 
 Keep the existing pinned multilingual CPU model for the initial integration path; smaller/quantized runtime optimization may follow later. ONNX is an evaluation candidate, not a release prerequisite or an approved model substitution. Preserve real semantic PDF/YouTube transcript references, the 384-dimensional API contract, English/Vietnamese behavior, local authority and genuine provider integrations. No STT, SMTP, payment execution or pgvector is restored by this amendment; Redis and PostgreSQL remain retained.
 
