@@ -43,3 +43,14 @@ export function getDesktopApiOrigin(): Promise<string> {
     });
     return discovery;
 }
+
+export async function getDesktopApiUrl(path: string): Promise<string> {
+    const origin = await getDesktopApiOrigin();
+    if (!path.startsWith('/')) throw new Error('Desktop API path must start with a slash');
+
+    const target = new URL(`/api${path}`, origin);
+    if (!target.pathname.startsWith('/api/')) {
+        throw new Error('Request target is outside the desktop API');
+    }
+    return target.href;
+}
