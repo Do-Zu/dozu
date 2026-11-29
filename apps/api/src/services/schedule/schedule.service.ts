@@ -12,7 +12,9 @@ import {
 } from '@/utils/date';
 import { SchedulePriorityQueue } from '@/utils/queue/schedule.queue';
 import { BadRequest } from '@/core/error';
-import { redisInstance as redis } from '@/libs/redis/default/redisDefault';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { loadDesktopScheduleDays } from '@/repositories/schedule/desktopSchedule.repo';
+import { desktopScheduleRange, updateDesktopSchedule } from './desktopSchedule.service';
 import { addDays, addMinutes, differenceInDays, differenceInMinutes, isValid, parse, parseISO } from 'date-fns';
 import { isEmpty } from '@/utils/common';
 
@@ -125,11 +127,33 @@ class ScheduleService {
     }) {
         const { userId, fromDate, toDate, timezone } = body;
 
+        if (isDesktopRuntime) {
+            const { start, end, endExclusive } = desktopScheduleRange(fromDate, toDate, timezone);
+            const saved = await loadDesktopScheduleDays(userId, start, end);
+            const generated = await this.generateSchedule({ userId, fromDateString: start, toDateString: endExclusive, timezone });
+            const schedules = { ...generated.schedules, ...saved };
+            const slots = Object.values(schedules).flat();
+            const scheduledItems = slots.reduce((count, slot) => count + slot.amountItem, 0);
+            const totalItems = scheduledItems + generated.statistics.waitingItems;
+            return {
+                ...generated,
+                schedules,
+                statistics: {
+                    ...generated.statistics,
+                    totalItems,
+                    scheduledItems,
+                    slotsGenerated: slots.length,
+                    efficiency: totalItems ? scheduledItems / totalItems * 100 : 0,
+                },
+            };
+        }
+
         const fromDateString = getDateFormattedWithTimeZone(fromDate, timezone);
         const toDateString = getDateFormattedWithTimeZone(addDays(parseISO(toDate), 1), timezone);
 
         const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
 
+        const { redisInstance: redis } = await import('@/libs/redis/default/redisDefault');
         const cachedSchedule = await redis.get(KEY_MEMCACHE_SCHEDULE_PERSONAL);
 
         if (cachedSchedule) {
@@ -171,12 +195,15 @@ class ScheduleService {
         timezone: string;
         updates: Partial<IItemScheduleGenerated>[];
     }) {
+        if (isDesktopRuntime) return updateDesktopSchedule(userId, fromDate, toDate, timezone, updates);
+
         const fromDateString = getDateFormattedWithTimeZone(fromDate, timezone);
         const toDateString = getDateFormattedWithTimeZone(toDate, timezone);
 
         const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
 
         //Store in mem-cache
+        const { redisInstance: redis } = await import('@/libs/redis/default/redisDefault');
         await redis.set(KEY_MEMCACHE_SCHEDULE_PERSONAL, updates, this.TTL_SCHEDULE);
 
         //TODO: Must update on DB

@@ -23,9 +23,10 @@ import { IItemScheduleGenerated, IBatchUpdateRequest } from '@/types/schedule';
 import { useTranslations } from 'next-intl';
 import { postRequest } from '@/api/api';
 import { toast } from '@/hooks/use-toast';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 const CalendarWeekView = () => {
-    const { view, date, locale, events } = useCalendar();
+    const { view, date, locale, events, setEvents } = useCalendar();
     const [localEvents, setLocalEvents] = useState<CalendarEvent[]>(events);
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
     const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
@@ -161,6 +162,7 @@ const CalendarWeekView = () => {
 
             await postRequest('/schedule/batch/session', batchUpdateData);
 
+            if (isDesktopBuild) setEvents(localEvents);
             setHasUnsavedChanges(false);
             // Optionally refresh the calendar data
         } catch {
@@ -170,7 +172,7 @@ const CalendarWeekView = () => {
         } finally {
             setIsSaving(false);
         }
-    }, [localEvents, date]);
+    }, [localEvents, date, setEvents]);
 
     const handleCancelChanges = useCallback(() => {
         setLocalEvents(events);

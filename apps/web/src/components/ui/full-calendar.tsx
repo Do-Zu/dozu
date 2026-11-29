@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import usePost from '@/hooks/usePost';
 import { cn } from '@/lib/utils';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 import { VariantProps, cva } from 'class-variance-authority';
 import {
     Locale,
@@ -174,17 +175,22 @@ const Calendar = ({
         }
 
         if (schedules) {
-            const dataEvents = Object.values(schedules).flatMap((day) => {
+            const dataEvents = Object.entries(schedules).flatMap(([dateKey, day]) => {
                 return day?.map(
                     (event, index) =>
                         ({
-                            id: `${event.topicId}:${event.type}:${index}`,
+                            id: `${isDesktopBuild ? `${dateKey}:` : ''}${event.topicId}:${event.type}:${index}`,
                             type: event?.type,
                             topicId: event.topicId,
                             start: new Date(event.startTime),
                             end: new Date(event.endTime),
                             title: event.title,
                             color: 'blue',
+                            ...(isDesktopBuild ? {
+                                priority: event.priority,
+                                description: event.description,
+                                amountItem: event.amountItem,
+                            } : {}),
                         }) as CalendarEvent,
                 );
             });

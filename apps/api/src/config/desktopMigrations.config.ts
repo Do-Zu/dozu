@@ -104,6 +104,17 @@ const DESKTOP_MIGRATIONS = [
             )
         `],
     },
+    {
+        id: '005-desktop-schedule-days',
+        statements: [sql`
+            CREATE TABLE public.desktop_schedule_day (
+                owner_id integer NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+                study_date date NOT NULL,
+                slots jsonb NOT NULL CHECK (jsonb_typeof(slots) = 'array'),
+                PRIMARY KEY (owner_id, study_date)
+            )
+        `],
+    },
 ];
 
 export const migrateDesktopSchema = async (): Promise<void> => {
