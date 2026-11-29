@@ -22,12 +22,16 @@ flowchart TD
   O --> C[Desktop browser validates and shares origin discovery]
   C --> X[Shared Axios client validates request target]
   C --> T[GET and POST event streams resolve the local API path]
+  C --> P[Profile resolves relative avatar URLs and upload destination]
   X --> A[Local Express API]
   T --> A
+  P --> A
 ```
 
 The shared Axios client waits for validated discovery before attaching headers or dispatching desktop requests. A failed lookup can be retried on a later request. Desktop 401 and 402 responses surface to callers without triggering hosted refresh, login redirects, or subscription modals.
 
 Both event stream hooks share runtime discovery for desktop and use the configured SSE origin on the website. Cleanup prevents a pending lookup from opening a stale connection after an effect ends or a POST stream is replaced. Packaged verification must cover cookies or local owner authorization, events and completion, and confirm that local GET stream routes serve the response directly. Browser EventSource follows redirects.
 
-The remaining work in [#11](https://github.com/Do-Zu/dozu/issues/11) includes direct profile and activity fetches, upload URL construction and responses, Socket.IO, and a server-side resolver for any retained SSR requests. Verify random-port startup, browser access, local database readback, and the website profile. The local owner session in #40 and supervisor wiring in #28 remain separate implementation inputs.
+Profile avatar paths under `/uploads/` and the existing avatar upload caller now use runtime discovery on desktop. The Express avatar upload route is currently disabled. File serving and avatar upload need the desktop storage and authorization contract before they can be verified end to end. The classroom quiz socket is disabled in the desktop build under the personal app scope.
+
+The remaining work in [#11](https://github.com/Do-Zu/dozu/issues/11) includes activity fetches, general upload URL construction and responses, the notification socket, and a server-side resolver for any retained SSR requests. Verify random-port startup, browser access, local database readback, and the website profile. The local owner session in #40 and supervisor wiring in #28 remain separate implementation inputs.
