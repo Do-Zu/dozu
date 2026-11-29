@@ -11,6 +11,7 @@ import topicMiddleware from '@/middleware/topic/topic.middleware';
 import { fileUploadSingleMiddleware } from '@/libs/multer.lib';
 import { noteRoutes } from '@/routes/note/note.routes';
 import noteController from '@/features/note/note.controller';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 
 const router = Router();
 globalAsyncHandler(router);
@@ -38,7 +39,7 @@ router.get(
 router.post(
     '/',
     fileUploadSingleMiddleware,
-    subscriptionMiddleware.handleSubscription,
+    ...(isDesktopRuntime ? [] : [subscriptionMiddleware.handleSubscription]),
     topicController.createTopicForUser
 );
 router.put(

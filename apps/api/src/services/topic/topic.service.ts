@@ -8,6 +8,8 @@ import { addMinutes } from 'date-fns';
 import { learnAheadLimit } from '../spaced-repetition-system/super-memo-2/anki.service';
 import { getCurrentDateInTimeZone } from '@/utils/date';
 import { NotFoundError } from '@/core/error';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { recordDesktopTopicCreation } from '@/repositories/desktopFeatureUsage.repo';
 
 export type ICreateTopicService = ICreateTopicBody & { imageUrl?: string | null };
 export type IUpdateTopicService = IUpdateTopicBody & { imageUrl?: string | null };
@@ -79,6 +81,13 @@ class TopicService {
         const value: ICreateTopicRepo = { ...topic, userId };
         if (value.imageUrl === undefined) {
             delete value.imageUrl;
+        }
+        if (isDesktopRuntime) {
+            return db.transaction(async tx => {
+                const created = await topicRepo.createTopicForUser(value, tx);
+                await recordDesktopTopicCreation(tx, userId);
+                return created;
+            });
         }
         const result = await topicRepo.createTopicForUser(value);
         return result;

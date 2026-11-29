@@ -129,8 +129,8 @@ class TopicRepo {
         return topics;
     }
 
-    public async createTopicForUser(topic: ICreateTopicRepo): Promise<ITopic> {
-        const [result] = await db.insert(topicsTable).values(topic).returning({
+    public async createTopicForUser(topic: ICreateTopicRepo, tx?: Transaction): Promise<ITopic> {
+        const [result] = await (tx ?? db).insert(topicsTable).values(topic).returning({
             topicId: topicsTable.topicId,
             name: topicsTable.name,
             description: topicsTable.description,

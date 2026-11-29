@@ -1,5 +1,4 @@
 import db from '@/libs/drizzleClient.lib';
-import { redisInstance as redis } from '@/libs/redis/default/redisDefault';
 import { IFeatureUsageInterval } from '@/models/subscription';
 import { userFeatureUsageTable } from '@/models/subscription/userFeatureUsage.model';
 import { getCurrentDateInTimeZone, getDateFormatted } from '@/utils/date';
@@ -42,6 +41,7 @@ class FeatureUsageService {
         timezone,
         today,
     }: IFeatureUsageService): Promise<{ exceeded: boolean; currentUsage: number }> {
+        const { redisInstance: redis } = await import('@/libs/redis/default/redisDefault');
         const periodKey = this.generatePeriodKey(today, timezone, interval);
         const redisKey = `${this.REDIS_PREFIX}:${userId}:${planId}:${featureId}:${periodKey}`;
 
@@ -101,6 +101,7 @@ class FeatureUsageService {
         timezone,
         today,
     }: IFeatureUsageService): Promise<void> {
+        const { redisInstance: redis } = await import('@/libs/redis/default/redisDefault');
         const periodKey = this.generatePeriodKey(today, timezone, interval);
         const redisKey = `${this.REDIS_PREFIX}:${userId}:${featureId}:${periodKey}`;
         // Increment usage

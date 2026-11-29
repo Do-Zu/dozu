@@ -318,7 +318,7 @@ class GenerativeService extends BaseGenerativeService {
         };
     }
 
-    public async *streamGenerateContent(payload: GenerateContentRequestInterface) {
+    public async *streamGenerateContent(payload: GenerateContentRequestInterface, desktopOwnerId?: number) {
         const { content, type, options } = payload;
 
         const key = lowercase(type);
@@ -326,8 +326,10 @@ class GenerativeService extends BaseGenerativeService {
         const promptType = this.TYPE_PROMPT_MAPPING[key];
 
         if (isDesktopRuntime) {
+            if (!desktopOwnerId) throw new Forbidden('A local owner session is required');
             if (!promptType) throw new BadRequest('Unsupported generation type');
-            yield* streamDesktopGeneration({ content, type: promptType, options, config: this.mapConfigLLM(options) });
+            yield* streamDesktopGeneration({ ownerId: desktopOwnerId, content, type: promptType, options,
+                config: this.mapConfigLLM(options) });
             return;
         }
 

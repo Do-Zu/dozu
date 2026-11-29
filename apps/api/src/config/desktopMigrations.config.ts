@@ -115,6 +115,33 @@ const DESKTOP_MIGRATIONS = [
             )
         `],
     },
+    {
+        id: '006-desktop-feature-usage',
+        statements: [
+            sql`CREATE TABLE public.desktop_feature_usage (
+                owner_id integer NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+                feature text NOT NULL,
+                period_key text NOT NULL,
+                used_count bigint NOT NULL CHECK (used_count >= 0),
+                PRIMARY KEY (owner_id, feature, period_key)
+            )`,
+            sql`ALTER TABLE public.desktop_generation_quota ADD COLUMN owner_id integer
+                REFERENCES public.users(user_id) ON DELETE CASCADE`,
+            sql`UPDATE public.desktop_generation_quota SET owner_id = (
+                SELECT user_id FROM public.desktop_owner WHERE singleton
+            )`,
+            sql`ALTER TABLE public.desktop_generation_quota
+                ALTER COLUMN owner_id SET NOT NULL,
+                DROP CONSTRAINT desktop_generation_quota_pkey,
+                ADD PRIMARY KEY (owner_id, api_key_id, model_id)`,
+            sql`INSERT INTO public.desktop_feature_usage (owner_id, feature, period_key, used_count)
+                SELECT user_id, 'topic-create', 'lifetime', count(*)
+                FROM public.topics WHERE class_id IS NULL GROUP BY user_id`,
+            sql`INSERT INTO public.desktop_feature_usage (owner_id, feature, period_key, used_count)
+                SELECT owner_id, 'generation-request', 'utc-day:' || day_bucket, sum(day_count)
+                FROM public.desktop_generation_quota GROUP BY owner_id, day_bucket`,
+        ],
+    },
 ];
 
 export const migrateDesktopSchema = async (): Promise<void> => {

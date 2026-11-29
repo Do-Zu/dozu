@@ -46,7 +46,7 @@ const decodeContent = (content: string) => {
     return inflateSync(bytes, { maxOutputLength: MAX_CONTENT_BYTES }).toString('utf8');
 };
 
-const prepareCompletion = async ({ content, type, options, config }: Omit<IDesktopGenerationInput, 'ownerId'>) => {
+const prepareCompletion = async ({ ownerId, content, type, options, config }: IDesktopGenerationInput) => {
     const { provider, apiKey, model } = await getDefaultProviderWithApiKeyAndModels().catch(() => {
         throw new ServiceUnavailable('Configure a local generation provider before generating content');
     });
@@ -55,7 +55,7 @@ const prepareCompletion = async ({ content, type, options, config }: Omit<IDeskt
     const minuteLimit = limits?.requestPerMinute ?? 15;
     const dayLimit = limits?.requestPerDay ?? 1000;
     const reserved = minuteLimit > 0 && dayLimit > 0
-        && await reserveDesktopGenerationRequest(apiKey.keyId, model.modelId, minuteLimit, dayLimit);
+        && await reserveDesktopGenerationRequest(ownerId, apiKey.keyId, model.modelId, minuteLimit, dayLimit);
     if (!reserved) throw new Error('Configured generation provider quota reached');
 
     const client = new OpenAI({ apiKey: apiKey.keyValue, baseURL: provider.baseUrl, maxRetries: 0, timeout: 90_000 });
@@ -80,7 +80,7 @@ const generate = async (input: IDesktopGenerationInput) => {
     return input.type === 'SHORT_SUMMARY' ? body : JSON.parse(body) as unknown;
 };
 
-export const streamDesktopGeneration = async function* (input: Omit<IDesktopGenerationInput, 'ownerId'>) {
+export const streamDesktopGeneration = async function* (input: IDesktopGenerationInput) {
     if (typeof input.content !== 'string' || !input.content.trim() || Buffer.byteLength(input.content) > MAX_CONTENT_BYTES) {
         throw new BadRequest('Generation content is empty or exceeds the local size limit');
     }

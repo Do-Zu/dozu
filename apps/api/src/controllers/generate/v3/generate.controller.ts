@@ -79,7 +79,9 @@ class GenerateController {
                 logger.info(`Client disconnected`);
             });
 
-            const streamGenerator = generativeService.streamGenerateContent({ content, type, inputSetId, method });
+            const streamGenerator = generativeService.streamGenerateContent(
+                { content, type, inputSetId, method }, isDesktopRuntime ? getUserIdFromRequest(req) : undefined,
+            );
 
             for await (const packet of streamGenerator) {
                 if (isClientDisConnected) break;
