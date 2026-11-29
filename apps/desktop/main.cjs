@@ -1,11 +1,15 @@
 const { app, BrowserWindow, dialog, session } = require('electron');
 const fs = require('node:fs');
-const http = require('node:http');
+const { request } = require('./localHttp.cjs');
+const { startManagedRuntime } = require('./supervisor.cjs');
 const path = require('node:path');
 
 const ELECTRON_VERSION = '45.2.3';
 const SESSION_COOKIE = 'dozu_desktop_session';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+let managedRuntime;
+let quitting = false;
+let shutdownComplete = false;
 
 function loopbackOrigin(value) {
     const port = /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(value ?? '')?.[1];
@@ -38,25 +42,7 @@ function configureStorage() {
 
     app.setPath('userData', childDirectory(expected, 'electron'));
     app.setPath('sessionData', childDirectory(childDirectory(expected, 'browser'), 'session'));
-}
-
-function request(origin, route, method = 'GET', headers = {}) {
-    return new Promise((resolve, reject) => {
-        const req = http.request(new URL(route, origin), { method, headers, agent: false }, (response) => {
-            let body = '';
-            response.setEncoding('utf8');
-            response.on('data', (chunk) => {
-                body += chunk;
-                if (body.length > 8192) req.destroy(new Error('Local service response is too large.'));
-            });
-            response.on('error', reject);
-            response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, body }));
-        });
-        const timer = setTimeout(() => req.destroy(new Error('Local service request timed out.')), 5000);
-        req.on('close', () => clearTimeout(timer));
-        req.on('error', reject);
-        req.end();
-    });
+    return expected;
 }
 
 async function installOwnerSession(uiOrigin, apiOrigin, capability, browserSession) {
@@ -125,23 +111,60 @@ async function start() {
     if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.electron !== ELECTRON_VERSION) {
         throw new Error(`Use Electron ${ELECTRON_VERSION} for Windows x64.`);
     }
-    const uiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_UI_ORIGIN);
-    const apiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_API_ORIGIN);
-    if (uiOrigin === apiOrigin) throw new Error('The UI and API require separate loopback ports.');
-    const capability = process.env.DOZU_DESKTOP_BOOTSTRAP_TOKEN;
+    const suppliedCapability = process.env.DOZU_DESKTOP_BOOTSTRAP_TOKEN;
     delete process.env.DOZU_DESKTOP_BOOTSTRAP_TOKEN;
-    if (capability?.length !== 43 || !TOKEN.test(capability)) throw new Error('The launch capability is missing.');
-    configureStorage();
+    const dataRoot = configureStorage();
     if (!app.requestSingleInstanceLock()) {
         app.quit();
         return;
     }
     await app.whenReady();
+    if (quitting) return;
+
+    let endpoints;
+    const stagedRoot = process.env.DOZU_MANAGED_RUNTIME_ROOT;
+    if (stagedRoot) {
+        if (app.isPackaged) throw new Error('A release resource verification path is required.');
+        const databaseUrl = process.env.DOZU_DESKTOP_DATABASE_URL;
+        delete process.env.DOZU_DESKTOP_DATABASE_URL;
+        managedRuntime = startManagedRuntime({
+            root: stagedRoot, dataRoot, databaseUrl,
+            onUnexpectedExit: () => {
+                dialog.showErrorBox('Do-Zu', 'A local service stopped. Restart Do-Zu to reopen your workspace.');
+                app.quit();
+            },
+        });
+        endpoints = await managedRuntime.ready;
+    } else {
+        if (app.isPackaged) throw new Error('Packaged startup requires the installed runtime supervisor.');
+        const uiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_UI_ORIGIN);
+        const apiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_API_ORIGIN);
+        if (uiOrigin === apiOrigin) throw new Error('The UI and API require separate loopback ports.');
+        if (suppliedCapability?.length !== 43 || !TOKEN.test(suppliedCapability)) {
+            throw new Error('The launch capability is missing.');
+        }
+        endpoints = { uiOrigin, apiOrigin, capability: suppliedCapability };
+    }
+    if (quitting) return;
+    const { uiOrigin, apiOrigin, capability } = endpoints;
     const browserSession = session.defaultSession;
     await installOwnerSession(uiOrigin, apiOrigin, capability, browserSession);
-    await openStudyWindow(uiOrigin, browserSession);
+    if (!quitting) await openStudyWindow(uiOrigin, browserSession);
 }
 
+app.on('before-quit', (event) => {
+    if (shutdownComplete || !managedRuntime) {
+        quitting = true;
+        return;
+    }
+    event.preventDefault();
+    if (quitting) return;
+    quitting = true;
+    void managedRuntime.stop().catch(() => {}).finally(() => {
+        shutdownComplete = true;
+        app.quit();
+    });
+});
 app.on('window-all-closed', () => app.quit());
 app.on('second-instance', () => {
     const [window] = BrowserWindow.getAllWindows();
@@ -149,7 +172,9 @@ app.on('second-instance', () => {
     if (window.isMinimized()) window.restore();
     window.focus();
 });
-void start().catch(() => {
+void start().catch(async () => {
+    if (quitting) return;
+    await managedRuntime?.stop().catch(() => {});
     dialog.showErrorBox('Do-Zu', 'The local workspace could not start. Check the local service setup and restart Do-Zu.');
     app.exit(1);
 });
