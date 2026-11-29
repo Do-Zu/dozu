@@ -18,6 +18,7 @@ interface EmbeddingInput {
 
 interface EmbeddingInputRequest extends EmbeddingInput {
     topicId: number;
+    ownerId?: number;
 }
 
 interface IQuerySimilarity {

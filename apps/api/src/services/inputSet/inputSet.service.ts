@@ -1,6 +1,8 @@
 import { BadRequest, InternalServerError, NotFoundError } from '@/core/error';
 import { getInputSetByTopicId, insertInputSet } from '@/repositories/inputSet.repo';
 import { uploadFileServiceOnR2 } from '../uploads/files/upload.file.R2.service';
+import { getLocalUploadInfo } from '../uploads/files/localUpload.service';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 import youtubeService from '../youtube/youtube.service';
 import { embeddingService } from '../embedding/v1/embedding.service';
 import { MetaDataInputEmbedding } from '../embedding/v1/embedding.type';
@@ -116,7 +118,14 @@ class InputSetService {
         title?: string;
     }) => {
         // Storage input set of topic
-        const formattedMetadata = await this.convertYoutubeContentToBalancedSegments({ metadata, contentType });
+        let formattedMetadata = await this.convertYoutubeContentToBalancedSegments({ metadata, contentType });
+        const desktopFile = isDesktopRuntime && contentType === RESOURCE_CONTENT_TYPE.FILE;
+        if (desktopFile) {
+            const fileKey = (metadata as UploadFileResponse | undefined)?.fileKey;
+            if (typeof fileKey !== 'string') throw new BadRequest('Missing local file ID');
+            const upload = await getLocalUploadInfo(userId, fileKey);
+            formattedMetadata = { ...upload, uploadedAt: upload.uploadedAt.toISOString() };
+        }
 
         const inputSet = await insertInputSet({
             userId,
@@ -129,7 +138,7 @@ class InputSetService {
         const parseMetaDataBelongTypeForEmbedding = this.resolveResourceMetadata({
             topicId,
             contentType,
-            payload: metadata,
+            payload: desktopFile ? formattedMetadata : metadata,
         });
 
         if (isNilOrEmpty(parseMetaDataBelongTypeForEmbedding)) {
@@ -141,6 +150,7 @@ class InputSetService {
         if (contentType !== RESOURCE_CONTENT_TYPE.MEDIA) {
             embedding = await embeddingService.generateEmbedding({
                 topicId,
+                ownerId: userId,
                 type: contentType,
                 metadata: parseMetaDataBelongTypeForEmbedding!,
             });

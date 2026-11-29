@@ -14,12 +14,17 @@ flowchart LR
   P --> H[Stream as an attachment]
   W[Website upload and read] --> R2[Cloudflare R2 provider]
   X[Desktop code calls website provider] --> B[Reject before presigning or sending bytes]
+  I[Authenticated owner attaches a PDF to a topic] -->|owner and UUID| D
+  D -->|internal path| F[Authenticated loopback call to FastAPI]
+  F --> E[FastAPI validates path and embeds the PDF]
 ```
 
 Generate and apply the additive `local_upload` schema through the desktop database migration workflow before enabling the upload UI. Verify that metadata lookup succeeds after restart and denies a different owner.
 
 The desktop download route is `GET /api/upload/:fileId/download`. It uses the same owner-and-ID lookup, checks the stored filename under the upload root, and delegates streaming and byte ranges to [Express download](https://expressjs.com/en/4x/api/response/#res.download). The response is an attachment with no shared caching. The preflight checks the path before Express opens it, so same-user path replacement remains a limitation.
 
-Desktop Express skips public R2 upload, completion, and download routes. The shared R2 service also rejects internal desktop callers before creating a presigned URL, making a storage request, or recording an R2 completion. PDF embedding, input set lookup, and feedback still need their desktop storage paths wired before these workflows can pass acceptance.
+Desktop Express skips public R2 upload, completion, and download routes. The shared R2 service also rejects internal desktop callers before creating a presigned URL, making a storage request, or recording an R2 completion.
 
-Open work includes upload rollback and orphan cleanup after database or process failure, inline preview and deletion, migration policy for prior absolute-path records, and updating the UI, input sets, and PDF embedding to use the UUID. Verify streamed data, range handling, restart readback, and Windows path behavior before enabling the UI.
+Desktop file input set creation looks up the upload using the authenticated owner and saves the authoritative display metadata. Express resolves the path again for embedding and sends it only to FastAPI. The supervisor must pass both processes the shared uploads root and supply Express with `EMBEDDING_API_URL=http://127.0.0.1:<port>` and the same `DOZU_EMBEDDING_TOKEN` used by FastAPI. The private request disallows redirects and proxies. The direct public embedding entry point cannot provide an owner ID for this operation.
+
+Open work includes upload rollback and orphan cleanup, input-set recovery if embedding fails, inline preview and deletion, migration policy for prior absolute-path records, local input-set readback and feedback, and the UI upload flow. Verify streamed data, range handling, restart readback, owner isolation, and the paired FastAPI setup on Windows before enabling the UI.

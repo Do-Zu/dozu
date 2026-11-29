@@ -7,7 +7,7 @@ class EmbeddingController {
     public processEmbedding = async (req: Request, res: Response) => {
         const payload = req.body as EmbeddingInputRequest;
 
-        const result = await embeddingService.generateEmbedding(payload);
+        const result = await embeddingService.generateEmbedding({ ...payload, ownerId: undefined });
 
         SuccessResponse.ok(res, result);
     };

@@ -4,6 +4,9 @@ import { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 import { EmbeddingInputType, EmbeddingResult, EnumEmbeddingInput, EmbeddingInputRequest } from '../embedding.type';
 import { compareIgnoreCapitalization, isNilOrEmpty } from '@/utils/common';
 import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
+import { resolveLocalUploadDownload } from '@/services/uploads/files/localUpload.service';
+import { requestDesktopPdfEmbedding } from '../api/desktopPdf.api';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 import { EnumContentSegmentType } from '@/models';
 import { UploadFileResponse as FileMetaDataInput } from '@/services/inputSet/types/inputSet.type';
 import logger from '@/utils/logger';
@@ -27,7 +30,7 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
     }
 
     public async process(payload: EmbeddingInputRequest): Promise<EmbeddingResult> {
-        const { type, metadata, topicId } = payload;
+        const { type, metadata, topicId, ownerId } = payload;
 
         if (!metadata) {
             throw new BadRequest('Missing file metadata!');
@@ -35,22 +38,11 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
 
         const { fileKey } = metadata as FileMetaDataInput;
 
-        if (isNilOrEmpty(fileKey)) throw new BadRequest('Miss File Key!');
+        if (typeof fileKey !== 'string' || isNilOrEmpty(fileKey)) throw new BadRequest('Miss File Key!');
 
-        const fileContent = await uploadFileServiceOnR2.generateDownloadPresignedUrl(fileKey);
-
-        if (isNilOrEmpty(fileContent)) {
-            throw new ServiceUnavailable(' Input Set Service Unavailable');
-        }
-
-        const { downloadUrl } = fileContent;
-
-        const { data } = await this.sendEventEmbedding({
-            url: this.API_END_POINT_EMBEDDING,
-            payload: {
-                fileUrl: downloadUrl,
-            },
-        });
+        const data = isDesktopRuntime
+            ? await this.embedOwnedDesktopPdf(fileKey, ownerId)
+            : await this.embedWebsitePdf(fileKey);
 
         const { embeddings, pageCount } = data as { pageCount: number; embeddings: EmbeddingItemRes[] };
 
@@ -68,6 +60,24 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
             countEmbed: storages.length,
             data: storages,
         };
+    }
+
+    private async embedOwnedDesktopPdf(fileKey: string, ownerId: number | undefined) {
+        if (ownerId === undefined) throw new BadRequest('Desktop PDF embedding requires a local owner');
+        const { filePath } = await resolveLocalUploadDownload(ownerId, fileKey);
+        return requestDesktopPdfEmbedding(filePath);
+    }
+
+    private async embedWebsitePdf(fileKey: string) {
+        const fileContent = await uploadFileServiceOnR2.generateDownloadPresignedUrl(fileKey);
+        if (isNilOrEmpty(fileContent)) {
+            throw new ServiceUnavailable(' Input Set Service Unavailable');
+        }
+        const { data } = await this.sendEventEmbedding({
+            url: this.API_END_POINT_EMBEDDING,
+            payload: { fileUrl: fileContent.downloadUrl },
+        });
+        return data;
     }
 
     private adapterChunkItemAfterEmbedding({
