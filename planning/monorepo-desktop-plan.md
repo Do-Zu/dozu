@@ -1,8 +1,10 @@
-# Dozu monorepo and local-first desktop plan
-**Current v1 amendment (2026-11-11):** [speech-to-text removed; PostgreSQL retained; pgvector deferred](v1-scope-2026-11-11.md). Retained PDF/YouTube reference retrieval uses a separate text-embedding model, so its smaller-runtime proof remains relevant. This amendment supersedes older speech/extension packaging requirements below; no runtime pass is implied.
+# Historical: Dozu monorepo and local-first desktop proposal
+> **This is a historical proposal, not the current v1 contract.** It predates later approved scope decisions and contains alternatives and acceptance wording that are superseded. Use the [current desktop v1 scope](../docs/plan/desktop-v1-scope.md), [implementation plan index](../docs/plan/README.md), and live GitHub issues for current requirements. Current v1 targets Windows x64, creates a local owner, excludes desktop sign-in/payments/classrooms, uses PostgreSQL without pgvector, and defers full-app backup/restore; the existing website remains unchanged. The older proposals below are retained only as design history.
+
+**Historical amendment (2026-11-11):** [speech-to-text removed; PostgreSQL retained; pgvector deferred](v1-scope-2026-11-11.md). Retained PDF/YouTube reference retrieval uses a separate text-embedding model, so its smaller-runtime proof remains relevant. This amendment supersedes older speech/extension packaging requirements below; no runtime pass is implied.
 Date: 2026-11-09
 Revision: 3 — authoritative interpretation of the user's latest clarification.
-Status: implementation plan; application source has not yet been migrated.
+Status: historical proposal; superseded by the current `docs/plan/` scope and live issue acceptance.
 Target: https://github.com/Do-Zu/dozu
 
 Task #2 decisions agreed 2026-11-10: [full page matrix](feature-preservation.md), [v1 platform/hardware/installer/resource contract](platform-support.md), [LAN classrooms and explicit payment deferral under #41](integration-decisions.md). These decisions supersede earlier unresolved topology/merchant wording below. Payment execution is deferred, not deleted; remote internet classrooms are not a v1 requirement. Targets need measured proof; SQLite remains evaluation-only pending compatibility validation.

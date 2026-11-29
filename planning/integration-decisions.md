@@ -1,4 +1,6 @@
-# Integration decision record — INTEGRATIONS (#27)
+# Historical integration decision record — INTEGRATIONS (#27)
+
+> **This 2026-11-10 record is superseded for current desktop v1 scope.** In particular, current v1 excludes desktop sign-in, payment execution, and classroom workflows, while preserving those website workflows. Use [the current desktop v1 scope](../docs/plan/desktop-v1-scope.md) and live #27/#41/#43 issue acceptance before implementing an integration.
 
 Recorded 2026-11-10 from the user's established architecture and [Task #3 evidence](audit/systems.md). Canonical tracker: [#27](https://github.com/Do-Zu/dozu/issues/27). This record distinguishes required constraints from proposed flows and unresolved product choices. No live provider flow has been certified by this planning work.
 
