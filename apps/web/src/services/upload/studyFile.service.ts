@@ -8,10 +8,15 @@ export interface IStudyFileReference {
     mimeType?: string;
 }
 
+export function isLocalFileId(value: unknown): value is string {
+    return typeof value === 'string' && value.length === 36
+        && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value);
+}
+
 export async function getStudyFileBlob(reference: IStudyFileReference, headers: Record<string, string>): Promise<Blob> {
     if (isDesktopBuild) {
         const { fileId, mimeType } = reference;
-        if (!fileId || fileId.length !== 36 || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(fileId)) {
+        if (!isLocalFileId(fileId)) {
             throw new Error('Invalid local study file reference');
         }
 

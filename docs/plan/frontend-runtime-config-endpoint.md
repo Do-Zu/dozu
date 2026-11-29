@@ -27,7 +27,7 @@ flowchart TD
   D --> A
   C --> U[General upload checks storage profile]
   U -->|website| W[Existing R2 upload flow]
-  U -->|desktop| L[Local upload pending issue 18]
+  U -->|desktop multipart upload| A
   X --> A[Local Express API]
   T --> A
   P --> A
@@ -39,7 +39,7 @@ Both event stream hooks share runtime discovery for desktop and use the configur
 
 Profile avatar paths under `/uploads/` and the existing avatar upload caller now use runtime discovery on desktop. The Express avatar upload route is currently disabled. File serving and avatar upload need the desktop storage and authorization contract before they can be verified end to end. The classroom quiz socket is disabled in the desktop build under the personal app scope.
 
-The shared upload API rejects R2 presigning, upload completion, and multipart operations in the desktop build before making a request. The [#18](https://github.com/Do-Zu/dozu/issues/18) backend branch adds local upload IDs and enforces the provider boundary. General desktop uploads still need the upload UI and the local database migration wired to that contract.
+The shared upload service sends desktop files directly to `POST /api/upload/single` with the browser's multipart boundary and the local API client. It preserves progress and cancellation, validates the returned opaque file ID, and passes the existing response shape to study flows. The website still uses the existing presigned R2 flow. The desktop path requires the [#18](https://github.com/Do-Zu/dozu/issues/18) backend branch and its local database migration.
 
 Desktop learning material and mind map viewers use the authenticated Axios download by file ID and create an in-memory preview from the returned bytes. The browser rejects malformed local IDs before requesting a file. The website uses the existing signed URL. This path requires the desktop metadata and download routes on the #18 backend branch.
 

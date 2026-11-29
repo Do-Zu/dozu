@@ -2,6 +2,8 @@ import axios, { HttpStatusCode } from 'axios';
 import Axios from '@/api/axios';
 import { UploadApiResponse, UploadFileResponse } from '@/components/generative/types';
 import { uploadApi } from './upload.api';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
+import { isLocalFileId } from './studyFile.service';
 // Types for upload functionality
 export interface PresignedUrlRequest {
     fileName: string;
@@ -68,13 +70,12 @@ class UploadService {
     private uploadProgressCallbacks: Map<string, (progress: UploadProgress) => void> = new Map();
     private activeUploads: Map<string, AbortController> = new Map();
     private apiUpload;
-    private BASE_URL_API = `${process.env.NEXT_PUBLIC_API_URL}/api`;
     constructor() {
         this.apiUpload = uploadApi;
     }
 
     /**
-     * Upload a file using presigned URL
+     * Upload a file through the selected runtime's storage provider.
      */
     async uploadFile(file: File, onProgress?: (progress: UploadProgress) => void): Promise<UploadFileResponse> {
         const fileId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -85,6 +86,8 @@ class UploadService {
         }
 
         try {
+            if (isDesktopBuild) return await this.uploadDesktopFile(file, fileId);
+
             // Step 1: Request presigned URL
             const presignedUrlRequest: PresignedUrlRequest = {
                 fileName: file.name,
@@ -205,17 +208,22 @@ class UploadService {
     }
 
     /**
-     * Upload file using Axios POST request with FormData
+     * Upload directly to the desktop API as multipart form data.
      */
-    private async uploadSmallFile(
-        file: File,
-        presignedResponse: PresignedUrlResponse,
-        fileId: string,
-    ): Promise<UploadFileResponse> {
+    private async uploadDesktopFile(file: File, fileId: string): Promise<UploadFileResponse> {
         const abortController = new AbortController();
         this.activeUploads.set(fileId, abortController);
 
         const startTime = new Date();
+        this.updateProgress(fileId, {
+            fileId,
+            fileName: file.name,
+            progress: 0,
+            uploadedBytes: 0,
+            totalBytes: file.size,
+            status: 'uploading',
+            startTime,
+        });
 
         try {
             // Create FormData for multer compatibility
@@ -224,14 +232,8 @@ class UploadService {
             // Ensure the file is properly appended with explicit filename
             formData.append('file', file, file.name);
 
-            // Add additional metadata
-            formData.append('fileName', file.name);
-            formData.append('fileSize', file.size.toString());
-            formData.append('fileType', file.type);
-            formData.append('originalName', file.name);
-
-            const { data: response }: { data: UploadApiResponse<UploadFileResponse> } = await Axios.post(
-                `${this.BASE_URL_API}${presignedResponse.uploadUrl}`,
+            const { data: response } = await Axios.post<UploadApiResponse<UploadFileResponse>>(
+                '/upload/single',
                 formData,
                 {
                     signal: abortController.signal,
@@ -268,6 +270,10 @@ class UploadService {
                     },
                 },
             );
+
+            if (!isLocalFileId(response?.data?.fileKey) || response.data.id !== response.data.fileKey) {
+                throw new Error('Invalid desktop upload response');
+            }
 
             this.updateProgress(fileId, {
                 fileId,
