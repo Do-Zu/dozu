@@ -90,6 +90,20 @@ const DESKTOP_MIGRATIONS = [
             `,
         ],
     },
+    {
+        id: '004-desktop-generation-quota',
+        statements: [sql`
+            CREATE TABLE public.desktop_generation_quota (
+                api_key_id integer NOT NULL REFERENCES public.provider_llm_api_keys(id) ON DELETE CASCADE,
+                model_id integer NOT NULL REFERENCES public.llm_models(id) ON DELETE CASCADE,
+                minute_bucket bigint NOT NULL,
+                minute_count integer NOT NULL,
+                day_bucket bigint NOT NULL,
+                day_count integer NOT NULL,
+                PRIMARY KEY (api_key_id, model_id)
+            )
+        `],
+    },
 ];
 
 export const migrateDesktopSchema = async (): Promise<void> => {

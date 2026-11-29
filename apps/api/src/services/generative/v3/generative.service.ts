@@ -5,6 +5,7 @@ import { convertJsonToArray, generatePromptText, TYPE_PROMPT } from '@/utils/pro
 import { v4 as uuidv4 } from 'uuid';
 import logger from '@/utils/logger';
 import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { enqueueDesktopGeneration, streamDesktopGeneration } from './desktopGeneration.service';
 import { sseManager } from '@/services/sse/sse.service';
 import { BadRequest, Forbidden, InternalServerError, PayloadTooLarge, ServiceUnavailable } from '@/core/error';
 
@@ -250,9 +251,9 @@ class GenerativeService extends BaseGenerativeService {
      * This is the main entry point for content generation
      */
     public override async registerGenerateContentByLLM(
-        requestData: GenerateContentRequestInterface
+        requestData: GenerateContentRequestInterface,
+        desktopOwnerId?: number,
     ): Promise<GenerateContentResponseInterface> {
-        this.getWebsiteQueue();
         const { content, type, options } = requestData;
 
         // Generate unique ID for job tracking
@@ -262,6 +263,12 @@ class GenerativeService extends BaseGenerativeService {
         const typeSending: TYPE_PROMPT = this.mapRequestType(type);
 
         const config = this.mapConfigLLM(options);
+
+        if (isDesktopRuntime) {
+            if (!desktopOwnerId) throw new Forbidden('A local owner session is required');
+            if (!typeSending) throw new BadRequest('Unsupported generation type');
+            return enqueueDesktopGeneration({ ownerId: desktopOwnerId, content, type: typeSending, config, options });
+        }
 
         // Create job data
         const dataSend: ContentGenerationJobDataInterface = {
@@ -312,11 +319,17 @@ class GenerativeService extends BaseGenerativeService {
     }
 
     public async *streamGenerateContent(payload: GenerateContentRequestInterface) {
-        const { content, type } = payload;
+        const { content, type, options } = payload;
 
         const key = lowercase(type);
 
         const promptType = this.TYPE_PROMPT_MAPPING[key];
+
+        if (isDesktopRuntime) {
+            if (!promptType) throw new BadRequest('Unsupported generation type');
+            yield* streamDesktopGeneration({ content, type: promptType, options, config: this.mapConfigLLM(options) });
+            return;
+        }
 
         const prompt = generatePromptText(content, promptType);
         const response_format = this.getResponseFormatForGenerationType(type);

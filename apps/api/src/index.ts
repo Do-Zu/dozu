@@ -21,6 +21,7 @@ import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { isDesktopRuntime } from './config/runtimePaths.config';
 import { migrateDesktopSchema } from './config/desktopMigrations.config';
 import { startDesktopQueueProvider, stopDesktopQueueProvider } from './libs/bullmq/desktopQueue.lib';
+import { startDesktopGeneration } from './services/generative/v3/desktopGeneration.service';
 import { readDesktopSessionConfig } from './config/desktopSession.config';
 import { asyncHandler } from './middleware/handler/handler.v2';
 import { DESKTOP_SESSION_BOOTSTRAP_PATH, desktopSessionBoundary } from './middleware/desktopSession.middleware';
@@ -132,7 +133,7 @@ const handleServerListening = () => {
 // Preserve the website's historical wildcard listener behavior.
 let shuttingDown = false;
 const desktopStartup = isDesktopRuntime
-    ? migrateDesktopSchema().then(() => startDesktopQueueProvider())
+    ? migrateDesktopSchema().then(startDesktopQueueProvider).then(startDesktopGeneration)
     : undefined;
 if (desktopStartup) {
     void desktopStartup
@@ -141,6 +142,7 @@ if (desktopStartup) {
         })
         .catch(async () => {
             logger.error('Desktop database or queue migration failed. Verify local database provisioning.');
+            await stopDesktopQueueProvider().catch(() => undefined);
             await closeDb();
             process.exit(1);
         });

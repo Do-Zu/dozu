@@ -7,6 +7,9 @@ import { isEmpty } from '@/utils/common';
 import logger from '@/utils/logger';
 import { STATUS_GEN } from '@/services/generative/utils/constant';
 import { DEFAULT_MAX_ITEM_GEN } from '@/utils/prompt';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
+import { getDesktopGenerationStatus } from '@/services/generative/v3/desktopGeneration.service';
 
 class GenerateController {
     constructor() {}
@@ -35,7 +38,7 @@ class GenerateController {
             inputSetId,
             method,
             options,
-        });
+        }, isDesktopRuntime ? getUserIdFromRequest(req) : undefined);
 
         SuccessResponse.accepted(
             res,
@@ -106,7 +109,9 @@ class GenerateController {
             throw new BadRequest('Job ID is required ');
         }
 
-        const result = await generativeService.getJobStatus(jobId, type);
+        const result = isDesktopRuntime
+            ? await getDesktopGenerationStatus(getUserIdFromRequest(req), jobId)
+            : await generativeService.getJobStatus(jobId, type);
 
         SuccessResponse.ok(res, result);
     }

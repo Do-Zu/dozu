@@ -4,6 +4,7 @@ import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
 import { registerRoute } from '../../register.routes';
 import subscriptionMiddleware from '@/middleware/subscription/subscript.middleware';
 import { authMiddleware } from '@/middleware/auth.middleware';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 
 const router = Router();
 
@@ -11,7 +12,10 @@ globalAsyncHandler(router);
 
 router.use(authMiddleware);
 
-router.post('/text/llm', subscriptionMiddleware.handleSubscription, generateController.generateContent);
+router.post('/text/llm',
+    ...(isDesktopRuntime ? [] : [subscriptionMiddleware.handleSubscription]),
+    generateController.generateContent,
+);
 
 router.post('/text/llm/status', generateController.getGenerateContentStatus);
 
