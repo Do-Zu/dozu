@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "target": "win32-x64",
+  "status": "developer-host-source-build-and-loopback-probe",
+  "cleanMachineVerified": false,
+  "releaseEligible": false,
+  "source": {
+    "artifactId": "postgresql-source",
+    "version": "17.12",
+    "sha256": "9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55"
+  },
+  "build": {
+    "host": "Windows 11 26H2 build 26300",
+    "msvc": "19.51.36256",
+    "linker": "14.51.36256.0",
+    "windowsSdk": "10.0.26100.0",
+    "meson": "1.9.1",
+    "mesonWheelSha256": "f824ab770c041a202f532f69e114c971918ed2daff7ea56583d80642564598d0",
+    "ninja": "1.13.2",
+    "bison": "3.8.2",
+    "flex": "2.6.4",
+    "options": ["--buildtype=release", "--wrap-mode=nodownload", "-Dauto_features=disabled", "-Dssl=none"]
+  },
+  "manifestResourceId": 1,
+  "verifiedUtf8Executables": {
+    "bin/initdb.exe": "d9a0453f24efbfd579074da1241cdce27e8a091105014db8ad74b91989f9ee41",
+    "bin/postgres.exe": "74274bce0e67cbf76525881b42ea66d343bbe238de5314441477bcedc58ccfc3",
+    "bin/pg_ctl.exe": "9cc034c8a2afa2502c3c3bc93eb09be86a334bdefaf546d2d454dbd40117bc7b"
+  },
+  "probe": {
+    "absoluteUnicodePathWithSpaces": true,
+    "databaseAuthentication": "SCRAM",
+    "loopback": "127.0.0.1",
+    "schemaCommit": "1eeb5e1",
+    "baseTablesAfterRestart": 71,
+    "sameClusterAfterRestart": true,
+    "pgvectorInstalled": false,
+    "databaseStoppedAndDisposableClusterRemoved": true
+  }
+}

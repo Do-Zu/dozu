@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "status": "candidate-bytes-verified-not-integrated-or-installed",
+  "decision": {
+    "deployment": "central-vc-redist-installer",
+    "userDecisionDate": "2026-11-29",
+    "elevationMayBeRequiredAndWasAccepted": true
+  },
+  "artifact": {
+    "component": "Microsoft Visual C++ Redistributable x64",
+    "target": "win32-x64",
+    "version": "14.50.35719.0",
+    "source": "https://aka.ms/vs/18/release/14.50.35719/VC_redist.x64.exe",
+    "filename": "VC_redist.x64.exe",
+    "bytes": 18558944,
+    "sha256": "8995548dfffcde7c49987029c764355612ba6850ee09a7b6f0fddc85bdc5c280",
+    "authenticode": {
+      "status": "Valid",
+      "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    "verificationHost": "Windows developer host",
+    "verifiedOn": "2026-11-29",
+    "executedOrInstalled": false
+  },
+  "deploymentContract": {
+    "installer": "Bundle the exact pinned x64 package in NSIS and run it locally before completing application setup.",
+    "existingRuntime": "Detect and retain an equal or newer compatible x64 runtime; never downgrade it.",
+    "missingOrOlderRuntime": "Run the bundled installer; UAC/elevation may be required.",
+    "elevationDeniedOrInstallFailed": "Stop installation with a clear actionable error; do not silently switch to app-local DLLs.",
+    "uninstall": "Never remove a centrally installed shared VC runtime."
+  },
+  "openGates": [
+    "Confirm the applicable Visual Studio redistribution license and exact REDIST entry; the package signature does not establish Do-Zu redistribution eligibility.",
+    "Map the production staged native imports to this runtime and any other required C++/OpenMP libraries.",
+    "Integrate the package into the final NSIS installer and verify version detection, elevation, denial, exit codes, and reboot behavior.",
+    "Verify loader resolution on clean Windows 10 22H2 x64 and Windows 11 x64 without Visual Studio or developer runtimes."
+  ],
+  "references": [
+    "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files?view=msvc-170",
+    "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/",
+    "https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution"
+  ]
+}
