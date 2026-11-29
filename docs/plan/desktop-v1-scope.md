@@ -89,10 +89,10 @@ flowchart TD
 ## Open implementation decisions
 
 1. For every retained third-party integration, verify callback direction, credential ownership, required internet access and behavior when the provider is unavailable. A provider requiring a public webhook cannot call a user's `localhost` directly.
-2. Prove a versioned local database migration path and interrupted-upgrade recovery without making a user-facing backup feature a prerequisite.
+2. Prove a versioned local database migration path and interrupted-upgrade recovery without making a user-facing backup feature a prerequisite. If preflight or the data-preserving recovery path is unverified, refuse the update before changing existing data.
 3. Confirm browser-based access is loopback-only and cannot accidentally expose the local owner API to the LAN.
 4. Validate license, native ABI, signing and installer size for every bundled database, Python, model and media/browser resource.
 
 ## Acceptance boundary
 
-This scope is accepted when a Windows x64 v1 candidate can be installed on a clean supported machine, launch the local UI and backend without developer prerequisites or first-run runtime downloads, persist core user data locally across restart, use retained integrations only when required, upgrade without data loss, and offer uninstall Keep/Delete for app-owned data. Feature-specific evidence and support/resource limits remain owned by the linked issues. No acceptance may be inferred from this document alone.
+This scope is accepted when a Windows x64 v1 candidate can be installed on a clean supported machine, launch the local UI and backend without developer prerequisites or first-run runtime downloads, persist core user data locally across restart, use retained integrations only when required, safely upgrade through a verified transactional or restartable migration path, and offer uninstall Keep/Delete for app-owned data. If the path cannot be verified, block the update before modifying local data and report the reason. This migration-safety behavior is not a user-facing backup/export/restore feature. Feature-specific evidence and support/resource limits remain owned by the linked issues. No acceptance may be inferred from this document alone.
