@@ -1,0 +1,9 @@
+{
+    "name": "@dozu/desktop",
+    "version": "0.0.0",
+    "private": true,
+    "main": "main.cjs",
+    "scripts": {
+        "start": "node launch.cjs"
+    }
+}
