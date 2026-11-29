@@ -10,7 +10,8 @@
 - [Active Windows target](targets/win32-x64.json): explicit nulls and [Windows gates](gates.json) prevent unresolved cells being interpreted as success. Other target records are retained historical inventory, excluded by [scope](scope.json).
 - [Foreign Python wheel availability](embedding-wheel-availability.json): historical metadata only; ignored for current #38 acquisition and acceptance.
 - [Windows PE inventory](native-windows-x64.json): actual file hashes, machine types, normal and delay imports; basename availability is not loader resolution.
-- [Microsoft CRT candidates](microsoft-crt-candidate.json): signed, versioned files in a Visual Studio **Redist** directory; redistribution entitlement and app-local placement remain gates. Never harvest DLLs from System32.
+- [Microsoft CRT DLL inventory](microsoft-crt-candidate.json): signed, versioned files in a Visual Studio **Redist** directory; this is developer-host inventory only, not redistribution authorization. Never harvest DLLs from System32.
+- [Versioned central `vc_redist` package candidate](microsoft-vc-redist-package-candidate.json): the user selected central deployment on 2026-11-29 and accepted that elevation may be required. Microsoft package bytes, version, SHA-256, and Authenticode signature were verified on a developer host; the installer was not run or integrated. Redistribution eligibility and clean-machine loader proof remain open.
 - [Primary license evidence](license-evidence.json) and [texts](licenses): archive-bound primary notices. Complete third-party/binary/model redistribution approval remains open.
 - [Installed component candidates](installed-candidates): verified Windows Node/Electron leaf inventories, explicitly inspection-only. Electron still contains its upstream demo app. These are not complete Dozu installed-resource manifests.
 

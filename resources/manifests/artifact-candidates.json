@@ -213,6 +213,24 @@
       "nativeExecutionVerified": false,
       "license": "PSF-2.0 + bundled notices",
       "executionEvidence": "planning/embedding-runtime/torch-contract.json (developer host only)"
+    },
+    {
+      "id": "microsoft-vc-redist-x64-14.50.35719",
+      "component": "Microsoft Visual C++ Redistributable",
+      "version": "14.50.35719.0",
+      "target": "win32-x64",
+      "architecture": "x64",
+      "source": "https://aka.ms/vs/18/release/14.50.35719/VC_redist.x64.exe",
+      "filename": "VC_redist.x64.exe",
+      "sha256": "8995548dfffcde7c49987029c764355612ba6850ee09a7b6f0fddc85bdc5c280",
+      "bytes": 18558944,
+      "archiveBytesVerified": true,
+      "signatureVerification": "Authenticode Valid; CN=Microsoft Corporation",
+      "redistributionLicenseVerified": false,
+      "nativeExecutionVerified": false,
+      "integratedInInstaller": false,
+      "elevationMayBeRequired": true,
+      "decision": "central-deployment-selected-by-user-2026-11-29"
     }
   ]
 }
