@@ -842,6 +842,19 @@ CREATE TABLE "feedback" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE UNIQUE INDEX "provider_model_unique" ON "llm_models" USING btree ("provider_id","name");
+CREATE UNIQUE INDEX "api_key_model_unique" ON "llm_api_key_model" USING btree ("api_key_id","model_id");
+CREATE UNIQUE INDEX "uq_backlog_user_topic_flashcard" ON "flashcard_backlog_items" USING btree ("user_id","topic_id","flashcard_id");
+CREATE UNIQUE INDEX "unique_plan_type_interval" ON "plans" USING btree ("plan_type","billing_interval");
+CREATE UNIQUE INDEX "unique_plan_feature" ON "plan_features" USING btree ("plan_id","feature_id");
+CREATE UNIQUE INDEX "user_feature_usage_user_id_feature_id_reset_period_start_idx" ON "user_feature_usage" USING btree ("user_id","feature_id","reset_period_start");
+CREATE UNIQUE INDEX "ux_points_user_class" ON "points" USING btree ("user_id","class_id");
+CREATE UNIQUE INDEX "ux_class_streak_user_class" ON "class_streaks" USING btree ("user_id","class_id");
+CREATE UNIQUE INDEX "ux_user_achievement_class" ON "user_achievements" USING btree ("user_id","achievement_id","class_id");
+CREATE UNIQUE INDEX "unique_default_setting_per_user" ON "anki_settings" USING btree ("user_id") WHERE "anki_settings"."is_default" = true;
+CREATE UNIQUE INDEX "unique_setting_user" ON "anki_settings" USING btree ("anki_setting_id","user_id");
+CREATE UNIQUE INDEX "unique_user_topic" ON "user_topic_settings" USING btree ("user_id","topic_id");
+CREATE UNIQUE INDEX "unique_student_assignment" ON "assignment_submissions" USING btree ("assignment_id","student_id");
 ALTER TABLE "packages" ADD CONSTRAINT "packages_user_id_users_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("user_id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "packages" ADD CONSTRAINT "packages_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "public"."packages"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "topics" ADD CONSTRAINT "topics_package_id_packages_id_fk" FOREIGN KEY ("package_id") REFERENCES "public"."packages"("id") ON DELETE set null ON UPDATE no action;
@@ -961,19 +974,6 @@ ALTER TABLE "comments" ADD CONSTRAINT "comments_parent_comment_id_comments_comme
 ALTER TABLE "notes" ADD CONSTRAINT "notes_user_id_users_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("user_id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "notes" ADD CONSTRAINT "notes_topic_id_topics_topic_id_fk" FOREIGN KEY ("topic_id") REFERENCES "public"."topics"("topic_id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "feedback" ADD CONSTRAINT "feedback_user_id_users_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("user_id") ON DELETE set null ON UPDATE no action;
-CREATE UNIQUE INDEX "provider_model_unique" ON "llm_models" USING btree ("provider_id","name");
-CREATE UNIQUE INDEX "api_key_model_unique" ON "llm_api_key_model" USING btree ("api_key_id","model_id");
-CREATE UNIQUE INDEX "uq_backlog_user_topic_flashcard" ON "flashcard_backlog_items" USING btree ("user_id","topic_id","flashcard_id");
 CREATE INDEX "change_password_request_user_id_idx" ON "change_password_requests" USING btree ("user_id");
-CREATE UNIQUE INDEX "unique_plan_type_interval" ON "plans" USING btree ("plan_type","billing_interval");
-CREATE UNIQUE INDEX "unique_plan_feature" ON "plan_features" USING btree ("plan_id","feature_id");
-CREATE UNIQUE INDEX "user_feature_usage_user_id_feature_id_reset_period_start_idx" ON "user_feature_usage" USING btree ("user_id","feature_id","reset_period_start");
 CREATE INDEX "idx_cqaa_attempt" ON "class_quiz_attempt_answers" USING btree ("attempt_id");
 CREATE INDEX "idx_cqd_teacher" ON "class_quiz_drafts" USING btree ("teacher_id");
-CREATE UNIQUE INDEX "ux_points_user_class" ON "points" USING btree ("user_id","class_id");
-CREATE UNIQUE INDEX "ux_class_streak_user_class" ON "class_streaks" USING btree ("user_id","class_id");
-CREATE UNIQUE INDEX "ux_user_achievement_class" ON "user_achievements" USING btree ("user_id","achievement_id","class_id");
-CREATE UNIQUE INDEX "unique_default_setting_per_user" ON "anki_settings" USING btree ("user_id") WHERE "anki_settings"."is_default" = true;
-CREATE UNIQUE INDEX "unique_setting_user" ON "anki_settings" USING btree ("anki_setting_id","user_id");
-CREATE UNIQUE INDEX "unique_user_topic" ON "user_topic_settings" USING btree ("user_id","topic_id");
-CREATE UNIQUE INDEX "unique_student_assignment" ON "assignment_submissions" USING btree ("assignment_id","student_id");
