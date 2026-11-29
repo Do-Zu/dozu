@@ -1,12 +1,14 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { Modal } from '@/components/modal/Modal';
 import { useActionStore } from './context/ActionContext';
 import useUploadMediaFile from './hooks/useUploadMediaFile';
 import UploadMediaFileInput from './components/upload/UploadMediaFileInput';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import RecordTab from './components/record/RecordTab';
+
+const RecordTab = dynamic(() => import('./components/record/RecordTab'), { ssr: false });
 
 export const MediaModal: React.FC = () => {
     const { showMedia: isOpen, setShowMedia: setIsOpen, isProcessing } = useActionStore((state) => state);

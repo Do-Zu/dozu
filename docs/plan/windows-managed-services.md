@@ -25,7 +25,7 @@ The stage contains these entry points:
 | Express | `api/dist/index.js` with its production dependencies and `api/desktop-schema/000-base.sql` |
 | Next.js | `web/apps/web/server.js` from the standalone desktop build |
 | FastAPI | `embedding/python/python.exe` and `embedding/service/run.py` |
-| Embedding model | `embedding/service/resources/model` |
+| Embedding model | `embedding/service/resources/model` and `embedding/service/packaging/model-manifest.json` |
 
 The supervisor chooses ports and generates separate embedding and session bootstrap credentials. It checks that the launched Windows PID owns each listener before probing readiness. Port reservation is released before the child binds. A collision fails startup instead of adopting a different listener. [Windows TCP connection lookup](https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection)
 

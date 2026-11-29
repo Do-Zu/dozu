@@ -2,6 +2,8 @@
 const nextConfig = {
     output: 'standalone',
     experimental: { outputFileTracingRoot: require('path').resolve(__dirname, '../..') },
+    // Keep locale middleware rewrites on the supervisor's exact IPv4 origin.
+    skipMiddlewareUrlNormalize: process.env.NEXT_PUBLIC_DOZU_BUILD_PROFILE === 'desktop',
     reactStrictMode: false,
     env: {},
     eslint: {

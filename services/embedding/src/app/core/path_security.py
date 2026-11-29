@@ -103,8 +103,7 @@ def resolve_existing_directory_without_links(path: Path, name: str) -> Path:
     if not absolute_path.anchor:
         raise RuntimeError(f"{name} must have a filesystem root")
 
-    current_path = Path(absolute_path.anchor)
-    components = (current_path, *(current_path / part for part in absolute_path.parts[1:]))
+    components = (*reversed(absolute_path.parents), absolute_path)
     for component in components:
         try:
             metadata = component.lstat()

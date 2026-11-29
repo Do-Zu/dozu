@@ -8,6 +8,7 @@ import { MindmapGenerateService } from '../../../../v3/mindmap.generate.service'
 import { ProcessingProgress } from '@/types/generate/large-file.type';
 import { IStreamGenerateOptions } from '@/services/generative/v3/generative.service';
 import { safeDestructure } from '@/utils/common';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 
 /**
  * Implements AbstractBaseLLMService for OpenAI API
@@ -16,6 +17,7 @@ import { safeDestructure } from '@/utils/common';
 export class OpenAIService extends BaseLLMProvider {
     private openai: OpenAI | undefined;
     private isClientInitialized = false;
+    private pendingInitialization?: Promise<boolean>;
     private mindmapService: MindmapGenerateService | undefined;
 
     private DEFAULT_MAX_TOKEN = 50000;
@@ -27,7 +29,7 @@ export class OpenAIService extends BaseLLMProvider {
 
     constructor() {
         super();
-        this.initialize();
+        if (!isDesktopRuntime) void this.initialize();
     }
     /**
      * Initializes the OpenAI client if API key and base URL are available
@@ -90,6 +92,15 @@ export class OpenAIService extends BaseLLMProvider {
         return this.isClientInitialized && this.openai instanceof OpenAI;
     }
 
+    private async ensureAvailable(): Promise<boolean> {
+        if (this.isAvailable()) return true;
+        if (!isDesktopRuntime) return false;
+        this.pendingInitialization ??= this.initialize().finally(() => {
+            this.pendingInitialization = undefined;
+        });
+        return this.pendingInitialization;
+    }
+
     /**
      * Gets the current model configured for requests
      */
@@ -135,7 +146,7 @@ export class OpenAIService extends BaseLLMProvider {
         config?: Partial<Omit<ChatCompletionCreateParamsStreaming, 'model'>>
     ) {
         // Check if service is available
-        if (!this.isAvailable()) {
+        if (!(await this.ensureAvailable())) {
             logger.warn('OpenAI service unavailable for streaming request');
             return undefined;
         }
@@ -178,7 +189,7 @@ export class OpenAIService extends BaseLLMProvider {
         messages?: Array<ChatCompletionMessageParam>
     ) {
         // Check if service is available
-        if (!this.isAvailable()) {
+        if (!(await this.ensureAvailable())) {
             logger.warn('OpenAI service unavailable for completion request');
             return undefined;
         }
@@ -266,7 +277,7 @@ export class OpenAIService extends BaseLLMProvider {
         fileName: string,
         customPrompt?: string
     ): Promise<MindmapData | null> {
-        if (!this.isAvailable()) {
+        if (!(await this.ensureAvailable())) {
             logger.warn('OpenAI service unavailable for mindmap generation');
             return null;
         }

@@ -97,7 +97,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             cwd, env: { ...env, ...settings }, windowsHide: true,
             shell: false, stdio: 'ignore',
         });
-        const record = { child, exited: new Promise(resolve => child.once('close', resolve)), failed: false };
+        const record = { name, child, exited: new Promise(resolve => child.once('close', resolve)), failed: false };
         children.push(record);
         child.on('error', () => { record.failed = true; });
         child.once('close', () => {
@@ -118,7 +118,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             }
             await delay(250);
         }
-        throw new Error('A managed local service failed to become ready.');
+        throw new Error(`The managed ${record.name} service failed to become ready.`);
     }
 
     function stop() {
