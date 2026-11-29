@@ -17,6 +17,18 @@ From the repository root, using Python 3.12 or later:
 python planning/runtime-manifests/prepare_postgres_utf8_source.py '<source archive>' 'planning/runtime-manifests/.runs/postgresql-utf8-source'
 ```
 
-Use a fresh output path inside the repository. From an x64 Visual Studio developer environment, configure the prepared source with Meson and compile the PostgreSQL runtime. Stage the install tree, extract manifest resource 1 from each named executable with the Windows SDK manifest tool, and verify `activeCodePage` is `UTF-8`. Run the Unicode cluster startup, shutdown, restart, and migrations without relying on the developer machine’s runtimes. [MSVC manifest linker options](https://learn.microsoft.com/en-us/cpp/build/reference/manifestinput-specify-manifest-input?view=msvc-170)
+Use a fresh output path inside the repository. In an x64 Visual Studio developer environment, set `$source` to the prepared PostgreSQL source directory, `$build` to an empty build directory, and `$stage` to an empty installation staging directory.
 
-The source overlay still needs a pinned compiler, SDK, Meson, Ninja, and dependency inventory, plus a successful native build and release review. Earlier results establish the behavior of the manifest on the probe binaries only.
+```powershell
+meson setup $build $source --buildtype=release --wrap-mode=nodownload -Dauto_features=disabled -Dssl=none
+meson compile -C $build -j 8
+meson install -C $build --no-rebuild --destdir $stage
+```
+
+This configuration is for a development build of the private loopback database. Optional components and TLS are disabled. Use the build's install tree to verify manifest resource 1 from each named executable with the Windows SDK manifest tool. Then repeat the Unicode cluster startup, shutdown, restart, and migration checks. [PostgreSQL Meson build reference](https://www.postgresql.org/docs/17/install-meson.html) · [MSVC manifest linker options](https://learn.microsoft.com/en-us/cpp/build/reference/manifestinput-specify-manifest-input?view=msvc-170)
+
+When using MSYS Perl with native MSVC tools, set `MSYS2_ARG_CONV_EXCL=*` for the compile process so Perl passes `dumpbin` switches to MSVC as written.
+
+The Windows developer host built and staged PostgreSQL 17.12 using this configuration. All three executables contained the UTF-8 declaration. The source build initialized a cluster at a Vietnamese path with spaces, accepted the corrected 71-table desktop baseline over authenticated loopback, and retained the same cluster and tables after restart without pgvector. See the [tool versions, hashes, and probe record](../../resources/manifests/postgresql-utf8-source-build-evidence.json).
+
+Release work still requires a pinned toolchain and full native runtime inventory, dependency and license review, signing, and clean Windows 10 and 11 runs. The source build probe applied the baseline SQL directly. Full migration and application evidence from the disposable vendor build is recorded separately.
