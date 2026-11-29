@@ -41,6 +41,55 @@ const DESKTOP_MIGRATIONS = [
             sql`CREATE INDEX desktop_embeddings_topic_idx ON public.desktop_embeddings (topic_id)`,
         ],
     },
+    {
+        id: '003-desktop-owner',
+        statements: [
+            sql`
+                CREATE TABLE public.desktop_owner (
+                    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+                    user_id integer NOT NULL UNIQUE REFERENCES public.users(user_id) ON DELETE RESTRICT
+                )
+            `,
+            sql`
+                DO $owner$
+                DECLARE
+                    owner_id integer;
+                    admin_id integer;
+                    admin_count integer;
+                BEGIN
+                    LOCK TABLE public.users, public.roles IN SHARE ROW EXCLUSIVE MODE;
+                    IF EXISTS (SELECT 1 FROM public.users) THEN
+                        RAISE EXCEPTION 'Desktop owner bootstrap requires an empty users table';
+                    END IF;
+
+                    SELECT count(*), max(role_id) INTO admin_count, admin_id
+                    FROM public.roles WHERE name = 'admin';
+                    IF admin_count > 1 THEN
+                        RAISE EXCEPTION 'Multiple admin roles prevent desktop owner setup';
+                    ELSIF admin_count = 0 THEN
+                        INSERT INTO public.roles (name, description)
+                        VALUES ('admin', 'Local workspace owner')
+                        RETURNING role_id INTO admin_id;
+                    END IF;
+
+                    INSERT INTO public.users (
+                        username, email, display_name, avatar_url, role, is_public,
+                        is_verified, is_new_user, has_completed_onboarding, notification_settings
+                    )
+                    VALUES (
+                        'local-owner', 'owner@dozu.invalid', 'Local Owner', '', 'admin', false,
+                        true, false, true,
+                        '{"dailyReminders":true,"weeklyReports":true,"achievementNotifications":true,"emailNotifications":false,"pushNotifications":true}'::jsonb
+                    )
+                    RETURNING user_id INTO owner_id;
+
+                    INSERT INTO public.user_roles (user_id, role_id) VALUES (owner_id, admin_id);
+                    INSERT INTO public.desktop_owner (user_id) VALUES (owner_id);
+                END;
+                $owner$
+            `,
+        ],
+    },
 ];
 
 export const migrateDesktopSchema = async (): Promise<void> => {
@@ -74,5 +123,18 @@ export const migrateDesktopSchema = async (): Promise<void> => {
                 INSERT INTO public.dozu_desktop_migration (migration_id) VALUES (${migration.id})
             `);
         }
+        const ownerState = await tx.execute<{ user_id: number }>(sql`
+            SELECT owner.user_id
+            FROM public.desktop_owner AS owner
+            INNER JOIN public.users AS users ON users.user_id = owner.user_id
+            WHERE owner.singleton AND users.is_active IS TRUE AND users.role = 'admin'
+                AND NOT EXISTS (SELECT 1 FROM public.users AS other WHERE other.user_id <> owner.user_id)
+                AND EXISTS (
+                    SELECT 1 FROM public.user_roles AS assigned
+                    INNER JOIN public.roles AS roles ON roles.role_id = assigned.role_id
+                    WHERE assigned.user_id = owner.user_id AND roles.name = 'admin'
+                )
+        `);
+        if (ownerState.rows.length !== 1) throw new Error('Invalid desktop owner state');
     });
 };

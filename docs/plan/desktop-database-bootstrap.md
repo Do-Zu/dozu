@@ -15,6 +15,6 @@ flowchart TD
 
 Run `pnpm --filter api-services db:generate:desktop-base` from the monorepo root to regenerate the candidate. Include `apps/api/desktop-schema/000-base.sql` next to the API distribution directory when assembling the desktop runtime. Freeze migration 000 for release and evolve the schema through new ledger entries.
 
-Startup applies the baseline and the upload and embedding migrations in one transaction. An existing schema without a baseline ledger entry needs explicit recovery or migration review. Existing tables cause strict DDL to fail and roll back.
+Startup applies the baseline, upload, embedding, and [local owner](desktop-owner-bootstrap.md) migrations in one transaction. An existing schema without a baseline ledger entry needs explicit recovery or migration review. Existing tables cause strict DDL to fail and roll back.
 
-Remaining proof includes running against a clean PostgreSQL database, seeding the local owner and settings, restarting with existing data, and demonstrating rollback after a failed migration. The Windows supervisor still needs to create and secure the PostgreSQL cluster.
+Remaining proof includes running against a clean PostgreSQL database, verifying owner and settings, restarting with existing data, and demonstrating rollback after a failed migration. The Windows supervisor still needs to create and secure the PostgreSQL cluster.
