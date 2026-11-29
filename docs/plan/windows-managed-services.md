@@ -1,6 +1,6 @@
 # Windows managed services (#28)
 
-The development supervisor launches staged FastAPI, Express, and Next.js binaries as owned child processes. It can also start a provisioned PostgreSQL 17 cluster. Express applies its desktop migrations during startup.
+The development supervisor launches staged PostgreSQL, FastAPI, Express, and Next.js binaries as owned child processes. The [first-launch provisioning step](windows-postgresql-provisioning.md) initializes and secures the database before it starts. Express applies its desktop migrations during startup.
 
 ```mermaid
 flowchart TD
@@ -14,14 +14,14 @@ flowchart TD
   X --> R[Stop UI, API, and embedding in reverse order]
 ```
 
-Use the [Electron development entry](windows-electron-host.md) and set `DOZU_MANAGED_RUNTIME_ROOT` to a canonical staging directory. Set `DOZU_DESKTOP_MANAGE_POSTGRES=1` to manage a provisioned cluster at `<data-root>/database/cluster`. Supply a loopback `DOZU_DESKTOP_DATABASE_URL` for the existing database and role, using that role’s credentials. The managed path replaces the URL port with the port it selects. For a prestarted development database, keep managed PostgreSQL disabled and provide its actual port.
+Use the [Electron development entry](windows-electron-host.md) and set `DOZU_MANAGED_RUNTIME_ROOT` to a canonical staging directory. The normal path automatically creates or reuses the private PostgreSQL cluster. For development with an existing loopback database, supply `DOZU_DESKTOP_DATABASE_URL` with its real port. Setting `DOZU_DESKTOP_MANAGE_POSTGRES=1` with that URL instead uses those credentials while launching the existing cluster from the app's data root on a fresh port.
 
 The stage contains these entry points:
 
 | Component | Stage path |
 | --- | --- |
 | Node | `node/node.exe` |
-| PostgreSQL | `postgresql/bin/postgres.exe`, `pg_ctl.exe`, `pg_isready.exe`, and the remaining PostgreSQL runtime |
+| PostgreSQL | `postgresql/bin/postgres.exe`, `initdb.exe`, `pg_ctl.exe`, `pg_isready.exe`, and the remaining PostgreSQL runtime |
 | Express | `api/dist/index.js` with its production dependencies and `api/desktop-schema/000-base.sql` |
 | Next.js | `web/apps/web/server.js` from the standalone desktop build |
 | FastAPI | `embedding/python/python.exe` and `embedding/service/run.py` |
@@ -29,7 +29,7 @@ The stage contains these entry points:
 
 The supervisor chooses ports and generates separate embedding and session bootstrap credentials. It checks that the launched Windows PID owns each listener before probing readiness. Port reservation is released before the child binds. A collision fails startup instead of adopting a different listener. [Windows TCP connection lookup](https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection)
 
-FastAPI is asked to shut down through its authenticated endpoint. The current development version stops Node children through their process handles. The database stops last with `pg_ctl -m fast` after confirming the cluster PID matches the tracked child. A leftover PID file blocks startup pending recovery review. Automatic cluster initialization, Windows ACL checks, signed resource verification, job draining, logs, orphan process recovery, and installed launch remain open.
+FastAPI is asked to shut down through its authenticated endpoint. The current development version stops Node children through their process handles. The database stops last with `pg_ctl -m fast` after confirming the cluster PID matches the tracked child. A leftover PID file blocks startup pending recovery review. Integrated supervisor validation, signed resource verification, job draining, logs, orphan process recovery, and installed launch remain open.
 
 ## Unicode provisioning evidence
 

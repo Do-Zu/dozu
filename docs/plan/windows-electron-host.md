@@ -17,11 +17,11 @@ From the monorepo root, the development entry is `pnpm --filter @dozu/desktop st
 | Setting | Value |
 | --- | --- |
 | `DOZU_ELECTRON_EXECUTABLE` | Absolute path to the staged Windows x64 `electron.exe`. |
-| `DOZU_DATA_DIR` | Provisioned current-user `%LOCALAPPDATA%\Do-Zu\Dozu` directory. |
+| `DOZU_DATA_DIR` | Optional override for development. It must match the app root resolved from Windows Local AppData. |
 | `DOZU_DESKTOP_UI_ORIGIN` | Running desktop Next.js origin at `http://127.0.0.1:<port>`. |
 | `DOZU_DESKTOP_API_ORIGIN` | Running Express origin on a different loopback port. |
 | `DOZU_DESKTOP_BOOTSTRAP_TOKEN` | Fresh 32-byte base64url capability also supplied to Express by the supervisor. |
 
 The host can use prestarted services during development or launch them through the [development supervisor](windows-managed-services.md). It compares the UI discovery response with the configured origins before exchanging the capability with Express. Main process code installs the cookie and opens the personal study home. Navigation of the main frame stays on the exact UI origin, new windows are denied, and the renderer has no Node integration or permission grants. [Electron security guidance](https://www.electronjs.org/docs/latest/tutorial/security/)
 
-The supervisor still needs to resolve the Windows known folder, verify ACL and reparse boundaries, prove it owns the service processes and ports before handing them to the host, and manage their shutdown. This host uses the supplied development data root and checks it against Local AppData. Native runtime, external link handling, session renewal, and packaged UI and lifecycle acceptance remain open.
+The host resolves Local AppData from Windows and verifies the private directory before using it. The managed development path supplies its own ports and bootstrap capability. External link handling, session renewal, and integrated and packaged lifecycle acceptance remain open.

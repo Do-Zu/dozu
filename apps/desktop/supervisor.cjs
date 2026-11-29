@@ -6,6 +6,8 @@ const path = require('node:path');
 const { promisify } = require('node:util');
 const { setTimeout: delay } = require('node:timers/promises');
 const { request } = require('./localHttp.cjs');
+const { preparePostgres } = require('./postgresBootstrap.cjs');
+const { ensurePrivateDirectory } = require('./windowsStorage.cjs');
 
 const runFile = promisify(execFile);
 const HOST = '127.0.0.1';
@@ -45,15 +47,16 @@ async function ownsPort(systemRoot, child, port) {
     return stdout.trim() === String(child.pid) && child.exitCode === null && child.signalCode === null;
 }
 
-function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, onUnexpectedExit }) {
+function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safeStorage, onUnexpectedExit }) {
     if (!path.isAbsolute(root) || path.relative(root, fs.realpathSync.native(root)) !== '') {
         throw new Error('The staged runtime root must be a canonical local directory.');
     }
-    const database = databaseUrl && new URL(databaseUrl);
-    if (!database || database.hostname !== HOST || !['postgresql:', 'postgres:'].includes(database.protocol)
+    let database = databaseUrl ? new URL(databaseUrl) : undefined;
+    if ((!database && !managePostgres) || (database && (database.hostname !== HOST
+        || !['postgresql:', 'postgres:'].includes(database.protocol)
         || (!managePostgres && !database.port)
         || !database.username || !database.password || !/^\/[A-Za-z0-9_-]+$/.test(database.pathname)
-        || /[\s?#]/.test(databaseUrl)) {
+        || /[\s?#]/.test(databaseUrl)))) {
         throw new Error('The development supervisor requires a provisioned loopback database.');
     }
     const systemRoot = process.env.SystemRoot;
@@ -71,22 +74,13 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, onUn
     const postgres = managePostgres ? verifiedFile(root, 'postgresql/bin/postgres.exe') : undefined;
     const pgCtl = managePostgres ? verifiedFile(root, 'postgresql/bin/pg_ctl.exe') : undefined;
     const pgIsReady = managePostgres ? verifiedFile(root, 'postgresql/bin/pg_isready.exe') : undefined;
+    const initdb = managePostgres && !database ? verifiedFile(root, 'postgresql/bin/initdb.exe') : undefined;
     const cluster = path.join(dataRoot, 'database', 'cluster');
     const pidFile = path.join(cluster, 'postmaster.pid');
-    if (managePostgres) {
-        const versionFile = verifiedFile(cluster, 'PG_VERSION');
-        for (const file of ['postgresql.conf', 'pg_hba.conf', 'pg_ident.conf']) verifiedFile(cluster, file);
-        if (fs.readFileSync(versionFile, 'utf8').trim() !== '17'
-            || fs.lstatSync(pidFile, { throwIfNoEntry: false })) {
-            throw new Error('The provisioned PostgreSQL cluster has an unsupported version or requires recovery.');
-        }
-    }
 
     const capability = randomBytes(32).toString('base64url');
     const embeddingToken = randomBytes(32).toString('base64url');
-    const temp = path.join(dataRoot, 'tmp');
-    fs.mkdirSync(temp, { recursive: true });
-    if (path.relative(temp, fs.realpathSync.native(temp)) !== '') throw new Error('Invalid desktop temp directory.');
+    const temp = ensurePrivateDirectory(path.join(dataRoot, 'tmp'));
     const instanceTemp = fs.mkdtempSync(path.join(temp, 'services-'));
     const env = {
         SystemRoot: systemRoot, WINDIR: systemRoot, PATH: path.join(systemRoot, 'System32'),
@@ -95,6 +89,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, onUn
     const children = [];
     let running = false;
     let stopping;
+    let databasePreparation;
 
     function startChild(name, executable, args, cwd, settings = {}) {
         if (stopping) throw new Error('Desktop startup was stopped.');
@@ -130,6 +125,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, onUn
         if (stopping) return stopping;
         // Publish the shutdown promise before any asynchronous cleanup.
         stopping = Promise.resolve().then(async () => {
+            await databasePreparation?.catch(() => {});
             for (const record of [...children].reverse()) {
                 const { child, exited, graceful } = record;
                 if (child.pid && child.exitCode === null && child.signalCode === null) {
@@ -150,10 +146,23 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, onUn
 
     const ready = (async () => {
         const [embeddingPort, apiPort, uiPort, databasePort] = await allocatePorts(managePostgres ? 4 : 3);
+        if (stopping) throw new Error('Desktop startup was stopped.');
         const embeddingOrigin = `http://${HOST}:${embeddingPort}`;
         const apiOrigin = `http://${HOST}:${apiPort}`;
         const uiOrigin = `http://${HOST}:${uiPort}`;
         if (managePostgres) {
+            const externallyProvisioned = !!database;
+            if (!database) {
+                databasePreparation = preparePostgres({ dataRoot, initdb, env, safeStorage });
+                database = await databasePreparation;
+            }
+            const versionFile = verifiedFile(cluster, 'PG_VERSION');
+            if (externallyProvisioned) ensurePrivateDirectory(cluster);
+            for (const file of ['postgresql.conf', 'pg_hba.conf', 'pg_ident.conf']) verifiedFile(cluster, file);
+            if (fs.readFileSync(versionFile, 'utf8').trim() !== '17'
+                || fs.lstatSync(pidFile, { throwIfNoEntry: false })) {
+                throw new Error('The PostgreSQL cluster has an unsupported version or requires recovery.');
+            }
             database.port = String(databasePort);
             const db = startChild('database', postgres, [
                 '-D', cluster, '-h', HOST, '-p', String(databasePort),

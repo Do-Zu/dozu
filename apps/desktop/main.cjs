@@ -1,7 +1,7 @@
-const { app, BrowserWindow, dialog, session } = require('electron');
-const fs = require('node:fs');
+const { app, BrowserWindow, dialog, safeStorage, session } = require('electron');
 const { request } = require('./localHttp.cjs');
 const { startManagedRuntime } = require('./supervisor.cjs');
+const { resolvePrivateDataRoot, ensurePrivateDirectory } = require('./windowsStorage.cjs');
 const path = require('node:path');
 
 const ELECTRON_VERSION = '45.2.3';
@@ -20,28 +20,14 @@ function loopbackOrigin(value) {
 }
 
 function configureStorage() {
-    const { LOCALAPPDATA, DOZU_DATA_DIR } = process.env;
-    if (!LOCALAPPDATA || !DOZU_DATA_DIR || !/^[a-z]:\\/i.test(LOCALAPPDATA)
-        || !/^[a-z]:\\/i.test(DOZU_DATA_DIR) || DOZU_DATA_DIR.split(/[\\/]/).includes('..')) {
-        throw new Error('The host requires a provisioned Local AppData directory.');
-    }
-    const expected = path.resolve(LOCALAPPDATA, 'Do-Zu', 'Dozu');
-    if (path.relative(expected, DOZU_DATA_DIR) !== '' || path.relative(expected, fs.realpathSync.native(expected)) !== '') {
+    const expected = resolvePrivateDataRoot();
+    if (process.env.DOZU_DATA_DIR && path.relative(expected, process.env.DOZU_DATA_DIR) !== '') {
         throw new Error('The provisioned desktop data directory does not match Local AppData.');
     }
 
-    const childDirectory = (parent, name) => {
-        const target = path.join(parent, name);
-        if (!fs.existsSync(target)) fs.mkdirSync(target);
-        const stats = fs.lstatSync(target);
-        if (!stats.isDirectory() || stats.isSymbolicLink() || path.relative(target, fs.realpathSync.native(target)) !== '') {
-            throw new Error('The desktop storage directory contains a redirected path.');
-        }
-        return target;
-    };
-
-    app.setPath('userData', childDirectory(expected, 'electron'));
-    app.setPath('sessionData', childDirectory(childDirectory(expected, 'browser'), 'session'));
+    app.setPath('userData', ensurePrivateDirectory(path.join(expected, 'electron')));
+    const browser = ensurePrivateDirectory(path.join(expected, 'browser'));
+    app.setPath('sessionData', ensurePrivateDirectory(path.join(browser, 'session')));
     return expected;
 }
 
@@ -128,8 +114,8 @@ async function start() {
         const databaseUrl = process.env.DOZU_DESKTOP_DATABASE_URL;
         delete process.env.DOZU_DESKTOP_DATABASE_URL;
         managedRuntime = startManagedRuntime({
-            root: stagedRoot, dataRoot, databaseUrl,
-            managePostgres: process.env.DOZU_DESKTOP_MANAGE_POSTGRES === '1',
+            root: stagedRoot, dataRoot, databaseUrl, safeStorage,
+            managePostgres: process.env.DOZU_DESKTOP_MANAGE_POSTGRES === '1' || !databaseUrl,
             onUnexpectedExit: () => {
                 dialog.showErrorBox('Do-Zu', 'A local service stopped. Restart Do-Zu to reopen your workspace.');
                 app.quit();
