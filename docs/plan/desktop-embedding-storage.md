@@ -17,4 +17,4 @@ Search computes the dot product between unit vectors, clamps rounding drift to t
 
 The desktop migration ledger applies the generated [base schema](../../apps/api/desktop-schema/000-base.sql) before creating this table and `local_upload`. Existing website vectors and historical migrations remain in their current format.
 
-Verification still requires a clean PostgreSQL instance without pgvector, restart readback, malformed input and wrong-owner checks, and a comparison with website cosine scores and English/Vietnamese retrieval results. Measure large-topic latency and memory on the Windows v1 hardware baseline before adopting this query path for release.
+The [Windows repository probe](windows-postgresql-utf8.md#api-migration-and-repository-follow-up) verified a fixture embedding and wrong-owner filtering after a PostgreSQL restart without pgvector. Remaining verification includes malformed input, score comparisons, English/Vietnamese retrieval quality, and large-topic latency and memory on the Windows v1 hardware baseline.

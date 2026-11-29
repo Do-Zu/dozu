@@ -17,4 +17,4 @@ Run `pnpm --filter api-services db:generate:desktop-base` from the monorepo root
 
 Startup applies the baseline, upload, embedding, and [local owner](desktop-owner-bootstrap.md) migrations in one transaction. An existing schema without a baseline ledger entry needs explicit recovery or migration review. Existing tables cause strict DDL to fail and roll back.
 
-The base SQL was applied transactionally to a fresh PostgreSQL 17.12 probe database with no pgvector. All 71 tables remained after shutdown and restart. The probe used disposable UTF-8 manifest builds on the Windows developer host. Verify the complete Express migration sequence, owner and settings, and rollback as part of the integrated Windows run. See the [Unicode PostgreSQL evidence](windows-postgresql-utf8.md).
+The generated base SQL retained all 71 tables after restart on a PostgreSQL 17.12 probe with no pgvector. A follow-up invoked the actual desktop migration function and verified the four ledger entries, owner reuse, and rollback on conflict. Both probes used disposable UTF-8 manifest builds on the Windows developer host. See the [Unicode PostgreSQL evidence](windows-postgresql-utf8.md).

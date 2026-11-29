@@ -17,4 +17,17 @@ The Windows developer host used a Vietnamese path with spaces for the cluster, p
 
 The first baseline application revealed that Drizzle emitted a foreign key to `anki_settings(anki_setting_id, user_id)` before creating its unique index. The generator now places unique indexes before adding foreign keys. The corrected baseline applied successfully.
 
-This evidence covers the baseline SQL and native Unicode cluster lifecycle on one Windows host. The release needs a reproducible PostgreSQL build with the UTF-8 manifest, reviewed provenance and signing, and clean Windows 10 and Windows 11 runs. The supervisor still has to protect temporary credentials with verified ACLs and run the full API migrations and owner bootstrap.
+## API migration and repository follow-up
+
+A second disposable PostgreSQL cluster used the same UTF-8 manifest approach. The probe invoked the actual `migrateDesktopSchema` function, local owner repository, upload service, and desktop embedding repository under Node.js on the Windows developer host.
+
+| Check | Observed result |
+| --- | --- |
+| Fresh database | All four migration ledger entries committed and the local owner was created. |
+| Upload and embedding write | The upload service recorded an owned file from the Unicode data root. PostgreSQL accepted one 384-value fixture embedding. |
+| Restart and reapply | Restarted PostgreSQL, reran migrations and retrieved the same owner ID, file metadata and embedding. The fixture returned a cosine score of 1. |
+| Owner isolation | A different owner ID could neither retrieve the file metadata nor see a similarity match. |
+| Failed migration | With a conflicting `local_upload` table in a second disposable database, migrations rolled back and left only the fixture table. |
+| Dependencies | The database had no pgvector extension installed. |
+
+The probe exercised repository calls and transactional migrations. Windows installer startup, real embedding retrieval quality and performance, browser authentication, and file streaming still require integration evidence. Release work also needs a reproducible PostgreSQL build with the UTF-8 manifest, reviewed provenance and signing, protected temporary credentials, and clean Windows 10 and 11 runs.
