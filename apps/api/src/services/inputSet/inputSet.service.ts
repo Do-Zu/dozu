@@ -1,6 +1,8 @@
 import { BadRequest, InternalServerError, NotFoundError } from '@/core/error';
-import { getInputSetByTopicId, insertInputSet } from '@/repositories/inputSet.repo';
+import { getInputSetByTopicId, getOwnedInputSetByTopicId, insertInputSet } from '@/repositories/inputSet.repo';
 import { uploadFileServiceOnR2 } from '../uploads/files/upload.file.R2.service';
+import { getLocalUploadInfo } from '../uploads/files/localUpload.service';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 import youtubeService from '../youtube/youtube.service';
 import { embeddingService } from '../embedding/v1/embedding.service';
 import { MetaDataInputEmbedding } from '../embedding/v1/embedding.type';
@@ -19,8 +21,10 @@ import {
 import { checkAndConvertToString, isEmpty, isNilOrEmpty, safeDestructure } from '@/utils/common';
 
 class InputSetService {
-    public getDocumentService = async (topicId: number) => {
-        const inputSet = await getInputSetByTopicId(topicId);
+    public getDocumentService = async (topicId: number, ownerId: number) => {
+        const inputSet = isDesktopRuntime
+            ? await getOwnedInputSetByTopicId(topicId, ownerId)
+            : await getInputSetByTopicId(topicId);
 
         if (!inputSet) {
             throw new NotFoundError('Input set not found for the given topicId');
@@ -30,7 +34,19 @@ class InputSetService {
 
         let data;
 
-        if (contentType === RESOURCE_CONTENT_TYPE.FILE) {
+        const isFile = contentType === RESOURCE_CONTENT_TYPE.FILE;
+        const isMedia = contentType === RESOURCE_CONTENT_TYPE.MEDIA;
+
+        if (isDesktopRuntime && (isFile || isMedia)) {
+            const fileKey = (metadata as UploadFileResponse | null)?.fileKey;
+            if (typeof fileKey !== 'string') throw new NotFoundError('Local file reference not found');
+            const upload = await getLocalUploadInfo(ownerId, fileKey);
+            data = {
+                fileId: upload.id,
+                mimeType: upload.mimeType,
+                ...(isMedia ? { content: (metadata as MediaResourceMetadata)?.content ?? [] } : {}),
+            };
+        } else if (isFile) {
             const fileContent = await this.handleGetFile({ metadata } as { metadata: { fileKey: string } });
 
             if (!fileContent) {
@@ -58,7 +74,7 @@ class InputSetService {
                 throw new NotFoundError('Error: Youtube content does not exist');
             }
             data = { url, content, videoInfo };
-        } else if (contentType === RESOURCE_CONTENT_TYPE.MEDIA) {
+        } else if (isMedia) {
             const fileContent = await this.handleGetFile({ metadata } as { metadata: { fileKey: string } });
 
             if (!fileContent) {
@@ -116,7 +132,19 @@ class InputSetService {
         title?: string;
     }) => {
         // Storage input set of topic
-        const formattedMetadata = await this.convertYoutubeContentToBalancedSegments({ metadata, contentType });
+        let formattedMetadata = await this.convertYoutubeContentToBalancedSegments({ metadata, contentType });
+        const desktopFile = isDesktopRuntime && contentType === RESOURCE_CONTENT_TYPE.FILE;
+        const desktopMedia = isDesktopRuntime && contentType === RESOURCE_CONTENT_TYPE.MEDIA;
+        if (desktopFile || desktopMedia) {
+            const fileKey = (metadata as UploadFileResponse | undefined)?.fileKey;
+            if (typeof fileKey !== 'string') throw new BadRequest('Missing local file ID');
+            const upload = await getLocalUploadInfo(userId, fileKey);
+            formattedMetadata = {
+                ...upload,
+                uploadedAt: upload.uploadedAt.toISOString(),
+                ...(desktopMedia ? { content: (metadata as MediaResourceMetadata).content ?? [] } : {}),
+            };
+        }
 
         const inputSet = await insertInputSet({
             userId,
@@ -129,7 +157,7 @@ class InputSetService {
         const parseMetaDataBelongTypeForEmbedding = this.resolveResourceMetadata({
             topicId,
             contentType,
-            payload: metadata,
+            payload: desktopFile ? formattedMetadata : metadata,
         });
 
         if (isNilOrEmpty(parseMetaDataBelongTypeForEmbedding)) {
@@ -141,6 +169,7 @@ class InputSetService {
         if (contentType !== RESOURCE_CONTENT_TYPE.MEDIA) {
             embedding = await embeddingService.generateEmbedding({
                 topicId,
+                ownerId: userId,
                 type: contentType,
                 metadata: parseMetaDataBelongTypeForEmbedding!,
             });

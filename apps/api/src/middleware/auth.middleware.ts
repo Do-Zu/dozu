@@ -7,10 +7,18 @@ import logger from '@/utils/logger';
 import { AuthenticationError, BadRequest, Forbidden } from '@/core/error';
 import { getUserRolesFromRequest } from '@/utils/auth/authHelpers.utils';
 import { DecodedTokenPayload } from '@/types/auth/jwtPayload.type';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { DESKTOP_SESSION_COOKIE, requireDesktopOwnerSession } from '@/services/auth/desktopOwnerSession.service';
 
 const SECRET = process.env.JWT_SECRET; // make sure to use env vars in production
 
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
+    if (isDesktopRuntime) {
+        req.currentUser = requireDesktopOwnerSession(req.cookies?.[DESKTOP_SESSION_COOKIE]);
+        next();
+        return;
+    }
+
     const authHeader = req.headers['authorization'];
     const accessToken = authHeader && authHeader.split(' ')[1]; // Bearer <token>
 
@@ -71,6 +79,7 @@ export const validateAdmin = async (req: Request, res: Response, next: NextFunct
 };
 
 export const authMiddlewareIfHeadersPresent = async (req: Request, res: Response, next: NextFunction) => {
+    if (isDesktopRuntime) return authMiddleware(req, res, next);
     //todo - DuyND: What the fuck, reread again later.
     const authHeader = req.headers['authorization'];
     const accessToken = authHeader && authHeader.split(' ')[1]; // Bearer <token>

@@ -10,6 +10,8 @@ import { HTTP_STATUS } from '@/constants/index.constant';
 import { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 import { EnumContentSegmentType } from '@/models';
 import { YoutubeResourceMetadata } from '@/services/inputSet/types/inputSet.type';
+import { requestDesktopEmbedding } from '../api/desktopEmbedding.api';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 
 interface EmbeddingItemRes {
     start: number;
@@ -50,14 +52,15 @@ class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
                 wordCount,
             });
 
-            const { data, status, statusText } = await axios.post(this.API_END_POINT_EMBEDDING, {
+            const embeddingPayload = {
                 videoId,
                 segments,
                 max_gap: maxGap,
                 min_length: minLength,
-            });
-
-            if (status !== HTTP_STATUS.OK) throw new BadRequest(statusText);
+            };
+            const data = isDesktopRuntime
+                ? await requestDesktopEmbedding('/youtube/segments/embedding', embeddingPayload)
+                : await this.embedWebsiteSegments(embeddingPayload);
 
             const embeddings = (data as { count: number; embeddings: EmbeddingItemRes[] }).embeddings;
 
@@ -79,6 +82,12 @@ class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
             logger.error('YoutubeEmbeddingService: process ', error);
             throw error;
         }
+    }
+
+    private async embedWebsiteSegments(payload: Record<string, unknown>) {
+        const { data, status, statusText } = await axios.post(this.API_END_POINT_EMBEDDING, payload);
+        if (status !== HTTP_STATUS.OK) throw new BadRequest(statusText);
+        return data;
     }
 
     private adapterChunkItemAfterEmbedding({

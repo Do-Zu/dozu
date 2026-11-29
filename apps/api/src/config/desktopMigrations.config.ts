@@ -1,0 +1,140 @@
+import { sql } from 'drizzle-orm';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { db } from '@/libs/drizzleClient.lib';
+
+const BASE_MIGRATION_ID = '000-desktop-base';
+
+const DESKTOP_MIGRATIONS = [
+    {
+        id: '001-local-upload',
+        statements: [sql`
+            CREATE TABLE public.local_upload (
+                file_id uuid PRIMARY KEY,
+                owner_id integer NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+                relative_filename text NOT NULL UNIQUE,
+                original_name text NOT NULL,
+                mime_type text NOT NULL,
+                size_bytes bigint NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )
+        `],
+    },
+    {
+        id: '002-desktop-embeddings',
+        statements: [
+            sql`
+                CREATE TABLE public.desktop_embeddings (
+                    embedding_id serial PRIMARY KEY,
+                    topic_id integer NOT NULL REFERENCES public.topics(topic_id) ON DELETE CASCADE,
+                    embedding real[] NOT NULL CHECK (
+                        array_ndims(embedding) = 1 AND cardinality(embedding) = 384
+                        AND array_position(embedding, NULL::real) IS NULL
+                    ),
+                    origin_content jsonb NOT NULL,
+                    content_type varchar(50) NOT NULL,
+                    metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+                    chunk_index integer NOT NULL DEFAULT 0,
+                    created_at timestamptz NOT NULL DEFAULT now()
+                )
+            `,
+            sql`CREATE INDEX desktop_embeddings_topic_idx ON public.desktop_embeddings (topic_id)`,
+        ],
+    },
+    {
+        id: '003-desktop-owner',
+        statements: [
+            sql`
+                CREATE TABLE public.desktop_owner (
+                    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+                    user_id integer NOT NULL UNIQUE REFERENCES public.users(user_id) ON DELETE RESTRICT
+                )
+            `,
+            sql`
+                DO $owner$
+                DECLARE
+                    owner_id integer;
+                    admin_id integer;
+                    admin_count integer;
+                BEGIN
+                    LOCK TABLE public.users, public.roles IN SHARE ROW EXCLUSIVE MODE;
+                    IF EXISTS (SELECT 1 FROM public.users) THEN
+                        RAISE EXCEPTION 'Desktop owner bootstrap requires an empty users table';
+                    END IF;
+
+                    SELECT count(*), max(role_id) INTO admin_count, admin_id
+                    FROM public.roles WHERE name = 'admin';
+                    IF admin_count > 1 THEN
+                        RAISE EXCEPTION 'Multiple admin roles prevent desktop owner setup';
+                    ELSIF admin_count = 0 THEN
+                        INSERT INTO public.roles (name, description)
+                        VALUES ('admin', 'Local workspace owner')
+                        RETURNING role_id INTO admin_id;
+                    END IF;
+
+                    INSERT INTO public.users (
+                        username, email, display_name, avatar_url, role, is_public,
+                        is_verified, is_new_user, has_completed_onboarding, notification_settings
+                    )
+                    VALUES (
+                        'local-owner', 'owner@dozu.invalid', 'Local Owner', '', 'admin', false,
+                        true, false, true,
+                        '{"dailyReminders":true,"weeklyReports":true,"achievementNotifications":true,"emailNotifications":false,"pushNotifications":true}'::jsonb
+                    )
+                    RETURNING user_id INTO owner_id;
+
+                    INSERT INTO public.user_roles (user_id, role_id) VALUES (owner_id, admin_id);
+                    INSERT INTO public.desktop_owner (user_id) VALUES (owner_id);
+                END;
+                $owner$
+            `,
+        ],
+    },
+];
+
+export const migrateDesktopSchema = async (): Promise<void> => {
+    await db().transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+        await tx.execute(sql`SET LOCAL statement_timeout = '30s'`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(1146770805, 1)`);
+        await tx.execute(sql`
+            CREATE TABLE IF NOT EXISTS public.dozu_desktop_migration (
+                migration_id text PRIMARY KEY,
+                applied_at timestamptz NOT NULL DEFAULT now()
+            )
+        `);
+        const ledger = await tx.execute<{ migration_id: string }>(sql`
+            SELECT migration_id FROM public.dozu_desktop_migration
+        `);
+        const applied = new Set(ledger.rows.map(row => row.migration_id));
+        if (!applied.has(BASE_MIGRATION_ID)) {
+            if (applied.size > 0) throw new Error('Desktop base migration is missing from the ledger');
+            const sqlFile = path.resolve(__dirname, '../../desktop-schema/000-base.sql');
+            const baseSchema = await readFile(sqlFile, 'utf8');
+            await tx.execute(sql.raw(baseSchema));
+            await tx.execute(sql`
+                INSERT INTO public.dozu_desktop_migration (migration_id) VALUES (${BASE_MIGRATION_ID})
+            `);
+        }
+        for (const migration of DESKTOP_MIGRATIONS) {
+            if (applied.has(migration.id)) continue;
+            for (const statement of migration.statements) await tx.execute(statement);
+            await tx.execute(sql`
+                INSERT INTO public.dozu_desktop_migration (migration_id) VALUES (${migration.id})
+            `);
+        }
+        const ownerState = await tx.execute<{ user_id: number }>(sql`
+            SELECT owner.user_id
+            FROM public.desktop_owner AS owner
+            INNER JOIN public.users AS users ON users.user_id = owner.user_id
+            WHERE owner.singleton AND users.is_active IS TRUE AND users.role = 'admin'
+                AND NOT EXISTS (SELECT 1 FROM public.users AS other WHERE other.user_id <> owner.user_id)
+                AND EXISTS (
+                    SELECT 1 FROM public.user_roles AS assigned
+                    INNER JOIN public.roles AS roles ON roles.role_id = assigned.role_id
+                    WHERE assigned.user_id = owner.user_id AND roles.name = 'admin'
+                )
+        `);
+        if (ownerState.rows.length !== 1) throw new Error('Invalid desktop owner state');
+    });
+};

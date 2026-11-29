@@ -1,5 +1,7 @@
 import cors from 'cors';
 import { config } from '../env.config';
+import { isDesktopRuntime } from '../runtimePaths.config';
+import { readDesktopSessionConfig } from '../desktopSession.config';
 
 /**
  * CORS Configuration
@@ -21,6 +23,9 @@ const corsConfig = () => {
         maxAge: 86400, // 24h
     };
 
+    if (isDesktopRuntime) {
+        return cors({ ...developmentOptions, origin: readDesktopSessionConfig().uiOrigin });
+    }
     return cors(config.isDevelopment ? developmentOptions : productionOptions);
 };
 

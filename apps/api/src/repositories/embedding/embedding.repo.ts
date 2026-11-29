@@ -2,6 +2,9 @@ import db from '@/libs/drizzleClient.lib';
 import type { InferInsertModel } from 'drizzle-orm';
 import { embeddingsTable, TypeMetaDataChunkEmbed } from '@/models/embedding/embedding.model';
 import { sql, eq, desc } from 'drizzle-orm';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { BadRequest } from '@/core/error';
+import { insertDesktopEmbeddings, queryDesktopEmbeddings } from './desktopEmbedding.repo';
 
 export type NewEmbedding = Pick<
     InferInsertModel<typeof embeddingsTable>,
@@ -26,6 +29,7 @@ class EmbeddingRepo {
      * Insert multiple embeddings in batch (more efficient)
      */
     public async insertEmbeddingsBatch(data: NewEmbedding[]): Promise<ReturnColumnEmbedding[]> {
+        if (isDesktopRuntime) return insertDesktopEmbeddings(data);
         const results = await db.insert(embeddingsTable).values(data).returning({
             embeddingId: embeddingsTable.embeddingId,
             topicId: embeddingsTable.topicId,
@@ -49,6 +53,7 @@ class EmbeddingRepo {
         metadata,
         chunkIndex,
     }: NewEmbedding): Promise<typeof embeddingsTable.$inferSelect> {
+        if (isDesktopRuntime) throw new BadRequest('Use desktop batch embedding storage');
         const results = await db
             .insert(embeddingsTable)
             .values({
@@ -80,10 +85,12 @@ class EmbeddingRepo {
     public async findSimilarEmbeddings({
         queryEmbedding,
         topicId,
+        ownerId,
         topK = DEFAULT_TOP_K,
     }: {
         queryEmbedding: number[];
         topicId: number;
+        ownerId?: number;
         topK?: number;
     }): Promise<
         Array<{
@@ -97,6 +104,10 @@ class EmbeddingRepo {
             createdAt: Date;
         }>
     > {
+        if (isDesktopRuntime) {
+            if (ownerId === undefined) throw new BadRequest('Desktop search requires a local owner');
+            return queryDesktopEmbeddings({ queryEmbedding, topicId, ownerId, topK });
+        }
         const embeddingVector = JSON.stringify(queryEmbedding);
 
         // Base query with similarity calculation
@@ -129,6 +140,7 @@ class EmbeddingRepo {
         queryEmbedding: number[],
         topK: number = DEFAULT_TOP_K
     ): Promise<IReturnItemQuery[]> {
+        if (isDesktopRuntime) throw new BadRequest('Desktop similarity search requires a topic');
         const embeddingVector = JSON.stringify(queryEmbedding);
 
         let query = db

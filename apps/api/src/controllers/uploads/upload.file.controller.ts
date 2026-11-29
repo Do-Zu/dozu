@@ -1,7 +1,7 @@
 import { Express } from 'express';
 import { Request, Response } from 'express';
 import { SuccessResponse } from '@/core/success';
-import { BadRequest, InternalServerError } from '@/core/error';
+import { BadRequest, InternalServerError, NotFoundError } from '@/core/error';
 import { uploadFileService, FileUploadConfig } from '@/services/uploads/files/upload.file.service';
 import { PresignedUrlRequest, PresignedUrlResponse } from '@/types/uploads/upload.types';
 import logger from '@/utils/logger';
@@ -9,6 +9,17 @@ import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { TypeInsertInputSet } from '@/models';
 import { insertInputSet } from '@/repositories/inputSet.repo';
 import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
+import { getLocalUploadInfo, persistLocalUpload, resolveLocalUploadDownload } from '@/services/uploads/files/localUpload.service';
+import { assertOwnedDataFilePath, isDesktopRuntime } from '@/config/runtimePaths.config';
+import fs from 'node:fs';
+
+const removeTemporaryUpload = (filePath: string): void => {
+    const pathToDelete = isDesktopRuntime ? assertOwnedDataFilePath(filePath, true) : filePath;
+    if (fs.existsSync(pathToDelete)) {
+        const validatedPath = isDesktopRuntime ? assertOwnedDataFilePath(pathToDelete, true) : pathToDelete;
+        fs.unlinkSync(validatedPath);
+    }
+};
 
 /**
  * Upload File Controller
@@ -22,6 +33,14 @@ class UploadFileController {
      * POST /api/upload/single
      */
     public async uploadSingleFile(req: Request, res: Response): Promise<void> {
+        if (isDesktopRuntime) {
+            if (!req.file) throw new BadRequest('No file uploaded');
+            const userId = getUserIdFromRequest(req);
+            const upload = await persistLocalUpload(req.file, userId);
+            SuccessResponse.created(res, upload, 'File uploaded successfully');
+            return;
+        }
+
         try {
             const file = req.file;
 
@@ -60,10 +79,7 @@ class UploadFileController {
             // Clean up file if processing failed
             if (req.file?.path) {
                 try {
-                    const fs = require('fs');
-                    if (fs.existsSync(req.file.path)) {
-                        fs.unlinkSync(req.file.path);
-                    }
+                    removeTemporaryUpload(req.file.path);
                 } catch (cleanupError) {
                     logger.warn(
                         `Failed to clean up file: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`
@@ -101,13 +117,9 @@ class UploadFileController {
 
             // Clean up files if processing failed
             if (req.files && Array.isArray(req.files)) {
-                const fs = require('fs');
-
                 req.files.forEach((file: Express.Multer.File) => {
                     try {
-                        if (fs.existsSync(file.path)) {
-                            fs.unlinkSync(file.path);
-                        }
+                        removeTemporaryUpload(file.path);
                     } catch (cleanupError) {
                         logger.warn(
                             `Failed to clean up file ${file.originalname}: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`
@@ -129,6 +141,12 @@ class UploadFileController {
      * GET /api/upload/:fileId
      */
     public async getFileInfo(req: Request, res: Response): Promise<void> {
+        if (isDesktopRuntime) {
+            const upload = await getLocalUploadInfo(getUserIdFromRequest(req), req.params.fileId);
+            SuccessResponse.ok(res, upload, 'File information retrieved successfully');
+            return;
+        }
+
         try {
             const { fileId } = req.params;
 
@@ -157,6 +175,34 @@ class UploadFileController {
      * GET /api/upload/:fileId/download
      */
     public async downloadFile(req: Request, res: Response): Promise<void> {
+        if (isDesktopRuntime) {
+            const upload = await resolveLocalUploadDownload(getUserIdFromRequest(req), req.params.fileId);
+            await new Promise<void>((resolve, reject) => {
+                res.download(upload.filePath, upload.originalName, {
+                    acceptRanges: true,
+                    headers: {
+                        'Cache-Control': 'private, no-store',
+                        'Content-Type': 'application/octet-stream',
+                        'X-Content-Type-Options': 'nosniff',
+                    },
+                }, (error?: Error & { status?: number; headers?: Record<string, string> }) => {
+                    if (!error) {
+                        resolve();
+                    } else if (!res.headersSent && error.status === 416) {
+                        const contentRange = error.headers?.['Content-Range'] ?? error.headers?.['content-range'];
+                        if (contentRange) res.setHeader('Content-Range', contentRange);
+                        res.status(416).end();
+                        resolve();
+                    } else if (!res.headersSent && error.status === 404) {
+                        reject(new NotFoundError('File not found'));
+                    } else {
+                        reject(new InternalServerError('Failed to download file'));
+                    }
+                });
+            });
+            return;
+        }
+
         try {
             const { fileId } = req.params;
 
@@ -426,10 +472,7 @@ class UploadFileController {
             // Clean up file if processing failed
             if (req.file?.path) {
                 try {
-                    const fs = require('fs');
-                    if (fs.existsSync(req.file.path)) {
-                        fs.unlinkSync(req.file.path);
-                    }
+                    removeTemporaryUpload(req.file.path);
                 } catch (cleanupError) {
                     logger.warn(
                         `Failed to clean up file: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`

@@ -6,6 +6,7 @@ import * as schema from '@/models/index';
 import { dbConfig } from '@/config/db.config';
 import logger from '@/utils/logger';
 import { config } from '@/config/env.config';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
 
 export type Database = NodePgDatabase<typeof schema>;
 export type Transaction = PgTransaction<
@@ -62,7 +63,7 @@ class DatabaseManager {
 
             this.db = drizzle(this.pool!, { schema });
 
-            logger.info('PostgreSQL database connection initialized', { db: this.db });
+            logger.info('PostgreSQL database connection initialized');
         } catch (error) {
             logger.error('Failed to initialize database connection', {
                 error: error instanceof Error ? error.message : 'Unknown error',
@@ -79,6 +80,7 @@ class DatabaseManager {
             max: dbConfig.maxConnections,
             idleTimeoutMillis: dbConfig.idleTimeoutMillis,
             connectionTimeoutMillis: dbConfig.connectionTimeoutMillis,
+            ...(isDesktopRuntime ? { options: '-c search_path=public' } : {}),
         };
 
         this.pool = new Pool(poolConfig);
