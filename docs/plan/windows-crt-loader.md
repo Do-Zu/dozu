@@ -18,4 +18,12 @@ flowchart TD
 2. Resolve each Microsoft v14 runtime import against the exact central package and Windows version. Record the applicable REDIST entry. For wheel DLLs, record their source archive, license, load location, and hash.
 3. Use clean Windows 10 22H2 and Windows 11 x64 systems to verify the loaded DLL paths and hashes for PostgreSQL, Express, Next.js, Electron, embedding, and the retained native workflows. Include the installer scenario with a compatible newer runtime already installed.
 
+From the repository root, point the scanner at the unpacked installer payload:
+
+```powershell
+python planning/runtime-manifests/inspect_windows.py --staged-root 'C:\path\to\unpacked-payload'
+```
+
+The command prints JSON with relative paths, SHA-256 hashes, machine types, and normal and delay imports for recognized Windows binary extensions. It reports non-x64 binaries, rejects links and Windows reparse points, and fails on an empty inventory or an unreadable binary. Attach its output to the runtime evidence and account separately for unusual binary extensions or dynamically loaded modules.
+
 The current record is a static map of developer-host candidates. Production staging, redistribution eligibility, NSIS integration, and clean Windows loader traces remain open.

@@ -1,9 +1,11 @@
 """Static PE normal/delay-import inventory; does not certify loader resolution."""
+import argparse
 import hashlib
 import json
 import mmap
 import os
 from pathlib import Path
+import stat
 import struct
 import subprocess
 import zipfile
@@ -11,6 +13,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "resources/manifests"
+PE_SUFFIXES = {'.exe', '.dll', '.pyd', '.node', '.ocx', '.cpl', '.sys'}
 
 
 def sha(path):
@@ -66,7 +69,59 @@ def pe(path):
                 "imports": sorted(set(imports), key=str.lower), "delayImports": sorted(set(delay), key=str.lower)}
 
 
-def main():
+def file_record(path, base):
+    return {"path": path.relative_to(base).as_posix(), "bytes": path.stat().st_size,
+            "sha256": sha(path), **pe(path)}
+
+
+def reject_link(path):
+    metadata = path.lstat()
+    if stat.S_ISLNK(metadata.st_mode) or (
+        getattr(metadata, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        raise ValueError(f"Staged payload contains a link or reparse point: {path}")
+
+
+def fail_walk(error):
+    raise error
+
+
+def inspect_staged_payload(root):
+    root = root.absolute()
+    for component in (*reversed(root.parents), root):
+        reject_link(component)
+    if not root.is_dir():
+        raise ValueError(f"Staged payload is not a directory: {root}")
+
+    files = []
+    for directory, children, filenames in os.walk(root, onerror=fail_walk):
+        base = Path(directory)
+        for name in (*children, *filenames):
+            reject_link(base / name)
+        for name in filenames:
+            path = base / name
+            if path.suffix.lower() in PE_SUFFIXES:
+                if not path.is_file():
+                    raise ValueError(f"Expected a regular PE file: {path}")
+                try:
+                    files.append(file_record(path, root))
+                except (AssertionError, ValueError, struct.error) as error:
+                    raise ValueError(f"Invalid PE file: {path}") from error
+    if not files:
+        raise ValueError("Staged payload contains no recognized Windows PE files")
+
+    files.sort(key=lambda record: record["path"])
+    return {
+        "schemaVersion": 1,
+        "target": "win32-x64",
+        "status": "static-staged-payload-inventory",
+        "cleanMachineVerified": False,
+        "files": files,
+        "nonX64Payloads": [record["path"] for record in files if record["architecture"] != "x64"],
+    }
+
+
+def inspect_candidates():
     run = HERE / ".runs"
     run.mkdir(exist_ok=True)
     artifacts = json.loads((OUT / 'artifact-candidates.json').read_text())["artifacts"]
@@ -96,7 +151,7 @@ def main():
         files = []
         for p in sorted(base.rglob('*')):
             if p.suffix.lower() in {'.exe', '.dll', '.pyd', '.node'}:
-                files.append({"path": p.relative_to(base).as_posix(), "bytes": p.stat().st_size, "sha256": sha(p), **pe(p)})
+                files.append(file_record(p, base))
         provided = {Path(f['path']).name.lower() for f in files}
         required = {n.lower() for f in files for n in f['imports']+f['delayImports']}
         external = sorted(required - provided)
@@ -125,6 +180,20 @@ def main():
     (HERE/'windows-probes.json').write_text(json.dumps({"cleanMachineVerified": False,
         "scope": "Downloaded standalone Node, scrubbed environment, existing Windows developer host; SWC is build-only evidence", "probes": probes}, indent=2)+'\n', encoding='utf-8')
     print(json.dumps({"nativeFiles": sum(len(g['files']) for g in groups), "groups": [{"name":g['component'],"files":len(g['files']),"externalCpp":g['microsoftCppExternalImports']} for g in groups],"probes":[p['exitCode'] for p in probes]}))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--staged-root", type=Path, help="Inventory an unpacked installer payload and print JSON")
+    args = parser.parse_args()
+    if args.staged_root is None:
+        inspect_candidates()
+        return
+    try:
+        inventory = inspect_staged_payload(args.staged_root)
+    except (OSError, ValueError, AssertionError, struct.error) as error:
+        parser.exit(1, f"Staged payload inventory failed: {error or 'invalid PE file'}\n")
+    print(json.dumps(inventory, indent=2))
 
 
 if __name__ == '__main__':
