@@ -146,6 +146,22 @@ const DESKTOP_MIGRATIONS = [
         id: '007-desktop-provider-cooldown',
         statements: [sql`ALTER TABLE public.desktop_generation_quota ADD COLUMN cooldown_until timestamptz`],
     },
+    {
+        id: '008-desktop-notifications',
+        statements: [
+            sql`CREATE TABLE public.desktop_notification (
+                notification_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                owner_id integer NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+                type text NOT NULL CHECK (type IN ('achievement','reminder','progress','system')),
+                title text NOT NULL,
+                message text NOT NULL,
+                data jsonb,
+                created_at timestamptz NOT NULL,
+                is_read boolean NOT NULL
+            )`,
+            sql`CREATE INDEX desktop_notification_owner_idx ON public.desktop_notification (owner_id, notification_id)`,
+        ],
+    },
 ];
 
 export const migrateDesktopSchema = async (): Promise<void> => {

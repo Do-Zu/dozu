@@ -24,7 +24,8 @@ const corsConfig = () => {
     };
 
     if (isDesktopRuntime) {
-        return cors({ ...developmentOptions, origin: readDesktopSessionConfig().uiOrigin });
+        return cors({ ...developmentOptions, origin: readDesktopSessionConfig().uiOrigin,
+            allowedHeaders: [...developmentOptions.allowedHeaders, 'Last-Event-ID'] });
     }
     return cors(config.isDevelopment ? developmentOptions : productionOptions);
 };

@@ -7,6 +7,8 @@ import { routing } from '@/i18n/routing';
 import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import UpgradePlanModal from '@/components/upgrade-plan/UpgradePlanModal';
+import DesktopNotificationListener from '@/components/desktop/DesktopNotificationListener';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 export default async function LocaleLayout({
     children,
@@ -26,6 +28,7 @@ export default async function LocaleLayout({
         <Providers locale={locale} messages={messages}>
             <LocaleFontProvider>
                 <DefaultLayout>
+                    {isDesktopBuild && <DesktopNotificationListener />}
                     {children}
                     <UpgradePlanModal />
                 </DefaultLayout>

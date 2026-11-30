@@ -22,6 +22,7 @@ import { isDesktopRuntime } from './config/runtimePaths.config';
 import { migrateDesktopSchema } from './config/desktopMigrations.config';
 import { startDesktopQueueProvider, stopDesktopQueueProvider } from './libs/bullmq/desktopQueue.lib';
 import { startDesktopGeneration } from './services/generative/v3/desktopGeneration.service';
+import { closeDesktopNotificationStreams } from './controllers/notification/desktopNotification.controller';
 import { readDesktopSessionConfig } from './config/desktopSession.config';
 import { asyncHandler } from './middleware/handler/handler.v2';
 import { DESKTOP_SESSION_BOOTSTRAP_PATH, desktopSessionBoundary } from './middleware/desktopSession.middleware';
@@ -160,6 +161,7 @@ process.on('SIGTERM', () => {
     NotificationScheduler.stopAll();
 
     if (desktopStartup) {
+        closeDesktopNotificationStreams();
         const httpClosed = httpServer.listening
             ? new Promise<void>(resolve => httpServer.close(() => resolve()))
             : Promise.resolve();

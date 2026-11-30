@@ -17,7 +17,7 @@ export class NotificationController {
         throw new BadRequest('Invalid user ID');
       }
 
-      const notifications = NotificationService.getUserNotifications(userId);
+      const notifications = await NotificationService.getUserNotifications(userId);
       
       SuccessResponse.ok(res, {
         notifications,
@@ -42,7 +42,7 @@ export class NotificationController {
         throw new BadRequest('Invalid user ID');
       }
 
-      const success = NotificationService.markNotificationAsRead(userId, notificationId);
+      const success = await NotificationService.markNotificationAsRead(userId, notificationId);
       
       if (success) {
         SuccessResponse.ok(res, null, 'Notification marked as read');
@@ -69,7 +69,7 @@ export class NotificationController {
         throw new BadRequest('Invalid user ID');
       }
 
-      NotificationService.clearUserNotifications(userId);
+      await NotificationService.clearUserNotifications(userId);
       
       SuccessResponse.ok(res, null, 'All notifications cleared');
     } catch (error) {

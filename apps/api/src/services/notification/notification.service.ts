@@ -1,7 +1,13 @@
 import { NotificationSettings } from '@/models/user.model';
 import ProfileRepository from '@/repositories/profile/profile.repo';
 import logger from '@/utils/logger';
-import { NotificationWebSocketService } from '@/libs/websocket/notification.websocket';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import {
+  clearDesktopNotifications,
+  listDesktopNotifications,
+  markDesktopNotificationRead,
+  saveDesktopNotification,
+} from '@/repositories/desktopNotification.repo';
 import {
   getSystemAnnouncementTemplate,
 } from './notification.email.templates';
@@ -72,6 +78,12 @@ export class NotificationService {
    * Send realtime notification via WebSocket
    */
   static async sendRealtimeNotification(notification: RealtimeNotification): Promise<boolean> {
+    if (isDesktopRuntime) {
+      return saveDesktopNotification(notification).catch(() => {
+        logger.error('Could not save the desktop notification');
+        return false;
+      });
+    }
     try {
       // Store notification in memory FIRST (use Redis in production)
       // This ensures notification is saved even if WebSocket fails
@@ -81,6 +93,7 @@ export class NotificationService {
 
       // Try to send via WebSocket if user is connected (optional)
       // If user is not connected, notification is still saved and will be retrieved when they check
+      const { NotificationWebSocketService } = await import('@/libs/websocket/notification.websocket');
       const wsService = NotificationWebSocketService.getInstance();
       const wsSuccess = await wsService.sendToUser(notification.userId.toString(), 'notification', {
         id: Date.now().toString(),
@@ -145,14 +158,16 @@ export class NotificationService {
   /**
    * Get user's unread notifications
    */
-  static getUserNotifications(userId: number): RealtimeNotification[] {
+  static async getUserNotifications(userId: number) {
+    if (isDesktopRuntime) return listDesktopNotifications(userId);
     return this.notifications.get(userId) || [];
   }
 
   /**
    * Mark notification as read
    */
-  static markNotificationAsRead(userId: number, notificationId: string): boolean {
+  static async markNotificationAsRead(userId: number, notificationId: string): Promise<boolean> {
+    if (isDesktopRuntime) return markDesktopNotificationRead(userId, notificationId);
     const userNotifications = this.notifications.get(userId);
     if (!userNotifications) return false;
 
@@ -171,7 +186,8 @@ export class NotificationService {
   /**
    * Clear all notifications for a user
    */
-  static clearUserNotifications(userId: number): void {
+  static async clearUserNotifications(userId: number): Promise<void> {
+    if (isDesktopRuntime) return clearDesktopNotifications(userId);
     this.notifications.delete(userId);
   }
 
