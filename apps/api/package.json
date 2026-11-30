@@ -3,6 +3,7 @@
     "version": "0.0.1",
     "description": "api service ",
     "main": "index.js",
+    "files": ["dist", "desktop-schema"],
     "_moduleAliases": {
         "@": "dist"
     },
