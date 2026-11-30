@@ -1,0 +1,51 @@
+# Windows desktop distribution assembly (#23)
+
+The Windows build assembles the Electron host and the local runtime into a single directory. The installer will consume this directory. Record the SHA-256 and byte count of every payload file so the build can check the candidate again after relocation.
+
+```mermaid
+flowchart TD
+  E[Pinned Windows x64 Electron distribution] --> S[Stage Dozu executable and Electron app]
+  C[Prepared Node, PostgreSQL, embedding, API, and web inputs] --> R[Copy components into resources runtime]
+  L[Component licenses] --> R
+  S --> I[Generate payload SHA-256 inventory]
+  R --> I
+  I --> V[Relocate and verify the staged directory]
+  V --> P[Build and sign the Windows installer]
+  P --> F[Validate fresh install, upgrade, and Keep or Delete on uninstall]
+```
+
+Run on Windows x64 using the pinned Node toolchain. Prepare `inputs.json` with the following keys. Verify each prepared input against its source or build evidence before assembly.
+
+| Key | Input |
+| --- | --- |
+| `electron` | Extracted Windows x64 Electron distribution with its notices |
+| `node` | Extracted Windows x64 Node distribution. Assembly selects `node.exe` and its license. |
+| `postgresql` | Prepared UTF-8-enabled PostgreSQL runtime directory |
+| `postgresqlLicense` | PostgreSQL `COPYRIGHT` file from the matching source |
+| `embedding` | Prepared CPython, FastAPI, and pinned Torch model component |
+| `embeddingLicenses` | `services/embedding/packaging/licenses` with provenance |
+| `api` | [Relocatable Express package](windows-desktop-api-packaging.md) |
+| `web` | [Relocatable Next.js package](windows-desktop-web-packaging.md) |
+
+```powershell
+node tooling/assemble-windows-desktop.cjs .\inputs.json .\planning\runtime-manifests\.runs\distribution
+node tooling/assemble-windows-desktop.cjs --verify .\planning\runtime-manifests\.runs\distribution
+```
+
+The stage destination's parent must already exist in the workspace. Assembly requires a new destination and rejects redirected inputs and environment files. It uses Electron's `resources/app` layout and sets up service paths under `resources/runtime`. The SHA-256 inventory is stored in `resources/distribution-manifest.json` and excludes its own bytes. [Electron application packaging](https://www.electronjs.org/docs/latest/tutorial/application-distribution)
+
+Release acceptance still requires authenticated inputs and a signed installer, the packaged host's trusted resource lookup, the central Microsoft VC++ prerequisite, and Windows install, upgrade, and uninstall tests. Treat the generated inventory as build evidence. The managed development launch uses the same `resources/runtime` layout for integration testing.
+
+## Install path preflight
+
+The initial developer stage exposed a 263-character Transformers source path. The file existed, and Python failed to open it with Windows long paths disabled. Use a short default install path and check any custom destination against the longest staged file and directory paths before extraction. This candidate's longest relative file path is 195 UTF-16 code units, which leaves 63 for the install root under the legacy file path limit. Evaluate the directory creation limit separately and compute both limits from each installer payload. [Windows path limits](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
+
+## Central Microsoft VC++ prerequisite
+
+The x64 redistributable candidate downloaded from Microsoft is version `14.52.37029.0`, 18,863,624 bytes, with SHA-256 `9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9`. Windows reported a valid Authenticode signature from Microsoft Corporation. Keep this executable with installer build inputs. The setup program will consume it as a shared prerequisite. Verify the installed-version threshold against the final native component toolchains, then test detection, required elevation, and restart handling on clean Windows. [Microsoft VC++ Redistributable downloads](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+
+## Windows developer verification
+
+The candidate contains 63,883 payload files totaling 2,137,380,933 bytes plus the inventory. Staged Node 22.22.0, PostgreSQL 17.12, and Python 3.13.7 started from the distribution directory. The assembly was relocated to a 62-character Unicode root with Windows long paths disabled. Two Electron fixture runs used the supervisor from the staged app and all services from `resources/runtime`. They passed authenticated Vietnamese embedding, local uploads, queued generation, both locales, browser notification delivery, result replay after restart, and clean PostgreSQL shutdown.
+
+The full payload matched the SHA-256 inventory afterward. A separate test confirmed the verifier rejects a file whose bytes changed while its size stayed the same. The developer fixture reached service readiness in 23.3 seconds with a new database and 18.8 seconds after restart. Direct launch through the packaged host, installation size and performance measurements, and clean Windows setup still need validation.
