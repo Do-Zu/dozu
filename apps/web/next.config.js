@@ -1,9 +1,11 @@
+const isDesktopBuild = process.env.NEXT_PUBLIC_DOZU_BUILD_PROFILE === 'desktop';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     output: 'standalone',
     experimental: { outputFileTracingRoot: require('path').resolve(__dirname, '../..') },
     // Keep locale middleware rewrites on the supervisor's exact IPv4 origin.
-    skipMiddlewareUrlNormalize: process.env.NEXT_PUBLIC_DOZU_BUILD_PROFILE === 'desktop',
+    skipMiddlewareUrlNormalize: isDesktopBuild,
     reactStrictMode: false,
     env: {},
     eslint: {
@@ -18,6 +20,7 @@ const nextConfig = {
         ];
     },
     images: {
+        unoptimized: isDesktopBuild,
         remotePatterns: [
             {
                 protocol: 'https',
