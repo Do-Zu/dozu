@@ -1,4 +1,8 @@
 {
+    "desktopSession": {
+        "unavailable": "Không thể kết nối với phiên làm việc cục bộ. Hãy thử lại hoặc khởi động lại Do-Zu.",
+        "retry": "Thử lại"
+    },
     "LocaleSwitcher": {
         "label": "Chọn Ngôn Ngữ",
         "locale": "Tiếng {locale}"

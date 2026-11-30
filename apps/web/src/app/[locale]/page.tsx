@@ -10,6 +10,7 @@ import { ROUTES } from '@/utils/constants/routes';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 function HomePage() {
     const { isAuthenticated } = useAuth();
@@ -20,6 +21,10 @@ function HomePage() {
     const dispatch = useDispatch();
 
     useEffect(() => {
+        if (isDesktopBuild) {
+            router.replace(ROUTES.HOME);
+            return;
+        }
         if (!isAuthenticated) {
             router.push(ROUTES.WELCOME);
             return;

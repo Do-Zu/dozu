@@ -1,5 +1,10 @@
 import { deleteRequest, getRequest, postRequest } from '@/api/api';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 import { ICompleteResponseInsertInputSet, PresignedUrlRequest, PresignedUrlResponse } from './upload.service';
+
+function requireWebsiteFileProvider(): void {
+    if (isDesktopBuild) throw new Error('Local file upload is unavailable');
+}
 
 export const uploadApi = {
     /**
@@ -11,6 +16,7 @@ export const uploadApi = {
         fileType: string;
         contentType: string;
     }) => {
+        requireWebsiteFileProvider();
         const response = await postRequest<PresignedUrlRequest, PresignedUrlResponse>('/upload/presigned-url', params);
         return response;
     },
@@ -24,6 +30,7 @@ export const uploadApi = {
         contentType: string;
         fileKey: string;
     }) => {
+        requireWebsiteFileProvider();
         return await postRequest<object, ICompleteResponseInsertInputSet>('/upload/file/single/complete', params);
     },
 
@@ -50,6 +57,7 @@ export const uploadApi = {
         contentType: string;
         partSize?: number;
     }) => {
+        requireWebsiteFileProvider();
         return await postRequest('/upload/multipart/initialize', params);
     },
 
@@ -57,6 +65,7 @@ export const uploadApi = {
      * Get presigned URLs for multipart upload parts
      */
     getMultipartUploadUrls: async (params: { uploadId: string; partNumbers: number[] }) => {
+        requireWebsiteFileProvider();
         return await postRequest('/upload/multipart/urls', params);
     },
 
@@ -70,6 +79,7 @@ export const uploadApi = {
             etag: string;
         }>;
     }) => {
+        requireWebsiteFileProvider();
         return await postRequest('/upload/multipart/complete', params);
     },
 
@@ -77,6 +87,7 @@ export const uploadApi = {
      * Abort multipart upload
      */
     abortMultipartUpload: async (uploadId: string) => {
+        requireWebsiteFileProvider();
         return await deleteRequest(`/upload/multipart/${uploadId}`);
     },
 };

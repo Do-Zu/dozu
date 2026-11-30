@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EventStreamContentType, fetchEventSource } from '@microsoft/fetch-event-source';
 import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
+import { getDesktopApiUrl, isDesktopBuild } from '@/configs/desktopRuntime';
 interface EventSourceOptions<TRes> {
     method: string;
     onOpen?: () => void;
@@ -68,7 +69,8 @@ export function useEventSourceStream<TReq, TRes>(
                 abortControllerRef.current.abort();
             }
 
-            abortControllerRef.current = new AbortController();
+            const controller = new AbortController();
+            abortControllerRef.current = controller;
 
             if (timeoutIdRef.current) {
                 clearTimeout(timeoutIdRef.current);
@@ -81,17 +83,32 @@ export function useEventSourceStream<TReq, TRes>(
 
             setStatus('connecting');
 
-            fetchEventSource(`${BASE_URL}${url}`, {
+            let endpoint = `${BASE_URL}${url}`;
+            if (isDesktopBuild) {
+                try {
+                    endpoint = await getDesktopApiUrl(url);
+                } catch (error) {
+                    if (!controller.signal.aborted) {
+                        console.error('Desktop stream URL resolution failed:', error);
+                        setStatus('error');
+                    }
+                    return;
+                }
+                if (controller.signal.aborted) return;
+            }
+
+            fetchEventSource(endpoint, {
                 method: options.method,
                 body: JSON.stringify(payload),
                 headers: {
                     // eslint-disable-next-line @typescript-eslint/naming-convention
                     'Content-Type': 'application/json',
                     // eslint-disable-next-line @typescript-eslint/naming-convention
-                    Authorization: `Bearer ${user?.accessToken}`,
+                    ...(isDesktopBuild ? {} : { Authorization: `Bearer ${user?.accessToken}` }),
                 },
 
-                signal: abortControllerRef.current.signal,
+                signal: controller.signal,
+                ...(isDesktopBuild ? { redirect: 'error' as const, credentials: 'include' as const } : {}),
 
                 async onopen(response) {
                     if (response.ok && response.headers.get('content-type') === EventStreamContentType) {

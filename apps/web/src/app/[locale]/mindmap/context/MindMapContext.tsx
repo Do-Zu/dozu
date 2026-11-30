@@ -15,6 +15,7 @@ import { URL_API_GENERATE } from '../../generate/utils/constant';
 import topicService from '@/services/topic/topic.service';
 import { IResponseFileFromInputSet } from '../types/context.types';
 import { getRequest } from '@/api/api';
+import { getStudyFileBlob } from '@/services/upload/studyFile.service';
 
 // Types for PDF Document
 interface PDFDocumentInfo {
@@ -336,25 +337,14 @@ export const MindMapProvider: React.FC<MindMapProviderProps> = ({ children }) =>
                 `/input-set/document/${topicId}`,
             );
 
-            if (!fileResponse?.data?.fileUrl) {
-                throw new Error('No file URL provided');
+            if (!fileResponse?.data) {
+                throw new Error('No study file provided');
             }
-            const fileContent = fileResponse.data;
 
-            // Fetch file from R2
-            const response = await fetch(fileContent.fileUrl, {
-                method: 'GET',
-                headers: {
-                    Accept: 'application/pdf, */*',
-                    'Cache-Control': 'no-cache',
-                },
+            const blob = await getStudyFileBlob(fileResponse.data, {
+                Accept: 'application/pdf, */*',
+                'Cache-Control': 'no-cache',
             });
-
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            }
-
-            const blob = await response.blob();
             const filename = fileResponse?.title;
 
             const file = new File([blob], filename, {

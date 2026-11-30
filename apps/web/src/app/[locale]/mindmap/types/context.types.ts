@@ -64,7 +64,9 @@ export interface IResponseFileFromInputSet {
     description: string | null;
     title: string;
     data: {
-        fileUrl: string;
-        expiresIn: number;
+        fileUrl?: string;
+        expiresIn?: number;
+        fileId?: string;
+        mimeType?: string;
     };
 }
