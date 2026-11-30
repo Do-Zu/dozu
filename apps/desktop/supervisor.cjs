@@ -37,6 +37,19 @@ async function allocatePorts(count) {
     }
 }
 
+function isListening(port) {
+    return new Promise(resolve => {
+        const socket = net.createConnection({ host: HOST, port });
+        socket.setTimeout(250, () => socket.destroy());
+        socket.on('error', () => {});
+        socket.once('close', () => resolve(false));
+        socket.once('connect', () => {
+            socket.destroy();
+            resolve(true);
+        });
+    });
+}
+
 async function ownsPort(systemRoot, child, port) {
     if (!child.pid || child.exitCode !== null || child.signalCode !== null) return false;
     const script = `Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort ${port} -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess`;
@@ -110,7 +123,8 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
         const deadline = Date.now() + 30_000;
         while (!stopping && !record.failed && record.child.exitCode === null && Date.now() < deadline) {
             try {
-                if (await ownsPort(systemRoot, record.child, port)) {
+                // Start PowerShell only after the port accepts TCP. Send credentials only after checking ownership.
+                if (await isListening(port) && await ownsPort(systemRoot, record.child, port)) {
                     if (await probe() && record.child.exitCode === null && record.child.signalCode === null) return;
                 }
             } catch {

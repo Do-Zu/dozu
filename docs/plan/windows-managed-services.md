@@ -12,6 +12,7 @@ flowchart TD
   U --> W[Install owner cookie and open study window]
   W --> X[Quit or unexpected child exit]
   X --> R[Stop UI, API, and embedding in reverse order]
+  R --> Z[Confirm ownership and stop PostgreSQL]
 ```
 
 Use the [Electron development entry](windows-electron-host.md) and set `DOZU_MANAGED_RUNTIME_ROOT` to a canonical staging directory. The normal path automatically creates or reuses the private PostgreSQL cluster. For development with an existing loopback database, supply `DOZU_DESKTOP_DATABASE_URL` with its real port. Setting `DOZU_DESKTOP_MANAGE_POSTGRES=1` with that URL instead uses those credentials while launching the existing cluster from the app's data root on a fresh port.
@@ -29,7 +30,25 @@ The stage contains these entry points:
 
 The supervisor chooses ports and generates separate embedding and session bootstrap credentials. It checks that the launched Windows PID owns each listener before probing readiness. Port reservation is released before the child binds. A collision fails startup instead of adopting a different listener. [Windows TCP connection lookup](https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection)
 
+```mermaid
+flowchart LR
+  T[Try TCP loopback connection without sending data] -->|Listening| P[Check Windows listener PID]
+  T -->|Port closed| R[Wait and retry within deadline]
+  P -->|Owned by managed child| H[Send service health request]
+  P -->|PID mismatch| R
+  H -->|Ready| S[Start next service]
+  H -->|Unready| R
+```
+
+The supervisor checks for a listening socket before invoking PowerShell to look up its owner. This avoids repeated Windows process and port-table lookups while FastAPI imports the model dependencies or Express loads its modules. Per-service deadlines, process ownership checks, and authenticated FastAPI health probes still apply. The TCP check sends no application data or credentials.
+
 FastAPI is asked to shut down through its authenticated endpoint. The current development version stops Node children through their process handles. The database stops last with `pg_ctl -m fast` after confirming the cluster PID matches the tracked child. A leftover PID file blocks startup pending recovery review. Integrated supervisor validation, signed resource verification, job draining, logs, orphan process recovery, and installed launch remain open.
+
+## Developer startup evidence
+
+A profiled startup with repeated port-owner lookups reached the FastAPI deadline while Python was still importing model dependencies. A standalone model load and inference took 17.6 seconds. With the TCP check in place, two starts passed in the development stage using the pinned model and a disposable Unicode data directory. Both runs verified authenticated Vietnamese text embedding, owner bootstrap, generation, and local uploads. The second run replayed the saved generation result and streamed notes. FastAPI and PostgreSQL exited cleanly on both shutdowns.
+
+On the first passing run, readiness resolved about 52 seconds after the Electron process started. FastAPI advanced to Express in about 11 seconds, and Express advanced to Next.js in about 28 seconds. These developer-stage timings include the test harness. Profile the Express entry point and migrations before measuring the installer build on the agreed minimum Windows hardware.
 
 ## Unicode provisioning evidence
 
