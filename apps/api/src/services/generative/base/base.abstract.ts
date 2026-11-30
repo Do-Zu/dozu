@@ -1,5 +1,7 @@
-import { OpenAIService } from '../llm/strategies/providers/openai/openai.service';
+import type { OpenAIService } from '../llm/strategies/providers/openai/openai.service';
 import { GenerateContentRequestInterface, GenerateContentResponseInterface } from '@/dtos/generate';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { ServiceUnavailable } from '@/core/error';
 
 /**
  * Configuration options for content generation
@@ -58,10 +60,14 @@ export interface ITextFormatGenerateService extends IGenerativeService {
  */
 export abstract class BaseGenerativeService implements IGenerativeService {
     /** The LLM service provider */
-    private llmProvider: OpenAIService;
+    private readonly llmProvider?: OpenAIService;
 
     constructor() {
-        this.llmProvider = new OpenAIService();
+        if (!isDesktopRuntime) {
+            const { OpenAIService }: typeof import('../llm/strategies/providers/openai/openai.service') =
+                require('../llm/strategies/providers/openai/openai.service');
+            this.llmProvider = new OpenAIService();
+        }
     }
 
     /**
@@ -91,7 +97,7 @@ export abstract class BaseGenerativeService implements IGenerativeService {
      * @returns True if the LLM can process requests, false if rate-limited
      */
     protected async updateStatusLLMRateLimit(): Promise<boolean> {
-        return await this.llmProvider.canLLMProcess();
+        return await this.getLLMProvider().canLLMProcess();
     }
 
     /**
@@ -101,7 +107,7 @@ export abstract class BaseGenerativeService implements IGenerativeService {
      * @returns True if successfully switched to another model, false otherwise
      */
     protected async handleRateLimitAndSwitchModel(): Promise<boolean> {
-        return await this.llmProvider.handleRateLimitResponse();
+        return await this.getLLMProvider().handleRateLimitResponse();
     }
 
     /**
@@ -109,7 +115,7 @@ export abstract class BaseGenerativeService implements IGenerativeService {
      * @returns The model identifier string
      */
     protected getModel(): string | null {
-        return this.llmProvider.getModel();
+        return this.getLLMProvider().getModel();
     }
 
     /**
@@ -117,7 +123,7 @@ export abstract class BaseGenerativeService implements IGenerativeService {
      * @returns The API key string
      */
     protected getApiKey(): string | null {
-        return this.llmProvider.getApiKey();
+        return this.getLLMProvider().getApiKey();
     }
 
     /**
@@ -125,7 +131,7 @@ export abstract class BaseGenerativeService implements IGenerativeService {
      * @returns The provider's base URL
      */
     protected getProviderBaseUrl(): string | null {
-        return this.llmProvider.getProviderBaseUrl();
+        return this.getLLMProvider().getProviderBaseUrl();
     }
     /**
      * Get the LLM provider instance
@@ -134,6 +140,7 @@ export abstract class BaseGenerativeService implements IGenerativeService {
      * @returns The OpenAIService instance
      */
     protected getLLMProvider(): OpenAIService {
+        if (!this.llmProvider) throw new ServiceUnavailable('Legacy generation is available only on the website');
         return this.llmProvider;
     }
 
@@ -151,13 +158,14 @@ export abstract class BaseGenerativeService implements IGenerativeService {
         options?: GenerationOptions,
         maxRetries: number = 2
     ): Promise<string> {
+        const provider = this.getLLMProvider();
         let retries = 0;
         let fullContent = '';
 
         while (retries <= maxRetries) {
             try {
                 // Generate content using stream
-                for await (const chunk of this.llmProvider.handleProcessStreamContent(prompt)) {
+                for await (const chunk of provider.handleProcessStreamContent(prompt)) {
                     fullContent += chunk;
                 }
 
