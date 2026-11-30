@@ -1,6 +1,7 @@
 const { app, BrowserWindow, dialog, safeStorage, session } = require('electron');
 const { request } = require('./localHttp.cjs');
 const { startManagedRuntime } = require('./supervisor.cjs');
+const { verifyInstalledRuntime } = require('./installedRuntime.cjs');
 const { resolvePrivateDataRoot, ensurePrivateDirectory } = require('./windowsStorage.cjs');
 const path = require('node:path');
 
@@ -21,7 +22,7 @@ function loopbackOrigin(value) {
 
 function configureStorage() {
     const expected = resolvePrivateDataRoot();
-    if (process.env.DOZU_DATA_DIR && path.relative(expected, process.env.DOZU_DATA_DIR) !== '') {
+    if (!app.isPackaged && process.env.DOZU_DATA_DIR && path.relative(expected, process.env.DOZU_DATA_DIR) !== '') {
         throw new Error('The provisioned desktop data directory does not match Local AppData.');
     }
 
@@ -108,10 +109,12 @@ async function start() {
     if (quitting) return;
 
     let endpoints;
-    const stagedRoot = process.env.DOZU_MANAGED_RUNTIME_ROOT;
+    const stagedRoot = app.isPackaged
+        ? await verifyInstalledRuntime(process.resourcesPath, app.getAppPath())
+        : process.env.DOZU_MANAGED_RUNTIME_ROOT;
+    if (quitting) return;
     if (stagedRoot) {
-        if (app.isPackaged) throw new Error('A release resource verification path is required.');
-        const databaseUrl = process.env.DOZU_DESKTOP_DATABASE_URL;
+        const databaseUrl = app.isPackaged ? undefined : process.env.DOZU_DESKTOP_DATABASE_URL;
         delete process.env.DOZU_DESKTOP_DATABASE_URL;
         managedRuntime = startManagedRuntime({
             root: stagedRoot, dataRoot, databaseUrl, safeStorage,
@@ -123,7 +126,6 @@ async function start() {
         });
         endpoints = await managedRuntime.ready;
     } else {
-        if (app.isPackaged) throw new Error('Packaged startup requires the installed runtime supervisor.');
         const uiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_UI_ORIGIN);
         const apiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_API_ORIGIN);
         if (uiOrigin === apiOrigin) throw new Error('The UI and API require separate loopback ports.');

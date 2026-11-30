@@ -111,7 +111,7 @@ async function assemble(inputs, directory) {
 
     const app = path.join(directory, 'resources/app');
     fs.mkdirSync(app);
-    for (const file of ['package.json', 'main.cjs', 'localHttp.cjs', 'postgresBootstrap.cjs', 'supervisor.cjs',
+    for (const file of ['package.json', 'main.cjs', 'installedRuntime.cjs', 'localHttp.cjs', 'postgresBootstrap.cjs', 'supervisor.cjs',
         'windowsStorage.cjs', 'windowsStorage.ps1']) {
         fs.copyFileSync(verifiedFile(path.join(root, 'apps/desktop', file)), path.join(app, file));
     }

@@ -34,7 +34,20 @@ node tooling/assemble-windows-desktop.cjs --verify .\planning\runtime-manifests\
 
 The stage destination's parent must already exist in the workspace. Assembly requires a new destination and rejects redirected inputs and environment files. It uses Electron's `resources/app` layout and sets up service paths under `resources/runtime`. The SHA-256 inventory is stored in `resources/distribution-manifest.json` and excludes its own bytes. [Electron application packaging](https://www.electronjs.org/docs/latest/tutorial/application-distribution)
 
-Release acceptance still requires authenticated inputs and a signed installer, the packaged host's trusted resource lookup, the central Microsoft VC++ prerequisite, and Windows install, upgrade, and uninstall tests. Treat the generated inventory as build evidence. The managed development launch uses the same `resources/runtime` layout for integration testing.
+Release acceptance still requires authenticated inputs, the signed installer, the central Microsoft VC++ prerequisite, and Windows install, upgrade, and uninstall tests. The managed development launch uses the same `resources/runtime` layout for integration testing.
+
+## Launch from the packaged layout
+
+```mermaid
+flowchart TD
+  E[Dozu executable] --> R[Resolve Electron resources path]
+  R --> M[Check canonical app and runtime directories]
+  M --> H[Check startup files against build inventory]
+  H --> S[Start private local PostgreSQL, FastAPI, Express, and Next.js]
+  S --> U[Install owner session and open study window]
+```
+
+The packaged host uses Electron's resources directory and the Windows Local AppData profile. It ignores development overrides for the runtime, data folder, database, network origins, and owner session. Startup verifies the sizes and SHA-256 hashes of the executable and service entry points, the model manifest, and the API base schema before launching children. The full distribution check runs in the build pipeline. An unsigned build's inventory detects file changes against that inventory. Release trust depends on the signed installer and protecting installed resources from writes by ordinary users. [Electron resources path](https://www.electronjs.org/docs/latest/api/process#processresourcespath-readonly)
 
 ## Install path preflight
 
@@ -48,4 +61,8 @@ The x64 redistributable candidate downloaded from Microsoft is version `14.52.37
 
 The candidate contains 63,883 payload files totaling 2,137,380,933 bytes plus the inventory. Staged Node 22.22.0, PostgreSQL 17.12, and Python 3.13.7 started from the distribution directory. The assembly was relocated to a 62-character Unicode root with Windows long paths disabled. Two Electron fixture runs used the supervisor from the staged app and all services from `resources/runtime`. They passed authenticated Vietnamese embedding, local uploads, queued generation, both locales, browser notification delivery, result replay after restart, and clean PostgreSQL shutdown.
 
-The full payload matched the SHA-256 inventory afterward. A separate test confirmed the verifier rejects a file whose bytes changed while its size stayed the same. The developer fixture reached service readiness in 23.3 seconds with a new database and 18.8 seconds after restart. Direct launch through the packaged host, installation size and performance measurements, and clean Windows setup still need validation.
+The full payload matched the SHA-256 inventory afterward. A separate test confirmed the verifier rejects a file whose bytes changed while its size stayed the same. The developer fixture reached service readiness in 23.3 seconds with a new database and 18.8 seconds after restart. Installation size and performance measurements and clean Windows setup still need validation.
+
+The actual `Dozu.exe` entry point started twice from the Unicode stage with deliberately invalid development overrides. The study window was created in 25.1 seconds with a fresh Dozu profile and 19.6 seconds on restart. Both runs owned all four staged services, served runtime discovery and the Vietnamese home page, and shut down cleanly after the native window closed. The database cluster identifier was stable across restart. The test profile was archived in the workspace after shutdown.
+
+The host rejects missing or duplicate startup inventory entries, an unexpected app directory, and startup files with modified bytes. The `pg_controldata` diagnostic printed a legacy-code-page warning from the Unicode stage while still returning the identifier. Installer signing, Windows minimum-device timings, and Unicode compatibility of ancillary database tools remain open.
