@@ -4,6 +4,10 @@ import pdfParse from 'pdf-parse';
 import logger from '../logger';
 import { BadRequest } from '@/core/error';
 import type { Express } from 'express';
+import { assertOwnedDataFilePath, isDesktopRuntime } from '@/config/runtimePaths.config';
+
+const resolveFilePathForUse = (filePath: string): string =>
+    isDesktopRuntime ? assertOwnedDataFilePath(filePath) : filePath;
 
 /**
  * Enhanced file content reader with support for different file types
@@ -11,28 +15,30 @@ import type { Express } from 'express';
  */
 async function readFileContent(filePath: string): Promise<string | null> {
     try {
+        const sourcePath = isDesktopRuntime ? assertOwnedDataFilePath(filePath) : filePath;
+
         // Check if file exists
-        if (!fs.existsSync(filePath)) {
-            logger.error(`File not found: ${filePath}`);
+        if (!fs.existsSync(sourcePath)) {
+            logger.error(`File not found: ${sourcePath}`);
             return null;
         }
 
-        const fileExtension = path.extname(filePath).toLowerCase();
+        const fileExtension = path.extname(sourcePath).toLowerCase();
         logger.info(`Reading file with extension: ${fileExtension}`);
 
         switch (fileExtension) {
             case '.txt':
             case '.md':
             case '.log':
-                return readTextFile(filePath);
+                return readTextFile(sourcePath);
 
             case '.pdf':
-                return readPDFFile(filePath);
+                return readPDFFile(sourcePath);
 
             default:
                 // Try to read as text file
                 logger.warn(`Unsupported file type ${fileExtension}, attempting to read as text`);
-                return readTextFile(filePath);
+                return readTextFile(sourcePath);
         }
     } catch (error) {
         logger.error(`Error reading file content: ${error instanceof Error ? error.message : String(error)}`);
@@ -46,12 +52,12 @@ async function readFileContent(filePath: string): Promise<string | null> {
 function readTextFile(filePath: string): string | null {
     try {
         // Try UTF-8 first
-        let content = fs.readFileSync(filePath, 'utf-8');
+        let content = fs.readFileSync(resolveFilePathForUse(filePath), 'utf-8');
 
         // Basic validation for UTF-8
         if (content.includes('\uFFFD')) {
             // Try with latin1 encoding if UTF-8 fails
-            content = fs.readFileSync(filePath, 'latin1');
+            content = fs.readFileSync(resolveFilePathForUse(filePath), 'latin1');
         }
 
         return content;
@@ -69,7 +75,7 @@ async function readPDFFile(filePath: string): Promise<string | null> {
         logger.info(`Reading PDF file: ${path.basename(filePath)}`);
 
         // Read the PDF buffer
-        const pdfBuffer = fs.readFileSync(filePath);
+        const pdfBuffer = fs.readFileSync(resolveFilePathForUse(filePath));
         // Parse PDF using pdf-parse with simplified options
         const pdfData = await pdfParse(pdfBuffer, {
             // Maximum number of pages to process (0 = all pages)
@@ -136,7 +142,7 @@ function readPDFFileFallback(filePath: string): string | null {
     try {
         logger.warn('Using fallback PDF extraction method (limited functionality)');
 
-        const buffer = fs.readFileSync(filePath);
+        const buffer = fs.readFileSync(resolveFilePathForUse(filePath));
         const text = buffer.toString('binary');
 
         // Extract readable text patterns (very basic)
@@ -164,7 +170,8 @@ function readPDFFileFallback(filePath: string): string | null {
  */
 async function readFileStream(filePath: string, maxSize: number = 100 * 1024 * 1024): Promise<string> {
     return new Promise((resolve, reject) => {
-        const stream = fs.createReadStream(filePath, { encoding: 'utf-8' });
+        const sourcePath = resolveFilePathForUse(filePath);
+        const stream = fs.createReadStream(sourcePath, { encoding: 'utf-8' });
         let content = '';
         let totalBytes = 0;
 

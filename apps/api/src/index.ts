@@ -18,6 +18,7 @@ import { webSocketService } from './libs/websocket/socket.io';
 // import { notificationWebSocketService } from './libs/websocket/notification.websocket';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
+import { isDesktopRuntime } from './config/runtimePaths.config';
 
 setupGlobalErrorHandlers();
 
@@ -88,7 +89,7 @@ webSocketService.initialize(httpServer);
 quizActivityWebSocketService.initialize(httpServer);
 
 // Start server
-const server = httpServer.listen(port, () => {
+const handleServerListening = () => {
     db();
 
     // Initialize notification scheduler
@@ -97,9 +98,16 @@ const server = httpServer.listen(port, () => {
     // Start class quiz scheduler
     startClassQuizScheduler();
 
-    logger.info(`Server is running at http://${host}:${port}`);
+    const listeningHost = isDesktopRuntime ? '127.0.0.1' : host;
+    logger.info(`Server is running at http://${listeningHost}:${port}`);
     logger.info('WebSocket server initialized and ready for connections');
-});
+};
+
+// Desktop services must stay on loopback even when the caller supplies a broad HOST value.
+// Preserve the website's historical wildcard listener behavior.
+const server = isDesktopRuntime
+    ? httpServer.listen(port, '127.0.0.1', handleServerListening)
+    : httpServer.listen(port, handleServerListening);
 
 // Handle graceful shutdown
 process.on('SIGTERM', () => {

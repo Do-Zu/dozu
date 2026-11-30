@@ -9,6 +9,16 @@ import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { TypeInsertInputSet } from '@/models';
 import { insertInputSet } from '@/repositories/inputSet.repo';
 import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
+import { assertOwnedDataFilePath, isDesktopRuntime } from '@/config/runtimePaths.config';
+import fs from 'node:fs';
+
+const removeTemporaryUpload = (filePath: string): void => {
+    const pathToDelete = isDesktopRuntime ? assertOwnedDataFilePath(filePath, true) : filePath;
+    if (fs.existsSync(pathToDelete)) {
+        const validatedPath = isDesktopRuntime ? assertOwnedDataFilePath(pathToDelete, true) : pathToDelete;
+        fs.unlinkSync(validatedPath);
+    }
+};
 
 /**
  * Upload File Controller
@@ -60,10 +70,7 @@ class UploadFileController {
             // Clean up file if processing failed
             if (req.file?.path) {
                 try {
-                    const fs = require('fs');
-                    if (fs.existsSync(req.file.path)) {
-                        fs.unlinkSync(req.file.path);
-                    }
+                    removeTemporaryUpload(req.file.path);
                 } catch (cleanupError) {
                     logger.warn(
                         `Failed to clean up file: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`
@@ -101,13 +108,9 @@ class UploadFileController {
 
             // Clean up files if processing failed
             if (req.files && Array.isArray(req.files)) {
-                const fs = require('fs');
-
                 req.files.forEach((file: Express.Multer.File) => {
                     try {
-                        if (fs.existsSync(file.path)) {
-                            fs.unlinkSync(file.path);
-                        }
+                        removeTemporaryUpload(file.path);
                     } catch (cleanupError) {
                         logger.warn(
                             `Failed to clean up file ${file.originalname}: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`
@@ -426,10 +429,7 @@ class UploadFileController {
             // Clean up file if processing failed
             if (req.file?.path) {
                 try {
-                    const fs = require('fs');
-                    if (fs.existsSync(req.file.path)) {
-                        fs.unlinkSync(req.file.path);
-                    }
+                    removeTemporaryUpload(req.file.path);
                 } catch (cleanupError) {
                     logger.warn(
                         `Failed to clean up file: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`

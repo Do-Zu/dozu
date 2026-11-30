@@ -1,21 +1,17 @@
-import * as fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
+import sanitize from 'sanitize-filename';
+import {
+    assertOwnedDataFilename,
+    ensureOwnedDataDirectory,
+    isDesktopRuntime,
+} from '@/config/runtimePaths.config';
 import { CONVERT_CONFIG, SupportedExtension } from '@/services/convert/config/convert.config';
 
-/**
- * Ensure directory exists, create if it doesn't
- */
-const ensureDirectoryExists = (dirPath: string): void => {
-    if (!fs.existsSync(dirPath)) {
-        fs.mkdirSync(dirPath, { recursive: true });
-    }
-};
-
 // Initialize directories on module load
-ensureDirectoryExists(CONVERT_CONFIG.UPLOAD_DIR);
-ensureDirectoryExists(CONVERT_CONFIG.OUTPUT_DIR);
+ensureOwnedDataDirectory(CONVERT_CONFIG.UPLOAD_DIR);
+ensureOwnedDataDirectory(CONVERT_CONFIG.OUTPUT_DIR);
 
 /**
  * Multer configuration for file uploads
@@ -23,12 +19,26 @@ ensureDirectoryExists(CONVERT_CONFIG.OUTPUT_DIR);
  */
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        ensureDirectoryExists(CONVERT_CONFIG.UPLOAD_DIR);
-        cb(null, CONVERT_CONFIG.UPLOAD_DIR);
+        try {
+            ensureOwnedDataDirectory(CONVERT_CONFIG.UPLOAD_DIR);
+            cb(null, CONVERT_CONFIG.UPLOAD_DIR);
+        } catch (error) {
+            cb(error instanceof Error ? error : new Error(String(error)), '');
+        }
     },
     filename: (req, file, cb) => {
-        const uniqueName = `${uuidv4()}${path.extname(file.originalname)}`;
-        cb(null, uniqueName);
+        try {
+            if (!isDesktopRuntime) {
+                cb(null, `${uuidv4()}${path.extname(file.originalname)}`);
+                return;
+            }
+
+            const safeExtension = sanitize(path.extname(file.originalname));
+            const uniqueName = `${uuidv4()}${safeExtension}`;
+            cb(null, assertOwnedDataFilename(CONVERT_CONFIG.UPLOAD_DIR, uniqueName));
+        } catch (error) {
+            cb(error instanceof Error ? error : new Error(String(error)), '');
+        }
     },
 });
 

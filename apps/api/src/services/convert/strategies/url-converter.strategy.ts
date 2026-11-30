@@ -1,7 +1,14 @@
+import path from 'node:path';
 import puppeteer, { Browser } from 'puppeteer';
 import { IUrlConverter } from '@/types/convert.types';
 import { CONVERT_CONFIG } from '@/services/convert/config/convert.config';
 import { BadRequest, InternalServerError } from '@/core/error';
+import {
+    assertOwnedDataFilePath,
+    assertOwnedDataPath,
+    ensureOwnedDataDirectory,
+    isDesktopRuntime,
+} from '@/config/runtimePaths.config';
 
 /**
  * URL to PDF converter using Puppeteer
@@ -12,11 +19,11 @@ export class UrlToPdfConverter implements IUrlConverter {
 
     async convert(url: string, outputPath: string): Promise<void> {
         this.validateUrl(url);
-        this.validateOutput(outputPath);
+        const resolvedOutputPath = this.validateOutput(outputPath);
 
         try {
             await this.initializeBrowser();
-            await this.convertUrlToPdf(url, outputPath);
+            await this.convertUrlToPdf(url, resolvedOutputPath);
         } finally {
             await this.closeBrowser();
         }
@@ -39,10 +46,18 @@ export class UrlToPdfConverter implements IUrlConverter {
         }
     }
 
-    private validateOutput(outputPath: string): void {
+    private validateOutput(outputPath: string): string {
         if (!outputPath) {
             throw new Error('Output path is required');
         }
+
+        if (!isDesktopRuntime) {
+            return outputPath;
+        }
+
+        const resolvedOutputPath = assertOwnedDataPath(outputPath);
+        ensureOwnedDataDirectory(path.dirname(resolvedOutputPath));
+        return assertOwnedDataFilePath(resolvedOutputPath, true);
     }
 
     private async initializeBrowser(): Promise<void> {
@@ -62,8 +77,12 @@ export class UrlToPdfConverter implements IUrlConverter {
                 timeout: CONVERT_CONFIG.NETWORK_TIMEOUT,
             });
 
+            // Navigation can take time; revalidate ownership immediately before Puppeteer opens the output path.
+            const pathToWrite = isDesktopRuntime
+                ? assertOwnedDataFilePath(outputPath, true)
+                : outputPath;
             await page.pdf({
-                path: outputPath,
+                path: pathToWrite,
                 ...CONVERT_CONFIG.PDF_OPTIONS,
             });
         } finally {
