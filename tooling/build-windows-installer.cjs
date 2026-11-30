@@ -89,6 +89,7 @@ function main() {
         PAYLOAD_ARCHIVE: nsisPath(archive),
         PAYLOAD_EXTRACTOR: nsisPath(archiver),
         EXTRACTOR_LICENSE: nsisPath(archiverLicense),
+        STORAGE_HELPER: nsisPath(path.join(payload, 'resources/app/windowsStorage.ps1')),
         MINIMUM_TEMP_BYTES: fs.statSync(archive).size + 64 * 1024 * 1024,
         REMOVE_PAYLOAD: nsisPath(removePayload),
         VC_INSTALLER: nsisPath(vc),

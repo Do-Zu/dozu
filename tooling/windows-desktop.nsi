@@ -12,9 +12,12 @@ ShowUninstDetails show
 !include "LogicLib.nsh"
 !include "WordFunc.nsh"
 !include "x64.nsh"
+!include "nsDialogs.nsh"
 
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Dozu"
 !define CRT_KEY "Software\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+Var DeleteChoice
+Var DeleteCheckbox
 
 VIProductVersion "${PRODUCT_VERSION}.0"
 VIAddVersionKey "ProductName" "Dozu"
@@ -27,6 +30,7 @@ VIAddVersionKey "LegalCopyright" "Dozu contributors"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
+UninstPage custom un.DataChoice un.ConfirmDataChoice
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
@@ -162,6 +166,7 @@ Section "Dozu" Install
 SectionEnd
 
 Function un.onInit
+    StrCpy $DeleteChoice ${BST_UNCHECKED}
     SetShellVarContext all
     SetRegView 64
     ${If} $INSTDIR != "$PROGRAMFILES64\Dozu"
@@ -177,6 +182,30 @@ Function un.onInit
     Call un.AssertPlainDirectory
 FunctionEnd
 
+Function un.DataChoice
+    !insertmacro MUI_HEADER_TEXT "Local Dozu data" "Keep your data or delete this Windows user's local workspace."
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+        Abort
+    ${EndIf}
+    ${NSD_CreateLabel} 0 0 100% 26u "By default, uninstall keeps your local data for a future reinstall."
+    Pop $0
+    ${NSD_CreateCheckbox} 0 32u 100% 12u "Permanently delete local Dozu data for this Windows user"
+    Pop $DeleteCheckbox
+    ${NSD_SetState} $DeleteCheckbox $DeleteChoice
+    nsDialogs::Show
+FunctionEnd
+
+Function un.ConfirmDataChoice
+    ${NSD_GetState} $DeleteCheckbox $DeleteChoice
+    ${If} $DeleteChoice == ${BST_CHECKED}
+        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Permanently delete this Windows user's local database, files, credentials, and settings?" /SD IDNO IDYES confirmed
+        Abort
+    ${EndIf}
+    confirmed:
+FunctionEnd
+
 Function un.AssertPlainDirectory
     Pop $0
     System::Call 'kernel32::GetFileAttributesW(w r0) i.r1'
@@ -190,6 +219,20 @@ Function un.AssertPlainDirectory
 FunctionEnd
 
 Section "Uninstall"
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR"
+    File /oname=windowsStorage.ps1 "${STORAGE_HELPER}"
+    SetOutPath "$WINDIR"
+    StrCpy $1 '-CheckUninstall'
+    ${If} $DeleteChoice == ${BST_CHECKED}
+        StrCpy $1 '-DeleteLocalData'
+    ${EndIf}
+    StrCpy $0 -1
+    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\windowsStorage.ps1" $1' $0
+    ${If} $0 != 0
+        MessageBox MB_ICONSTOP "Uninstall could not complete safely. Close Dozu and try again from the Windows account that owns its data. A failed data deletion may leave some files for the next attempt." /SD IDOK
+        Abort
+    ${EndIf}
     ClearErrors
     !include "${REMOVE_PAYLOAD}"
     Delete "$INSTDIR\Installer-7Zip-License.txt"

@@ -1,3 +1,5 @@
+param([switch] $DeleteLocalData, [switch] $CheckUninstall)
+
 $ErrorActionPreference = 'Stop'
 $account = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
@@ -26,6 +28,10 @@ function Ensure-PrivateDirectory([string] $directory) {
             [Security.AccessControl.AccessControlType]::Allow))
     }
     [void][IO.Directory]::CreateDirectory($directory, $acl)
+    Assert-PrivateDirectory $directory
+}
+
+function Assert-PrivateDirectory([string] $directory) {
     Assert-PlainDirectory $directory
 
     $actual = [IO.Directory]::GetAccessControl($directory)
@@ -47,16 +53,98 @@ function Ensure-PrivateDirectory([string] $directory) {
     }
 }
 
-if ($env:DOZU_STORAGE_MODE -eq 'root') {
+function Get-LocalDataVendor {
     $local = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
     if (!$local -or $local -notmatch '^[A-Za-z]:\\' -or
         ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($local))).DriveType -ne 'Fixed') {
         throw 'Local AppData is not on a fixed Windows drive.'
     }
     Assert-PlainDirectory $local
-    $vendor = [IO.Path]::Combine($local, 'Do-Zu')
+    return [IO.Path]::Combine($local, 'Do-Zu')
+}
+
+function Assert-InteractiveAccount {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class DozuWindowsSession {
+    [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool WTSQuerySessionInformation(IntPtr server, int session, int item, out IntPtr buffer, out int bytes);
+    [DllImport("wtsapi32.dll")]
+    private static extern void WTSFreeMemory(IntPtr buffer);
+    public static string Query(int item) {
+        IntPtr buffer;
+        int bytes;
+        if (!WTSQuerySessionInformation(IntPtr.Zero, -1, item, out buffer, out bytes))
+            throw new InvalidOperationException("Cannot identify the interactive Windows account.");
+        try { return Marshal.PtrToStringUni(buffer); }
+        finally { WTSFreeMemory(buffer); }
+    }
+}
+'@
+    $userName = [DozuWindowsSession]::Query(5)
+    $domainName = [DozuWindowsSession]::Query(7)
+    if (!$userName -or !$domainName) { throw 'Cannot identify the interactive Windows account.' }
+    $sessionAccount = [Security.Principal.NTAccount]::new($domainName, $userName)
+    if ($sessionAccount.Translate([Security.Principal.SecurityIdentifier]).Value -ne $account.Value) {
+        throw 'The uninstaller is running as a different Windows account.'
+    }
+}
+
+function Assert-PlainTree([IO.DirectoryInfo] $directory) {
+    Assert-PlainDirectory $directory.FullName
+    foreach ($entry in $directory.EnumerateFileSystemInfos()) {
+        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'Local app data contains a redirected path.'
+        }
+        if ($entry -is [IO.DirectoryInfo]) { Assert-PlainTree $entry }
+    }
+}
+
+function Remove-LocalData {
+    Assert-InteractiveAccount
+    $vendor = Get-LocalDataVendor
+    if (!(Test-Path -LiteralPath $vendor)) { return }
+    Assert-PlainDirectory $vendor
+    $root = [IO.Path]::Combine($vendor, 'Dozu')
+    $pending = [IO.Path]::Combine($vendor, 'Dozu.pending-delete')
+    $lockPath = [IO.Path]::Combine($vendor, 'Dozu.deleting')
+    $lock = [IO.FileStream]::new($lockPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::ReadWrite,
+        [IO.FileShare]::Read, 4096, [IO.FileOptions]::DeleteOnClose)
+    try {
+        if (Get-Process -Name Dozu -ErrorAction SilentlyContinue) { throw 'Close Dozu before removing local data.' }
+        if (Test-Path -LiteralPath $root) {
+            if (Test-Path -LiteralPath $pending) { throw 'Both active and pending local profiles exist.' }
+            Assert-PrivateDirectory $root
+            Assert-PlainTree ([IO.DirectoryInfo]::new($root))
+            if (Test-Path -LiteralPath ([IO.Path]::Combine($root, 'database', 'cluster', 'postmaster.pid'))) {
+                throw 'The local database must shut down before removal.'
+            }
+            [IO.Directory]::Move($root, $pending)
+        }
+        if (Test-Path -LiteralPath $pending) {
+            Assert-PrivateDirectory $pending
+            Assert-PlainTree ([IO.DirectoryInfo]::new($pending))
+            if (Test-Path -LiteralPath ([IO.Path]::Combine($pending, 'database', 'cluster', 'postmaster.pid'))) {
+                throw 'The local database must shut down before removal.'
+            }
+            [IO.Directory]::Delete($pending, $true)
+        }
+    } finally { $lock.Dispose() }
+}
+
+if ($DeleteLocalData) {
+    Remove-LocalData
+} elseif ($CheckUninstall) {
+    if (Get-Process -Name Dozu -ErrorAction SilentlyContinue) { throw 'Close Dozu before uninstalling.' }
+} elseif ($env:DOZU_STORAGE_MODE -eq 'root') {
+    $vendor = Get-LocalDataVendor
     [void][IO.Directory]::CreateDirectory($vendor)
     Assert-PlainDirectory $vendor
+    if ((Test-Path -LiteralPath ([IO.Path]::Combine($vendor, 'Dozu.deleting'))) -or
+        (Test-Path -LiteralPath ([IO.Path]::Combine($vendor, 'Dozu.pending-delete')))) {
+        throw 'Complete the pending local data removal before launching Dozu.'
+    }
     $root = [IO.Path]::Combine($vendor, 'Dozu')
     Ensure-PrivateDirectory $root
     [Console]::WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($root)))
