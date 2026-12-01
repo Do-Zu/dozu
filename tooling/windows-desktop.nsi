@@ -18,6 +18,18 @@ ShowUninstDetails show
 !define CRT_KEY "Software\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
 Var DeleteChoice
 Var DeleteCheckbox
+Var InstallMutex
+
+!macro HoldInstallMutex
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Global\Dozu.WindowsSetup") p.r0 ?e'
+    Pop $1
+    ${If} $0 == 0
+    ${OrIf} $1 == 183
+        MessageBox MB_ICONSTOP "Another Dozu setup or uninstall is in progress." /SD IDOK
+        Abort
+    ${EndIf}
+    StrCpy $InstallMutex $0
+!macroend
 
 VIProductVersion "${PRODUCT_VERSION}.0"
 VIAddVersionKey "ProductName" "Dozu"
@@ -41,6 +53,7 @@ Function .onInit
     ${EndIf}
     SetRegView 64
     SetShellVarContext all
+    !insertmacro HoldInstallMutex
     StrCpy $INSTDIR "$PROGRAMFILES64\Dozu"
     StrLen $0 $INSTDIR
     ${If} $0 > ${MAX_INSTALL_ROOT}
@@ -54,9 +67,12 @@ Function .onInit
         MessageBox MB_ICONSTOP "Program Files is missing or redirected." /SD IDOK
         Abort
     ${EndIf}
-    System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i.r0'
-    ${If} $0 != -1
-        MessageBox MB_ICONSTOP "Uninstall the previous Dozu version before running this setup." /SD IDOK
+    ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "InstallLocation"
+    StrCpy $R0 ''
+    ${If} $0 == $INSTDIR
+        StrCpy $R0 '-RegisteredInstall'
+    ${ElseIf} $0 != ''
+        MessageBox MB_ICONSTOP "Dozu is registered to a different installation directory." /SD IDOK
         Abort
     ${EndIf}
     System::Call 'kernel32::GetDiskFreeSpaceExW(w "$PROGRAMFILES64", *l.r0, p 0, p 0) i.r1'
@@ -145,17 +161,22 @@ Section "Dozu" Install
     SetCompress off
     File /oname=payload.7z "${PAYLOAD_ARCHIVE}"
     SetCompress auto
-    SetOutPath "$INSTDIR"
-    DetailPrint "Extracting bundled Dozu services."
+    File /oname=install-payload.ps1 "${INSTALL_HELPER}"
+    File /oname=Installer-7Zip-License.txt "${EXTRACTOR_LICENSE}"
+    WriteUninstaller "$PLUGINSDIR\Uninstall.exe"
+    SetOutPath "$WINDIR"
+    DetailPrint "Preparing bundled Dozu services."
     StrCpy $0 -1
     ClearErrors
-    ExecWait '"$PLUGINSDIR\7za.exe" x -y "-o$INSTDIR" "$PLUGINSDIR\payload.7z"' $0
+    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-payload.ps1" -InstallDirectory "$INSTDIR" -Version "${PRODUCT_VERSION}" -Extractor "$PLUGINSDIR\7za.exe" -Archive "$PLUGINSDIR\payload.7z" -Uninstaller "$PLUGINSDIR\Uninstall.exe" -License "$PLUGINSDIR\Installer-7Zip-License.txt" $R0' $0
     ${If} $0 != 0
-        MessageBox MB_ICONSTOP "Dozu setup could not extract the local services." /SD IDOK
+    ${AndIf} $0 != 2
+        MessageBox MB_ICONSTOP "Dozu setup could not finish. Close Dozu, use a current setup version, and retry." /SD IDOK
         Abort
     ${EndIf}
-    File /oname=Installer-7Zip-License.txt "${EXTRACTOR_LICENSE}"
-    WriteUninstaller "$INSTDIR\Uninstall.exe"
+    ${If} $0 == 2
+        DetailPrint "Dozu was installed. Run setup again to finish removing previous program files."
+    ${EndIf}
     WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "Dozu"
     WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${PRODUCT_VERSION}"
     WriteRegStr HKLM "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
@@ -169,6 +190,7 @@ Function un.onInit
     StrCpy $DeleteChoice ${BST_UNCHECKED}
     SetShellVarContext all
     SetRegView 64
+    !insertmacro HoldInstallMutex
     ${If} $INSTDIR != "$PROGRAMFILES64\Dozu"
         Abort
     ${EndIf}
@@ -178,6 +200,13 @@ Function un.onInit
     ${EndIf}
     Push "$PROGRAMFILES64"
     Call un.AssertPlainDirectory
+    System::Call 'kernel32::GetFileAttributesW(w "$PROGRAMFILES64\Dozu.old") i.r0'
+    System::Call 'kernel32::GetFileAttributesW(w "$PROGRAMFILES64\Dozu.new") i.r1'
+    ${If} $0 != -1
+    ${OrIf} $1 != -1
+        MessageBox MB_ICONSTOP "Run Dozu setup again to finish the previous installation before uninstalling." /SD IDOK
+        Abort
+    ${EndIf}
     Push "$INSTDIR"
     Call un.AssertPlainDirectory
 FunctionEnd
@@ -235,6 +264,7 @@ Section "Uninstall"
     ${EndIf}
     ClearErrors
     !include "${REMOVE_PAYLOAD}"
+    Delete "$INSTDIR\.dozu-setup"
     Delete "$INSTDIR\Installer-7Zip-License.txt"
     ${If} ${Errors}
         MessageBox MB_ICONSTOP "Some Dozu files could not be removed. Close Dozu and retry uninstall." /SD IDOK

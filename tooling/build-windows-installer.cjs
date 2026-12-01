@@ -73,7 +73,7 @@ function main() {
     const maxInstallRoot = Math.min(
         258 - Math.max(...files.map(file => file.length)),
         247 - Math.max(...orderedDirectories.map(dir => dir.length)),
-    );
+    ) - '.new'.length;
     fs.mkdirSync(output);
     const removePayload = path.join(output, 'remove-payload.nsh');
     fs.writeFileSync(removePayload, '\ufeff' + uninstallInstructions(files, orderedDirectories));
@@ -90,6 +90,7 @@ function main() {
         PAYLOAD_EXTRACTOR: nsisPath(archiver),
         EXTRACTOR_LICENSE: nsisPath(archiverLicense),
         STORAGE_HELPER: nsisPath(path.join(payload, 'resources/app/windowsStorage.ps1')),
+        INSTALL_HELPER: nsisPath(path.join(__dirname, 'windows-install-payload.ps1')),
         MINIMUM_TEMP_BYTES: fs.statSync(archive).size + 64 * 1024 * 1024,
         REMOVE_PAYLOAD: nsisPath(removePayload),
         VC_INSTALLER: nsisPath(vc),
