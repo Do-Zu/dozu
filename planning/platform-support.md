@@ -2,15 +2,15 @@
 
 Initially approved on 2026-11-10; **hardware and resource targets revised by explicit user acceptance on 2026-11-14**. The [accepted resource amendment](resource-contract-2026-11-14.md) supersedes the original tight budgets and permits completing initial desktop integration with the existing pinned CPU model before later optimization. These are agreed engineering targets, not evidence of supported hardware or measured full-stack compliance. Further changes require benchmark evidence and explicit agreement.
 
-The **2026-11-11** [scope amendment](v1-scope-2026-11-11.md) removes speech-to-text, retains PostgreSQL and defers pgvector. Text embeddings for PDF/YouTube reference retrieval remain required. The 2026-11-14 approval makes smaller-runtime optimization follow-up work rather than a prerequisite to completing the initial baseline-model integration. [Outgoing email is excluded; Redis stays](v1-scope-2026-11-13-email.md), and [payment execution is excluded](v1-scope-2026-11-13-payments.md). OS/architecture/distribution requirements below are unchanged.
+The **2026-11-11** [scope amendment](v1-scope-2026-11-11.md) removes speech-to-text, retains PostgreSQL and defers pgvector. Text embeddings for PDF/YouTube reference retrieval remain required. The 2026-11-14 approval allows integration with the baseline model while smaller runtimes are evaluated later. The current [Windows v1 release scope](../docs/plan/windows-v1-release.md) records the subsequent platform and personal-app decisions.
 
 ## OS, architecture and distribution
 
-| Platform | Required v1 baseline | CPU | Installer |
-| --- | --- | --- | --- |
-| Windows | Windows 10 22H2, legacy compatibility; Windows 11, primary | x86-64 | NSIS .exe primary; .msi optional for enterprise |
-| macOS | macOS 13 Ventura or later | Intel x86-64 and Apple Silicon ARM64 | Signed and notarized .dmg for each architecture |
-| Linux | Ubuntu 22.04 LTS and Debian 12 minimum tested baselines; Ubuntu 24.04 LTS or newer recommended | x86-64 | .deb for Ubuntu/Debian; additional .AppImage where compatible |
+| Platform | Release scope | Baseline | CPU | Installer |
+| --- | --- | --- | --- | --- |
+| Windows | v1 | Windows 10 22H2 legacy compatibility and Windows 11 primary | x86-64 | NSIS .exe |
+| macOS | Later | macOS 13 Ventura or later | Intel x86-64 and Apple Silicon ARM64 | Signed and notarized .dmg for each architecture |
+| Linux | Later | Ubuntu 22.04 LTS and Debian 12 minimum baselines | x86-64 | .deb with additional .AppImage where compatible |
 
 32-bit systems are unsupported. Windows ARM64 and Linux ARM64 may be added only after native dependency validation; they are not current required v1 targets. Later recommended releases still require compatibility evidence; the wording above does not assert tests have run.
 
@@ -21,7 +21,7 @@ The **2026-11-11** [scope amendment](v1-scope-2026-11-11.md) removes speech-to-t
 | Minimum | 64-bit, 4 physical cores | 8 GB | 10 GB free before installation | 1366 × 768; integrated graphics; SSD required |
 | Recommended | 6–8 cores | 16 GB | 20 GB free | 1920 × 1080; SSD |
 
-A dedicated GPU is not required; retained embeddings run on CPU. The 8 GB/four-core minimum is an accepted validation target and is not yet a verified support claim. Use one active user and at most one ingestion/embedding job at a time for minimum-device acceptance, with bounded batches/caches and controlled background concurrency. Concurrent LAN hosts and large libraries require separate capacity measurements; their workflows remain in scope. The earlier 4 GB/HDD minimum and 4 GB low-resource acceptance target are superseded. Preserve functionality while optimizing later.
+The retained embeddings run on CPU. Validate the 8 GB/four-core target with one active user and at most one ingestion/embedding job at a time, with bounded batches, caches, and background concurrency. Large libraries require separate capacity measurements.
 
 ## Performance and disk targets
 
@@ -35,18 +35,16 @@ A dedicated GPU is not required; retained embeddings run on CPU. The 8 GB/four-c
 
 Installer download target: **≤ 1.5 GB**. Installed application target: **≤ 3 GB**, including all bundled frontend/backend/database/cache runtimes, model and processing resources, attribution and verification metadata. Require **at least 10 GB free before installation**; 20 GB is recommended. Imported documents/media, growing databases and user backups require additional storage. Account for every shipped runtime/model/asset; no first-run runtime/model download or relabeling installed resources as user data. Installer/upgrade/restore preflight must calculate actual staging/data needs; initial free-space allowances are not unlimited upgrade or backup guarantees. GB/MB values use decimal bytes in evidence comparisons.
 
-Use production builds and documented repeatable workloads on actual 8 GB/four-core SSD minimum configurations. Document OS/CPU/RAM/storage, dataset/media sizes, model revision, cache state, concurrency, network state and measurement method. Report all app-owned processes, including Electron, Next, Express, PostgreSQL, Redis and running embedding/conversion workers, with shared-memory accounting documented. Separate interactive-UI and complete backend/model readiness; an interactive shell is not proof the services/model are ready. Measure normal, background and one-job processing peaks against the 2 GB/3 GB combined targets. Warm-UI targets remain ≤5 s minimum/≤3 s recommended because the user did not revise them. No numerical CPU utilization cap or fixed peak upgrade-space budget was agreed; measure them and validate disk preflight.
+Use production builds and documented repeatable workloads on actual 8 GB/four-core SSD minimum configurations. Document OS/CPU/RAM/storage, dataset/media sizes, model revision, cache state, concurrency, network state and measurement method. Report all app-owned processes, including Electron, Next.js, Express, PostgreSQL and running embedding or conversion workers, and document shared-memory accounting. Measure interactive UI and full model readiness separately. Measure normal, background and one-job processing peaks against the 2 GB/3 GB combined targets. Measure CPU utilization and actual staging space to validate disk preflight.
 
 ## Local runtime and data lifecycle
 
-Backend and primary data storage run locally. Internet is permitted for genuine Google authentication, YouTube and other retained external services; classroom v1 is LAN. Outgoing email, payment execution and speech-to-text remain excluded by the approved amendments. No externally hosted application backend is required for core local functionality. Bundle/provision required dependencies through installation; no manual Node, Python, database, Redis, Docker, WSL or developer tooling. Retain the self-contained pinned baseline model/runtime requirement.
+Express, FastAPI, and primary data storage run locally. The installer supplies the runtimes, local database, and pinned model. The Windows desktop uses one automatic owner profile and retains applicable owner tools. Desktop v1 excludes sign-in, payments, classroom, outgoing email, speech-to-text, and backup or restore. Desktop study features are unlocked by default. Retained services such as YouTube and configured generation providers can use the internet. The website has its own deployment profile and retains its authentication, billing, classroom, and Redis-backed behavior.
 
 PostgreSQL is retained by the user's 2026-11-11 decision; **pgvector is deferred from v1**. #4/#29 must prove relational migrations, PostgreSQL-specific SQL/JSONB, seeds, repository contracts and persistence without requiring the extension. Existing vector-dependent schema/queries need a reviewed compatibility path for retained PDF/YouTube reference retrieval; ordinary PostgreSQL storage plus application-side ranking is an unproven candidate. Preserve migration/data history and a future extension path. No database replacement is authorized.
 
-Upgrades preserve data. Uninstall retains the earlier explicit keep-data/delete-all-app-owned-data choice, with reliable removal of app-owned databases, caches, logs and local data while protecting unrelated files. All managed data stays on the device unless the feature explicitly requires external communication. LAN participants access the user-owned host's authoritative data; no cloud database/sync is introduced.
+Upgrades preserve data. Uninstall offers Keep and Delete for the app-owned database, uploads, caches, logs, and profile data. The local computer is the primary source of truth. Retained external services receive the data required for the user's requested feature. Desktop has no cloud database or synchronization.
 
 ## Evidence gates
 
-#38/#8/#23 and native #22/#46/#47 must prove the required native OS/CPU combinations and revised resource budgets. #4/#45's closed historical metadata is not passing release evidence. #21/#32 include retained media/conversion/text-embedding/font/browser resources; exclude STT/pgvector-only resources, and require a retained non-STT consumer for FFmpeg. Electron + Next + Express + PostgreSQL + Redis + embedding/model and processing resources have not yet been shown to meet the complete revised budgets. The explicit 2026-11-14 approval changes the requirements; it does not change old measured results or pass implementation ACs.
-
-#22/#23/#25/#28/#33/#35/#36 validate clean installation, startup/readiness, normal/peak memory and core functionality, dependency compatibility, bounded concurrency, restart/recovery, upgrades/backup/restore and uninstall on the revised minimum configurations. #34's final paths/ownership/read-only installation and #38's native dependency closure remain required. Signing/distribution remain #24/#26. Release compliance requires actual evidence; see the [AC review](resource-amendment-2026-11-14/acceptance-review.md).
+For Windows v1, #22/#23/#25/#28/#33/#36 cover clean installation, startup/readiness, normal and peak memory, core functionality, bounded concurrency, restart and recovery, upgrades, and uninstall. #34 covers paths, ownership, and read-only installation. #38 covers native dependencies and #24/#26 cover signing and distribution. #21/#32 cover resources used by retained features. The macOS and Linux native tests stay in #46/#47 for later platform releases, and #35 tracks deferred backup and restore. The [historical acceptance review](resource-amendment-2026-11-14/acceptance-review.md) records evidence available at the time of the budget amendment.
