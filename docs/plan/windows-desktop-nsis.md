@@ -21,6 +21,8 @@ Use the Windows x64 7-Zip 26.06 Extra release and keep `License.txt` in the pack
 node tooling/build-windows-installer.cjs $makensis $windowsX64Extractor $distribution $vcRedist $newOutputDirectory
 ```
 
+The packaged version comes from the desktop app manifest. Version `0.1.0` is the first development candidate with encrypted provider storage. The older `0.0.0` setup is a downgrade after this candidate is installed. The builder names its executable `Dozu-0.1.0-windows-x64-unsigned.exe` to distinguish a development artifact from a signed release.
+
 Setup requires elevation for Program Files and the shared runtime. The default target is `Dozu` under 64-bit Program Files. The preflight checks the payload-derived path limit, 10 GB on the installation volume, and room on the temporary volume for the compressed archive. Setup leaves application launch to the user so the app starts under their normal Windows account. The uninstaller validates the registered installation and its directories, removes files listed in the verified payload, and removes its shortcut and registration. User data is kept by default. Interactive uninstall offers the [confirmed local data deletion choice](windows-desktop-uninstall-data.md).
 
 ## Developer verification
@@ -28,5 +30,7 @@ Setup requires elevation for Program Files and the shared runtime. The default t
 Directly adding all unpacked files exceeded the NSIS compiler's memory-mapped data block. The build now compresses them before invoking NSIS. A workspace-only fixture passed silent install and uninstall using the same NSIS logic with an isolated registry key, a fake redistributable, and a short test path. It extracted the expected file, created and removed the shortcut and registration, and preserved a neighboring file.
 
 The complete unsigned `Dozu-0.0.0-windows-x64.exe` with upgrade and uninstall support is 739,097,439 bytes. Extraction without executing setup matched the original inventory and SHA-256 of all 63,884 payload files, the pinned extractor, and the Microsoft redistributable. The extracted upgrade helper matched the source. The setup SHA-256 is `212d5fe4620ffdc850a48aa41800e64a1e02ae393967cf9627a235861ff91c4f`.
+
+The `Dozu-0.1.0-windows-x64-unsigned.exe` development setup is 739,118,050 bytes and has Windows file version `0.1.0.0`. The rebuilt distribution, including its inventory, is 2,149,381,323 bytes. Archive extraction verified all 63,886 payload files and the embedded upgrade helper, extractor, and Microsoft prerequisite. The setup SHA-256 is `8519e4e8182c34ee624dce6c44b82dd80e38a859902a32444c663b14e2bda26e`.
 
 The host had an older system VC++ runtime, so testing used archive extraction for the full setup and an isolated fixture for install and uninstall. The [Windows upgrade plan](windows-desktop-upgrade.md) records the staged replacement flow and its two-version fixture. Signing, clean-machine prerequisite and restart scenarios, and upgrade testing with a real workspace remain open.

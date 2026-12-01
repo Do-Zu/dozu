@@ -83,7 +83,7 @@ function main() {
     execFileSync(archiver, ['a', '-t7z', '-mx=5', '-mmt=4', '-scsUTF-8', '-bb0', archive, `@${archiveList}`], {
         cwd: payload, stdio: 'inherit', windowsHide: true,
     });
-    const setup = path.join(output, `Dozu-${version}-windows-x64.exe`);
+    const setup = path.join(output, `Dozu-${version}-windows-x64-unsigned.exe`);
     const definitions = {
         SETUP_FILE: nsisPath(setup),
         PAYLOAD_ARCHIVE: nsisPath(archive),
