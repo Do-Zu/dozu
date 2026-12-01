@@ -68,3 +68,5 @@ The full payload matched the SHA-256 inventory afterward. A separate test confir
 The actual `Dozu.exe` entry point started twice from the Unicode stage with deliberately invalid development overrides. The study window was created in 25.1 seconds with a fresh Dozu profile and 19.6 seconds on restart. Both runs owned all four staged services, served runtime discovery and the Vietnamese home page, and shut down cleanly after the native window closed. The database cluster identifier was stable across restart. The test profile was archived in the workspace after shutdown.
 
 The host rejects missing or duplicate startup inventory entries, an unexpected app directory, and startup files with modified bytes. The `pg_controldata` diagnostic printed a legacy-code-page warning from the Unicode stage while still returning the identifier. Installer signing, Windows minimum-device timings, and Unicode compatibility of ancillary database tools remain open.
+
+See the [Windows startup plan](windows-desktop-startup.md) for the current service startup order and timing evidence.

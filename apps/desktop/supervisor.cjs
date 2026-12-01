@@ -164,6 +164,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
         const embeddingOrigin = `http://${HOST}:${embeddingPort}`;
         const apiOrigin = `http://${HOST}:${apiPort}`;
         const uiOrigin = `http://${HOST}:${uiPort}`;
+        let checkDatabase;
         if (managePostgres) {
             const externallyProvisioned = !!database;
             if (!database) {
@@ -196,7 +197,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
                     cwd: cluster, env, windowsHide: true, timeout: 15_000,
                 });
             };
-            await waitUntilReady(db, databasePort, async () => {
+            checkDatabase = () => waitUntilReady(db, databasePort, async () => {
                 await runFile(pgIsReady, ['-h', HOST, '-p', String(databasePort), '-t', '2'], {
                     cwd: cluster, env, windowsHide: true, timeout: 3000,
                 });
@@ -217,8 +218,11 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
                 await request(embeddingOrigin, '/shutdown', 'POST', { Authorization: `Bearer ${embeddingToken}` });
             }
         };
-        await waitUntilReady(worker, embeddingPort, async () =>
-            (await request(embeddingOrigin, '/health', 'GET', { Authorization: `Bearer ${embeddingToken}` })).status === 200);
+        await Promise.all([
+            checkDatabase?.(),
+            waitUntilReady(worker, embeddingPort, async () =>
+                (await request(embeddingOrigin, '/health', 'GET', { Authorization: `Bearer ${embeddingToken}` })).status === 200),
+        ]);
 
         const providerStorageKey = await prepareProviderStorageKey(dataRoot, safeStorage);
         const backend = startChild('API', node, [api], path.dirname(api), {
@@ -229,15 +233,16 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             EMBEDDING_API_URL: embeddingOrigin, DOZU_EMBEDDING_TOKEN: embeddingToken,
             UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),
         });
-        await waitUntilReady(backend, apiPort, async () => (await request(apiOrigin, '/health')).status === 200);
-
         const frontend = startChild('UI', node, [ui], path.dirname(ui), {
             NODE_ENV: 'production', PORT: String(uiPort), HOSTNAME: HOST,
             DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_UI_ORIGIN: uiOrigin,
             DOZU_DESKTOP_API_ORIGIN: apiOrigin,
         });
-        await waitUntilReady(frontend, uiPort, async () =>
-            (await request(uiOrigin, '/api/desktop/runtime-config')).status === 200);
+        await Promise.all([
+            waitUntilReady(backend, apiPort, async () => (await request(apiOrigin, '/health')).status === 200),
+            waitUntilReady(frontend, uiPort, async () =>
+                (await request(uiOrigin, '/api/desktop/runtime-config')).status === 200),
+        ]);
         if (stopping || children.some(record => record.failed || record.child.exitCode !== null
             || record.child.signalCode !== null)) {
             throw new Error('A managed local service exited during startup.');
