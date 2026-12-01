@@ -140,6 +140,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
         // Publish the shutdown promise before any asynchronous cleanup.
         stopping = Promise.resolve().then(async () => {
             await databasePreparation?.catch(() => {});
+            let databaseStopFailed = false;
             for (const record of [...children].reverse()) {
                 const { child, exited, graceful } = record;
                 if (child.pid && child.exitCode === null && child.signalCode === null) {
@@ -148,12 +149,16 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
                         await Promise.race([exited, delay(8000)]);
                     }
                     if (child.exitCode === null && child.signalCode === null) {
-                        if (record.noForceStop) throw new Error('PostgreSQL did not stop cleanly');
+                        if (record.noForceStop) {
+                            databaseStopFailed = true;
+                            continue;
+                        }
                         child.kill();
                     }
                 }
                 await Promise.race([exited, delay(3000)]);
             }
+            if (databaseStopFailed) throw new Error('PostgreSQL did not stop cleanly');
         });
         return stopping;
     }
@@ -164,6 +169,19 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
         const embeddingOrigin = `http://${HOST}:${embeddingPort}`;
         const apiOrigin = `http://${HOST}:${apiPort}`;
         const uiOrigin = `http://${HOST}:${uiPort}`;
+        const worker = startChild('embedding', python, ['-I', '-B', embedding], path.dirname(embedding), {
+            DOZU_EMBEDDING_PROFILE: 'desktop',
+            DOZU_EMBEDDING_PORT: String(embeddingPort),
+            DOZU_EMBEDDING_TOKEN: embeddingToken,
+            DOZU_EMBEDDING_MODEL_PATH: model,
+            DOZU_EMBEDDING_FILE_ROOT: path.join(dataRoot, 'files', 'uploads'),
+            UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),
+        });
+        worker.graceful = async () => {
+            if (await ownsPort(systemRoot, worker.child, embeddingPort)) {
+                await request(embeddingOrigin, '/shutdown', 'POST', { Authorization: `Bearer ${embeddingToken}` });
+            }
+        };
         let checkDatabase;
         if (managePostgres) {
             const externallyProvisioned = !!database;
@@ -205,19 +223,6 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             });
         }
 
-        const worker = startChild('embedding', python, ['-I', '-B', embedding], path.dirname(embedding), {
-            DOZU_EMBEDDING_PROFILE: 'desktop',
-            DOZU_EMBEDDING_PORT: String(embeddingPort),
-            DOZU_EMBEDDING_TOKEN: embeddingToken,
-            DOZU_EMBEDDING_MODEL_PATH: model,
-            DOZU_EMBEDDING_FILE_ROOT: path.join(dataRoot, 'files', 'uploads'),
-            UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),
-        });
-        worker.graceful = async () => {
-            if (await ownsPort(systemRoot, worker.child, embeddingPort)) {
-                await request(embeddingOrigin, '/shutdown', 'POST', { Authorization: `Bearer ${embeddingToken}` });
-            }
-        };
         await Promise.all([
             checkDatabase?.(),
             waitUntilReady(worker, embeddingPort, async () =>
