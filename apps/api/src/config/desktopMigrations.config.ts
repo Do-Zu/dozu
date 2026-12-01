@@ -1,9 +1,12 @@
-import { sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { db } from '@/libs/drizzleClient.lib';
+import { providerLlmApiKeysTable } from '@/models/llmIntegrate.model';
+import { initializeDesktopProviderStorage, openDesktopProviderKey, sealDesktopProviderKey } from './desktopProviderStorage.config';
 
 const BASE_MIGRATION_ID = '000-desktop-base';
+const PROVIDER_KEY_MIGRATION_ID = '009-desktop-provider-key-storage';
 
 const DESKTOP_MIGRATIONS = [
     {
@@ -165,6 +168,7 @@ const DESKTOP_MIGRATIONS = [
 ];
 
 export const migrateDesktopSchema = async (): Promise<void> => {
+    initializeDesktopProviderStorage();
     await db().transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
         await tx.execute(sql`SET LOCAL statement_timeout = '30s'`);
@@ -195,6 +199,23 @@ export const migrateDesktopSchema = async (): Promise<void> => {
                 INSERT INTO public.dozu_desktop_migration (migration_id) VALUES (${migration.id})
             `);
         }
+        if (!applied.has(PROVIDER_KEY_MIGRATION_ID)) {
+            await tx.execute(sql`LOCK TABLE public.provider_llm_api_keys IN ACCESS EXCLUSIVE MODE`);
+            const saved = await tx.select({ keyId: providerLlmApiKeysTable.keyId, keyValue: providerLlmApiKeysTable.keyValue })
+                .from(providerLlmApiKeysTable);
+            for (const key of saved) {
+                await tx.update(providerLlmApiKeysTable).set({ keyValue: sealDesktopProviderKey(key.keyValue) })
+                    .where(eq(providerLlmApiKeysTable.keyId, key.keyId));
+            }
+            await tx.execute(sql`ALTER TABLE public.provider_llm_api_keys ADD CONSTRAINT desktop_provider_key_envelope
+                CHECK (key_value ~ '^dozu:v1:[A-Za-z0-9_-]{38,}$')`);
+            await tx.execute(sql`
+                INSERT INTO public.dozu_desktop_migration (migration_id) VALUES (${PROVIDER_KEY_MIGRATION_ID})
+            `);
+        }
+        const [storedKey] = await tx.select({ keyValue: providerLlmApiKeysTable.keyValue })
+            .from(providerLlmApiKeysTable).orderBy(asc(providerLlmApiKeysTable.keyId)).limit(1);
+        if (storedKey) openDesktopProviderKey(storedKey.keyValue);
         const ownerState = await tx.execute<{ user_id: number }>(sql`
             SELECT owner.user_id
             FROM public.desktop_owner AS owner

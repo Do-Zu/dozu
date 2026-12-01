@@ -19,6 +19,28 @@ function plainFileExists(filename) {
     return true;
 }
 
+async function readOrCreateSecret(credential, safeStorage, mustExist) {
+    if (!await safeStorage.isAsyncEncryptionAvailable()) {
+        throw new Error('Windows credential encryption is unavailable.');
+    }
+    let value;
+    if (plainFileExists(credential)) {
+        ({ result: value } = await safeStorage.decryptStringAsync(fs.readFileSync(credential)));
+    } else {
+        if (mustExist) throw new Error('The desktop database credential is missing.');
+        value = randomBytes(32).toString('base64url');
+        const encrypted = await safeStorage.encryptStringAsync(value);
+        fs.writeFileSync(credential, encrypted, { flag: 'wx', flush: true });
+    }
+    if (value?.length !== 43 || !PASSWORD.test(value)) throw new Error('A desktop credential could not be read.');
+    return value;
+}
+
+function prepareProviderStorageKey(dataRoot, safeStorage) {
+    const secrets = ensurePrivateDirectory(path.join(dataRoot, 'secrets'));
+    return readOrCreateSecret(path.join(secrets, 'provider-storage.bin'), safeStorage, false);
+}
+
 async function preparePostgres({ dataRoot, initdb, env, safeStorage }) {
     const dbRoot = ensurePrivateDirectory(path.join(dataRoot, 'database'));
     const bootstrap = ensurePrivateDirectory(path.join(dbRoot, 'bootstrap'));
@@ -33,21 +55,7 @@ async function preparePostgres({ dataRoot, initdb, env, safeStorage }) {
     if (plainFileExists(passwordFile)) fs.unlinkSync(passwordFile);
 
     const clusterExists = !!fs.lstatSync(cluster, { throwIfNoEntry: false });
-    if (!await safeStorage.isAsyncEncryptionAvailable()) {
-        throw new Error('Windows credential encryption is unavailable.');
-    }
-    let password;
-    if (plainFileExists(credential)) {
-        ({ result: password } = await safeStorage.decryptStringAsync(fs.readFileSync(credential)));
-    } else {
-        if (clusterExists) throw new Error('The desktop database credential is missing.');
-        password = randomBytes(32).toString('base64url');
-        const encrypted = await safeStorage.encryptStringAsync(password);
-        fs.writeFileSync(credential, encrypted, { flag: 'wx', flush: true });
-    }
-    if (password?.length !== 43 || !PASSWORD.test(password)) {
-        throw new Error('The desktop database credential could not be read.');
-    }
+    const password = await readOrCreateSecret(credential, safeStorage, clusterExists);
 
     if (clusterExists) {
         ensurePrivateDirectory(cluster);
@@ -71,4 +79,4 @@ async function preparePostgres({ dataRoot, initdb, env, safeStorage }) {
     return database;
 }
 
-module.exports = { preparePostgres };
+module.exports = { preparePostgres, prepareProviderStorageKey };

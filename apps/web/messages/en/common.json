@@ -3,6 +3,9 @@
         "unavailable": "The local workspace session is unavailable. Retry, or restart Do-Zu.",
         "retry": "Retry"
     },
+    "desktopCredentials": {
+        "replaceKey": "Leave blank to keep the saved key"
+    },
     "LocaleSwitcher": {
         "label": "Select Language",
         "locale": "{locale} Language"

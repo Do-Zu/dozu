@@ -22,6 +22,8 @@ import errorHelper from '@/utils/error.helper';
 import { getRequest } from '@/api/api';
 import { ApiResponse } from '@/api/type';
 import { ROUTES } from '@/utils/constants/routes';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
+import { useTranslations } from 'next-intl';
 
 interface CreateEditLlmApiKeyDialogProps {
     open: boolean;
@@ -36,6 +38,7 @@ export function CreateEditLlmApiKeyDialog({
     onSuccess,
     apiKey,
 }: CreateEditLlmApiKeyDialogProps) {
+    const t = useTranslations('desktopCredentials');
     const [formData, setFormData] = useState<CreateLlmApiKeyInput & { index?: number }>({
         providerId: 0,
         isDefault: false,
@@ -84,7 +87,7 @@ export function CreateEditLlmApiKeyDialog({
                 isDefault: apiKey.isDefault,
                 priority: apiKey.priority,
                 index: apiKey.index,
-                keyValue: apiKey.keyValue,
+                keyValue: isDesktopBuild ? '' : apiKey.keyValue,
                 keyType: apiKey.keyType,
                 status: apiKey.status,
                 usageLimitPerDay: apiKey.usageLimitPerDay,
@@ -154,7 +157,7 @@ export function CreateEditLlmApiKeyDialog({
             return;
         }
 
-        if (!formData.keyValue.trim()) {
+        if (!formData.keyValue.trim() && !(isDesktopBuild && isEditMode)) {
             toast({
                 description: 'Please enter an API key value',
                 variant: 'destructive',
@@ -168,7 +171,7 @@ export function CreateEditLlmApiKeyDialog({
                 isDefault: formData.isDefault,
                 priority: formData.priority,
                 index: formData.index,
-                keyValue: formData.keyValue,
+                ...((!isDesktopBuild || formData.keyValue.trim()) && { keyValue: formData.keyValue }),
                 keyType: formData.keyType,
                 status: formData.status,
                 usageLimitPerDay: formData.usageLimitPerDay,
@@ -228,16 +231,16 @@ export function CreateEditLlmApiKeyDialog({
 
                     <div className="space-y-2">
                         <Label htmlFor="keyValue">
-                            API Key Value <span className="text-destructive">*</span>
+                            API Key Value {!(isDesktopBuild && isEditMode) && <span className="text-destructive">*</span>}
                         </Label>
                         <Input
                             id="keyValue"
                             type="password"
                             value={formData.keyValue}
                             onChange={(e) => setFormData({ ...formData, keyValue: e.target.value })}
-                            placeholder="Enter API key value"
+                            placeholder={isDesktopBuild && isEditMode ? t('replaceKey') : 'Enter API key value'}
                             disabled={loading}
-                            required
+                            required={!(isDesktopBuild && isEditMode)}
                         />
                     </div>
 

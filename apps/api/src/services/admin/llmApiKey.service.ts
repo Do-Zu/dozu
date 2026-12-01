@@ -1,12 +1,19 @@
 import db from '@/libs/drizzleClient.lib';
-import { eq, and, or, ilike, count, asc } from 'drizzle-orm';
+import { eq, and, ilike, count, asc } from 'drizzle-orm';
 import { providerLlmApiKeysTable, llmProvidersTable } from '@/models/llmIntegrate.model';
-import { NotFoundError, BadRequest } from '@/core/error';
+import { NotFoundError } from '@/core/error';
+import { isDesktopRuntime } from '@/config/runtimePaths.config';
+import { sealDesktopProviderKey } from '@/config/desktopProviderStorage.config';
 import {
   GetLlmApiKeysQueryDto,
   CreateLlmApiKeyDto,
   UpdateLlmApiKeyDto,
 } from '@/dtos/admin/llmApiKey.dto';
+
+const visibleKey = <T extends { keyValue: string }>(key: T): T =>
+  isDesktopRuntime ? { ...key, keyValue: '••••••••' } : key;
+
+const storedKey = (value: string): string => isDesktopRuntime ? sealDesktopProviderKey(value) : value;
 
 class AdminLlmApiKeyService {
   // ============ GET ALL API KEYS ============
@@ -22,9 +29,9 @@ class AdminLlmApiKeyService {
     if (keyType) conditions.push(eq(providerLlmApiKeysTable.keyType, keyType));
     if (isDefault !== undefined) conditions.push(eq(providerLlmApiKeysTable.isDefault, isDefault));
 
-    // Search by key value (partial match, masked)
     if (search) {
-      conditions.push(ilike(providerLlmApiKeysTable.keyValue, `%${search}%`));
+      const searchColumn = isDesktopRuntime ? llmProvidersTable.name : providerLlmApiKeysTable.keyValue;
+      conditions.push(ilike(searchColumn, `%${search}%`));
     }
 
     const apiKeys = await db
@@ -56,7 +63,7 @@ class AdminLlmApiKeyService {
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
     return {
-      apiKeys,
+      apiKeys: apiKeys.map(visibleKey),
       total: Number(totalResult[0]?.count || 0),
       page,
       limit,
@@ -88,7 +95,7 @@ class AdminLlmApiKeyService {
       throw new NotFoundError('API key not found');
     }
 
-    return apiKey[0];
+    return visibleKey(apiKey[0]);
   }
 
   // ============ CREATE API KEY ============
@@ -111,14 +118,14 @@ class AdminLlmApiKeyService {
         isDefault: payload.isDefault,
         priority: payload.priority,
         index: payload.index,
-        keyValue: payload.keyValue,
+        keyValue: storedKey(payload.keyValue),
         keyType: payload.keyType,
         status: payload.status,
         usageLimitPerDay: payload.usageLimitPerDay,
       })
       .returning();
 
-    return newApiKey;
+    return visibleKey(newApiKey);
   }
 
   // ============ UPDATE API KEY ============
@@ -154,7 +161,7 @@ class AdminLlmApiKeyService {
         ...(payload.isDefault !== undefined && { isDefault: payload.isDefault }),
         ...(payload.priority !== undefined && { priority: payload.priority }),
         ...(payload.index !== undefined && { index: payload.index }),
-        ...(payload.keyValue && { keyValue: payload.keyValue }),
+        ...(payload.keyValue && { keyValue: storedKey(payload.keyValue) }),
         ...(payload.keyType && { keyType: payload.keyType }),
         ...(payload.status && { status: payload.status }),
         ...(payload.usageLimitPerDay !== undefined && { usageLimitPerDay: payload.usageLimitPerDay }),
@@ -162,7 +169,7 @@ class AdminLlmApiKeyService {
       .where(eq(providerLlmApiKeysTable.keyId, keyId))
       .returning();
 
-    return updatedApiKey;
+    return visibleKey(updatedApiKey);
   }
 
   // ============ DELETE API KEY ============
@@ -201,7 +208,7 @@ class AdminLlmApiKeyService {
       .where(eq(providerLlmApiKeysTable.keyId, keyId))
       .returning();
 
-    return updatedApiKey;
+    return visibleKey(updatedApiKey);
   }
 }
 

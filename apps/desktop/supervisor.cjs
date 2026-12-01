@@ -6,7 +6,7 @@ const path = require('node:path');
 const { promisify } = require('node:util');
 const { setTimeout: delay } = require('node:timers/promises');
 const { request } = require('./localHttp.cjs');
-const { preparePostgres } = require('./postgresBootstrap.cjs');
+const { preparePostgres, prepareProviderStorageKey } = require('./postgresBootstrap.cjs');
 const { ensurePrivateDirectory } = require('./windowsStorage.cjs');
 
 const runFile = promisify(execFile);
@@ -220,9 +220,11 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
         await waitUntilReady(worker, embeddingPort, async () =>
             (await request(embeddingOrigin, '/health', 'GET', { Authorization: `Bearer ${embeddingToken}` })).status === 200);
 
+        const providerStorageKey = await prepareProviderStorageKey(dataRoot, safeStorage);
         const backend = startChild('API', node, [api], path.dirname(api), {
             NODE_ENV: 'production', PORT: String(apiPort), HOST: HOST,
             DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_DATABASE_URL: database.href,
+            DOZU_DESKTOP_PROVIDER_STORAGE_KEY: providerStorageKey,
             DOZU_DESKTOP_UI_ORIGIN: uiOrigin, DOZU_DESKTOP_BOOTSTRAP_TOKEN: capability,
             EMBEDDING_API_URL: embeddingOrigin, DOZU_EMBEDDING_TOKEN: embeddingToken,
             UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),

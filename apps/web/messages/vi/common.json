@@ -3,6 +3,9 @@
         "unavailable": "Không thể kết nối với phiên làm việc cục bộ. Hãy thử lại hoặc khởi động lại Do-Zu.",
         "retry": "Thử lại"
     },
+    "desktopCredentials": {
+        "replaceKey": "Để trống để giữ khóa đã lưu"
+    },
     "LocaleSwitcher": {
         "label": "Chọn Ngôn Ngữ",
         "locale": "Tiếng {locale}"

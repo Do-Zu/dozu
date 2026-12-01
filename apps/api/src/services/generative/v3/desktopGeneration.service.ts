@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import OpenAI from 'openai';
 import { BadRequest, NotFoundError, ServiceUnavailable } from '@/core/error';
+import { openDesktopProviderKey } from '@/config/desktopProviderStorage.config';
 import type { IConfigParamLLM, IGenerateOptions } from '@/dtos/generate/models/GenerateContentRequestInterface';
 import { startDesktopQueueProvider } from '@/libs/bullmq/desktopQueue.lib';
 import { getDefaultProviderWithApiKeyAndModels, getRateLimitForModel } from '@/repositories/generate/llm/llm.repo';
@@ -71,7 +72,8 @@ const prepareCompletion = async ({ ownerId, content, type, options, config }: ID
     const { provider, apiKey, model } = await getDefaultProviderWithApiKeyAndModels().catch(() => {
         throw new ServiceUnavailable('Configure a local generation provider before generating content');
     });
-    if (!provider.baseUrl || !apiKey.keyValue) throw new ServiceUnavailable('Configure a generation endpoint and key');
+    const credential = openDesktopProviderKey(apiKey.keyValue);
+    if (!provider.baseUrl || !credential) throw new ServiceUnavailable('Configure a generation endpoint and key');
     const limits = await getRateLimitForModel(apiKey.keyId, model.modelId);
     const minuteLimit = limits?.requestPerMinute ?? 15;
     const dayLimit = limits?.requestPerDay ?? 1000;
@@ -83,7 +85,7 @@ const prepareCompletion = async ({ ownerId, content, type, options, config }: ID
         throw new ServiceUnavailable('The configured generation provider quota or settings changed');
     }
 
-    const client = new OpenAI({ apiKey: apiKey.keyValue, baseURL: provider.baseUrl, maxRetries: 0, timeout: 90_000 });
+    const client = new OpenAI({ apiKey: credential, baseURL: provider.baseUrl, maxRetries: 0, timeout: 90_000 });
     const params: OpenAI.Chat.ChatCompletionCreateParams = {
         model: model.name,
         messages: [{ role: 'user', content: generatePromptText(content, type, options) }],
