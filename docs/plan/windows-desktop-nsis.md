@@ -9,7 +9,12 @@ flowchart TD
   N --> C[Check architecture, install path, and available disk space]
   C --> V{Compatible x64 VC++ runtime exists}
   V -->|Yes| E[Extract the complete local application]
-  V -->|Install or update prerequisite| E
+  V -->|Missing or older| I[Run bundled Microsoft x64 installer]
+  I --> O{Prerequisite result}
+  O -->|Compatible runtime registered| E
+  O -->|Restart required| B[Mark setup as requiring restart]
+  B --> E
+  O -->|Failure| F[Stop before installing Dozu]
   E --> U[Register the uninstaller and Start Menu shortcut]
   U --> K[Choose whether to keep or delete local data during uninstall]
   K --> R[Remove owned application files]
@@ -34,3 +39,15 @@ The complete unsigned `Dozu-0.0.0-windows-x64.exe` with upgrade and uninstall su
 The `Dozu-0.1.0-windows-x64-unsigned.exe` development setup is 739,118,050 bytes and has Windows file version `0.1.0.0`. The rebuilt distribution, including its inventory, is 2,149,381,323 bytes. Archive extraction verified all 63,886 payload files and the embedded upgrade helper, extractor, and Microsoft prerequisite. The setup SHA-256 is `8519e4e8182c34ee624dce6c44b82dd80e38a859902a32444c663b14e2bda26e`.
 
 The host had an older system VC++ runtime, so testing used archive extraction for the full setup and an isolated fixture for install and uninstall. The [Windows upgrade plan](windows-desktop-upgrade.md) records the staged replacement flow and its two-version fixture. Signing, clean-machine prerequisite and restart scenarios, and upgrade testing with a real workspace remain open.
+
+## Clean Windows prerequisite matrix
+
+Run the setup with networking disabled on supported Windows 10 and 11 x64 test images. Snapshot the image before changing the shared runtime. Record the initial and final x64 runtime versions, setup result, reboot behavior, and first launch result.
+
+| Starting state | Expected outcome |
+| --- | --- |
+| Runtime missing or below the setup minimum | Elevated setup installs the bundled runtime and the app opens after any required reboot. |
+| Runtime at or above the setup minimum | Setup skips prerequisite installation and the app opens. |
+| Elevation declined or prerequisite installer fails | Setup stops before changing Dozu's installed files. |
+| Prerequisite installer requires restart | Setup signals the restart. Dozu launches successfully after restart. |
+| Installed runtime and Dozu | Both uninstall data choices leave the shared runtime registered. |

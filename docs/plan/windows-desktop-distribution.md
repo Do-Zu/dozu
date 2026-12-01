@@ -55,7 +55,9 @@ The initial developer stage exposed a 263-character Transformers source path. Th
 
 ## Central Microsoft VC++ prerequisite
 
-The x64 redistributable candidate downloaded from Microsoft is version `14.52.37029.0`, 18,863,624 bytes, with SHA-256 `9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9`. Windows reported a valid Authenticode signature from Microsoft Corporation. Keep this executable with installer build inputs. The setup program will consume it as a shared prerequisite. Verify the installed-version threshold against the final native component toolchains, then test detection, required elevation, and restart handling on clean Windows. [Microsoft VC++ Redistributable downloads](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+Windows v1 uses the central Microsoft x64 Visual C++ Redistributable. The installer bundles the Microsoft-signed package so prerequisite installation can run offline. It reuses a compatible installed version, runs the bundled installer when needed, and leaves the Microsoft-serviced runtime installed after Dozu uninstall. Dozu setup is elevated because it installs under Program Files. [Microsoft runtime deployment guidance](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files)
+
+The unsigned 0.1.0 setup bundles version `14.52.37029.0`, 18,863,624 bytes, with SHA-256 `9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9`. Windows reported a valid Authenticode signature from Microsoft Corporation. Setup currently uses the bundled version as its minimum. Before release, check that threshold against the final native component toolchains and confirm redistribution terms. Use the [clean Windows test matrix](windows-desktop-nsis.md#clean-windows-prerequisite-matrix) for acceptance. [Microsoft VC++ Redistributable downloads](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
 
 ## Windows developer verification
 
