@@ -1,6 +1,6 @@
 # Windows desktop startup (#28)
 
-The managed supervisor starts embedding warmup and prepares PostgreSQL in parallel. Express and Next.js start together after both services pass their readiness checks. Electron verifies both local endpoints and installs the owner session before opening the study window.
+The managed supervisor starts embedding warmup and prepares PostgreSQL in parallel. Express and Next.js start together after PostgreSQL passes its readiness check. Electron verifies both endpoints and installs the owner session before opening the study window. The owner can use local study features that do not need embeddings while the model loads.
 
 ```mermaid
 flowchart TD
@@ -8,15 +8,19 @@ flowchart TD
   P --> D[Verify PostgreSQL readiness]
   L --> E[Start embedding worker and verify model readiness]
   D --> R[Prepare local provider storage key]
-  E --> R
   R --> A[Start and probe Express]
   R --> W[Start and probe Next.js]
   A --> S[Verify endpoints and install owner session]
   W --> S
   S --> U[Load and show study window]
+  E --> M[Send embedding readiness over private process IPC]
+  A --> M
+  M --> Q[Accept embedding requests]
 ```
 
-Every service retains its listener ownership and readiness probes. Shutdown stops Express and Next.js before the worker and database. If PostgreSQL fails to shut down gracefully, the supervisor leaves its process intact, stops embedding, and reports the database failure. A failed readiness check stops the managed runtime before Electron opens the study window.
+Every service retains its listener ownership and readiness probes. The host enables embedding requests after it verifies ownership of the loopback listener and receives a successful authenticated model health response. Until then, semantic search and ingestion return a retryable HTTP 503. Ingestion checks readiness before writing the resource record. The desktop generation queue can recover independently because its jobs already carry their input text and call the configured generation provider directly.
+
+Shutdown stops Express and Next.js before the worker and database. If PostgreSQL fails to shut down gracefully, the supervisor leaves its process intact, stops embedding, and reports the database failure. Failure before workspace readiness stops startup. A model readiness failure after the window opens stops the managed runtime and surfaces a startup error.
 
 Measure the packaged executable from process launch to study-window display for diagnostics. Release acceptance measures an interactive UI and full backend readiness on the required Windows x64 hardware. Repeat with a fresh profile, after restart, and on clean installed systems. [Platform targets](../../planning/platform-support.md)
 
@@ -36,4 +40,13 @@ Temporary instrumentation in the staged Electron process logged phase names and 
 | Owner session and window load duration after services are ready | 0.48 s | 0.51 s | 0.39 s | 0.43 s |
 | Study window shown, elapsed | 23.44 s | 19.45 s | 19.03 s | 18.09 s |
 
-On this host, overlapping database preparation and embedding warmup brought fresh-profile window display about 4 seconds earlier. Embedding warmup remains the longest phase. The fresh-profile window still exceeded 15 seconds and the restart still exceeded the warm UI target. The next design to evaluate is opening the study workspace after owner data is available while keeping embedding-dependent requests and recovered jobs gated until the model passes its real inference probe.
+On this host, overlapping database preparation and embedding warmup brought fresh-profile window display about 4 seconds earlier. Embedding warmup remained the longest phase, so the next comparison moved embedding readiness off the workspace startup path.
+
+| Separate readiness milestones on the same development host | Fresh profile | Restart |
+| --- | ---: | ---: |
+| Study window shown, elapsed in Electron | 10.64 s | 6.59 s |
+| Embedding health and readiness handoff, elapsed in Electron | 15.65 s | 16.55 s |
+
+The timed runs used the packaged executable and a disposable Local AppData profile. Both verified the owned local service processes, Express health, the Vietnamese home page, clean shutdown, and persistence of the cluster and wrapped provider key. A separate fresh-profile run created an owner topic before model readiness. Vietnamese semantic search and file input creation both returned HTTP 503 during warmup. The document endpoint confirmed no input was written, and semantic search returned HTTP 200 after the readiness handoff.
+
+Fresh-profile window display is below the 15 s cold target on this host. The 6.59 s restart milestone remains above both warm targets. Release acceptance still requires measuring interaction in the renderer and reproducing both readiness times on the required Windows hardware with the installed build.

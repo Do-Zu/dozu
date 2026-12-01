@@ -124,7 +124,7 @@ async function start() {
                 app.quit();
             },
         });
-        endpoints = await managedRuntime.ready;
+        endpoints = await managedRuntime.workspaceReady;
     } else {
         const uiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_UI_ORIGIN);
         const apiOrigin = loopbackOrigin(process.env.DOZU_DESKTOP_API_ORIGIN);
@@ -138,7 +138,7 @@ async function start() {
     const { uiOrigin, apiOrigin, capability } = endpoints;
     const browserSession = session.defaultSession;
     await installOwnerSession(uiOrigin, apiOrigin, capability, browserSession);
-    if (!quitting) await openStudyWindow(uiOrigin, browserSession);
+    if (!quitting) await Promise.all([openStudyWindow(uiOrigin, browserSession), managedRuntime?.ready]);
 }
 
 app.on('before-quit', (event) => {
@@ -166,6 +166,7 @@ app.on('second-instance', () => {
 void start().catch(async () => {
     if (quitting) return;
     await managedRuntime?.stop().catch(() => {});
+    if (quitting) return;
     dialog.showErrorBox('Do-Zu', 'The local workspace could not start. Check the local service setup and restart Do-Zu.');
     app.exit(1);
 });

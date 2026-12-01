@@ -5,6 +5,7 @@ import { getLocalUploadInfo } from '../uploads/files/localUpload.service';
 import { isDesktopRuntime } from '@/config/runtimePaths.config';
 import youtubeService from '../youtube/youtube.service';
 import { embeddingService } from '../embedding/v1/embedding.service';
+import { requireDesktopEmbeddingReady } from '../embedding/v1/api/desktopEmbedding.api';
 import { MetaDataInputEmbedding } from '../embedding/v1/embedding.type';
 import { IBalancedSegment } from '@/types/youtube/youtube.type';
 import {
@@ -131,6 +132,7 @@ class InputSetService {
         contentType: ResourceContentType;
         title?: string;
     }) => {
+        if (isDesktopRuntime && contentType !== RESOURCE_CONTENT_TYPE.MEDIA) requireDesktopEmbeddingReady();
         // Storage input set of topic
         let formattedMetadata: MetaDataInputSet = await this.convertYoutubeContentToBalancedSegments({ metadata, contentType });
         const desktopFile = isDesktopRuntime && contentType === RESOURCE_CONTENT_TYPE.FILE;

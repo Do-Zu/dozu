@@ -104,11 +104,11 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
     let stopping;
     let databasePreparation;
 
-    function startChild(name, executable, args, cwd, settings = {}) {
+    function startChild(name, executable, args, cwd, settings = {}, stdio = 'ignore') {
         if (stopping) throw new Error('Desktop startup was stopped.');
         const child = spawn(executable, args, {
             cwd, env: { ...env, ...settings }, windowsHide: true,
-            shell: false, stdio: 'ignore',
+            shell: false, stdio,
         });
         const record = { name, child, exited: new Promise(resolve => child.once('close', resolve)), failed: false };
         children.push(record);
@@ -163,7 +163,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
         return stopping;
     }
 
-    const ready = (async () => {
+    const startup = (async () => {
         const [embeddingPort, apiPort, uiPort, databasePort] = await allocatePorts(managePostgres ? 4 : 3);
         if (stopping) throw new Error('Desktop startup was stopped.');
         const embeddingOrigin = `http://${HOST}:${embeddingPort}`;
@@ -223,11 +223,7 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             });
         }
 
-        await Promise.all([
-            checkDatabase?.(),
-            waitUntilReady(worker, embeddingPort, async () =>
-                (await request(embeddingOrigin, '/health', 'GET', { Authorization: `Bearer ${embeddingToken}` })).status === 200),
-        ]);
+        await checkDatabase?.();
 
         const providerStorageKey = await prepareProviderStorageKey(dataRoot, safeStorage);
         const backend = startChild('API', node, [api], path.dirname(api), {
@@ -235,9 +231,10 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_DATABASE_URL: database.href,
             DOZU_DESKTOP_PROVIDER_STORAGE_KEY: providerStorageKey,
             DOZU_DESKTOP_UI_ORIGIN: uiOrigin, DOZU_DESKTOP_BOOTSTRAP_TOKEN: capability,
+            DOZU_DESKTOP_MANAGED_EMBEDDING: '1',
             EMBEDDING_API_URL: embeddingOrigin, DOZU_EMBEDDING_TOKEN: embeddingToken,
             UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),
-        });
+        }, ['ignore', 'ignore', 'ignore', 'ipc']);
         const frontend = startChild('UI', node, [ui], path.dirname(ui), {
             NODE_ENV: 'production', PORT: String(uiPort), HOSTNAME: HOST,
             DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_UI_ORIGIN: uiOrigin,
@@ -253,13 +250,28 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             throw new Error('A managed local service exited during startup.');
         }
         running = true;
-        return { uiOrigin, apiOrigin, capability };
-    })().catch(async (error) => {
+        const embeddingReady = async () => {
+            await waitUntilReady(worker, embeddingPort, async () =>
+                (await request(embeddingOrigin, '/health', 'GET', { Authorization: `Bearer ${embeddingToken}` })).status === 200);
+            await new Promise((resolve, reject) => {
+                backend.child.send('dozu:embedding-ready', error => error ? reject(error) : resolve());
+            });
+        };
+        return { endpoints: { uiOrigin, apiOrigin, capability }, embeddingReady };
+    })();
+
+    const workspaceReady = startup.then(({ endpoints }) => endpoints);
+    const ready = startup.then(async ({ endpoints, embeddingReady }) => {
+        await embeddingReady();
+        return endpoints;
+    }).catch(async (error) => {
         await stop();
         throw error;
     });
-
-    return { ready, stop };
+    // Consumers can await the milestones separately without an unhandled rejection.
+    void workspaceReady.catch(() => {});
+    void ready.catch(() => {});
+    return { workspaceReady, ready, stop };
 }
 
 module.exports = { startManagedRuntime };
