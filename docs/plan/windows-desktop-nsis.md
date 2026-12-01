@@ -38,6 +38,10 @@ The complete unsigned `Dozu-0.0.0-windows-x64.exe` with upgrade and uninstall su
 
 The `Dozu-0.1.0-windows-x64-unsigned.exe` development setup is 739,118,050 bytes and has Windows file version `0.1.0.0`. The rebuilt distribution, including its inventory, is 2,149,381,323 bytes. Archive extraction verified all 63,886 payload files and the embedded upgrade helper, extractor, and Microsoft prerequisite. The setup SHA-256 is `8519e4e8182c34ee624dce6c44b82dd80e38a859902a32444c663b14e2bda26e`.
 
+The development rebuild from `da1ab54` includes [workspace startup during model warmup](windows-desktop-startup.md). Its Windows file version is `0.1.0.0` and Authenticode status is `NotSigned`. The setup is 739,104,497 bytes. The extracted distribution, including its inventory, is 2,149,383,382 bytes. The setup SHA-256 is `c8b3a6d300a77933342a9bb78ab40429221d207382d8c3daffb97b8cbb38d826`.
+
+The archive check verified all 63,886 inventoried files by path, size, and SHA-256. It also verified the embedded upgrade helper against source and the Microsoft prerequisite and extractor against their pinned hashes. For this check, use an NSIS-capable reader for the outer setup and the verified 7-Zip 26.06 extractor for the inner archive. Enumerate the temporary extraction with extended-length Windows paths so the directory prefix cannot hide deeply nested dependencies.
+
 The host had an older system VC++ runtime, so testing used archive extraction for the full setup and an isolated fixture for install and uninstall. The [Windows upgrade plan](windows-desktop-upgrade.md) records the staged replacement flow and its two-version fixture. Signing, clean-machine prerequisite and restart scenarios, and upgrade testing with a real workspace remain open.
 
 ## Clean Windows prerequisite matrix
