@@ -44,6 +44,8 @@ The archive check verified all 63,886 inventoried files by path, size, and SHA-2
 
 The subsequent unsigned setup built from `8f2aefa` includes earlier frontend startup. It is 739,104,452 bytes with SHA-256 `71df6081fab4f006e302016370201ef167f8028b2d86f254438ea8cc80808078`. The same extraction check verified all 63,886 inventoried files and the bundled prerequisite, extractor, and upgrade helper. Clean Windows installation, upgrade, uninstall, and signing remain open.
 
+The unsigned setup built with desktop web code through `2e5837f` includes the [personal navigation and route boundaries](desktop-navigation-scope.md). It is 739,135,349 bytes with SHA-256 `8d57fbe9569221d6523f006f66e6168a7d273b6a0e392201f7eb12e98607c9b7`. Extraction verified all 63,886 inventoried files and the pinned prerequisite, extractor, and upgrade helper. It remains a development installer pending clean Windows lifecycle testing and signing.
+
 The host had an older system VC++ runtime, so testing used archive extraction for the full setup and an isolated fixture for install and uninstall. The [Windows upgrade plan](windows-desktop-upgrade.md) records the staged replacement flow and its two-version fixture. Signing, clean-machine prerequisite and restart scenarios, and upgrade testing with a real workspace remain open.
 
 ## Clean Windows prerequisite matrix
