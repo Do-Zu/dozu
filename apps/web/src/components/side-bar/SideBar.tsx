@@ -33,6 +33,7 @@ import { useUpgradeModal } from '@/stores/features/subscription/useUpgradeModal'
 import { Button } from '@/components/ui/button';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { useState } from 'react';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 const items = [
     {
@@ -79,7 +80,7 @@ export function AppSidebar() {
     const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
 
     const isUpgradeButtonVisible =
-        isAuthenticated && currentPlanUser?.plan?.name?.toLocaleLowerCase().includes(NAME_CONVERSION_PLAN_UPGRADE);
+        !isDesktopBuild && isAuthenticated && currentPlanUser?.plan?.name?.toLocaleLowerCase().includes(NAME_CONVERSION_PLAN_UPGRADE);
 
     const { isDisplayPackages } = safeDestructure(getConfigLayoutPackageForSidebar(pathname));
 

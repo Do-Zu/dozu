@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import AuthButton from '@/components/toolbar/AuthButton';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 import { Home, Users, BarChart3, TrendingUp, DollarSign, Wallet, MessageSquare } from 'lucide-react';
 
 interface SidebarProps {
@@ -91,7 +92,7 @@ export function Sidebar({ className }: SidebarProps) {
             </div>
 
             <div className="flex flex-col gap-1 flex-1 overflow-y-auto scrollbar-hide">
-                {navItems.map((item) => {
+                {navItems.filter((item) => !isDesktopBuild || !['/admin/subscriptions', '/admin/revenue', '/admin/payments'].includes(item.href)).map((item) => {
                     const isActive = pathname === item.href;
                     const Icon = item.icon;
 

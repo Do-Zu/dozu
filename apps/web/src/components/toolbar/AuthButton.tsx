@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useAppDispatch } from '@/stores/hooks';
 import { logout } from '@/stores/features/auth/authSlice';
 import { useRoleChecker } from '@/hooks/useRoleChecker';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 /**
  * Unified auth action button.
@@ -51,6 +52,7 @@ export function AuthButton() {
         }
     };
 
+    if (isDesktopBuild) return null;
     if (loading) return <LoadingPage isOverlay={true} />;
 
     if (!isAuthenticated) {

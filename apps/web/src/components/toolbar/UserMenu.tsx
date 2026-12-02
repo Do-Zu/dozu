@@ -21,6 +21,7 @@ import LoadingPage from '@/app/loading';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch } from '@/stores/hooks';
 import { logout } from '@/stores/features/auth/authSlice';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 import { ROUTES } from '@/utils/constants/routes';
 import { cn } from '@/lib/utils';
 import { useLanguageSwitcher } from '@/hooks/useLanguageSwitcher';
@@ -196,14 +197,18 @@ export function UserMenu() {
                                 </DropdownMenuItem>
                             );
                         })}
-                    <DropdownMenuItem
-                        onClick={handleLogout}
-                        className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400"
-                    >
-                        <LogOut className="mr-2 h-4 w-4" />
-                        {t('logout')}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
+                    {!isDesktopBuild && (
+                        <>
+                            <DropdownMenuItem
+                                onClick={handleLogout}
+                                className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400"
+                            >
+                                <LogOut className="mr-2 h-4 w-4" />
+                                {t('logout')}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                        </>
+                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
