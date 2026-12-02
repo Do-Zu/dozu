@@ -1,6 +1,6 @@
 # Windows desktop startup (#28)
 
-The managed supervisor starts embedding warmup and prepares PostgreSQL in parallel. Express and Next.js start together after PostgreSQL passes its readiness check. Electron verifies both endpoints and installs the owner session before opening the study window. The owner can use local study features that do not need embeddings while the model loads.
+The managed supervisor starts Next.js and embedding warmup while preparing PostgreSQL. Express starts after PostgreSQL passes its readiness check. Electron verifies both endpoints and installs the owner session before opening the study window. The owner can use local study features that do not need embeddings while the model loads.
 
 ```mermaid
 flowchart TD
@@ -9,7 +9,7 @@ flowchart TD
   L --> E[Start embedding worker and verify model readiness]
   D --> R[Prepare local provider storage key]
   R --> A[Start and probe Express]
-  R --> W[Start and probe Next.js]
+  L --> W[Start and probe Next.js]
   A --> S[Verify endpoints and install owner session]
   W --> S
   S --> U[Load and show study window]
@@ -20,7 +20,7 @@ flowchart TD
 
 Every service retains its listener ownership and readiness probes. The host enables embedding requests after it verifies ownership of the loopback listener and receives a successful authenticated model health response. Until then, semantic search and ingestion return a retryable HTTP 503. Ingestion checks readiness before writing the resource record. The desktop generation queue can recover independently because its jobs already carry their input text and call the configured generation provider directly.
 
-Shutdown stops Express and Next.js before the worker and database. If PostgreSQL fails to shut down gracefully, the supervisor leaves its process intact, stops embedding, and reports the database failure. Failure before workspace readiness stops startup. A model readiness failure after the window opens stops the managed runtime and surfaces a startup error.
+Shutdown stops processes in reverse start order. If PostgreSQL fails to shut down gracefully, the supervisor leaves its process intact, stops the remaining services, and reports the database failure. Failure before workspace readiness stops startup. A model readiness failure after the window opens stops the managed runtime and surfaces a startup error.
 
 Measure the packaged executable from process launch to study-window display for diagnostics. Release acceptance measures an interactive UI and full backend readiness on the required Windows x64 hardware. Repeat with a fresh profile, after restart, and on clean installed systems. [Platform targets](../../planning/platform-support.md)
 
@@ -56,3 +56,5 @@ Fresh-profile window display is below the 15 s cold target on this host. The 6.5
 A separate development run used Electron's renderer to click the home page's Progress button and checked that client-side navigation reached `/en/progress`. The elapsed time from Electron process start to navigation was 15.92 s with a fresh profile and 6.59 s after restart. The probe verifies that this button responded and changed the route. The progress page's complete data rendering was not timed. The fixture closed the app after navigation, so this run does not measure full embedding readiness. Both launches retained the database cluster and provider key and stopped PostgreSQL cleanly.
 
 The fresh-profile navigation exceeded the 15 s target on this development host. Repeat the interaction and measure completed page rendering on the installed build and minimum hardware before accepting the performance requirement.
+
+Starting Next.js during database preparation reduced the same fresh-profile route-change measurement from 15.92 s to 11.09 s in a subsequent single development run. The restart measurement was 6.50 s. Both runs verified owned services, local database and provider-key persistence, and clean PostgreSQL shutdown. These individual measurements do not establish repeatability or completed page rendering. The restart measurement remains above the warm target.

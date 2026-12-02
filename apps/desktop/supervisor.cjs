@@ -182,6 +182,11 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
                 await request(embeddingOrigin, '/shutdown', 'POST', { Authorization: `Bearer ${embeddingToken}` });
             }
         };
+        const frontend = startChild('UI', node, [ui], path.dirname(ui), {
+            NODE_ENV: 'production', PORT: String(uiPort), HOSTNAME: HOST,
+            DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_UI_ORIGIN: uiOrigin,
+            DOZU_DESKTOP_API_ORIGIN: apiOrigin,
+        });
         let checkDatabase;
         if (managePostgres) {
             const externallyProvisioned = !!database;
@@ -235,11 +240,6 @@ function startManagedRuntime({ root, dataRoot, databaseUrl, managePostgres, safe
             EMBEDDING_API_URL: embeddingOrigin, DOZU_EMBEDDING_TOKEN: embeddingToken,
             UPLOAD_DIR: path.join(dataRoot, 'files', 'uploads'),
         }, ['ignore', 'ignore', 'ignore', 'ipc']);
-        const frontend = startChild('UI', node, [ui], path.dirname(ui), {
-            NODE_ENV: 'production', PORT: String(uiPort), HOSTNAME: HOST,
-            DOZU_RUNTIME_PROFILE: 'desktop', DOZU_DESKTOP_UI_ORIGIN: uiOrigin,
-            DOZU_DESKTOP_API_ORIGIN: apiOrigin,
-        });
         await Promise.all([
             waitUntilReady(backend, apiPort, async () => (await request(apiOrigin, '/health')).status === 200),
             waitUntilReady(frontend, uiPort, async () =>
