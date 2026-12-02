@@ -65,7 +65,6 @@ async function installOwnerSession(uiOrigin, apiOrigin, capability, browserSessi
 }
 
 function openStudyWindow(uiOrigin, browserSession) {
-    browserSession.setPermissionRequestHandler((_contents, _permission, respond) => respond(false));
     browserSession.setPermissionCheckHandler(() => false);
     const window = new BrowserWindow({
         show: false,
@@ -78,6 +77,33 @@ function openStudyWindow(uiOrigin, browserSession) {
             sandbox: true,
             webSecurity: true,
         },
+    });
+    browserSession.setPermissionRequestHandler((contents, permission, respond, details) => {
+        let requestingUrl;
+        try {
+            requestingUrl = new URL(details.requestingUrl);
+        } catch {
+            respond(false);
+            return;
+        }
+        if (contents !== window.webContents || permission !== 'media' || !details.isMainFrame
+            || requestingUrl.origin !== uiOrigin || details.mediaTypes?.length !== 1
+            || details.mediaTypes[0] !== 'audio') {
+            respond(false);
+            return;
+        }
+        const vietnamese = requestingUrl.pathname.startsWith('/vi/');
+        void dialog.showMessageBox(window, {
+            type: 'question',
+            title: 'Dozu',
+            message: vietnamese ? 'Cho phép Dozu sử dụng micrô để ghi âm?' : 'Allow Dozu to use the microphone for recording?',
+            buttons: vietnamese ? ['Cho phép', 'Từ chối'] : ['Allow', 'Deny'],
+            defaultId: 1,
+            cancelId: 1,
+            noLink: true,
+        }).then(({ response }) => {
+            respond(response === 0 && !window.isDestroyed() && window.webContents.getURL() === details.requestingUrl);
+        }).catch(() => respond(false));
     });
     const restrictNavigation = (event) => {
         if (event.isMainFrame === false) return;
