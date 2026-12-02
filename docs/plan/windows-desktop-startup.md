@@ -50,3 +50,9 @@ On this host, overlapping database preparation and embedding warmup brought fres
 The timed runs used the packaged executable and a disposable Local AppData profile. Both verified the owned local service processes, Express health, the Vietnamese home page, clean shutdown, and persistence of the cluster and wrapped provider key. A separate fresh-profile run created an owner topic before model readiness. Vietnamese semantic search and file input creation both returned HTTP 503 during warmup. The document endpoint confirmed no input was written, and semantic search returned HTTP 200 after the readiness handoff.
 
 Fresh-profile window display is below the 15 s cold target on this host. The 6.59 s restart milestone remains above both warm targets. Release acceptance still requires measuring interaction in the renderer and reproducing both readiness times on the required Windows hardware with the installed build.
+
+## Renderer navigation probe
+
+A separate development run used Electron's renderer to click the home page's Progress button and checked that client-side navigation reached `/en/progress`. The elapsed time from Electron process start to navigation was 15.92 s with a fresh profile and 6.59 s after restart. The probe verifies that this button responded and changed the route. The progress page's complete data rendering was not timed. The fixture closed the app after navigation, so this run does not measure full embedding readiness. Both launches retained the database cluster and provider key and stopped PostgreSQL cleanly.
+
+The fresh-profile navigation exceeded the 15 s target on this development host. Repeat the interaction and measure completed page rendering on the installed build and minimum hardware before accepting the performance requirement.
