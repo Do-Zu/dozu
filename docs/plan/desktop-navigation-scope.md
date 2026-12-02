@@ -9,4 +9,8 @@ flowchart TD
   D -->|No| W[Show website navigation and account controls]
 ```
 
-Direct desktop routes and all retained screens still require a separate feature audit. Test both build profiles and the packaged desktop renderer before release.
+Desktop requests for excluded authentication, payment, classroom, and teacher routes redirect to the local home page. Administrative payment, revenue, subscription, plan, and teacher-request routes use the same redirect. The redirect checks complete path segments and retains English or Vietnamese when present. Website routes continue through the existing locale middleware.
+
+All retained screens still require a separate feature audit. Test both build profiles and the packaged desktop renderer before release.
+
+The desktop production build redirected English, Vietnamese, nested, and unprefixed examples to the matching home locale. It served `/vi/admin/llm-providers` and kept `/en/payment-history` outside the payment prefix check. Both desktop and website builds compiled. A standalone website probe without its backend configuration returned HTTP 500 for the tested pages, so website runtime behavior still requires verification with its configured services.
