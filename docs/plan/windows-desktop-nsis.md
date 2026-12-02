@@ -30,6 +30,8 @@ The packaged version comes from the desktop app manifest. Version `0.1.0` is the
 
 Setup requires elevation for Program Files and the shared runtime. The default target is `Dozu` under 64-bit Program Files. The preflight checks the payload-derived path limit, 10 GB on the installation volume, and room on the temporary volume for the compressed archive. Setup leaves application launch to the user so the app starts under their normal Windows account. The uninstaller validates the registered installation and its directories, removes files listed in the verified payload, and removes its shortcut and registration. User data is kept by default. Interactive uninstall offers the [confirmed local data deletion choice](windows-desktop-uninstall-data.md).
 
+The selected prerequisite strategy is Microsoft’s centrally serviced x64 VC++ redistributable installer. Setup bundles `vc_redist.x64.exe` for offline installation, runs it elevated only when the compatible runtime is missing or older than the minimum, and records a required restart. This keeps runtime servicing with Microsoft and avoids application-local CRT copies.
+
 ## Developer verification
 
 Directly adding all unpacked files exceeded the NSIS compiler's memory-mapped data block. The build now compresses them before invoking NSIS. A workspace-only fixture passed silent install and uninstall using the same NSIS logic with an isolated registry key, a fake redistributable, and a short test path. It extracted the expected file, created and removed the shortcut and registration, and preserved a neighboring file.
@@ -45,6 +47,8 @@ The archive check verified all 63,886 inventoried files by path, size, and SHA-2
 The subsequent unsigned setup built from `8f2aefa` includes earlier frontend startup. It is 739,104,452 bytes with SHA-256 `71df6081fab4f006e302016370201ef167f8028b2d86f254438ea8cc80808078`. The same extraction check verified all 63,886 inventoried files and the bundled prerequisite, extractor, and upgrade helper. Clean Windows installation, upgrade, uninstall, and signing remain open.
 
 The unsigned setup built with desktop web code through `2e5837f` includes the [personal navigation and route boundaries](desktop-navigation-scope.md). It is 739,135,349 bytes with SHA-256 `8d57fbe9569221d6523f006f66e6168a7d273b6a0e392201f7eb12e98607c9b7`. Extraction verified all 63,886 inventoried files and the pinned prerequisite, extractor, and upgrade helper. It remains a development installer pending clean Windows lifecycle testing and signing.
+
+The unsigned setup rebuilt from `a41f2ac` includes the packaged media import and recording changes. `Dozu-0.1.0-windows-x64-unsigned.exe` is 739,102,235 bytes with SHA-256 `705c2c519a4fda85cd9eb59db3375c75cce8b4ef3dd8fdeaf80c4b542cce56b1`. Extraction verified all 63,886 inventoried files by path, size, and SHA-256, as well as the embedded VC++ installer, 7-Zip extractor, and upgrade helper. This verifies archive integrity only; clean Windows installation, upgrade, uninstall, prerequisite restart behavior, and signing remain open.
 
 The host had an older system VC++ runtime, so testing used archive extraction for the full setup and an isolated fixture for install and uninstall. The [Windows upgrade plan](windows-desktop-upgrade.md) records the staged replacement flow and its two-version fixture. Signing, clean-machine prerequisite and restart scenarios, and upgrade testing with a real workspace remain open.
 
