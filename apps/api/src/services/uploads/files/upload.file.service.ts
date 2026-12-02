@@ -10,6 +10,7 @@ import { FileProcessingStatus } from '@/types/generate/generate.type';
 import { PresignedUrlRequest, PresignedUrlResponse } from '@/types/uploads/upload.types';
 import { getSystemDate } from '@/utils/date';
 import sanitize from 'sanitize-filename';
+import { ALLOWED_MEDIA_EXT, ALLOWED_MEDIA_MIME_TYPES } from '@/utils/file/file.constant';
 import {
     assertOwnedDataFilename,
     assertOwnedDataFilePath,
@@ -105,6 +106,7 @@ export class UploadFileService {
                 'application/x-7z-compressed',
                 'application/x-tar',
                 'application/gzip',
+                ...(isDesktopRuntime ? [...ALLOWED_MEDIA_MIME_TYPES, 'audio/webm'] : []),
             ],
             uploadDir: resolveDataPath(config?.uploadDir, generateConfig.uploadDir),
             allowedExtensions: config?.allowedExtensions || [
@@ -116,6 +118,7 @@ export class UploadFileService {
                 '.jpeg',
                 '.png',
                 '.jpg',
+                ...(isDesktopRuntime ? [...ALLOWED_MEDIA_EXT, '.webm'] : []),
             ],
         };
 

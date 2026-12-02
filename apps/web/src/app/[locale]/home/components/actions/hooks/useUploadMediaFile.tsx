@@ -30,7 +30,9 @@ export default function useUploadMediaFile() {
     const { setShowMedia: setIsOpen, setProcessingType, redirectTopicWorkspace } = useActionStore((state) => state);
 
     function validateAudioFile(audioFile: File) {
-        const validated = validateMediaType(audioFile, 'audio') && validateFileSize(audioFile, { isMedia: true });
+        const supportedType = validateMediaType(audioFile, 'audio')
+            || (isDesktopBuild && audioFile.name.toLowerCase().endsWith('.webm') && audioFile.type === 'audio/webm');
+        const validated = supportedType && validateFileSize(audioFile, { isMedia: true });
         if (!validated) {
             toast(
                 t('validations.fileRejected', {

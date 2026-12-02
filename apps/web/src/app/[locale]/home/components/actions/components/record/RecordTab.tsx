@@ -10,6 +10,7 @@ import { format } from 'date-fns';
 import { blobToFile } from '../../helper/helper';
 import useUploadMediaFile from '../../hooks/useUploadMediaFile';
 import { useActionStore } from '../../context/ActionContext';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 function AcquiringMedia() {
     return <LoadingNode title="Preparing" />;
@@ -25,7 +26,8 @@ export default function RecordTab() {
 
     const audioRecorder = useReactMediaRecorder({
         audio: true,
-        blobPropertyBag: { type: `audio/mpeg` },
+        blobPropertyBag: { type: isDesktopBuild ? 'audio/webm' : 'audio/mpeg' },
+        mediaRecorderOptions: isDesktopBuild ? { mimeType: 'audio/webm' } : undefined,
         onStop(blobUrl, blob) {
             if (!submitAfterStopRef.current) return;
             handleSubmit(blob);
@@ -58,7 +60,8 @@ export default function RecordTab() {
     }
 
     async function handleSubmit(blob: Blob) {
-        const file = blobToFile(blob, `Recording (${format(new Date(), "dd-MM HH'h'mm")})${AUDIO_RECORD_EXT}`);
+        const extension = isDesktopBuild ? '.webm' : AUDIO_RECORD_EXT;
+        const file = blobToFile(blob, `Recording (${format(new Date(), "dd-MM HH'h'mm")})${extension}`);
         if (!validateAudioFile(file)) {
             return;
         }

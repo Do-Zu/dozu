@@ -28,4 +28,6 @@ flowchart TD
   C -->|No| D
 ```
 
-An instrumented packaged Electron probe used a simulated microphone and accepted the prompt. Audio access returned one track and a camera request was denied, on fresh and restarted profiles. The fixture substituted the dialog answer and did not exercise an actual device or the recording controls. The current recorder labels the browser's recording as MP3 without validating its actual encoding. Correct the desktop recording format and verify capture, save, restart, and playback before treating recording as complete.
+An instrumented packaged Electron probe used a simulated microphone and accepted the prompt. Audio access returned one track and a camera request was denied, on fresh and restarted profiles. The fixture substituted the dialog answer and did not exercise an actual device or the recording controls.
+
+Desktop recording now requests `audio/webm`, writes a `.webm` file, and allows that format through desktop audio validation. Desktop upload also accepts the existing audio and video formats in the media picker. The website retains its existing recording and upload configuration. A separate Electron probe recorded 800 ms from a simulated microphone on fresh and restarted profiles. Both blobs used the WebM MIME type and began with the WebM container signature. This probe exercised Chromium's recorder directly. End-to-end capture through the application controls, upload, restart, and playback still need verification with a real microphone and the rebuilt application.
