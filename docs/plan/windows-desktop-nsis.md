@@ -42,6 +42,8 @@ The development rebuild from `da1ab54` includes [workspace startup during model 
 
 The archive check verified all 63,886 inventoried files by path, size, and SHA-256. It also verified the embedded upgrade helper against source and the Microsoft prerequisite and extractor against their pinned hashes. For this check, use an NSIS-capable reader for the outer setup and the verified 7-Zip 26.06 extractor for the inner archive. Enumerate the temporary extraction with extended-length Windows paths so the directory prefix cannot hide deeply nested dependencies.
 
+The subsequent unsigned setup built from `8f2aefa` includes earlier frontend startup. It is 739,104,452 bytes with SHA-256 `71df6081fab4f006e302016370201ef167f8028b2d86f254438ea8cc80808078`. The same extraction check verified all 63,886 inventoried files and the bundled prerequisite, extractor, and upgrade helper. Clean Windows installation, upgrade, uninstall, and signing remain open.
+
 The host had an older system VC++ runtime, so testing used archive extraction for the full setup and an isolated fixture for install and uninstall. The [Windows upgrade plan](windows-desktop-upgrade.md) records the staged replacement flow and its two-version fixture. Signing, clean-machine prerequisite and restart scenarios, and upgrade testing with a real workspace remain open.
 
 ## Clean Windows prerequisite matrix
