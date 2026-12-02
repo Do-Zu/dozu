@@ -19,6 +19,7 @@ import {
 } from '../constants/validate';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { isDesktopBuild } from '@/configs/desktopRuntime';
 
 export default function useUploadMediaFile() {
     const t = useTranslations('generate.fileTab');
@@ -77,9 +78,9 @@ export default function useUploadMediaFile() {
             toastManager.showProgress('Adding content to workspace...');
 
             // step 3: get transcript segments
-            const transcriptSegments = await mediaTranscriptionService.getTranscripSegmentsFromMediaFile({
-                file,
-            });
+            const transcriptSegments = isDesktopBuild
+                ? []
+                : await mediaTranscriptionService.getTranscripSegmentsFromMediaFile({ file });
 
             // step 4: insert input set
             const payload: MediaResourceMetadata = { ...fileUploadResult, content: transcriptSegments };
