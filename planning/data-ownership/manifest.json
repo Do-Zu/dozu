@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "productId": "dozu-desktop",
+  "status": "proposed-contract",
+  "issue": "https://github.com/Do-Zu/dozu/issues/34",
+  "currentReleaseTargets": [
+    "win32-x64"
+  ],
+  "futureTargetsNotIncludedInWindowsAcceptance": [
+    "darwin-x64",
+    "darwin-arm64",
+    "linux-x64"
+  ],
+  "platformRoots": {
+    "win32": {
+      "base": "%LOCALAPPDATA%",
+      "relative": "Do-Zu/Dozu",
+      "roaming": false
+    },
+    "darwin-future": {
+      "base": "~/Library/Application Support",
+      "relative": "Do-Zu/Dozu",
+      "status": "proposal-only-native-validation-required"
+    },
+    "linux-future": {
+      "base": "$XDG_DATA_HOME",
+      "fallbackBase": "$HOME/.local/share",
+      "relative": "dozu",
+      "status": "proposal-only-native-validation-required"
+    }
+  },
+  "rootEnvironment": {
+    "name": "DOZU_DATA_DIR",
+    "setBy": "electron-main-before-managed-services-start",
+    "mustBeAbsolute": true,
+    "mustBeOwnedByCurrentOsUser": true,
+    "websiteDefault": "process.cwd()",
+    "desktopMayWriteOutsideRoot": "only-explicit-user-selected-import-or-export"
+  },
+  "installedResources": {
+    "root": "Electron process.resourcesPath",
+    "mutableByOrdinaryUser": false,
+    "contains": [
+      "frontend and backend runtimes",
+      "PostgreSQL executables and required native libraries",
+      "Python runtime and embedding service",
+      "pinned baseline model and tokenizer",
+      "conversion, browser, font, and media resources"
+    ],
+    "missingResourceBehavior": "fail-with-repair-guidance; never-download-at-runtime"
+  },
+  "directories": [
+    {
+      "id": "postgres-cluster",
+      "path": "database/cluster",
+      "owner": "postgres-process-as-current-os-user",
+      "contains": [
+        "database-files",
+        "write-ahead-log"
+      ],
+      "sourceOfTruth": true,
+      "backup": "consistent-postgresql-backup",
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "user-uploads",
+      "path": "files/uploads",
+      "owner": "express-api",
+      "sourceOfTruth": true,
+      "backup": "include-with-matching-database-snapshot",
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "generated-content",
+      "path": "files/generated",
+      "owner": "express-api",
+      "sourceOfTruth": true,
+      "backup": "include-with-matching-database-snapshot",
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "conversion-inputs",
+      "path": "files/conversion/incoming",
+      "owner": "conversion-worker",
+      "sourceOfTruth": false,
+      "cleanup": "remove-after-owning-job-completes"
+    },
+    {
+      "id": "conversion-output-staging",
+      "path": "files/conversion/outgoing",
+      "owner": "conversion-worker",
+      "sourceOfTruth": false,
+      "cleanup": "promote-retained-output-to-files/generated-otherwise-remove-after-job"
+    },
+    {
+      "id": "logs",
+      "path": "logs",
+      "owner": "supervisor-and-managed-services",
+      "containsSecrets": false,
+      "sourceOfTruth": false,
+      "cleanup": "delete-only-after-explicit-uninstall-choice",
+      "retentionPolicy": "rotation-limit-to-be-decided-by-implementation"
+    },
+    {
+      "id": "cache",
+      "path": "cache",
+      "owner": "desktop-and-managed-services",
+      "sourceOfTruth": false,
+      "cleanup": "disposable-after-stopping-owning-process"
+    },
+    {
+      "id": "electron-user-data",
+      "path": "electron",
+      "owner": "electron",
+      "sourceOfTruth": "mixed",
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "electron-session",
+      "path": "browser/session",
+      "owner": "electron-session",
+      "contains": [
+        "cookies",
+        "local-storage",
+        "indexeddb",
+        "browser-session-state"
+      ],
+      "sourceOfTruth": "may-contain-user-session-state",
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "temporary-work",
+      "path": "tmp/<instance-id>",
+      "owner": "owning-app-instance",
+      "sourceOfTruth": false,
+      "cleanup": "remove-only-after-owning-process-is-stopped"
+    },
+    {
+      "id": "local-backups",
+      "path": "backups",
+      "owner": "backup-manager",
+      "sourceOfTruth": true,
+      "cleanup": "delete-only-after-explicit-uninstall-choice"
+    },
+    {
+      "id": "update-staging",
+      "path": "updates/staging",
+      "owner": "updater",
+      "sourceOfTruth": false,
+      "cleanup": "retain-while-update-or-recovery-is-active"
+    }
+  ],
+  "databaseRecords": {
+    "owner": "per-user-postgresql",
+    "sourceOfTruth": [
+      "local accounts and roles",
+      "settings and study progress",
+      "durable desktop job metadata and results when issue 30 is implemented",
+      "relative file references and generated-content ownership"
+    ],
+    "redisWebsiteProfile": "unchanged",
+    "desktopJobMigrationStatus": "decision-recorded-implementation-pending"
+  },
+  "externalStores": [
+    {
+      "id": "windows-credential-manager",
+      "platform": "win32",
+      "contains": [
+        "provider credentials",
+        "DoZu Desktop bootstrap secrets"
+      ],
+      "serviceNameScope": "DoZu Desktop only",
+      "cleanup": "remove-app-scoped-entries-only-after-explicit-delete-choice",
+      "plaintextFilesAllowed": false
+    }
+  ],
+  "externalUserPaths": {
+    "examples": [
+      "user-selected-import-source",
+      "user-selected-export-destination"
+    ],
+    "insideDataRootRequired": false,
+    "includedInAppBackup": false,
+    "appMayDelete": false,
+    "accessPolicy": "only-for-explicit-user-request"
+  },
+  "permissions": {
+    "owner": "current-windows-user-sid",
+    "otherUsers": "no-access-by-default",
+    "installedResourcesWritable": false,
+    "requiredSystemPrincipals": "minimum-needed-by-installer-and-managed-processes",
+    "pathChecks": [
+      "absolute-root",
+      "canonical-root-and-existing-ancestors",
+      "reject-traversal-outside-root",
+      "reject-symlink-or-reparse-point-escape",
+      "verify-ownership-before-create-and-use"
+    ]
+  },
+  "backup": {
+    "database": "consistent-postgresql-backup; never-copy-live-cluster",
+    "files": "capture-with-matching-database-snapshot",
+    "include": [
+      "database/cluster",
+      "files/uploads",
+      "files/generated",
+      "required-settings"
+    ],
+    "exclude": [
+      "cache",
+      "tmp",
+      "active-update-staging",
+      "installed-resources",
+      "external-user-paths"
+    ]
+  },
+  "uninstall": {
+    "offersKeepData": true,
+    "offersDeleteAllAppOwnedData": true,
+    "defaultChoice": "keep-data",
+    "deleteAppOwnedBackups": true,
+    "deleteAppScopedCredentials": true,
+    "neverDelete": [
+      "external-user-paths",
+      "unrelated-browser-profiles",
+      "other-app-credentials"
+    ],
+    "reportPartialCleanup": true
+  },
+  "evidenceStatus": {
+    "windowsPathContractDefined": true,
+    "windowsPackagedPathResolution": false,
+    "windowsAclEnforcement": false,
+    "canonicalEscapeEnforcement": false,
+    "backupRestoreIntegration": false,
+    "uninstallDeleteIntegration": false,
+    "macosLinuxNativeValidation": "deferred-to-future-platform-support"
+  }
+}
