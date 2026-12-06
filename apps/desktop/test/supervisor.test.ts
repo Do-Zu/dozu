@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { SidecarSupervisor } from '../src/supervisor/sidecar-supervisor';
-import { SidecarProcess, SidecarSpec, SidecarStartError, LaunchContext } from '../src/supervisor/types';
+import { SidecarProcess, SidecarSpec, SidecarStartError, SidecarStoppedError, LaunchContext } from '../src/supervisor/types';
 
 /** A fake process the test can crash or make ready. */
 class FakeProc implements SidecarProcess {
@@ -68,6 +68,17 @@ describe('sidecar supervisor', () => {
         expect(info.state).toBe('ready');
         expect(h.procs).toHaveLength(2);
         await h.sup.stop();
+    });
+
+    it('treats stop() during start as stopped, not failed', async () => {
+        const h = harness({ readyOnAttempt: () => false });
+        const p = h.sup.start();
+        const settled = p.then(() => 'ok', (e) => e);
+        await until(() => h.procs.length === 1);
+        await h.sup.stop();
+        expect(await settled).toBeInstanceOf(SidecarStoppedError);
+        expect(h.sup.info().state).toBe('stopped');
+        expect(h.procs).toHaveLength(1);
     });
 
     it('rejects with SidecarStartError and state failed when it never becomes ready', async () => {

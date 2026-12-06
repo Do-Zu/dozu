@@ -86,3 +86,11 @@ export class SidecarStartError extends Error {
         this.name = 'SidecarStartError';
     }
 }
+
+/** start() was cut short by stop(), e.g. the Learner quit while the sidecar was starting. Not a failure. */
+export class SidecarStoppedError extends Error {
+    constructor(public readonly sidecar: string) {
+        super(`${sidecar}: stopped while starting`);
+        this.name = 'SidecarStoppedError';
+    }
+}

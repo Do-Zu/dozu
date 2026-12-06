@@ -7,7 +7,7 @@ import { APP_ORIGIN, contentSecurityPolicy, createAppResolver } from './protocol
 import { localServiceSpec, resolveLocalServiceEntry } from './service/local-service';
 import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
-import { SidecarInfo } from './supervisor/types';
+import { SidecarInfo, SidecarStoppedError } from './supervisor/types';
 import { errorPage, startingPage } from './window/error-page';
 
 const LOCALES = ['en', 'vi'] as const;
@@ -164,6 +164,7 @@ async function startLocalService(): Promise<void> {
         const info = await sup.start();
         openApp(info, sup.launchToken);
     } catch (e) {
+        if (e instanceof SidecarStoppedError) return; // quitting: no error page
         showFailure((e as Error).message);
     }
 }

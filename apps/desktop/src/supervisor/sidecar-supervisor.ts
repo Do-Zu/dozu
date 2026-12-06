@@ -6,6 +6,7 @@ import {
     SidecarProcess,
     SidecarSpec,
     SidecarStartError,
+    SidecarStoppedError,
     SidecarState,
     SupervisorDeps,
     SupervisorOptions,
@@ -98,7 +99,7 @@ export class SidecarSupervisor extends EventEmitter {
         this.setState('starting');
         let failure = 'did not start';
         for (let i = 1; i <= this.opts.maxStartAttempts; i++) {
-            if (this.stopping) throw new SidecarStartError(this.spec.name, 'stopped while starting');
+            if (this.stopping) throw new SidecarStoppedError(this.spec.name);
             const result = await this.launchAndWait();
             if (result === 'ready') {
                 this.watchForCrash();
@@ -108,6 +109,8 @@ export class SidecarSupervisor extends EventEmitter {
             this.log(`start attempt ${i}/${this.opts.maxStartAttempts} failed: ${failure}`);
             this.proc?.kill();
             await this.exited;
+            // a quit during start is not a failure: keep the 'stopped' state and skip the retry wait
+            if (this.stopping) throw new SidecarStoppedError(this.spec.name);
             if (i < this.opts.maxStartAttempts) await this.deps.sleep(this.backoff(i));
         }
         this.setState('failed', failure);
