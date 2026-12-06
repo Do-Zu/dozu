@@ -199,12 +199,23 @@ app.on('window-all-closed', () => {
 ipcMain.on('dozu:set-locale', (_e, locale: unknown) => {
     if (typeof locale === 'string') localeStore.set(locale);
 });
-ipcMain.on('dozu:quit', () => app.quit());
-ipcMain.on('dozu:retry', () => {
+// quit and retry belong to the error screen (a data: page loaded by main); app:// pages may not call them
+const fromErrorPage = (e: Electron.IpcMainEvent) => !!e.senderFrame?.url.startsWith('data:text/html');
+let retrying = false;
+ipcMain.on('dozu:quit', (e) => {
+    if (fromErrorPage(e)) app.quit();
+});
+ipcMain.on('dozu:retry', (e) => {
+    if (!fromErrorPage(e) || retrying) return; // one retry at a time, or a second supervisor would be orphaned
+    retrying = true;
     void (async () => {
-        showStatus(startingPage());
-        await stopLocalService();
-        await startLocalService();
+        try {
+            showStatus(startingPage());
+            await stopLocalService();
+            await startLocalService();
+        } finally {
+            retrying = false;
+        }
     })();
 });
 
