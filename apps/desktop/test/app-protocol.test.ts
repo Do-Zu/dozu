@@ -106,3 +106,21 @@ describe('content security policy', () => {
         expect(csp).toContain("object-src 'none'");
     });
 });
+
+import { parseByteRange } from '../src/protocol/app-protocol';
+
+describe('byte ranges', () => {
+    it('parses start-end, open-ended and suffix ranges', () => {
+        expect(parseByteRange('bytes=0-99', 1000)).toEqual({ start: 0, end: 99 });
+        expect(parseByteRange('bytes=900-', 1000)).toEqual({ start: 900, end: 999 });
+        expect(parseByteRange('bytes=-100', 1000)).toEqual({ start: 900, end: 999 });
+        expect(parseByteRange('bytes=0-5000', 1000)).toEqual({ start: 0, end: 999 });
+    });
+    it('ignores what it cannot use and rejects what cannot be satisfied', () => {
+        expect(parseByteRange(null, 10)).toBeNull();
+        expect(parseByteRange('items=0-1', 10)).toBeNull();
+        expect(parseByteRange('bytes=0-1,5-6', 10)).toBeNull();
+        expect(parseByteRange('bytes=20-30', 10)).toBe('unsatisfiable');
+        expect(parseByteRange('bytes=5-2', 10)).toBe('unsatisfiable');
+    });
+});

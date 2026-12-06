@@ -1,9 +1,10 @@
 import { app, BrowserWindow, ipcMain, net, protocol, session, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { platformFor } from './platform';
-import { APP_ORIGIN, contentSecurityPolicy, createAppResolver } from './protocol/app-protocol';
+import { APP_ORIGIN, contentSecurityPolicy, createAppResolver, parseByteRange } from './protocol/app-protocol';
 import { localServiceSpec, resolveLocalServiceEntry } from './service/local-service';
 import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
@@ -94,13 +95,29 @@ function registerAppProtocol(apiBase: () => string) {
         if (r.kind === 'bad-request') return new Response('bad request', { status: 400 });
         const file = r.file;
         if (!file) return new Response('not found', { status: r.kind === 'not-found' ? 404 : 500, headers: { 'content-type': r.contentType } });
-        const range = request.headers.get('range');
-        // forward Range so media and PDFs can seek; the file handler answers 206 with Content-Range
-        const res = await net.fetch(pathToFileURL(file).toString(), range ? { headers: { range } } : undefined);
+        const range = r.kind === 'file' ? parseByteRange(request.headers.get('range'), fs.statSync(file).size) : null;
+        if (range === 'unsatisfiable') return new Response(null, { status: 416, headers: { 'content-range': `bytes */${fs.statSync(file).size}` } });
+        if (range) {
+            // net.fetch(file://) ignores Range here, so answer 206 ourselves; media and PDFs need it to seek
+            const size = fs.statSync(file).size;
+            const body = Readable.toWeb(fs.createReadStream(file, { start: range.start, end: range.end })) as unknown as ReadableStream;
+            return new Response(body, {
+                status: 206,
+                headers: {
+                    ...headers,
+                    'content-type': r.contentType,
+                    'content-range': `bytes ${range.start}-${range.end}/${size}`,
+                    'content-length': String(range.end - range.start + 1),
+                    'accept-ranges': 'bytes',
+                },
+            });
+        }
+        const res = await net.fetch(pathToFileURL(file).toString());
         const h = new Headers(res.headers);
         for (const [k, v] of Object.entries(headers)) h.set(k, v);
         h.set('content-type', r.contentType);
-        return new Response(res.body, { status: r.kind === 'not-found' ? 404 : res.status, headers: h });
+        h.set('accept-ranges', 'bytes');
+        return new Response(res.body, { status: r.kind === 'not-found' ? 404 : 200, headers: h });
     });
 }
 
