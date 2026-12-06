@@ -94,11 +94,13 @@ function registerAppProtocol(apiBase: () => string) {
         if (r.kind === 'bad-request') return new Response('bad request', { status: 400 });
         const file = r.file;
         if (!file) return new Response('not found', { status: r.kind === 'not-found' ? 404 : 500, headers: { 'content-type': r.contentType } });
-        const res = await net.fetch(pathToFileURL(file).toString());
+        const range = request.headers.get('range');
+        // forward Range so media and PDFs can seek; the file handler answers 206 with Content-Range
+        const res = await net.fetch(pathToFileURL(file).toString(), range ? { headers: { range } } : undefined);
         const h = new Headers(res.headers);
         for (const [k, v] of Object.entries(headers)) h.set(k, v);
         h.set('content-type', r.contentType);
-        return new Response(res.body, { status: r.kind === 'not-found' ? 404 : 200, headers: h });
+        return new Response(res.body, { status: r.kind === 'not-found' ? 404 : res.status, headers: h });
     });
 }
 
