@@ -1,0 +1,16 @@
+{
+  "name": "dozu-static-export-prototype",
+  "private": true,
+  "description": "PROTOTYPE, throwaway: proves apps/web can run as a Next static export inside Electron.",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "node build.cjs desktop",
+    "build:all": "node build.cjs all",
+    "start": "electron . --scope=desktop",
+    "check": "electron . --scope=desktop --check",
+    "check:all": "electron . --scope=all --check"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}
