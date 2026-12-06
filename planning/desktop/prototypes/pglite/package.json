@@ -1,0 +1,29 @@
+{
+  "name": "dozu-prototype-pglite",
+  "private": true,
+  "description": "THROWAWAY prototype: can PGlite replace a separate PostgreSQL server for Dozu desktop? Not app code.",
+  "type": "module",
+  "scripts": {
+    "migrate:history": "node 01-migrate.mjs \"data/dữ liệu/Học viên/db-vector\" --vector",
+    "migrate:baseline": "node 01b-baseline.mjs floats",
+    "repos:drizzle-pglite": "echo run from apps/api: see FINDINGS.md section 2",
+    "pgboss": "node 03-pgboss.mjs inproc",
+    "cold": "node 04-reliability.mjs cold 20",
+    "kill": "node 04-reliability.mjs kill 10",
+    "two": "node 04-reliability.mjs two",
+    "fsync": "node 04b-fsync.mjs",
+    "vectors": "node --max-old-space-size=4096 05-vectors.mjs",
+    "pgvector": "node 05c-pgvector.mjs",
+    "maxconn": "node 06-maxconn.mjs 1 && node 06-maxconn.mjs 10"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-socket": "^0.3.1",
+    "@electric-sql/pglite-tools": "^0.5.1",
+    "drizzle-kit": "^0.30.6",
+    "drizzle-orm": "^0.41.0",
+    "pg": "^8.14.1",
+    "pg-boss": "^12.41.0",
+    "tsx": "^4.23.15"
+  }
+}
