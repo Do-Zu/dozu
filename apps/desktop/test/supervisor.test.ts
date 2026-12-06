@@ -81,6 +81,19 @@ describe('sidecar supervisor', () => {
         expect(h.procs).toHaveLength(1);
     });
 
+    it('does not wait forever for a process that ignores kill()', async () => {
+        const spec: SidecarSpec = {
+            name: 'stuck', readinessPath: '/health', tokenHeader: 'x-token',
+            launch: () => ({ onExit: () => {}, kill: () => {} }), // never exits
+        };
+        const sup = new SidecarSupervisor(spec, { maxStartAttempts: 2, readyTimeoutMs: 20, probeIntervalMs: 1, stopTimeoutMs: 20, backoffMs: [1] }, {
+            findFreePort: async () => 1, createToken: () => 't', probe: async () => false,
+            sleep: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 20))),
+        });
+        await expect(sup.start()).rejects.toBeInstanceOf(SidecarStartError);
+        expect(sup.info().state).toBe('failed');
+    });
+
     it('rejects with SidecarStartError and state failed when it never becomes ready', async () => {
         const h = harness({ readyOnAttempt: () => false });
         await expect(h.sup.start()).rejects.toBeInstanceOf(SidecarStartError);

@@ -77,7 +77,7 @@ export class SidecarSupervisor extends EventEmitter {
         const proc = this.proc;
         if (proc) {
             proc.kill();
-            await Promise.race([this.exited, this.deps.sleep(this.opts.stopTimeoutMs)]);
+            await this.waitForExit();
         }
         this.proc = null;
         this.setState('stopped');
@@ -108,13 +108,18 @@ export class SidecarSupervisor extends EventEmitter {
             failure = result;
             this.log(`start attempt ${i}/${this.opts.maxStartAttempts} failed: ${failure}`);
             this.proc?.kill();
-            await this.exited;
+            await this.waitForExit();
             // a quit during start is not a failure: keep the 'stopped' state and skip the retry wait
             if (this.stopping) throw new SidecarStoppedError(this.spec.name);
             if (i < this.opts.maxStartAttempts) await this.deps.sleep(this.backoff(i));
         }
         this.setState('failed', failure);
         throw new SidecarStartError(this.spec.name, failure);
+    }
+
+    /** Waits for the process to end, but not forever: a hung process must not block start or restart. */
+    private waitForExit(): Promise<unknown> {
+        return Promise.race([this.exited, this.deps.sleep(this.opts.stopTimeoutMs)]);
     }
 
     private backoff(n: number): number {
@@ -193,7 +198,7 @@ export class SidecarSupervisor extends EventEmitter {
             this.log(`restart failed: ${result}`);
             this.lastError = result;
             this.proc?.kill();
-            await this.exited;
+            await this.waitForExit();
         }
     }
 }
