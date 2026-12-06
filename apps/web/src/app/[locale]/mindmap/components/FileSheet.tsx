@@ -11,8 +11,9 @@ import 'react-pdf/dist/Page/TextLayer.css';
 import { ExternalLink, MoveLeft, MoveRight } from 'lucide-react';
 import { pdfjs } from 'react-pdf';
 import { Document, Page } from 'react-pdf';
+import { pdfWorkerSrc } from '@/lib/desktop-target';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc(pdfjs.version);
 //Configure PDF.js worker with external CDN - DuyND
 
 const FileSheet = () => {

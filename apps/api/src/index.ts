@@ -10,6 +10,7 @@ import router from './routes/api.routes';
 import helmet from './config/middlewares/helmet.config';
 import cookieParser from 'cookie-parser';
 import cors from './config/middlewares/cors.config';
+import { launchTokenGuard } from './config/desktop.config';
 import rateLimit from './config/middlewares/rate-limit.config';
 import { db } from './libs/drizzleClient.lib';
 import NotificationScheduler from './services/notification/notification.scheduler';
@@ -54,7 +55,7 @@ if (config.isProduction) {
 // Apply success handler middleware request
 app.use(successHandler);
 
-app.get('/health', async (req: Request, res: Response) => {
+app.get('/health', launchTokenGuard(), async (req: Request, res: Response) => {
     res.status(200).json({
         message: 'Hello, World!',
         code: 200,

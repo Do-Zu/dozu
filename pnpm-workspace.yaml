@@ -9,6 +9,7 @@ autoInstallPeers: true
 strictPeerDependencies: true
 # Runtime/browser assets require their independent reviewed delivery pipelines.
 onlyBuiltDependencies:
+  - electron
   - esbuild
 ignoredBuiltDependencies:
   - '@parcel/watcher'

@@ -1,0 +1,226 @@
+import { app, BrowserWindow, ipcMain, net, protocol, session, shell, utilityProcess } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { platformFor } from './platform';
+import { APP_ORIGIN, contentSecurityPolicy, createAppResolver } from './protocol/app-protocol';
+import { localServiceSpec, resolveLocalServiceEntry } from './service/local-service';
+import { LocaleStore } from './settings/locale-store';
+import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
+import { SidecarInfo } from './supervisor/types';
+import { errorPage, startingPage } from './window/error-page';
+
+const LOCALES = ['en', 'vi'] as const;
+const DEFAULT_LOCALE = 'en';
+
+// --- per-user data folder: resolved by the platform layer before anything else (ADR 0004) ---
+const platform = platformFor();
+const dataDir = platform.resolveDataDir({
+    appDataPath: app.getPath('appData'),
+    homeDir: app.getPath('home'),
+    override: process.env.DOZU_DATA_DIR,
+});
+fs.mkdirSync(dataDir, { recursive: true });
+app.setPath('userData', path.join(dataDir, 'electron')); // Chromium profile stays with the Learner's data
+
+const logFile = path.join(dataDir, 'logs', 'desktop.log');
+fs.mkdirSync(path.dirname(logFile), { recursive: true });
+const log = (line: string) => {
+    const stamped = `${new Date().toISOString()} ${line}`;
+    console.log(stamped);
+    try {
+        fs.appendFileSync(logFile, stamped + '\n', 'utf8');
+    } catch {
+        // logging must never take the app down
+    }
+};
+
+protocol.registerSchemesAsPrivileged([
+    { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
+
+const smoke = process.env.DOZU_SMOKE === '1';
+const uiDir = path.resolve(process.env.DOZU_UI_DIR ?? path.join(app.getAppPath(), 'ui'));
+const devUiUrl = process.env.DOZU_UI_URL; // dev: a running `next dev`, instead of the static export
+
+// --- single instance (acceptance: only one Desktop App per machine/Learner) ---
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+    log('another Dozu instance is already running; exiting');
+    app.exit(0);
+}
+
+let supervisor: SidecarSupervisor | null = null;
+let win: BrowserWindow | null = null;
+let quitting = false;
+let localeStore: LocaleStore;
+
+app.on('second-instance', () => {
+    if (win) {
+        if (win.isMinimized()) win.restore();
+        win.focus();
+    }
+});
+
+function listFiles(root: string): string[] {
+    const out: string[] = [];
+    const walk = (dir: string, rel: string) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+            const r = rel ? `${rel}/${e.name}` : e.name;
+            if (e.isDirectory()) walk(path.join(dir, e.name), r);
+            else out.push(r);
+        }
+    };
+    if (fs.existsSync(root)) walk(root, '');
+    return out;
+}
+
+function registerAppProtocol(apiBase: () => string) {
+    const resolve = createAppResolver({
+        exportFiles: { root: uiDir, files: listFiles(uiDir) },
+        locales: LOCALES,
+        defaultLocale: DEFAULT_LOCALE,
+        getLocale: () => localeStore.get(),
+        // a document load with an explicit locale is also a stored choice (the language switcher
+        // additionally calls dozu.setLocale directly)
+        onLocaleServed: (l) => localeStore.set(l),
+    });
+    protocol.handle('app', async (request) => {
+        const r = resolve(new URL(request.url), { rsc: request.headers.get('rsc') === '1' });
+        const base = apiBase();
+        const headers: Record<string, string> = base ? { 'content-security-policy': contentSecurityPolicy(base) } : {};
+        if (r.kind === 'redirect') return new Response(null, { status: 307, headers: { ...headers, location: r.location } });
+        if (r.kind === 'bad-request') return new Response('bad request', { status: 400 });
+        const file = r.file;
+        if (!file) return new Response('not found', { status: r.kind === 'not-found' ? 404 : 500, headers: { 'content-type': r.contentType } });
+        const res = await net.fetch(pathToFileURL(file).toString());
+        const h = new Headers(res.headers);
+        for (const [k, v] of Object.entries(headers)) h.set(k, v);
+        h.set('content-type', r.contentType);
+        return new Response(res.body, { status: r.kind === 'not-found' ? 404 : 200, headers: h });
+    });
+}
+
+function createWindow(additionalArguments: string[]): BrowserWindow {
+    const w = new BrowserWindow({
+        width: 1280,
+        height: 860,
+        show: !smoke,
+        webPreferences: {
+            preload: path.join(__dirname, 'preload.js'),
+            sandbox: true,
+            contextIsolation: true,
+            nodeIntegration: false,
+            additionalArguments,
+        },
+    });
+    const allowed = (url: string) => url.startsWith(APP_ORIGIN + '/') || url.startsWith('data:text/html') || (!!devUiUrl && url.startsWith(devUiUrl));
+    w.webContents.setWindowOpenHandler(({ url }) => {
+        if (/^https:\/\//.test(url)) void shell.openExternal(url);
+        return { action: 'deny' };
+    });
+    w.webContents.on('will-navigate', (e, url) => {
+        if (allowed(url)) return;
+        e.preventDefault();
+        if (/^https:\/\//.test(url)) void shell.openExternal(url);
+    });
+    return w;
+}
+
+function replaceWindow(next: BrowserWindow) {
+    const old = win;
+    win = next;
+    next.on('closed', () => {
+        if (win === next) win = null;
+    });
+    old?.destroy();
+}
+
+function showStatus(url: string) {
+    const w = createWindow([]);
+    replaceWindow(w);
+    void w.loadURL(url);
+}
+
+async function startLocalService(): Promise<void> {
+    supervisor = new SidecarSupervisor(
+        localServiceSpec({
+            utilityProcess,
+            entry: resolveLocalServiceEntry(app.getAppPath()),
+            dataDir,
+            log,
+            extraOrigins: devUiUrl ? [new URL(devUiUrl).origin] : [],
+        }),
+        { log, ...(smoke && process.env.DOZU_SMOKE_FAST ? { readyTimeoutMs: 8000, backoffMs: [100], maxStartAttempts: 2 } : {}) },
+    );
+    const sup = supervisor;
+    let ready = false;
+    sup.on('state', (info: SidecarInfo) => {
+        log(`local-service state=${info.state} restarts=${info.restarts}${info.lastError ? ` error=${info.lastError}` : ''}`);
+        if (info.state === 'failed' && ready) showFailure(info.lastError ?? 'the local service stopped');
+        if (info.state === 'ready') ready = true;
+    });
+    try {
+        const info = await sup.start();
+        openApp(info, sup.launchToken);
+    } catch (e) {
+        showFailure((e as Error).message);
+    }
+}
+
+function openApp(info: SidecarInfo, token: string) {
+    const w = createWindow([`--dozu-api-base=${info.baseUrl}`, `--dozu-launch-token=${token}`]);
+    replaceWindow(w);
+    void w.loadURL(devUiUrl ?? `${APP_ORIGIN}/`);
+}
+
+function showFailure(detail: string) {
+    log(`showing start error: ${detail}`);
+    showStatus(errorPage(detail, logFile));
+}
+
+async function stopLocalService() {
+    const s = supervisor;
+    supervisor = null;
+    await s?.stop();
+}
+
+app.on('before-quit', (e) => {
+    if (quitting) return;
+    e.preventDefault();
+    quitting = true;
+    void stopLocalService().finally(() => app.quit());
+});
+app.on('window-all-closed', () => {
+    if (platform.quitWhenAllWindowsClosed) app.quit();
+});
+
+ipcMain.on('dozu:set-locale', (_e, locale: unknown) => {
+    if (typeof locale === 'string') localeStore.set(locale);
+});
+ipcMain.on('dozu:quit', () => app.quit());
+ipcMain.on('dozu:retry', () => {
+    void (async () => {
+        showStatus(startingPage());
+        await stopLocalService();
+        await startLocalService();
+    })();
+});
+
+if (gotLock) {
+    void app.whenReady().then(async () => {
+        localeStore = new LocaleStore(dataDir, LOCALES, DEFAULT_LOCALE);
+        log(`Dozu starting; data dir ${dataDir}; platform ${platform.id}`);
+        registerAppProtocol(() => supervisor?.info().baseUrl ?? '');
+        // only the UI may use the camera/microphone (recording a material); nothing else is granted
+        session.defaultSession.setPermissionRequestHandler((wc, permission, cb) =>
+            cb(permission === 'media' && wc.getURL().startsWith(APP_ORIGIN + '/')),
+        );
+        showStatus(startingPage());
+        await startLocalService();
+        if (smoke) {
+            const { runSmoke } = await import('./smoke');
+            await runSmoke({ getWindow: () => win, getSupervisor: () => supervisor, dataDir, localeStore, uiDir });
+        }
+    });
+}

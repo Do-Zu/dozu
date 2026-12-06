@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import Axios from '@/api/axios';
+import { apiUrl } from '@/lib/desktop-target';
 import { toast } from '@/hooks/use-toast';
 
 interface ImportPanelProps {
@@ -225,7 +226,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
       const fileId = `${file.name}-${Date.now()}`;
       try {
         // 1. Initialize upload session with metadata
-        await fetch('/api/content/upload/init', {
+        await fetch(apiUrl('/api/content/upload/init'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -248,7 +249,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
           formData.append('fileId', fileId);
           formData.append('chunkIndex', chunkIndex.toString());
 
-          await fetch('/api/content/upload/chunk', {
+          await fetch(apiUrl('/api/content/upload/chunk'), {
             method: 'POST',
             body: formData,
           });
@@ -259,7 +260,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
         }
 
         // 3. Complete upload
-        await fetch('/api/content/upload/complete', {
+        await fetch(apiUrl('/api/content/upload/complete'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ fileId }),
@@ -274,7 +275,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
       formData.append('file', file);
 
       try {
-        await fetch('/api/content/upload', {
+        await fetch(apiUrl('/api/content/upload'), {
           method: 'POST',
           body: formData,
         });

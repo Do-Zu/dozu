@@ -1,0 +1,30 @@
+import { desktopOrigins, isDesktopMode, launchTokenGuard } from '../desktop.config';
+
+const run = (env: NodeJS.ProcessEnv, header?: string) => {
+    const res: any = { statusCode: 200, body: undefined };
+    res.status = (c: number) => ((res.statusCode = c), res);
+    res.json = (b: unknown) => ((res.body = b), res);
+    let nexted = false;
+    launchTokenGuard(env)({ header: () => header } as any, res, () => (nexted = true));
+    return { nexted, res };
+};
+
+describe('desktop config', () => {
+    it('allows the app://dozu origin only in desktop mode', () => {
+        expect(desktopOrigins({ DOZU_DESKTOP: '1' })).toEqual(['app://dozu']);
+        expect(desktopOrigins({})).toEqual([]);
+        expect(isDesktopMode({ DOZU_DESKTOP: '0' })).toBe(false);
+    });
+
+    it('lets everything through when no launch token is configured (Website build)', () => {
+        expect(run({}).nexted).toBe(true);
+    });
+
+    it('rejects a missing or wrong launch token and accepts the right one', () => {
+        const env = { DOZU_LAUNCH_TOKEN: 'secret' };
+        expect(run(env).nexted).toBe(false);
+        expect(run(env).res.statusCode).toBe(401);
+        expect(run(env, 'wrong').nexted).toBe(false);
+        expect(run(env, 'secret').nexted).toBe(true);
+    });
+});

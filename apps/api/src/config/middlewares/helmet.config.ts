@@ -1,5 +1,6 @@
 import helmet from 'helmet';
 import { config } from '../env.config';
+import { isDesktopMode } from '../desktop.config';
 
 /**
  * Helmet Configuration
@@ -11,6 +12,8 @@ const helmetConfig = () => {
     crossOriginEmbedderPolicy: config.isProduction,
     hidePoweredBy: true,
     hsts: config.isProduction,
+    // The Desktop App UI (app://dozu) loads uploaded files from this loopback service.
+    crossOriginResourcePolicy: isDesktopMode() ? { policy: 'cross-origin' } : undefined,
   });
 };
 

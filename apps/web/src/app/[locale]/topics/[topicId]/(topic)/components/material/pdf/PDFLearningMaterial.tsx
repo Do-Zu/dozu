@@ -7,8 +7,9 @@ import SelectMenu from '../SelectMenu';
 import usePdfReader from '@/hooks/usePdfReader';
 import DataStatus from '@/components/errors/DataStatus';
 import LoadingPage from '@/app/loading';
+import { pdfWorkerSrc } from '@/lib/desktop-target';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc(pdfjs.version);
 
 interface IData {
     blobUrl: string;
