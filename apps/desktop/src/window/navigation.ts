@@ -1,4 +1,4 @@
-import { APP_ORIGIN } from '../protocol/app-protocol';
+const APP = new URL('app://dozu');
 
 /**
  * Pages the app window may navigate to by itself. Compared by parsed origin, not by prefix, so
@@ -13,7 +13,8 @@ export function isAllowedNavigation(url: string, devUiUrl?: string): boolean {
     } catch {
         return false;
     }
-    if (target.origin === APP_ORIGIN) return true;
+    // custom schemes have an opaque origin in URL, so compare scheme and host
+    if (target.protocol === APP.protocol && target.host === APP.host) return true;
     if (devUiUrl) {
         try {
             return target.origin === new URL(devUiUrl).origin;
