@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, real, check, boolean, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { pgTable, serial, integer, real, check, boolean, uniqueIndex, unique, varchar } from 'drizzle-orm/pg-core';
 import { usersTable } from '../user.model';
 import { sql } from 'drizzle-orm';
 
@@ -51,6 +51,8 @@ export const ankiSettingsTable = pgTable(
         uniqueDefaultSettingPerUser: uniqueIndex('unique_default_setting_per_user')
             .on(table.userId)
             .where(sql`${table.isDefault} = true`),
-        uniqueSettingUser: uniqueIndex('unique_setting_user').on(table.ankiSettingId, table.userId),
+        // A unique() constraint (not a bare index): user_topic_settings has a composite foreign key onto it,
+        // and drizzle-kit emits constraints inside CREATE TABLE, so it exists before that foreign key.
+        uniqueSettingUser: unique('unique_setting_user').on(table.ankiSettingId, table.userId),
     })
 );

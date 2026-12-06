@@ -62,7 +62,7 @@ class DatabaseManager {
 
             this.db = drizzle(this.pool!, { schema });
 
-            logger.info('PostgreSQL database connection initialized', { db: this.db });
+            logger.info('PostgreSQL database connection initialized');
         } catch (error) {
             logger.error('Failed to initialize database connection', {
                 error: error instanceof Error ? error.message : 'Unknown error',
