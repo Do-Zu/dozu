@@ -9,6 +9,7 @@ import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
 import { SidecarInfo, SidecarStoppedError } from './supervisor/types';
 import { errorPage, startingPage } from './window/error-page';
+import { isAllowedNavigation } from './window/navigation';
 
 const LOCALES = ['en', 'vi'] as const;
 const DEFAULT_LOCALE = 'en';
@@ -114,13 +115,12 @@ function createWindow(additionalArguments: string[]): BrowserWindow {
             additionalArguments,
         },
     });
-    const allowed = (url: string) => url.startsWith(APP_ORIGIN + '/') || url.startsWith('data:text/html') || (!!devUiUrl && url.startsWith(devUiUrl));
     w.webContents.setWindowOpenHandler(({ url }) => {
         if (/^https:\/\//.test(url)) void shell.openExternal(url);
         return { action: 'deny' };
     });
     w.webContents.on('will-navigate', (e, url) => {
-        if (allowed(url)) return;
+        if (isAllowedNavigation(url, devUiUrl)) return;
         e.preventDefault();
         if (/^https:\/\//.test(url)) void shell.openExternal(url);
     });
