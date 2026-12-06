@@ -24,7 +24,7 @@ export interface UtilityProcessApi {
 
 type Sink = (line: string) => void;
 
-function pipeLines(stream: NodeJS.ReadableStream | null | undefined, sink: Sink) {
+export function pipeLines(stream: NodeJS.ReadableStream | null | undefined, sink: Sink) {
     if (!stream) return;
     let buf = '';
     stream.on('data', (chunk: Buffer) => {
@@ -34,6 +34,11 @@ function pipeLines(stream: NodeJS.ReadableStream | null | undefined, sink: Sink)
             sink(buf.slice(0, i).replace(/\r$/, ''));
             buf = buf.slice(i + 1);
         }
+    });
+    // a crashing sidecar often dies mid-line: keep the last output, it is the cause
+    stream.on('end', () => {
+        if (buf) sink(buf.replace(/\r$/, ''));
+        buf = '';
     });
 }
 
