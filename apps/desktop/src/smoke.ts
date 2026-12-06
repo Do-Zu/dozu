@@ -103,6 +103,9 @@ async function normal(ctx: Ctx) {
     const pdfAsset = await js<number>(`fetch('/pdf.worker.min.mjs').then(r => r.status)`);
     record('pdf.worker.min.mjs resolves under app://dozu', pdfAsset === 200, { status: pdfAsset });
 
+    const ranged = await js<{ status: number; range: string | null; len: number }>(`fetch('/pdf.worker.min.mjs', { headers: { Range: 'bytes=0-99' } }).then(async r => ({ status: r.status, range: r.headers.get('content-range'), len: (await r.arrayBuffer()).byteLength }))`);
+    record('Range requests get a 206 partial response', ranged.status === 206 && ranged.len === 100, ranged);
+
     // data dir
     const logDirOk = await waitFor(() => fs.existsSync(path.join(ctx.dataDir, 'logs')), 5000);
     record('Local Service and app use the per-user data dir (Unicode path)', !!logDirOk && /[^\u0000-\u007f]/.test(ctx.dataDir), { dataDir: ctx.dataDir, entries: fs.readdirSync(ctx.dataDir) });
