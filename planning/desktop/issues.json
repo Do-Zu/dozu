@@ -1,0 +1,397 @@
+{
+  "repo": "Do-Zu/dozu",
+  "project": {
+    "owner": "Do-Zu",
+    "number": 6
+  },
+  "note": "Docs referenced by path live in the repo under docs/adr, GLOSSARY.md and planning/desktop.",
+  "issues": [
+    {
+      "key": "EPIC",
+      "type": "ticket",
+      "title": "[Ticket] Desktop App v1 for Windows",
+      "priority": "P0",
+      "complexity": "XL",
+      "phase": "Roadmap",
+      "depends": [],
+      "body": "Roadmap for the first Desktop App release: a local, open-source, single-Learner app for Windows x64, kept portable to macOS/Linux.\n\nDecisions: docs/adr/0001-0006, terms in GLOSSARY.md. Research: planning/desktop/feature-inventory.md, architecture-options.md, research/ai-providers.md, research/embedding-and-vectors.md.\n\nAll other issues in this set are sub-issues of this one."
+    },
+    {
+      "key": "DB-DECIDE",
+      "type": "ticket",
+      "title": "[Ticket] Decide the local database: PGlite or portable PostgreSQL",
+      "priority": "P0",
+      "complexity": "M",
+      "phase": "0 Decisions",
+      "depends": [],
+      "body": "Finish the PGlite prototype (planning/desktop/prototypes/pglite) and choose the Desktop App database.\n\n## Acceptance criteria\n- [ ] Real apps/api migrations tried on a fresh database; failures listed\n- [ ] Existing DB access code works against the choice\n- [ ] Job queue (pg-boss or table runner) works on it\n- [ ] 20 cold opens and a killed-writer recovery pass, in a path with Vietnamese characters\n- [ ] Decision recorded as an ADR in docs/adr"
+    },
+    {
+      "key": "UI-DECIDE",
+      "type": "ticket",
+      "title": "[Ticket] Prove the UI can run as a static export inside Electron",
+      "priority": "P0",
+      "complexity": "M",
+      "phase": "0 Decisions",
+      "depends": [],
+      "body": "architecture-options.md recommends loading a Next static export from files instead of running a Next server. 78/84 pages are client-only; dynamic routes (~9 trees, 27 useParams reads), locale middleware and next/image need rework.\n\n## Acceptance criteria\n- [ ] Throwaway Electron app loads a static export of apps/web\n- [ ] Refreshing deep links like /en/topics/42 works; en/vi switching works\n- [ ] Images render without next/image optimization server\n- [ ] Decision (static export, or fall back to Next standalone server) recorded as an ADR"
+    },
+    {
+      "key": "SHELL",
+      "type": "task",
+      "title": "[Task] Scaffold the Electron Desktop App and supervise the Local Service",
+      "priority": "P0",
+      "complexity": "L",
+      "phase": "1 Foundation",
+      "depends": [
+        "UI-DECIDE"
+      ],
+      "body": "Create apps/desktop: Electron main process that starts the Local Service (apps/api) in a utilityProcess, waits for readiness, and loads the UI.\n\n## Acceptance criteria\n- [ ] Single-instance lock\n- [ ] DOZU_DATA_DIR set to an absolute per-user folder (Unicode-safe)\n- [ ] Local Service restarted or a clear error shown if it fails to start\n- [ ] Windows-specific code isolated in a small platform layer (ADR 0004)\n- [ ] Works in the turbo dev and build pipelines"
+    },
+    {
+      "key": "LAUNCH-TOKEN",
+      "type": "task",
+      "title": "[Task] Protect the Local Service with a per-launch token",
+      "priority": "P0",
+      "complexity": "M",
+      "phase": "1 Foundation",
+      "depends": [
+        "SHELL"
+      ],
+      "body": "Without login, any local process or web page could call the Local Service. Bind to 127.0.0.1 on a random port and require a secret generated each launch and handed to the UI by the Desktop App.\n\n## Acceptance criteria\n- [ ] Requests without the token are rejected\n- [ ] CORS limited to the Desktop App origin\n- [ ] Token never written to disk or logs"
+    },
+    {
+      "key": "DB-BOOT",
+      "type": "task",
+      "title": "[Task] Create the desktop database schema and run migrations at startup",
+      "priority": "P0",
+      "complexity": "L",
+      "phase": "1 Foundation",
+      "depends": [
+        "DB-DECIDE"
+      ],
+      "body": "The Desktop App starts with an empty database (ADR 0001), so it gets a fresh schema without class, plan, subscription, payment and account tables. See the dead-table list in feature-inventory.md.\n\n## Acceptance criteria\n- [ ] Database created in DOZU_DATA_DIR on first launch, migrated on every launch\n- [ ] topics.class_id and other links to dropped tables removed\n- [ ] Former vector(384) column replaced by a plain array plus model tag (ADR 0006)\n- [ ] Migration failure leaves the previous data intact and shows an error"
+    },
+    {
+      "key": "LEARNER",
+      "type": "task",
+      "title": "[Task] Replace accounts with the single local Learner",
+      "priority": "P0",
+      "complexity": "L",
+      "phase": "1 Foundation",
+      "depends": [
+        "DB-BOOT"
+      ],
+      "body": "Identity is everywhere: 38 tables reference users, 52 route files use authMiddleware, 146 getUserIdFromRequest call sites. Keep user_id columns, create one Learner on first run, and make identity resolution always return that Learner.\n\n## Acceptance criteria\n- [ ] Learner row created on first launch\n- [ ] authMiddleware / getUserIdFromRequest resolve the Learner without a JWT\n- [ ] JWT issuing, refresh tokens and roles removed from the Local Service\n- [ ] Existing repository queries keep working unchanged"
+    },
+    {
+      "key": "NO-REDIS",
+      "type": "task",
+      "title": "[Task] Remove Redis from the Local Service",
+      "priority": "P0",
+      "complexity": "M",
+      "phase": "1 Foundation",
+      "depends": [],
+      "body": "ADR 0002. Three Redis modules connect at import time and block readiness. Redis uses are listed in feature-inventory.md and architecture-options.md.\n\n## Acceptance criteria\n- [ ] ioredis and import-time Redis connections removed\n- [ ] Dead code deleted (word-frequency embedding generator, recommendation module)\n- [ ] Plan quota counters deleted; AI rate limiting dropped or in-memory\n- [ ] Disposable reads use a bounded in-memory cache\n- [ ] Local Service starts with no Redis installed"
+    },
+    {
+      "key": "READY",
+      "type": "task",
+      "title": "[Task] Make the Local Service start reliably",
+      "priority": "P0",
+      "complexity": "M",
+      "phase": "1 Foundation",
+      "depends": [
+        "NO-REDIS"
+      ],
+      "body": "Archived proofs showed compiled Express reached initialization but not readiness until optional providers were lazy.\n\n## Acceptance criteria\n- [ ] Optional providers (email, payments, cloud storage, AWS Lambda) removed or loaded lazily\n- [ ] AWS Lambda offload removed; work runs locally\n- [ ] Health/readiness endpoint used by the Desktop App\n- [ ] Starts with only DOZU_DATA_DIR and the launch token configured"
+    },
+    {
+      "key": "JOBS",
+      "type": "task",
+      "title": "[Task] Run generation jobs on a database-backed queue",
+      "priority": "P0",
+      "complexity": "L",
+      "phase": "1 Foundation",
+      "depends": [
+        "DB-DECIDE",
+        "DB-BOOT",
+        "NO-REDIS"
+      ],
+      "body": "BullMQ mainly carried AWS Lambda results back. Replace it with a queue on the local database (pg-boss or a jobs table), store job results as rows instead of a 5-minute Redis cache. Main code: services/generative/v3/generative.service.ts, llm/core/baseLLM.abstract.ts.\n\n## Acceptance criteria\n- [ ] Generation runs as a background job and survives a Local Service restart\n- [ ] Job status and results persisted in the database\n- [ ] Web client SSE/status contract unchanged\n- [ ] BullMQ removed"
+    },
+    {
+      "key": "SCHEDULE-FIX",
+      "type": "task",
+      "title": "[Task] Persist schedule edits in the database",
+      "priority": "P1",
+      "complexity": "S",
+      "phase": "1 Foundation",
+      "depends": [
+        "DB-BOOT",
+        "NO-REDIS"
+      ],
+      "body": "Bug: schedule edits are currently saved only in Redis and expire, so they are lost.\n\n## Acceptance criteria\n- [ ] Schedule edits written to the database\n- [ ] Edits survive app restart\n- [ ] Test covering the edit-restart-read path"
+    },
+    {
+      "key": "RM-AUTH-UI",
+      "type": "task",
+      "title": "[Task] Remove login, sign-up and token refresh from the UI",
+      "priority": "P1",
+      "complexity": "M",
+      "phase": "2 Scope removal",
+      "depends": [
+        "LEARNER"
+      ],
+      "body": "ADR 0001. 41 web files use withAuth/useAuth; routing depends on JWT refresh and roles.\n\n## Acceptance criteria\n- [ ] auth/* pages (login, register, forgotPassword, verifyEmail, changePassword) removed from the desktop build\n- [ ] withAuth/useAuth no longer gate pages; app opens straight to home/onboarding\n- [ ] No token storage or refresh calls in the UI"
+    },
+    {
+      "key": "RM-CLASS",
+      "type": "task",
+      "title": "[Task] Remove class, teacher and student features",
+      "priority": "P1",
+      "complexity": "L",
+      "phase": "2 Scope removal",
+      "depends": [],
+      "body": "ADR 0001. Pages: class-based/*, teacher/*, request-teacher/*, activities/join, tests/class, admin/teacher-requests. Plus their API routes, services and repositories.\n\n## Acceptance criteria\n- [ ] Pages, navigation entries, API routes and code removed\n- [ ] No remaining imports of class modules\n- [ ] Personal topic, mindmap, quiz and flashcard flows unaffected"
+    },
+    {
+      "key": "RM-PLANS",
+      "type": "task",
+      "title": "[Task] Remove plans, subscriptions, payments and feature gating",
+      "priority": "P1",
+      "complexity": "M",
+      "phase": "2 Scope removal",
+      "depends": [],
+      "body": "ADR 0001: every feature unlocked. Gating exists at POST /topics and POST /generate/v3/text/llm, plus the upgrade modal and subscription store in the web app.\n\n## Acceptance criteria\n- [ ] Gating checks removed\n- [ ] payment page, upgrade modal and subscription store removed\n- [ ] admin plans/subscriptions/payments/revenue pages removed"
+    },
+    {
+      "key": "RM-ADMIN",
+      "type": "task",
+      "title": "[Task] Keep admin pages out of the desktop build",
+      "priority": "P2",
+      "complexity": "S",
+      "phase": "2 Scope removal",
+      "depends": [
+        "UI-DECIDE"
+      ],
+      "body": "Admin is for Developer Admins only (GLOSSARY.md).\n\n## Acceptance criteria\n- [ ] admin/* pages and admin API routes excluded from the desktop build\n- [ ] Still available in the development Website"
+    },
+    {
+      "key": "TEXT-ONLY",
+      "type": "task",
+      "title": "[Task] Drop speech-to-text and document conversion; extract PDF text with unpdf",
+      "priority": "P1",
+      "complexity": "M",
+      "phase": "2 Scope removal",
+      "depends": [],
+      "body": "ADR 0005. Remove Whisper, Gotenberg/LibreOffice and Puppeteer. The embedding prototype extracted en/vi PDF text correctly with unpdf 2.2.3.\n\n## Acceptance criteria\n- [ ] Whisper, Gotenberg and Puppeteer code and dependencies removed\n- [ ] PDF text extracted with unpdf in the Local Service\n- [ ] YouTube transcript flow keeps working\n- [ ] PDF viewers no longer load the worker from unpkg"
+    },
+    {
+      "key": "AI-CORE",
+      "type": "task",
+      "title": "[Task] Provider abstraction for all AI features",
+      "priority": "P0",
+      "complexity": "L",
+      "phase": "3 AI",
+      "depends": [
+        "READY"
+      ],
+      "body": "research/ai-providers.md. Today only the openai SDK is used, one global provider/key/model, JSON mode only. Move to the Vercel AI SDK in the Local Service with official providers plus @ai-sdk/openai-compatible.\n\n## Acceptance criteria\n- [ ] OpenAI, Anthropic, Gemini, OpenRouter and OpenAI-compatible local runners supported\n- [ ] Structured output validated with schemas (works on local models without json_object)\n- [ ] Streaming generation kept\n- [ ] Learner can choose the model"
+    },
+    {
+      "key": "AI-SETTINGS",
+      "type": "task",
+      "title": "[Task] Provider Connection settings with OS-encrypted secrets",
+      "priority": "P1",
+      "complexity": "L",
+      "phase": "3 AI",
+      "depends": [
+        "AI-CORE",
+        "SHELL"
+      ],
+      "body": "ADR 0003. Replaces admin LLM pages. Fixes plaintext keys in provider_llm_api_keys.key_value.\n\n## Acceptance criteria\n- [ ] Settings page to add/test/remove a Provider Connection by API key or local address\n- [ ] Secrets stored with Electron safeStorage, never in the database or renderer\n- [ ] Plaintext key storage and key-in-Lambda-payload paths removed\n- [ ] Docs note that other apps running as the same Windows user can decrypt"
+    },
+    {
+      "key": "AI-CHATGPT",
+      "type": "task",
+      "title": "[Task] Sign in with ChatGPT",
+      "priority": "P2",
+      "complexity": "L",
+      "phase": "3 AI",
+      "depends": [
+        "AI-SETTINGS"
+      ],
+      "body": "Official 'Sign in with ChatGPT' (preview): streaming Responses API only, no system messages, no temperature/top_p. Prompts need adapting.\n\n## Acceptance criteria\n- [ ] Learner can sign in and out with ChatGPT\n- [ ] AI features work within the flow's limits\n- [ ] Terms re-checked at implementation time"
+    },
+    {
+      "key": "AI-COPILOT",
+      "type": "task",
+      "title": "[Task] Connect GitHub Copilot through the Copilot SDK",
+      "priority": "P2",
+      "complexity": "L",
+      "phase": "3 AI",
+      "depends": [
+        "AI-SETTINGS"
+      ],
+      "body": "Official Copilot SDK with a GitHub OAuth App, billed to the Learner's Copilot plan. It is an agent runtime, not a plain completion API.\n\n## Acceptance criteria\n- [ ] Learner can sign in with GitHub and use Copilot for AI features\n- [ ] Terms re-checked at implementation time"
+    },
+    {
+      "key": "EMBED",
+      "type": "task",
+      "title": "[Task] Compute embeddings in the Local Service with onnxruntime-node",
+      "priority": "P1",
+      "complexity": "L",
+      "phase": "4 Embeddings",
+      "depends": [
+        "READY"
+      ],
+      "body": "ADR 0006; prototype in planning/desktop/prototypes/embedding-node (FINDINGS.md).\n\n## Acceptance criteria\n- [ ] onnxruntime-node pinned to an exact version (1.23.2 matched Python exactly)\n- [ ] Same int8 model file, SHA256 verified at load\n- [ ] Text normalized to NFC; model loaded lazily off the main thread\n- [ ] services/embedding no longer required by the Desktop App"
+    },
+    {
+      "key": "VECTORS",
+      "type": "task",
+      "title": "[Task] Store vectors with pgvector in PGlite and search them per topic",
+      "priority": "P1",
+      "complexity": "M",
+      "phase": "4 Embeddings",
+      "depends": [
+        "DB-BOOT",
+        "EMBED"
+      ],
+      "body": "ADR 0006. Top-5 over 100k vectors took ~43 ms in the prototype.\n\n## Acceptance criteria\n- [ ] Vectors stored with the model id that produced them\n- [ ] Topic-scoped brute-force cosine search returns top-k\n- [ ] Background re-embedding when the model changes"
+    },
+    {
+      "key": "CHUNKING",
+      "type": "task",
+      "title": "[Task] Split PDF pages and transcripts into chunks of at most 128 tokens",
+      "priority": "P1",
+      "complexity": "M",
+      "phase": "4 Embeddings",
+      "depends": [
+        "EMBED",
+        "TEXT-ONLY"
+      ],
+      "body": "Today each PDF page is one input truncated at 128 tokens, so only about a third of each page is searchable.\n\n## Acceptance criteria\n- [ ] PDF pages and YouTube transcripts chunked to <=128 tokens\n- [ ] Search results point back to page / timestamp\n- [ ] Retrieval checked on an en/vi sample"
+    },
+    {
+      "key": "EMBED-PROVIDER",
+      "type": "task",
+      "title": "[Task] Optional embeddings from the Learner's Provider",
+      "priority": "P3",
+      "complexity": "M",
+      "phase": "4 Embeddings",
+      "depends": [
+        "VECTORS",
+        "AI-SETTINGS"
+      ],
+      "body": "OpenAI, Ollama and LM Studio share the same embeddings request format. Claude and Copilot have none.\n\n## Acceptance criteria\n- [ ] Learner can opt into a Provider's embedding model\n- [ ] Switching models triggers re-embedding"
+    },
+    {
+      "key": "ONNX-PACKAGED",
+      "type": "task",
+      "title": "[Task] Prove onnxruntime-node inside a packaged Electron app on clean Windows",
+      "priority": "P1",
+      "complexity": "M",
+      "phase": "5 Release",
+      "depends": [
+        "SHELL",
+        "EMBED"
+      ],
+      "body": "The embedding prototype ran on a developer machine that already has the Visual C++ runtime.\n\n## Acceptance criteria\n- [ ] Packaged app loads the model on a clean Windows 10 and 11 VM\n- [ ] Behavior without the VC++ runtime recorded and fixed by bundling it\n- [ ] Load time, memory and size recorded"
+    },
+    {
+      "key": "INSTALLER",
+      "type": "task",
+      "title": "[Task] Build the Windows installer",
+      "priority": "P1",
+      "complexity": "L",
+      "phase": "5 Release",
+      "depends": [
+        "SHELL",
+        "DB-BOOT",
+        "EMBED"
+      ],
+      "body": "No size budget; the bar is a reliable launch.\n\n## Acceptance criteria\n- [ ] Installer (e.g. electron-builder NSIS) bundles the app, database runtime, model and VC++ runtime\n- [ ] Install, uninstall (keep or delete Learner data) and upgrade work\n- [ ] No developer tools required on the target machine"
+    },
+    {
+      "key": "PARITY",
+      "type": "task",
+      "title": "[Task] Verify every kept feature works end to end on the Desktop App",
+      "priority": "P1",
+      "complexity": "L",
+      "phase": "5 Release",
+      "depends": [
+        "LEARNER",
+        "JOBS",
+        "AI-CORE",
+        "VECTORS",
+        "RM-AUTH-UI",
+        "RM-CLASS",
+        "RM-PLANS"
+      ],
+      "body": "Use the KEEP/ADAPT list in feature-inventory.md (26 pages ship).\n\n## Acceptance criteria\n- [ ] Each kept feature area exercised in the packaged app\n- [ ] Failures filed as bugs and linked here"
+    },
+    {
+      "key": "CLEAN-TEST",
+      "type": "task",
+      "title": "[Task] Launch tests on clean Windows 10 and 11",
+      "priority": "P1",
+      "complexity": "M",
+      "phase": "5 Release",
+      "depends": [
+        "INSTALLER"
+      ],
+      "body": "## Acceptance criteria\n- [ ] 20 cold launches succeed on each OS\n- [ ] Recovers after the app is killed mid-write\n- [ ] Works with a Windows username/profile path containing Vietnamese characters and spaces\n- [ ] Works offline with a local model runner"
+    },
+    {
+      "key": "DOCS",
+      "type": "task",
+      "title": "[Task] Update README and developer docs for the Desktop App",
+      "priority": "P2",
+      "complexity": "S",
+      "phase": "5 Release",
+      "depends": [
+        "SHELL"
+      ],
+      "body": "README.md still says Redis is required and links to removed planning/README.md and tooling scripts.\n\n## Acceptance criteria\n- [ ] README describes how to develop, build and run the Desktop App\n- [ ] Stale Redis, PayOS and planning references removed"
+    },
+    {
+      "key": "SIGN-UPDATE",
+      "type": "task",
+      "title": "[Task] Code signing and auto-update",
+      "priority": "P3",
+      "complexity": "M",
+      "phase": "5 Release",
+      "depends": [
+        "INSTALLER"
+      ],
+      "body": "## Acceptance criteria\n- [ ] Signing approach chosen (or explicitly deferred) for Windows\n- [ ] Update channel decided for an open-source release"
+    },
+    {
+      "key": "PORTABLE",
+      "type": "task",
+      "title": "[Task] Check macOS and Linux readiness",
+      "priority": "P3",
+      "complexity": "M",
+      "phase": "6 Later",
+      "depends": [
+        "CLEAN-TEST"
+      ],
+      "body": "ADR 0004: Windows first, kept portable.\n\n## Acceptance criteria\n- [ ] Audit for Windows-only code outside the platform layer\n- [ ] Database, onnxruntime-node (note 1.31.1 lacks Intel Mac) and Electron builds confirmed available\n- [ ] Follow-up issues filed for gaps"
+    },
+    {
+      "key": "DB-LOCK",
+      "type": "task",
+      "title": "[Task] Single owner of the database folder and periodic backups",
+      "priority": "P0",
+      "complexity": "M",
+      "phase": "1 Foundation",
+      "depends": [
+        "SHELL",
+        "DB-BOOT"
+      ],
+      "body": "See GitHub issue; added after the PGlite decision (ADR 0008)."
+    }
+  ]
+}
