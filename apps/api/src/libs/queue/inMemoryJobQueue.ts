@@ -1,5 +1,14 @@
 import { randomUUID } from 'crypto';
-import type { EnqueueOptions, JobHandler, JobId, JobQueue, JobStatus, Settled, Unsubscribe, WorkOptions } from './jobQueue';
+import type {
+    EnqueueOptions,
+    JobHandler,
+    JobId,
+    JobQueue,
+    JobStatus,
+    Settled,
+    Unsubscribe,
+    WorkOptions,
+} from './jobQueue';
 
 interface Job {
     id: JobId;
@@ -28,7 +37,7 @@ export class InMemoryJobQueue implements JobQueue {
     private readonly listeners = new Map<string, Set<(id: JobId, outcome: Settled) => void>>();
     private readonly finished: JobId[] = [];
     private readonly inFlight = new Set<Promise<void>>();
-    private readonly timers = new Set<NodeJS.Timeout>();
+    private readonly timers = new Set<ReturnType<typeof setTimeout>>();
     private stopped = false;
 
     constructor(private readonly options: { keepFinished?: number } = {}) {}

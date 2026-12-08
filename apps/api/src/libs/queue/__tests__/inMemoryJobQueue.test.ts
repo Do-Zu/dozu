@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { InMemoryJobQueue } from '../inMemoryJobQueue';
 import type { Settled } from '../jobQueue';
 
@@ -82,7 +83,9 @@ describe('InMemoryJobQueue', () => {
         );
 
         const ids = await Promise.all([1, 2, 3, 4, 5].map(() => queue.enqueue('generate', {})));
-        await waitFor(async () => (await Promise.all(ids.map(id => queue.status(id)))).every(s => s?.state === 'succeeded'));
+        await waitFor(async () =>
+            (await Promise.all(ids.map(id => queue.status(id)))).every(s => s?.state === 'succeeded')
+        );
 
         expect(peak).toBe(2);
     });

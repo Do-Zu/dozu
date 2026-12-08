@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 /**
  * Cache - disposable values only (ADR 0002).
  *

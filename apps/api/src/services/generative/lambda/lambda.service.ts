@@ -197,18 +197,6 @@ export class LambdaService {
      * @param jobId Unique job identifier
      * @returns Promise resolving to true if successfully triggered, false otherwise
      */
-    public async triggerContentGenerationAsync(data: object, type: TYPE_PROMPT): Promise<LambdaTriggerResult> {
-        return this.triggerAsync(this.FUNCTION_NAME_GEN_CONTENT, {
-            data: { ...data, isAsync: true },
-            type,
-        });
-    }
-
-    /**
-     * Specifically for triggering content generation Lambda
-     * @param jobId Unique job identifier
-     * @returns Promise resolving to true if successfully triggered, false otherwise
-     */
     public async triggerContentGenerationSync(data: object, type: TYPE_PROMPT): Promise<LambdaSyncResponse | null> {
         return this.triggerSync(this.FUNCTION_NAME_GEN_CONTENT, {
             data: { ...data, isAsync: false },

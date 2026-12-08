@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { MemoryCache } from '@/libs/cache/memoryCache';
 import { RateLimitManager } from '../rateLimitManager';
 import { LlmRequestCounters } from '../requestCounters';

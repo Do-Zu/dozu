@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import { jobQueue, type JobQueue } from '@/libs/queue';
 import { BaseGenerativeService } from '../base/base.abstract';
 import { convertJsonToArray, generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
@@ -224,7 +225,7 @@ export class GenerativeService extends BaseGenerativeService {
             config,
         };
 
-        // The async Lambda path handed its result back through Redis. Without Redis the
+        // The async Lambda path handed its result back through a Redis-backed queue. Without Redis the
         // result is awaited here and handed to the local queue instead.
         return await this.processWithLambdaSync(dataSend);
     }

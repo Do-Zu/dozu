@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { MemoryCache, NoopCache } from '../memoryCache';
 
 describe('MemoryCache', () => {

@@ -10,7 +10,7 @@ It is intentionally “ops-focused”: how to run the service, where code lives,
 - Entrypoint: `src/index.ts`.
 - Uses a standard Controller → Service → Repository layered pattern.
 - Database: PostgreSQL (via `pg` + Drizzle ORM).
-- Background pieces: Redis (BullMQ / pubsub usage) + Socket.IO websockets.
+- Background pieces: in-process `JobQueue` and `Cache` seams (`src/libs/queue`, `src/libs/cache`; no Redis, ADR 0002) + Socket.IO websockets.
 
 ### Key design constraints
 

@@ -4,7 +4,7 @@ Local-first desktop delivery and the retained website share the imported applica
 
 This desktop version does not process payments. PayOS is removed; checkout/callbacks/paid upgrades/refunds are unavailable, with existing history/subscription records retained. See the [payment-removal evidence](planning/payment-removal/README.md).
 
-Outgoing email is excluded from this version. Username/password signup/login remain; email recovery and invitations are unavailable, with manual classroom invite links retained. Redis remains required by the existing implementation. `BACKEND_BASE_URL` defaults to `http://localhost:3333` using the configured API port; `BACK_END_URL` is an accepted alias. See the [email/URL follow-up](planning/email-removal/README.md) for exact behavior and checks.
+Outgoing email is excluded from this version. Username/password signup/login remain; email recovery and invitations are unavailable, with manual classroom invite links retained. `BACKEND_BASE_URL` defaults to `http://localhost:3333` using the configured API port; `BACK_END_URL` is an accepted alias. See the [email/URL follow-up](planning/email-removal/README.md) for exact behavior and checks.
 
 Use **Node 22.22.0**, **pnpm 10.28.2** and the committed lockfile for the measured JavaScript baseline. These pins are reproducibility inputs; release security and native-runtime acceptance remain open.
 
@@ -19,7 +19,7 @@ pnpm build
 pnpm package
 ```
 
-`dev:web` and `dev:api` run individual applications. Supply the genuine deployment-specific environment before starting development or building the website; public Next variables are build-time inputs. `dev` does not provision PostgreSQL, Redis, Python/model resources or provider credentials.
+`dev:web` and `dev:api` run individual applications. Supply the genuine deployment-specific environment before starting development or building the website; public Next variables are build-time inputs. `dev` does not provision PostgreSQL, Python/model resources or provider credentials.
 
 `package` builds both JavaScript applications and creates the standalone website at `apps/web/.package`; it does not produce a desktop installer or a self-contained API runtime. `package:web` selects the website. `start:web` launches that artifact with a default `localhost` bind; `start:api` starts compiled API output using the workspace dependencies. Supply `PORT`/`HOSTNAME` for the website and the required API configuration through your shell or supervisor.
 

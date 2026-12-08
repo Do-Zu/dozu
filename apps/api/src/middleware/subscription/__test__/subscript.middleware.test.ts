@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 import { Request, Response, NextFunction } from 'express';
-import { BadRequest, Forbidden, InternalServerError, NotFoundError, PaymentRequire } from '@/core/error';
+import { Forbidden, InternalServerError, NotFoundError, PaymentRequire, ServiceUnavailable } from '@/core/error';
 import { SubscriptionStatusEnum } from '@/dtos/subscription/subscription.dto';
 
 // Mock dependencies - must be before imports
@@ -9,6 +9,7 @@ jest.mock('@/services/subscription/subscription.service', () => ({
     default: {
         getUserSubscriptionWithPlan: jest.fn(),
         getFeatureAbilityOfPlan: jest.fn(),
+        getAllFeaturesOfPlan: jest.fn(),
         processRenewal: jest.fn(),
         changeSubscription: jest.fn(),
     },
@@ -21,13 +22,6 @@ jest.mock('@/services/subscription/plan.service', () => ({
     },
 }));
 
-jest.mock('@/services/subscription/usage/featureUsage.service', () => ({
-    __esModule: true,
-    featureUsageService: {
-        checkAndIncrementUsage: jest.fn(),
-    },
-}));
-
 jest.mock('@/utils/auth/authHelpers.utils', () => ({
     __esModule: true,
     getUserIdFromRequest: jest.fn(),
@@ -37,6 +31,7 @@ jest.mock('@/utils/common', () => ({
     __esModule: true,
     compareIgnoreCapitalization: jest.fn((a: string, b: string) => a?.toLowerCase() === b?.toLowerCase()),
     safeDestructure: jest.fn((obj: object) => obj || {}),
+    isEmpty: jest.fn((obj: object) => !obj || Object.keys(obj).length === 0),
 }));
 
 jest.mock('@/utils/date', () => ({
@@ -49,11 +44,6 @@ jest.mock('@/utils/date', () => ({
     TIME_ZONE_SYSTEM: { UTC: 'UTC' },
 }));
 
-jest.mock('bullmq', () => ({
-    __esModule: true,
-    isEmpty: jest.fn((obj: object) => !obj || Object.keys(obj).length === 0),
-}));
-
 // Mock date-fns isBefore to control isExpiredDate behavior
 jest.mock('date-fns', () => ({
     ...jest.requireActual('date-fns'),
@@ -64,9 +54,8 @@ jest.mock('date-fns', () => ({
 import subscriptionMiddleware from '../subscript.middleware';
 import subscriptionService from '@/services/subscription/subscription.service';
 import planService from '@/services/subscription/plan.service';
-import { featureUsageService } from '@/services/subscription/usage/featureUsage.service';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
-import { compareIgnoreCapitalization } from '@/utils/common';
+import { compareIgnoreCapitalization, isEmpty } from '@/utils/common';
 import {
     getCurrentDateInTimeZone,
     getCurrentTimestampFromRequest,
@@ -74,16 +63,15 @@ import {
     getSystemDate,
     getTimezoneClient,
 } from '@/utils/date';
-import { isEmpty } from 'bullmq';
 import { isBefore } from 'date-fns';
 
 // Cast mocks for easier usage
 const mockGetUserSubscriptionWithPlan = subscriptionService.getUserSubscriptionWithPlan as jest.Mock;
 const mockGetFeatureAbilityOfPlan = subscriptionService.getFeatureAbilityOfPlan as jest.Mock;
+const mockGetAllFeaturesOfPlan = subscriptionService.getAllFeaturesOfPlan as jest.Mock;
 const mockProcessRenewal = subscriptionService.processRenewal as jest.Mock;
 const mockChangeSubscription = subscriptionService.changeSubscription as jest.Mock;
 const mockGetFreePlan = planService.getFreePlan as jest.Mock;
-const mockCheckAndIncrementUsage = featureUsageService.checkAndIncrementUsage as jest.Mock;
 const mockGetUserIdFromRequest = getUserIdFromRequest as jest.Mock;
 const mockCompareIgnoreCapitalization = compareIgnoreCapitalization as jest.Mock;
 const mockGetCurrentDateInTimeZone = getCurrentDateInTimeZone as jest.Mock;
@@ -111,6 +99,8 @@ describe('SubscriptionMiddleware', () => {
         mockReq = {
             body: { featureId: mockFeatureId },
             headers: {},
+            baseUrl: '/api',
+            path: '/feature',
         };
         mockRes = {};
         mockNext = jest.fn();
@@ -126,6 +116,7 @@ describe('SubscriptionMiddleware', () => {
         mockGetDateFormatted.mockReturnValue('2025-12-09');
         mockIsBefore.mockReturnValue(false);
         mockIsEmpty.mockReturnValue(false);
+        mockGetAllFeaturesOfPlan.mockResolvedValue([{ featureId: mockFeatureId, apiUrl: '/feature' }]);
     });
 
     describe('handleSubscription', () => {
@@ -146,7 +137,7 @@ describe('SubscriptionMiddleware', () => {
 
                 await expect(
                     subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow('client time is too far from server time');
+                ).rejects.toThrow('Client time is too far from server time');
             });
 
             it('should not throw when client and server time difference is within allowed boundary', async () => {
@@ -180,17 +171,13 @@ describe('SubscriptionMiddleware', () => {
         });
 
         describe('Feature validation', () => {
-            it('should throw BadRequest when featureId is missing', async () => {
-                mockReq.body = {};
+            it('should throw ServiceUnavailable when no feature matches the endpoint', async () => {
+                mockGetAllFeaturesOfPlan.mockResolvedValue([{ featureId: mockFeatureId, apiUrl: '/other' }]);
 
                 await expect(
                     subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow(BadRequest);
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow('feature is required for subscription check');
-            });
+                ).rejects.toThrow(ServiceUnavailable);
+        });
         });
 
         describe('User plan validation', () => {
@@ -204,7 +191,7 @@ describe('SubscriptionMiddleware', () => {
 
                 await expect(
                     subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow('user plan not found');
+                ).rejects.toThrow('User plan not found');
             });
 
             it('should throw NotFoundError when plan is empty', async () => {
@@ -336,7 +323,7 @@ describe('SubscriptionMiddleware', () => {
 
                 await expect(
                     subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow('re-new subscription fail!');
+                ).rejects.toThrow('Subscription renewal failed');
             });
 
             it('should handle subscription with EXPIRED status', async () => {
@@ -412,102 +399,17 @@ describe('SubscriptionMiddleware', () => {
                 ).rejects.toThrow(PaymentRequire);
             });
 
-            it('should call next() when usage feature is within limit', async () => {
+            it('should not meter usage features now that quota counters are gone', async () => {
                 mockGetFeatureAbilityOfPlan.mockResolvedValue({
                     featureType: 'usage',
                     numericValue: '100',
                     isEnabled: true,
                     interval: 'daily',
-                });
-
-                mockCheckAndIncrementUsage.mockResolvedValue({
-                    exceeded: false,
-                    currentUsage: 50,
                 });
 
                 await subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext);
 
-                expect(mockCheckAndIncrementUsage).toHaveBeenCalledWith({
-                    userId: mockUserId,
-                    featureId: mockFeatureId,
-                    planId: mockPlanId,
-                    subscriptionId: mockSubscriptionId,
-                    featureType: 'usage',
-                    limitValue: 100,
-                    interval: 'daily',
-                    timezone: mockTimezone,
-                    today: '2025-12-09',
-                });
                 expect(mockNext).toHaveBeenCalled();
-            });
-
-            it('should throw PaymentRequire when usage feature exceeds limit', async () => {
-                mockGetFeatureAbilityOfPlan.mockResolvedValue({
-                    featureType: 'usage',
-                    numericValue: '100',
-                    isEnabled: true,
-                    interval: 'daily',
-                });
-
-                mockCheckAndIncrementUsage.mockResolvedValue({
-                    exceeded: true,
-                    currentUsage: 100,
-                });
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow(PaymentRequire);
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow('You have exceeded your feature usage limit');
-            });
-
-            it('should throw InternalServerError when usage feature has no numeric value', async () => {
-                mockGetFeatureAbilityOfPlan.mockResolvedValue({
-                    featureType: 'usage',
-                    numericValue: null,
-                    isEnabled: true,
-                    interval: 'daily',
-                });
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow(InternalServerError);
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow('Numeric value is required for usage-based features');
-            });
-
-            it('should throw InternalServerError when usage feature has zero or negative limit', async () => {
-                mockGetFeatureAbilityOfPlan.mockResolvedValue({
-                    featureType: 'usage',
-                    numericValue: '0',
-                    isEnabled: true,
-                    interval: 'daily',
-                });
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow(InternalServerError);
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow('Feature limit value must be greater than zero');
-            });
-
-            it('should throw InternalServerError when usage feature has negative limit', async () => {
-                mockGetFeatureAbilityOfPlan.mockResolvedValue({
-                    featureType: 'usage',
-                    numericValue: '-10',
-                    isEnabled: true,
-                    interval: 'daily',
-                });
-
-                await expect(
-                    subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-                ).rejects.toThrow(InternalServerError);
             });
 
             it('should return !isEnabled for unknown feature types', async () => {
@@ -545,10 +447,6 @@ describe('SubscriptionMiddleware', () => {
                     },
                 });
                 mockIsBefore.mockReturnValue(false);
-                mockCheckAndIncrementUsage.mockResolvedValue({
-                    exceeded: false,
-                    currentUsage: 50,
-                });
             });
 
             it.each(['daily', 'weekly', 'monthly', 'yearly'])('should handle %s interval correctly', async interval => {
@@ -561,11 +459,6 @@ describe('SubscriptionMiddleware', () => {
 
                 await subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext);
 
-                expect(mockCheckAndIncrementUsage).toHaveBeenCalledWith(
-                    expect.objectContaining({
-                        interval,
-                    })
-                );
                 expect(mockNext).toHaveBeenCalled();
             });
         });
@@ -597,7 +490,7 @@ describe('SubscriptionMiddleware', () => {
 
             await expect(
                 subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext)
-            ).rejects.toThrow('Down Subscription Fail!');
+            ).rejects.toThrow('Subscription downgrade failed');
         });
     });
 
@@ -670,18 +563,9 @@ describe('SubscriptionMiddleware', () => {
                 interval: 'daily',
             });
 
-            mockCheckAndIncrementUsage.mockResolvedValue({
-                exceeded: false,
-                currentUsage: 5,
-            });
-
             await subscriptionMiddleware.handleSubscription(mockReq as Request, mockRes as Response, mockNext);
 
-            expect(mockCheckAndIncrementUsage).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    limitValue: 10.5,
-                })
-            );
+            expect(mockNext).toHaveBeenCalled();
         });
 
         it('should handle quota feature type like boolean', async () => {

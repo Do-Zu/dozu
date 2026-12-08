@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { ScheduleService } from '../schedule.service';
 import { MemoryCache } from '@/libs/cache/memoryCache';
 import { scheduleRepo } from '@/repositories/schedule/schedule.repo';

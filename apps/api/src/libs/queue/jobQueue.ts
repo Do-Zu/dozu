@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 /**
  * JobQueue - durable-work seam (ADR 0002, planning/desktop/architecture-options.md §2).
  *

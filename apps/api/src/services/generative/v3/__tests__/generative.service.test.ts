@@ -1,7 +1,8 @@
+/* eslint-disable no-undef */
 import { InMemoryJobQueue } from '@/libs/queue/inMemoryJobQueue';
 
 const sse = { isClientConnected: jest.fn(), sendEvent: jest.fn() };
-const lambda = { triggerContentGenerationSync: jest.fn(), triggerContentGenerationAsync: jest.fn() };
+const lambda = { triggerContentGenerationSync: jest.fn() };
 const provider = {
     canLLMProcess: jest.fn().mockResolvedValue(true),
     handleRateLimitResponse: jest.fn().mockResolvedValue(true),
@@ -41,7 +42,7 @@ describe('GenerativeService without Redis', () => {
 
     const request = { content: 'text', type: 'flashcard' } as any;
 
-    it('generates through the local queue and never invokes the async Lambda path', async () => {
+    it('generates through the local queue and keeps the result for polling', async () => {
         lambda.triggerContentGenerationSync.mockImplementation(async (payload: any) => ({
             jobId: payload.jobId,
             data: [{ q: 'a' }],
@@ -50,7 +51,6 @@ describe('GenerativeService without Redis', () => {
         const registered = await service.registerGenerateContentByLLM(request);
 
         expect(registered.status).toBe('register');
-        expect(lambda.triggerContentGenerationAsync).not.toHaveBeenCalled();
 
         await waitFor(async () => (await service.getJobStatus(registered.jobId, 'FLASH_CARD')).status === 'completed');
         const status = await service.getJobStatus(registered.jobId, 'FLASH_CARD');
