@@ -16,7 +16,7 @@ const PREFIX = 'dozu-';
 /**
  * Writes `dumpDataDir('gzip')` to `<backupsDir>/dozu-<timestamp>-<kind>.tar.gz` (through a temp file and a
  * rename, so a crash never leaves a half-written backup that looks complete) and then deletes all but
- * the newest `keep`. Only Node's promise-based fs is used: `fs.cpSync` silently fails on Node 22 for
+ * the newest `keep` of the same kind (never the one just written). Only Node's promise-based fs is used: `fs.cpSync` silently fails on Node 22 for
  * Windows when a path has non-ASCII characters (planning/desktop/prototypes/pglite/FINDINGS.md).
  */
 export async function writeBackup(client: PGlite, backupsDir: string, kind: BackupKind, keep: number): Promise<string> {
@@ -27,12 +27,15 @@ export async function writeBackup(client: PGlite, backupsDir: string, kind: Back
     const dump = await client.dumpDataDir('gzip');
     await fs.promises.writeFile(temp, Buffer.from(await dump.arrayBuffer()));
     await fs.promises.rename(temp, file);
-    await rotateBackups(backupsDir, keep);
+    await rotateBackups(backupsDir, kind, keep, file);
     return file;
 }
 
-/** Complete backups, newest first. Names sort by time. Leftover `.tmp` files are not backups. */
-export async function listBackups(backupsDir: string): Promise<string[]> {
+/**
+ * Complete backups, newest first by file time (the name's clock can be wrong: a system clock set back would
+ * otherwise make the newest backup look oldest). Leftover `.tmp` files are not backups.
+ */
+export async function listBackups(backupsDir: string, kind?: BackupKind): Promise<string[]> {
     let names: string[];
     try {
         names = await fs.promises.readdir(backupsDir);
@@ -40,16 +43,19 @@ export async function listBackups(backupsDir: string): Promise<string[]> {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
         throw error;
     }
-    return names
-        .filter(n => n.startsWith(PREFIX) && n.endsWith(SUFFIX))
-        .sort()
-        .reverse()
-        .map(n => path.join(backupsDir, n));
+    const wanted = names.filter(n => n.startsWith(PREFIX) && n.endsWith(kind ? `-${kind}${SUFFIX}` : SUFFIX));
+    const dated = await Promise.all(
+        wanted.map(async name => ({ name, mtimeMs: (await fs.promises.stat(path.join(backupsDir, name))).mtimeMs }))
+    );
+    return dated
+        .sort((a, b) => b.mtimeMs - a.mtimeMs || (a.name < b.name ? 1 : -1))
+        .map(d => path.join(backupsDir, d.name));
 }
 
-async function rotateBackups(backupsDir: string, keep: number): Promise<void> {
-    const all = await listBackups(backupsDir);
-    for (const stale of all.slice(Math.max(1, keep))) await fs.promises.rm(stale, { force: true });
+/** Each kind is rotated on its own, so a run of periodic backups can never push out the last exit backup. */
+async function rotateBackups(backupsDir: string, kind: BackupKind, keep: number, justWritten: string): Promise<void> {
+    const sameKind = (await listBackups(backupsDir, kind)).filter(f => f !== justWritten);
+    for (const stale of sameKind.slice(Math.max(1, keep) - 1)) await fs.promises.rm(stale, { force: true });
     for (const name of await fs.promises.readdir(backupsDir)) {
         if (name.endsWith(`${SUFFIX}.tmp`)) await fs.promises.rm(path.join(backupsDir, name), { force: true });
     }

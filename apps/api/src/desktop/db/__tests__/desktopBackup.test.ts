@@ -12,7 +12,7 @@ jest.setTimeout(180_000);
 let dataDir: string;
 const open: DesktopDatabase[] = [];
 const launch = async (options: Partial<Parameters<typeof openDesktopDatabase>[0]> = {}) => {
-    const database = await openDesktopDatabase({ dataDir, ...options });
+    const database = await openDesktopDatabase({ dataDir, openRetryDelayMs: 0, ...options });
     open.push(database);
     return database;
 };
@@ -103,8 +103,8 @@ describe('backups', () => {
         expect(backupFiles()).toHaveLength(1);
     });
 
-    it('keeps only the newest N backups', async () => {
-        const database = await launch({ backup: { keep: 2 } });
+    it('keeps only the newest N backups of a kind', async () => {
+        const database = await launch({ backup: { keepManual: 2 } });
         const written: string[] = [];
         for (let i = 0; i < 4; i++) written.push(path.basename(await database.backupNow()));
 
@@ -144,6 +144,108 @@ describe('backups', () => {
     });
 });
 
+describe('a database that fails to open for a reason that is not damage', () => {
+    const failing = (error: Error, times: number) => {
+        let calls = 0;
+        const real = jest.requireActual('@electric-sql/pglite').PGlite;
+        return {
+            calls: () => calls,
+            openClient: async (dir: string, blob?: Blob) => {
+                if (++calls <= times) throw error;
+                return real.create({ dataDir: dir, ...(blob ? { loadDataDir: blob } : {}), extensions: { vector: (await import('@electric-sql/pglite-pgvector')).vector } });
+            },
+        };
+    };
+
+    it('does not restore a backup over an intact database when a file is locked by another program (EBUSY)', async () => {
+        const database = await launch({ backup: false });
+        await seed(database, 3);
+        await database.backupNow();
+        await seed2(database); // newer than the backup
+        await database.close();
+        open.length = 0;
+
+        const busy = failing(Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' }), 99);
+        await expect(openDesktopDatabase({ dataDir, openClient: busy.openClient, openRetryDelayMs: 0 })).rejects.toThrow(/EBUSY/);
+
+        expect(fs.readdirSync(dataDir).filter(f => f.includes('.damaged-'))).toEqual([]);
+        expect(fs.existsSync(path.join(dataDir, DATA_DIR_LOCK_FILENAME))).toBe(false);
+        const reopened = await launch({ backup: false });
+        expect((await rowCounts(reopened)).topics).toBe(4); // the row newer than the backup is still there
+        expect(reopened.restoredFrom).toBeUndefined();
+    });
+
+    it('opens normally when a second attempt succeeds, without touching the backups', async () => {
+        const database = await launch({ backup: false });
+        await seed(database, 3);
+        await database.backupNow();
+        await database.close();
+        open.length = 0;
+
+        const flaky = failing(new Error('PGlite failed to initialize properly'), 1);
+        const again = await launch({ openClient: flaky.openClient, openRetryDelayMs: 0 });
+
+        expect(flaky.calls()).toBe(2);
+        expect(again.restoredFrom).toBeUndefined();
+        expect((await rowCounts(again)).topics).toBe(3);
+        expect(fs.readdirSync(dataDir).filter(f => f.includes('.damaged-'))).toEqual([]);
+    });
+});
+
+describe('backups: rotation, clock and shutdown', () => {
+    it('keeps exit backups apart from periodic ones, so a run of periodic backups cannot push them out', async () => {
+        const first = await launch();
+        await first.close(); // takes an exit backup
+        open.length = 0;
+        const exitBackups = () => backupFiles().filter(f => f.endsWith('-exit.tar.gz'));
+        expect(exitBackups()).toHaveLength(1);
+
+        await launch({ backup: { intervalMs: 150, keep: 2 } });
+        const deadline = Date.now() + 90_000;
+        while (backupFiles().filter(f => f.endsWith('-periodic.tar.gz')).length < 2 && Date.now() < deadline) await new Promise(r => setTimeout(r, 100));
+        await new Promise(r => setTimeout(r, 2000)); // let more periodic ones come and go
+
+        expect(backupFiles().filter(f => f.endsWith('-periodic.tar.gz'))).toHaveLength(2);
+        expect(exitBackups()).toHaveLength(1);
+    });
+
+    it('never deletes the backup it just wrote, even when the system clock was set back', async () => {
+        const database = await launch({ backup: { keepManual: 1 } });
+        const dir = path.join(dataDir, DESKTOP_BACKUPS_DIRNAME);
+        fs.mkdirSync(dir, { recursive: true });
+        const future = path.join(dir, 'dozu-2999-01-01T00-00-00-000Z-manual.tar.gz'); // named "newer" than the real clock
+        fs.writeFileSync(future, 'from a clock that ran ahead');
+        const old = new Date(Date.now() - 3_600_000);
+        fs.utimesSync(future, old, old);
+
+        const written = await database.backupNow();
+
+        expect(fs.existsSync(written)).toBe(true);
+        expect(fs.existsSync(future)).toBe(false);
+    });
+
+    it('refuses a backup request once the database is closed', async () => {
+        const database = await launch({ backup: false });
+        await database.close();
+        open.length = 0;
+        await expect(database.backupNow()).rejects.toThrow(/closed/i);
+    });
+});
+
+describe('a migration that fails right after a restore', () => {
+    it('says the database was just restored from a backup', async () => {
+        const database = await launch({ backup: false });
+        await database.backupNow();
+        await database.close();
+        open.length = 0;
+        fs.writeFileSync(path.join(dataDir, DESKTOP_DATABASE_DIRNAME, 'global', 'pg_control'), Buffer.alloc(8192, 7));
+
+        const failure = openDesktopDatabase({ dataDir, migrationsFolder: path.join(dataDir, 'no-migrations-here'), openRetryDelayMs: 0 });
+
+        await expect(failure).rejects.toThrow(/restored from the backup .*\.tar\.gz/s);
+    });
+});
+
 describe('a database that fails to open', () => {
     const corruptDatabase = () =>
         fs.writeFileSync(path.join(dataDir, DESKTOP_DATABASE_DIRNAME, 'global', 'pg_control'), Buffer.alloc(8192, 7));
@@ -172,6 +274,8 @@ describe('a database that fails to open', () => {
         const good = await database.backupNow();
         const newest = path.join(path.dirname(good), 'dozu-9999-12-31T00-00-00-000Z-periodic.tar.gz');
         fs.writeFileSync(newest, 'not a tarball');
+        const future = new Date(Date.now() + 60_000);
+        fs.utimesSync(newest, future, future); // newest by time
         await database.close();
         open.length = 0;
         corruptDatabase();

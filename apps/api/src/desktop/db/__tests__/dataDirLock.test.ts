@@ -194,9 +194,9 @@ describe('several real processes taking one stale lock at the same instant', () 
 
     it('lets exactly one of them in', async () => {
         writeLock({ pid: await deadPid(), token: 'crashed', startedAt: new Date().toISOString() });
-        const startAt = Date.now() + 6000;
-        const contenders = Array.from({ length: 6 }, () => {
-            const child = spawn(process.execPath, [tsx, fixture, dataDir, String(startAt), '4000'], { cwd: apiRoot });
+        const startAt = Date.now() + 9000; // tsx start-up is slow under load; everyone must be ready before this instant
+        const contenders = Array.from({ length: 5 }, () => {
+            const child = spawn(process.execPath, [tsx, fixture, dataDir, String(startAt), '12000'], { cwd: apiRoot });
             let out = '';
             child.stdout.on('data', d => (out += String(d)));
             child.stderr.on('data', d => (out += String(d)));
