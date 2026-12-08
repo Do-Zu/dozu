@@ -10,7 +10,7 @@ import router from './routes/api.routes';
 import helmet from './config/middlewares/helmet.config';
 import cookieParser from 'cookie-parser';
 import cors from './config/middlewares/cors.config';
-import { launchTokenGuard } from './config/desktop.config';
+import { isDesktopMode, launchTokenGuard } from './config/desktop.config';
 import rateLimit from './config/middlewares/rate-limit.config';
 import { db } from './libs/drizzleClient.lib';
 import NotificationScheduler from './services/notification/notification.scheduler';
@@ -21,6 +21,7 @@ import { quizActivityWebSocketService } from './libs/websocket/quizActivity.webs
 import { jobQueue } from './libs/queue';
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
+import { createHealthHandler, readiness } from './desktop/readiness';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
 
 setupGlobalErrorHandlers();
@@ -58,12 +59,13 @@ if (config.isProduction) {
 // Apply success handler middleware request
 app.use(successHandler);
 
-app.get('/health', launchTokenGuard(), async (req: Request, res: Response) => {
-    res.status(200).json({
-        message: 'Hello, World!',
-        code: 200,
-        status: 'success',
-    });
+// Readiness: 200 once the database is open and migrated (desktop), 503 before. The supervisor polls it.
+app.get('/health', launchTokenGuard(), createHealthHandler(readiness));
+
+// Until the database is open and migrated nothing but /health is served.
+app.use((_req: Request, res: Response, next: NextFunction) => {
+    if (readiness.isReady()) return next();
+    res.status(503).json({ status: 'error', code: 503, message: 'Local Service is starting' });
 });
 
 app.use('/api', router);
@@ -91,28 +93,32 @@ webSocketService.initialize(httpServer);
 // This reuses the same Socket.IO instance for realtime quiz activity tracking
 quizActivityWebSocketService.initialize(httpServer);
 
-// Desktop App: open and migrate the Learner's database before accepting any request.
-// If that fails the service exits non-zero; the supervisor reports the message to the Learner.
-const databaseReady = startDesktopDatabase().catch(error => {
-    logger.error(`Database startup failed: ${error instanceof Error ? error.message : String(error)}`);
-    process.stderr.write(`Database startup failed: ${error instanceof Error ? error.message : String(error)}\n`);
-    process.exit(1);
-});
-
-// Start server
+// Bind the port at once so the supervisor can poll /health; the gate above answers 503 until the
+// Desktop App's database is open and migrated (readiness), so no request sees an unmigrated database.
 const server = httpServer;
-databaseReady.then(() => server.listen(port, () => {
-    db();
-
-    // Initialize notification scheduler
-    // NotificationScheduler.init();
-
-    // Start class quiz scheduler
-    startClassQuizScheduler();
-
+server.listen(port, () => {
     logger.info(`Server is running at http://${host}:${port}`);
     logger.info('WebSocket server initialized and ready for connections');
-}));
+});
+
+// Desktop App: open and migrate the Learner's database. If that fails the service exits non-zero;
+// the supervisor reports the message to the Learner.
+startDesktopDatabase()
+    .then(() => {
+        db();
+
+        // Initialize notification scheduler
+        // NotificationScheduler.init();
+
+        // The class quiz scheduler needs the Website's class tables, which the Desktop database does not have.
+        if (!isDesktopMode()) startClassQuizScheduler();
+    })
+    .catch(error => {
+        logger.error(`Database startup failed: ${error instanceof Error ? error.message : String(error)}`);
+        process.stderr.write(`Database startup failed: ${error instanceof Error ? error.message : String(error)}
+`);
+        process.exit(1);
+    });
 
 // Handle graceful shutdown
 process.on('SIGTERM', () => {
