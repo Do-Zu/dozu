@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'node:path';
 import * as fs from 'fs';
+import { desktopOrigins } from './desktop.config';
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 const environment = process.env.NODE_ENV || 'development';
@@ -59,11 +60,14 @@ interface AppConfig {
     backendBaseUrl: string;
 }
 
-const allowedOrigins =
-    getEnv('ALLOWED_ORIGINS')
+const allowedOrigins = [
+    ...(getEnv('ALLOWED_ORIGINS')
         ?.split(',')
         ?.map(origin => origin.trim())
-        .filter(Boolean) ?? [];
+        .filter(Boolean) ?? []),
+    // Desktop App only: the UI is served from app://dozu (see desktop.config.ts).
+    ...desktopOrigins(),
+];
 
 if (allowedOrigins.length === 0) {
     process.stderr.write('ALLOWED_ORIGINS is empty. CORS may block all cross-origin requests.\n');

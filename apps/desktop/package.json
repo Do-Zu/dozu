@@ -1,0 +1,25 @@
+{
+    "name": "dozu-desktop",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Dozu Desktop App: Electron shell that supervises the Local Service",
+    "main": "dist/main.js",
+    "scripts": {
+        "dev": "node scripts/dev.cjs",
+        "build": "tsc -p tsconfig.json && node scripts/build-ui.cjs",
+        "build:main": "tsc -p tsconfig.json",
+        "build:ui": "node scripts/build-ui.cjs",
+        "start": "electron .",
+        "smoke": "node scripts/smoke.cjs",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "test": "vitest run",
+        "clean": "node -e \"for (const d of ['dist','ui','.stage']) require('fs').rmSync(d,{recursive:true,force:true})\""
+    },
+    "devDependencies": {
+        "@types/node": "22.14.0",
+        "api-services": "workspace:*",
+        "electron": "39.8.10",
+        "typescript": "5.8.3",
+        "vitest": "3.2.4"
+    }
+}

@@ -23,8 +23,9 @@ import { Input } from '@/components/ui/input';
 
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
+import { pdfWorkerSrc } from '@/lib/desktop-target';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc(pdfjs.version);
 
 interface ToolbarProps {
     pdfUrl: string;
