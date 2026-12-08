@@ -1,5 +1,6 @@
 /* eslint-disable no-undef */
-import { scheduleService } from '../schedule.service';
+import { ScheduleService } from '../schedule.service';
+import { MemoryCache } from '@/libs/cache/memoryCache';
 import { scheduleRepo } from '@/repositories/schedule/schedule.repo';
 import { userRepository } from '@/repositories/user/user.repo';
 import { ItemTrackingWithTopic } from '../types/schedule.index';
@@ -17,6 +18,12 @@ jest.mock('@/utils/date', () => {
 });
 
 describe('ScheduleService - generateRecommendSchedule', () => {
+    let scheduleService: ScheduleService;
+
+    beforeEach(() => {
+        scheduleService = new ScheduleService(new MemoryCache({ maxEntries: 10 }));
+    });
+
     const mockUserId = 1;
     const mockTimezone = 'Asia/Ho_Chi_Minh';
     const mockFromDate = '2025-10-10';
@@ -428,7 +435,7 @@ describe('ScheduleService - generateRecommendSchedule', () => {
                 timezone: mockTimezone,
             });
 
-            expect(result.statistics.totalItems).toBe(15);
+            expect(result.statistics.totalItems).toBe(mockItems.length);
             expect(result.statistics.scheduledItems).toBeGreaterThan(0);
         });
     });

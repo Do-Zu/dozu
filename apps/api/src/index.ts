@@ -18,8 +18,10 @@ import { createServer } from 'http';
 import { webSocketService } from './libs/websocket/socket.io';
 // import { notificationWebSocketService } from './libs/websocket/notification.websocket';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
+import { jobQueue } from './libs/queue';
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
+import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
 
 setupGlobalErrorHandlers();
 
@@ -89,8 +91,17 @@ webSocketService.initialize(httpServer);
 // This reuses the same Socket.IO instance for realtime quiz activity tracking
 quizActivityWebSocketService.initialize(httpServer);
 
+// Desktop App: open and migrate the Learner's database before accepting any request.
+// If that fails the service exits non-zero; the supervisor reports the message to the Learner.
+const databaseReady = startDesktopDatabase().catch(error => {
+    logger.error(`Database startup failed: ${error instanceof Error ? error.message : String(error)}`);
+    process.stderr.write(`Database startup failed: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+});
+
 // Start server
-const server = httpServer.listen(port, () => {
+const server = httpServer;
+databaseReady.then(() => server.listen(port, () => {
     db();
 
     // Initialize notification scheduler
@@ -101,7 +112,7 @@ const server = httpServer.listen(port, () => {
 
     logger.info(`Server is running at http://${host}:${port}`);
     logger.info('WebSocket server initialized and ready for connections');
-});
+}));
 
 // Handle graceful shutdown
 process.on('SIGTERM', () => {
@@ -110,8 +121,11 @@ process.on('SIGTERM', () => {
     // Stop notification scheduler
     NotificationScheduler.stopAll();
 
+    // Let running generation jobs finish before the process exits.
+    void jobQueue.stop();
+
     server.close(() => {
-        logger.info('Process terminated');
+        stopDesktopDatabase().finally(() => logger.info('Process terminated'));
     });
 });
 

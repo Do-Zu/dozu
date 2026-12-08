@@ -93,26 +93,6 @@ services:
             retries: 3
             start_period: 15s
 
-    redis:
-        container_name: dozu-redis-memcache
-        image: redis:8.4.0-alpine
-        restart: always
-        ports:
-            - '6379:6379'
-        networks:
-            - dozu-app-network
-        healthcheck:
-            test: ['CMD', 'redis-cli', 'ping']
-            interval: 10s
-            timeout: 5s
-            retries: 3
-            start_period: 10s
-        deploy:
-            resources:
-                limits:
-                    cpus: '0.50'
-                    memory: 256M
-
 networks:
     dozu-app-network:
         driver: bridge

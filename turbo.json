@@ -48,8 +48,6 @@
       "passThroughEnv": [
         "NODE_ENV",
         "DATABASE_URL",
-        "REDIS_HOST",
-        "REDIS_PORT",
         "AWS_EC2_METADATA_DISABLED"
       ]
     },

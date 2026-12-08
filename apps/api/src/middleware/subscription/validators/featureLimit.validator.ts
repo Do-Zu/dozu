@@ -1,7 +1,6 @@
+/* eslint-disable no-unused-vars */
 import subscriptionService from '@/services/subscription/subscription.service';
-import { featureUsageService } from '@/services/subscription/usage/featureUsage.service';
-import { InternalServerError } from '@/core/error';
-import { FEATURE_USAGE_TYPE, ERROR_MESSAGES } from '../constants/subscription.constants';
+import { FEATURE_USAGE_TYPE } from '../constants/subscription.constants';
 import type { IFeatureLimitContext, IPlanFeature } from '../types/subscription.types';
 
 /**
@@ -24,7 +23,7 @@ export class FeatureLimitChecker {
         return subscriptionService.getFeatureAbilityOfPlan({ planId, featureId });
     }
 
-    private async evaluateFeatureLimit(planFeature: IPlanFeature, context: IFeatureLimitContext): Promise<boolean> {
+    private async evaluateFeatureLimit(planFeature: IPlanFeature, _context: IFeatureLimitContext): Promise<boolean> {
         const { featureType, isEnabled } = planFeature;
 
         switch (featureType) {
@@ -32,7 +31,8 @@ export class FeatureLimitChecker {
                 return this.checkBooleanFeature(isEnabled);
 
             case FEATURE_USAGE_TYPE.USAGE:
-                return this.checkUsageFeature(planFeature, context);
+                // Quota counters were deleted with Redis (ADR 0002); a usage feature is no longer metered.
+                return false;
 
             default:
                 return this.checkBooleanFeature(isEnabled);
@@ -43,37 +43,6 @@ export class FeatureLimitChecker {
         return !isEnabled;
     }
 
-    private async checkUsageFeature(planFeature: IPlanFeature, context: IFeatureLimitContext): Promise<boolean> {
-        const limitValue = this.parseAndValidateLimitValue(planFeature.numericValue);
-
-        const { exceeded } = await featureUsageService.checkAndIncrementUsage({
-            userId: context.userId,
-            featureId: context.featureId,
-            planId: context.planId,
-            subscriptionId: context.subscriptionId,
-            featureType: planFeature.featureType,
-            limitValue,
-            interval: planFeature.interval,
-            timezone: context.timezone,
-            today: context.today,
-        });
-
-        return exceeded;
-    }
-
-    private parseAndValidateLimitValue(numericValue: string | null): number {
-        if (!numericValue) {
-            throw new InternalServerError(ERROR_MESSAGES.NUMERIC_VALUE_REQUIRED);
-        }
-
-        const limitValue = parseFloat(numericValue);
-
-        if (limitValue <= 0) {
-            throw new InternalServerError(ERROR_MESSAGES.INVALID_LIMIT_VALUE);
-        }
-
-        return limitValue;
-    }
 }
 
 export const featureLimitChecker = new FeatureLimitChecker();

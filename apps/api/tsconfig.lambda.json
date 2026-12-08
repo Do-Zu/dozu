@@ -9,8 +9,7 @@
   "include": [
     "src/libs/aws/lambda/generate/handler.ts",
     "src/utils/**/*.ts",
-    "src/services/generative/v3/base/openai.service.ts",
-    "src/libs/redis/**/*.ts"
+    "src/services/generative/v3/base/openai.service.ts"
   ],
   "exclude": ["node_modules", "**/*.test.ts"]
 }
