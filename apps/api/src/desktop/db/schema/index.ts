@@ -27,6 +27,6 @@ export * from '@/models/progress/progress.model';
 export * from '@/models/progress/dailyStudy.model';
 export * from './gamification';
 export * from '@/models/feynman';
-export * from '@/models/anki-setting/ankiSetting.model';
+export * from './ankiSetting';
 export * from '@/models/topic/userTopicSetting.model';
 export * from '@/models/note/note.model';
