@@ -3,7 +3,7 @@ import { BaseEmbeddingStrategy } from '../BaseEmbeddingStrategy';
 import { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 import { EmbeddingInputType, EmbeddingResult, EnumEmbeddingInput, EmbeddingInputRequest } from '../embedding.type';
 import { compareIgnoreCapitalization, isNilOrEmpty } from '@/utils/common';
-import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
+import { localFileStore } from '@/services/uploads/files/localFileStore.service';
 import { EnumContentSegmentType } from '@/models';
 import { UploadFileResponse as FileMetaDataInput } from '@/services/inputSet/types/inputSet.type';
 import logger from '@/utils/logger';
@@ -37,7 +37,7 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
 
         if (isNilOrEmpty(fileKey)) throw new BadRequest('Miss File Key!');
 
-        const fileContent = await uploadFileServiceOnR2.generateDownloadPresignedUrl(fileKey);
+        const fileContent = localFileStore.createDownloadUrl(fileKey);
 
         if (isNilOrEmpty(fileContent)) {
             throw new ServiceUnavailable(' Input Set Service Unavailable');

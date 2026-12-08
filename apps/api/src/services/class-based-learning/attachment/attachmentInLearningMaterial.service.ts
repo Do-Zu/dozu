@@ -10,7 +10,7 @@ import {
     insertMultipleAttachments,
 } from '@/repositories/class-based-learning/attachment/attachment.repo';
 import { ReturnAttachment } from '@/types/class-based-learning/attachment/attachment.type';
-// import { uploadFileServiceOnR2 } from '../uploads/files/upload.file.R2.service';
+// import { localFileStore } from '../uploads/files/localFileStore.service';
 import { checkAndConvertToString } from '@/utils/common';
 
 type DeleteAttachmentResult =
@@ -63,7 +63,7 @@ class AttachmentInLMService {
     //         throw new InternalServerError('File key is missing');
     //     }
 
-    //     const fileContent = await uploadFileServiceOnR2.generateDownloadPresignedUrl(metadata.fileKey);
+    //     const fileContent = await localFileStore.createDownloadUrl(metadata.fileKey);
 
     //     if (!fileContent) {
     //         throw new InternalServerError('Failed to retrieve file content');
@@ -103,7 +103,7 @@ class AttachmentInLMService {
             if (metadata && typeof metadata === 'object' && 'fileKey' in metadata) {
                 const fileKey = (metadata as any).fileKey;
                 if (typeof fileKey === 'string' && fileKey.length > 0) {
-                    fileUrl = `${backendBaseUrl}/api/upload/r2/${encodeURIComponent(fileKey)}`;
+                    fileUrl = `${backendBaseUrl}/api/upload/file/${encodeURIComponent(fileKey)}`;
                 }
             }
 

@@ -344,7 +344,7 @@ export interface PresignedUrlResponse {
 }
 
 /**
- * R2 file download response interface
+  * File download response interface
  */
 export interface R2FileDownloadResponse {
     fileId: string;
@@ -355,7 +355,7 @@ export interface R2FileDownloadResponse {
 }
 
 /**
- * R2 presigned download URL response interface
+  * Presigned download URL response interface
  */
 export interface R2PresignedDownloadResponse {
     downloadUrl: string;

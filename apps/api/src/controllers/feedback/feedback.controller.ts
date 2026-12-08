@@ -3,7 +3,7 @@ import feedbackService from '@/services/feedback/feedback.service';
 import { SuccessResponse } from '@/core/success';
 import { BadRequest, InternalServerError } from '@/core/error';
 import logger from '@/utils/logger';
-import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
+import { localFileStore } from '@/services/uploads/files/localFileStore.service';
 
 /**
  * Controller class for Feedback functionality
@@ -29,12 +29,12 @@ class FeedbackController {
             // Note: fileUploadSingleMiddleware uses field name 'file' and stores in memory
             if (req.file) {
                 try {
-                    // Upload file to R2 and get download URL
-                    const uploadResult = await uploadFileServiceOnR2.uploadFileFromBuffer(req.file);
+                    // Keep the file in the data folder and get a download URL
+                    const uploadResult = await localFileStore.saveBuffer(req.file);
                     imageUrl = uploadResult.downloadUrl;
-                    logger.info(`Feedback image uploaded to R2: ${uploadResult.fileKey}`);
+                    logger.info(`Feedback image stored locally: ${uploadResult.fileKey}`);
                 } catch (uploadError) {
-                    logger.warn('Failed to upload feedback image to R2:', uploadError);
+                    logger.warn('Failed to store feedback image:', uploadError);
                     // Continue without image if upload fails
                 }
             }

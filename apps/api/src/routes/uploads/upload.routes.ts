@@ -26,6 +26,10 @@ const uploadRateLimiter = rateLimitMiddleware({
 // Apply global async handler
 globalAsyncHandler(router);
 
+// Signed local URLs (see LocalFileStore): the signature is the authorization, so a plain PUT/GET works.
+router.put('/local/:fileKey', uploadFileController.putSignedFile.bind(uploadFileController));
+router.get('/local/:fileKey', uploadFileController.getSignedFile.bind(uploadFileController));
+
 // Apply authentication middleware to all routes
 router.use(authMiddleware);
 
@@ -74,19 +78,19 @@ router.post(
     uploadFileController.generatePresignedUrl.bind(uploadFileController)
 );
 
-router.get('/r2/:fileKey', validateFileKey(), uploadFileController.getFileFromR2.bind(uploadFileController));
+router.get('/file/:fileKey', validateFileKey(), uploadFileController.getStoredFile.bind(uploadFileController));
 
 router.get(
-    '/r2/:fileKey/download',
+    '/file/:fileKey/download',
     validateFileKey(),
-    uploadFileController.downloadFileFromR2.bind(uploadFileController)
+    uploadFileController.downloadStoredFile.bind(uploadFileController)
 );
 
 router.get(
-    '/r2/:fileKey/presigned-download',
+    '/file/:fileKey/download-url',
     validateFileKey(),
     validateExpirationMinutes(),
-    uploadFileController.generateR2DownloadUrl.bind(uploadFileController)
+    uploadFileController.generateDownloadUrl.bind(uploadFileController)
 );
 
 router.post('/file/single/complete', uploadFileController.completeSingleFileUpload.bind(uploadFileController));

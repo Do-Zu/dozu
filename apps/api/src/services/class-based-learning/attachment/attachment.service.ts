@@ -3,7 +3,7 @@ import {
     insertAttachment,
     insertMultipleAttachments,
 } from '@/repositories/class-based-learning/attachment/attachment.repo';
-// import { uploadFileServiceOnR2 } from '../uploads/files/upload.file.R2.service';
+// import { localFileStore } from '../uploads/files/localFileStore.service';
 import { checkAndConvertToString } from '@/utils/common';
 
 interface IInputResource {
@@ -48,7 +48,7 @@ class AttachmentService {
     //         throw new InternalServerError('File key is missing');
     //     }
 
-    //     const fileContent = await uploadFileServiceOnR2.generateDownloadPresignedUrl(metadata.fileKey);
+    //     const fileContent = await localFileStore.createDownloadUrl(metadata.fileKey);
 
     //     if (!fileContent) {
     //         throw new InternalServerError('Failed to retrieve file content');
