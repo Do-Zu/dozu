@@ -12,7 +12,7 @@ import {
 } from '@/utils/date';
 import { SchedulePriorityQueue } from '@/utils/queue/schedule.queue';
 import { BadRequest } from '@/core/error';
-import { redisInstance as redis } from '@/libs/redis/default/redisDefault';
+import { cache as defaultCache, type Cache } from '@/libs/cache/memoryCache';
 import { addDays, addMinutes, differenceInDays, differenceInMinutes, isValid, parse, parseISO } from 'date-fns';
 import { isEmpty } from '@/utils/common';
 
@@ -59,7 +59,9 @@ const USER_PREFERRED_SESSION_LEARNING = 'morning';
 /**
  * Service class for Schedule functionality
  */
-class ScheduleService {
+export class ScheduleService {
+    constructor(private readonly cache: Cache = defaultCache) {}
+
     private DEFAULT_MINUTE_LEARN_FOR_EASY_ITEM = 0.25;
     private DEFAULT_MINUTE_LEARN_FOR_MEDIUM_ITEM = 1;
     private DEFAULT_MINUTE_LEARN_FOR_HARD_ITEM = 2;
@@ -130,7 +132,7 @@ class ScheduleService {
 
         const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
 
-        const cachedSchedule = await redis.get(KEY_MEMCACHE_SCHEDULE_PERSONAL);
+        const cachedSchedule = this.cache.get<Awaited<ReturnType<ScheduleService['generateSchedule']>>>(KEY_MEMCACHE_SCHEDULE_PERSONAL);
 
         if (cachedSchedule) {
             return cachedSchedule;
@@ -144,7 +146,7 @@ class ScheduleService {
         });
 
         if (data && data.schedules && Object.keys(data.schedules).length > 0) {
-            await redis.set(KEY_MEMCACHE_SCHEDULE_PERSONAL, data, this.TTL_SCHEDULE);
+            this.cache.set(KEY_MEMCACHE_SCHEDULE_PERSONAL, data, this.TTL_SCHEDULE * 1000);
         }
 
         return data;
@@ -177,7 +179,7 @@ class ScheduleService {
         const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
 
         //Store in mem-cache
-        await redis.set(KEY_MEMCACHE_SCHEDULE_PERSONAL, updates, this.TTL_SCHEDULE);
+        this.cache.set(KEY_MEMCACHE_SCHEDULE_PERSONAL, updates, this.TTL_SCHEDULE * 1000);
 
         //TODO: Must update on DB
 

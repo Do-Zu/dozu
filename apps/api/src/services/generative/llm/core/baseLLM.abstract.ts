@@ -1,5 +1,5 @@
 import { DatabaseError, InternalServerError } from '@/core/error';
-import { redisInstance, redis } from '@/libs/redis/pub-sub/redisPubsub.connect';
+import { llmRequestCounters } from './requestCounters';
 import { rateLimitManager } from './rateLimitManager';
 import {
     getAllProviderAvailable,
@@ -187,7 +187,7 @@ export abstract class BaseLLMProvider {
             throw new InternalServerError('Provider configuration incomplete');
         }
 
-        const { minuteKey, dayKey, currentRequestMinuteUsage, currentRequestDayUsage } = await this.getCurrentUsage();
+        const { currentRequestMinuteUsage, currentRequestDayUsage } = this.getCurrentUsage();
 
         // Calculate usage percentages
         const minuteUsagePercent = (currentRequestMinuteUsage / this.requestPerMinuteLimit) * 100;
@@ -204,49 +204,17 @@ export abstract class BaseLLMProvider {
         }
 
         // Increment usage counters
-        await Promise.all([redis.incr(minuteKey), redis.incr(dayKey)]);
+        llmRequestCounters.record(this.providerId, this.modelId, this.apiKeyId);
 
         return true;
     }
 
     /**
-     * Get current API usage from Redis
+     * Get current API usage from the in-memory counters
      */
-    private async getCurrentUsage(): Promise<{
-        minuteKey: string;
-        dayKey: string;
-        currentRequestMinuteUsage: number;
-        currentRequestDayUsage: number;
-    }> {
-        // Define keys for rate limit tracking
-        const minuteKey = `llm:rpm:${this.providerId}:${this.modelId}:${this.apiKeyId}`;
-        const dayKey = `llm:rpd:${this.providerId}:${this.modelId}:${this.apiKeyId}`;
-
-        // Get current usage from Redis (multi-get for performance)
-        const [minuteUsage, dayUsage] = await Promise.all([redisInstance.get(minuteKey), redisInstance.get(dayKey)]);
-
-        let currentRequestMinuteUsage = parseInt(minuteUsage) || 0;
-        let currentRequestDayUsage = parseInt(dayUsage) || 0;
-
-        // Initialize counters if not exist
-        const initializationPromises = [];
-        if (!currentRequestDayUsage) {
-            initializationPromises.push(redisInstance.set(dayKey, 1, 86400)); // 24h
-        }
-        if (!currentRequestMinuteUsage) {
-            initializationPromises.push(redisInstance.set(minuteKey, 1, 60)); // 60s
-        }
-
-        if (initializationPromises.length > 0) {
-            await Promise.all(initializationPromises);
-        }
-
-        return {
-            minuteKey,
-            dayKey,
-            currentRequestMinuteUsage,
-            currentRequestDayUsage,
-        };
+    private getCurrentUsage(): { currentRequestMinuteUsage: number; currentRequestDayUsage: number } {
+        const { minute, day } = llmRequestCounters.read(this.providerId, this.modelId, this.apiKeyId);
+        return { currentRequestMinuteUsage: minute, currentRequestDayUsage: day };
     }
 
     /**
@@ -323,8 +291,7 @@ export abstract class BaseLLMProvider {
      * Check if current model exceeds minute rate limit
      */
     private async isCurrentModelRateLimitForMinute(): Promise<boolean> {
-        const minuteKey = `llm:rpm:${this.providerId}:${this.modelId}:${this.apiKeyId}`;
-        let currentRequestMinuteUsage: number = parseInt(await redisInstance.get(minuteKey)) || 0;
+        const { minute: currentRequestMinuteUsage } = llmRequestCounters.read(this.providerId, this.modelId, this.apiKeyId);
         const minuteUsagePercent = (currentRequestMinuteUsage / this.requestPerMinuteLimit) * 100;
         return minuteUsagePercent > this.PERCENT_RATE_LIMIT_MODEL_PER_MINUTE;
     }
@@ -333,8 +300,7 @@ export abstract class BaseLLMProvider {
      * Check if current model exceeds daily rate limit
      */
     private async isCurrentModelRateLimitForDay(): Promise<boolean> {
-        const dayKey = `llm:rpd:${this.providerId}:${this.modelId}:${this.apiKeyId}`;
-        let currentRequestDayUsage = parseInt(await redisInstance.get(dayKey)) || 0;
+        const { day: currentRequestDayUsage } = llmRequestCounters.read(this.providerId, this.modelId, this.apiKeyId);
         const dayUsagePercent = (currentRequestDayUsage / this.requestPerDateLimit) * 100;
         return dayUsagePercent > this.PERCENT_RATE_LIMIT_MODEL_PER_DATE;
     }
@@ -492,13 +458,11 @@ export abstract class BaseLLMProvider {
      * @returns Promise<boolean> - true if rate-limited
      */
     private async checkModelRateLimitStatus(modelId: number, minuteLimit: number, dayLimit: number): Promise<boolean> {
-        const minuteKey = `llm:rpm:${this.providerId}:${modelId}:${this.apiKeyId}`;
-        const dayKey = `llm:rpd:${this.providerId}:${modelId}:${this.apiKeyId}`;
-
-        const [minuteUsage, dayUsage] = await Promise.all([redisInstance.get(minuteKey), redisInstance.get(dayKey)]);
-
-        const currentMinuteUsage = parseInt(minuteUsage) || 0;
-        const currentDayUsage = parseInt(dayUsage) || 0;
+        const { minute: currentMinuteUsage, day: currentDayUsage } = llmRequestCounters.read(
+            this.providerId,
+            modelId,
+            this.apiKeyId
+        );
 
         const minuteUsagePercent = (currentMinuteUsage / minuteLimit) * 100;
         const dayUsagePercent = (currentDayUsage / dayLimit) * 100;

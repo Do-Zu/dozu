@@ -18,6 +18,7 @@ import { createServer } from 'http';
 import { webSocketService } from './libs/websocket/socket.io';
 // import { notificationWebSocketService } from './libs/websocket/notification.websocket';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
+import { jobQueue } from './libs/queue';
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
 
@@ -118,6 +119,9 @@ process.on('SIGTERM', () => {
 
     // Stop notification scheduler
     NotificationScheduler.stopAll();
+
+    // Let running generation jobs finish before the process exits.
+    void jobQueue.stop();
 
     server.close(() => {
         stopDesktopDatabase().finally(() => logger.info('Process terminated'));

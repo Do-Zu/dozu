@@ -44,7 +44,7 @@ export interface NotificationContext {
  */
 export class NotificationService {
   private static profileRepo = new ProfileRepository();
-  // Store in-memory notifications (in production, use Redis or database)
+  // Store in-memory notifications (a later task moves these to the database)
   private static notifications: Map<number, RealtimeNotification[]> = new Map();
 
   /**
@@ -73,7 +73,7 @@ export class NotificationService {
    */
   static async sendRealtimeNotification(notification: RealtimeNotification): Promise<boolean> {
     try {
-      // Store notification in memory FIRST (use Redis in production)
+      // Store notification in memory FIRST (not persisted)
       // This ensures notification is saved even if WebSocket fails
       const userNotifications = this.notifications.get(notification.userId) || [];
       userNotifications.unshift(notification);

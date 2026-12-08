@@ -103,7 +103,6 @@ class ClassInviteMiddleware {
             }
 
             // Simple rate limiting: max 10 invites per hour per user per class
-            // This could be enhanced with Redis for production
             const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
             
             // Check recent invite activity
