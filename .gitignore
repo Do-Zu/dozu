@@ -29,8 +29,8 @@ token-githubs.txt
 **/npm-debug.log
 **/pnpm-debug.log
 /artifacts/
-/apps/api/uploads/
-/apps/api/logs/
-/planning/**/.runs/
-/planning/**/.downloads/
-/planning/workspace/.pnpm-store/
+
+
+dist/
+.stage/
+node_modules/
