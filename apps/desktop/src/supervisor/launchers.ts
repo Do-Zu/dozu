@@ -16,11 +16,15 @@ export interface UtilityProcessApi {
     ): {
         on(event: 'exit', listener: (code: number) => void): unknown;
         kill(): boolean;
+        postMessage(message: unknown): void;
         pid?: number;
         stdout?: NodeJS.ReadableStream | null;
         stderr?: NodeJS.ReadableStream | null;
     };
 }
+
+/** Message the Desktop App posts to a utilityProcess Local Service to make it shut down cleanly. */
+export const SHUTDOWN_MESSAGE = 'dozu:shutdown';
 
 type Sink = (line: string) => void;
 
@@ -61,6 +65,14 @@ export function utilityProcessLauncher(
             },
             onExit: (listener) => void child.on('exit', (code) => listener(code)),
             kill: () => void child.kill(),
+            // utilityProcess.kill() is a hard terminate on Windows; this lets the service close its database first
+            requestStop: () => {
+                try {
+                    child.postMessage({ type: SHUTDOWN_MESSAGE });
+                } catch {
+                    // already gone
+                }
+            },
         };
     };
 }

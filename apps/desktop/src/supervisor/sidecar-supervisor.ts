@@ -76,8 +76,16 @@ export class SidecarSupervisor extends EventEmitter {
         this.stopping = true;
         const proc = this.proc;
         if (proc) {
-            proc.kill();
-            await this.waitForExit();
+            let left = false;
+            if (proc.requestStop) {
+                proc.requestStop();
+                left = await Promise.race([this.exited.then(() => true), this.deps.sleep(this.opts.gracefulStopMs).then(() => false)]);
+                if (!left) this.log(`did not stop within ${this.opts.gracefulStopMs} ms of being asked; killing it`);
+            }
+            if (!left) {
+                proc.kill();
+                await this.waitForExit();
+            }
         }
         this.proc = null;
         this.setState('stopped');

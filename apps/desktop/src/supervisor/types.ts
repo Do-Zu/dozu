@@ -19,6 +19,11 @@ export interface SidecarProcess {
     onExit(listener: (code: number | null) => void): void;
     /** Ask the process to stop. Must not throw if it is already gone. */
     kill(): void;
+    /**
+     * Ask the process to shut down by itself (close its database, release its locks) and exit. Optional:
+     * a process that cannot be asked is only killed. `kill()` is a hard stop on Windows.
+     */
+    requestStop?(): void;
 }
 
 export type Launcher = (ctx: LaunchContext) => SidecarProcess;
@@ -63,7 +68,10 @@ export interface SupervisorOptions {
     backoffMs: readonly number[];
     readyTimeoutMs: number;
     probeIntervalMs: number;
+    /** After kill(), how long to wait for the process to be gone. */
     stopTimeoutMs: number;
+    /** On stop(), how long a process that was asked to shut down may take before it is killed. */
+    gracefulStopMs: number;
     log?: (line: string) => void;
 }
 
@@ -75,6 +83,8 @@ export const DEFAULT_SUPERVISOR_OPTIONS: SupervisorOptions = {
     readyTimeoutMs: 30_000,
     probeIntervalMs: 200,
     stopTimeoutMs: 5000,
+    // a final database backup can take tens of seconds on a large library (FINDINGS.md: 22.8 s for 650 MB)
+    gracefulStopMs: 45_000,
 };
 
 export class SidecarStartError extends Error {
