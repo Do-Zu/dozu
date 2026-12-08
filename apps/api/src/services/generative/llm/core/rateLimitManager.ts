@@ -1,5 +1,4 @@
-import { redisInstance } from '@/libs/redis/pub-sub/redisPubsub.connect';
-import { isNilOrEmpty } from '@/utils/common';
+import { cache as defaultCache, type Cache } from '@/libs/cache/memoryCache';
 import { getSystemDate } from '@/utils/date';
 import { addMilliseconds } from 'date-fns';
 import logger from '@/utils/logger';
@@ -10,7 +9,7 @@ import logger from '@/utils/logger';
 export interface RateLimitCooldownConfig {
     /** Cooldown duration in seconds */
     cooldownDurationSeconds: number;
-    /** Redis key prefix for rate limit markers */
+    /** Key prefix for rate limit markers */
     keyPrefix: string;
 }
 
@@ -44,12 +43,15 @@ const DEFAULT_CONFIG: RateLimitCooldownConfig = {
 export class RateLimitManager {
     private readonly config: RateLimitCooldownConfig;
 
-    constructor(config: Partial<RateLimitCooldownConfig> = {}) {
+    constructor(
+        config: Partial<RateLimitCooldownConfig> = {},
+        private readonly cache: Cache = defaultCache
+    ) {
         this.config = { ...DEFAULT_CONFIG, ...config };
     }
 
     /**
-     * Generate Redis key for rate limit marker
+     * Generate cache key for rate limit marker
      * @param providerId - LLM provider ID
      * @param modelId - Model ID
      * @param apiKeyId - API key ID
@@ -60,7 +62,7 @@ export class RateLimitManager {
 
     /**
      * Mark a model as rate-limited (429 response received)
-     * Sets a Redis key with TTL for the cooldown period
+     * Sets an in-memory entry with TTL for the cooldown period
      *
      * @param providerId - LLM provider ID
      * @param modelId - Model ID
@@ -90,7 +92,7 @@ export class RateLimitManager {
                 reason,
             };
 
-            await redisInstance.set(key, rateLimitInfo, this.config.cooldownDurationSeconds);
+            this.cache.set(key, rateLimitInfo, this.config.cooldownDurationSeconds * 1000);
 
             logger.warn(
                 `Model ${modelId} (provider: ${providerId}) marked as rate-limited until ${cooldownUntil.toISOString()}`,
@@ -112,8 +114,7 @@ export class RateLimitManager {
     public async isModelInCooldown(providerId: number, modelId: number, apiKeyId: number): Promise<boolean> {
         try {
             const key = this.generateRateLimitKey(providerId, modelId, apiKeyId);
-            const result = await redisInstance.get(key);
-            return !isNilOrEmpty(result);
+            return this.cache.get<RateLimitedModelInfo>(key) !== undefined;
         } catch (error) {
             logger.error(
                 `Failed to check rate limit cooldown: ${error instanceof Error ? error.message : String(error)}`
@@ -137,13 +138,7 @@ export class RateLimitManager {
     ): Promise<RateLimitedModelInfo | null> {
         try {
             const key = this.generateRateLimitKey(providerId, modelId, apiKeyId);
-            const result = await redisInstance.get(key);
-
-            if (!result) {
-                return null;
-            }
-
-            return JSON.parse(result) as RateLimitedModelInfo;
+            return this.cache.get<RateLimitedModelInfo>(key) ?? null;
         } catch (error) {
             logger.error(`Failed to get rate limit info: ${error instanceof Error ? error.message : String(error)}`);
             return null;
@@ -161,7 +156,7 @@ export class RateLimitManager {
     public async clearRateLimitCooldown(providerId: number, modelId: number, apiKeyId: number): Promise<boolean> {
         try {
             const key = this.generateRateLimitKey(providerId, modelId, apiKeyId);
-            await redisInstance.del(key);
+            this.cache.delete(key);
 
             logger.info(`Rate limit cooldown cleared for model ${modelId} (provider: ${providerId})`);
             return true;
