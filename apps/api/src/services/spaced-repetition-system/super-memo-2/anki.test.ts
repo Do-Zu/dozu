@@ -254,3 +254,6 @@
 //         });
 //     });
 // });
+
+// Every test in this file is commented out. Jest fails a suite with no tests, so keep one placeholder.
+it.todo('restore the SM-2 cases');
