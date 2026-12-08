@@ -19,14 +19,14 @@ class Proc implements SidecarProcess {
     kill() { this.events.push('kill'); queueMicrotask(() => this.ee.emit('exit', null)); }
 }
 
-const start = async (behaviour: ConstructorParameters<typeof Proc>[1], gracefulStopMs: number) => {
+const start = async (behaviour: ConstructorParameters<typeof Proc>[1], gracefulStopMs: number, ready = true) => {
     let proc!: Proc;
     const spec: SidecarSpec = { name: 'fake', readinessPath: '/health', tokenHeader: 'x', launch: (ctx) => (proc = new Proc(ctx, behaviour)) };
     const sup = new SidecarSupervisor(spec, { gracefulStopMs, stopTimeoutMs: 50, probeIntervalMs: 1, readyTimeoutMs: 200 }, {
-        findFreePort: async () => 4000, createToken: () => 't', sleep: (ms) => new Promise((r) => setTimeout(r, ms)), probe: async () => true,
+        findFreePort: async () => 4000, createToken: () => 't', sleep: (ms) => new Promise((r) => setTimeout(r, ms)), probe: async () => ready,
     });
-    await sup.start();
-    return { sup, proc };
+    if (ready) await sup.start();
+    return { sup, get proc() { return proc; } };
 };
 
 describe('stopping the sidecar', () => {
@@ -49,5 +49,18 @@ describe('stopping the sidecar', () => {
         const { sup, proc } = await start('no-request-support', 500);
         await sup.stop();
         expect(proc.events).toEqual(['kill']);
+    });
+
+    it('does not hard-kill a service that is still starting when the Learner quits: stop() owns the graceful wait', async () => {
+        const h = await start('exits-when-asked', 500, false);
+        const { sup } = h;
+        const starting = sup.start().catch((e) => e);
+        await new Promise((r) => setTimeout(r, 30));
+
+        await sup.stop();
+        const outcome = await starting;
+
+        expect(outcome).toMatchObject({ name: 'SidecarStoppedError' });
+        expect(h.proc.events).toEqual(['requestStop']); // it was left to exit by itself, never killed
     });
 });

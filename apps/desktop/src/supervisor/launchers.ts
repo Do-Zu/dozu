@@ -15,6 +15,7 @@ export interface UtilityProcessApi {
         options: { env: Record<string, string>; cwd?: string; stdio?: 'pipe' | 'inherit' | 'ignore'; serviceName?: string },
     ): {
         on(event: 'exit', listener: (code: number) => void): unknown;
+        on(event: 'message', listener: (message: unknown) => void): unknown;
         kill(): boolean;
         postMessage(message: unknown): void;
         pid?: number;
@@ -25,6 +26,8 @@ export interface UtilityProcessApi {
 
 /** Message the Desktop App posts to a utilityProcess Local Service to make it shut down cleanly. */
 export const SHUTDOWN_MESSAGE = 'dozu:shutdown';
+/** Posted by a Local Service that handles SHUTDOWN_MESSAGE. Until then it is killed, not waited for. */
+export const SHUTDOWN_SUPPORTED_MESSAGE = 'dozu:shutdown-supported';
 
 type Sink = (line: string) => void;
 
@@ -59,19 +62,27 @@ export function utilityProcessLauncher(
         const child = api.fork(entry, [], { env: r.env, cwd: r.cwd, stdio: 'pipe', serviceName: name });
         pipeLines(child.stdout, (l) => log(`[${name}] ${l}`));
         pipeLines(child.stderr, (l) => log(`[${name}] ${l}`));
+        let supportsShutdown = false;
+        child.on('message', (message) => {
+            if ((message as { type?: string } | null)?.type === SHUTDOWN_SUPPORTED_MESSAGE) supportsShutdown = true;
+        });
+        const requestStop = () => {
+            try {
+                child.postMessage({ type: SHUTDOWN_MESSAGE });
+            } catch {
+                // already gone
+            }
+        };
         return {
             get pid() {
                 return child.pid;
             },
             onExit: (listener) => void child.on('exit', (code) => listener(code)),
             kill: () => void child.kill(),
-            // utilityProcess.kill() is a hard terminate on Windows; this lets the service close its database first
-            requestStop: () => {
-                try {
-                    child.postMessage({ type: SHUTDOWN_MESSAGE });
-                } catch {
-                    // already gone
-                }
+            // utilityProcess.kill() is a hard terminate on Windows; a service that announced support closes its
+            // database first. One that did not (it never registered the handler) is killed at once, not waited on.
+            get requestStop() {
+                return supportsShutdown ? requestStop : undefined;
             },
         };
     };
