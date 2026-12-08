@@ -26,6 +26,7 @@ first; then `node apps/desktop/node_modules/electron/install.js` once, because s
 | `pnpm --filter dozu-desktop dev` | compile and open Electron (needs `ui/` and `apps/api/dist`) |
 | `pnpm --filter dozu-desktop test` | unit and process tests (vitest) |
 | `pnpm --filter dozu-desktop smoke` | launches the real app three times and checks it end to end |
+| `pnpm --filter dozu-desktop smoke:db` | launches the real app on one data folder: second launch, quit, hard kill, damaged database (needs only `tsc`) |
 | `npx turbo run build --filter=dozu-desktop` | the same through turbo; builds `api-services` first |
 | `npx turbo run dev --filter=dozu-desktop` | dev through turbo |
 
@@ -51,3 +52,32 @@ The port is chosen at launch, so it cannot be built into the export. Main passes
 `..._API_STREAM_SSE_URL` to `window.dozu.apiBase`, and `apiUrl()` in `apps/web/src/lib/desktop-target.ts`
 prefixes the few relative `/api/...` fetches (ImportPanel). The Local Service allows the `app://dozu` origin
 when started with `DOZU_DESKTOP=1`, and answers `/health` only with the right `x-dozu-launch-token`.
+
+## One owner of the database folder, and backups (ADR 0008)
+
+PGlite has no locking and never fsyncs, so three layers protect the data folder:
+
+1. **Electron single-instance lock** (`main.ts`): a second launch focuses the first window and exits before it reads
+   or starts anything.
+2. **Lock file** `<data dir>/dozu.lock`, taken by `openDesktopDatabase` (apps/api `desktop/db/dataDirLock.ts`)
+   before PGlite is touched. A second opener gets `DataDirLockedError`. The file is created complete in one atomic
+   step (temp file + hard link). A lock is stale only when its owner is provably gone: the pid no longer exists, or
+   it now belongs to a process that started after the lock was written (pid reuse). A live owner is never displaced
+   because the file looks old (sleep, a long synchronous PGlite call). Taking over a stale lock is serialised by a
+   short guard file, and the owner re-checks every 10 s that the file is still its own (it puts it back if deleted,
+   and logs a warning if another process took it over). If the owner's start time cannot be read, the error says to
+   delete `dozu.lock` by hand when no Dozu is running.
+3. **Backups** (`desktop/db/backups.ts`): `dumpDataDir('gzip')` every 15 minutes and on clean exit into
+   `<data dir>/backups/`; each kind is rotated on its own (8 periodic, 3 exit, 3 manual), ordered by file time,
+   never deleting the file just written. The database folder is opened up to 3 times; only if it still fails with an
+   error that is not environmental (EBUSY, EPERM, ENOSPC, out of memory...), or has files but no `PG_VERSION`, is it
+   moved aside as `database.damaged-<time>` and the newest backup that loads restored. Environmental errors leave the
+   data untouched and ask the Learner to retry. Written with `fs.promises` only (`fs.cpSync` fails on non-ASCII
+   paths on Node 22 for Windows).
+
+`utilityProcess.kill()` is a hard terminate on Windows, so on quit the supervisor first posts `dozu:shutdown`
+(`requestStop`) and waits up to `gracefulStopMs` (45 s) for the Local Service to close the database and exit; only then
+does it kill. It waits only for a service that announced support (`dozu:shutdown-supported`, posted by
+`closeDatabaseOnShutdownMessage(process.parentPort, close)`); one that never registered the handler is killed at once,
+and a quit during start-up leaves the process to `stop()` instead of killing it. `apps/api/src/index.ts` registers the
+handler and closes its HTTP server; when it opens the desktop database it must close that there too.

@@ -20,6 +20,7 @@ import { webSocketService } from './libs/websocket/socket.io';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
 import { jobQueue } from './libs/queue';
 import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
+import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
 
 setupGlobalErrorHandlers();
@@ -127,5 +128,17 @@ process.on('SIGTERM', () => {
         stopDesktopDatabase().finally(() => logger.info('Process terminated'));
     });
 });
+
+// Desktop App: it posts a shutdown request on quit because utilityProcess.kill() is a hard stop on Windows.
+// The Desktop database (apps/api/src/desktop/db) is not opened by this entry yet; when it is, close it here
+// (`await database.close()` takes the exit backup and releases the data folder lock).
+if (process.env.DOZU_DESKTOP === '1') {
+    closeDatabaseOnShutdownMessage((process as unknown as { parentPort?: { on: never } }).parentPort, async () => {
+        await new Promise<void>(resolve => {
+            server.close(() => resolve());
+            server.closeAllConnections(); // open sockets (WebSocket, keep-alive) must not hold the quit
+        });
+    });
+}
 
 export default app;

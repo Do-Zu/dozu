@@ -76,8 +76,16 @@ export class SidecarSupervisor extends EventEmitter {
         this.stopping = true;
         const proc = this.proc;
         if (proc) {
-            proc.kill();
-            await this.waitForExit();
+            let left = false;
+            if (proc.requestStop) {
+                proc.requestStop();
+                left = await Promise.race([this.exited.then(() => true), this.deps.sleep(this.opts.gracefulStopMs).then(() => false)]);
+                if (!left) this.log(`did not stop within ${this.opts.gracefulStopMs} ms of being asked; killing it`);
+            }
+            if (!left) {
+                proc.kill();
+                await this.waitForExit();
+            }
         }
         this.proc = null;
         this.setState('stopped');
@@ -107,6 +115,8 @@ export class SidecarSupervisor extends EventEmitter {
             }
             failure = result;
             this.log(`start attempt ${i}/${this.opts.maxStartAttempts} failed: ${failure}`);
+            // stop() owns the shutdown of a quit: it asked the process to leave and waits for it, so do not kill it here
+            if (this.stopping) throw new SidecarStoppedError(this.spec.name);
             this.proc?.kill();
             await this.waitForExit();
             // a quit during start is not a failure: keep the 'stopped' state and skip the retry wait
@@ -197,6 +207,7 @@ export class SidecarSupervisor extends EventEmitter {
             }
             this.log(`restart failed: ${result}`);
             this.lastError = result;
+            if (this.stopping) return;
             this.proc?.kill();
             await this.waitForExit();
         }
