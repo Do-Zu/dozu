@@ -11,6 +11,7 @@
         "build:ui": "node scripts/build-ui.cjs",
         "start": "electron .",
         "smoke": "node scripts/smoke.cjs",
+        "smoke:db": "node scripts/db-ownership-smoke.cjs",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "test": "vitest run",
         "clean": "node -e \"for (const d of ['dist','ui','.stage']) require('fs').rmSync(d,{recursive:true,force:true})\""
