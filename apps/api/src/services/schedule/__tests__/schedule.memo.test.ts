@@ -17,7 +17,8 @@ describe('ScheduleService - in-memory memo', () => {
         const service = new ScheduleService(new MemoryCache({ maxEntries: 10 }));
         const updates = [{ itemId: 1 }] as never;
 
-        await service.updateSessionSchedule({ ...body, updates });
+        // generateRecommendSchedule reads the window ending the day after toDate, so edits are stored under that end date.
+        await service.updateSessionSchedule({ ...body, toDate: '2025-10-13', updates });
         const result = await service.generateRecommendSchedule(body);
 
         expect(result).toBe(updates);
