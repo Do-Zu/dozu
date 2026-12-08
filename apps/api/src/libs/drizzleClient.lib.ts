@@ -18,6 +18,7 @@ class DatabaseManager {
     private static instance: DatabaseManager;
     private pool: pg.Pool | null = null;
     private db: Database | null = null;
+    private desktopDb: Database | null = null;
 
     private constructor() {}
 
@@ -37,6 +38,9 @@ class DatabaseManager {
      * @throws Error if connection initialization fails
      */
     public getConnection(): Database {
+        // Desktop App: the in-process PGlite database registered at startup.
+        if (this.desktopDb) return this.desktopDb;
+
         if (!this.db) {
             this.initialize();
         }
@@ -47,6 +51,14 @@ class DatabaseManager {
         }
 
         return this.db;
+    }
+
+    /**
+     * Use the Desktop App's PGlite database instead of a node-postgres pool (null to undo).
+     * The query API is the same; only the driver differs (ADR 0008).
+     */
+    public setDesktopConnection(connection: Database | null): void {
+        this.desktopDb = connection;
     }
 
     /**
@@ -148,4 +160,22 @@ export async function closeDb(): Promise<void> {
     await DatabaseManager.getInstance().close();
 }
 
-export default DatabaseManager.getInstance().getConnection();
+/**
+ * Registers the Desktop App's PGlite database (`drizzle-orm/pglite`) as the connection
+ * `db()` and the default export return. PGlite and node-postgres databases share the query API.
+ */
+export function setDesktopConnection(connection: unknown): void {
+    DatabaseManager.getInstance().setDesktopConnection(connection as Database | null);
+}
+
+// Many files import this default at load time, before startup has chosen a database, so it
+// forwards each access to whichever connection is current instead of capturing one here.
+const lazyDb = new Proxy({} as Database, {
+    get(_target, property) {
+        const connection = DatabaseManager.getInstance().getConnection();
+        const value = Reflect.get(connection, property, connection);
+        return typeof value === 'function' ? value.bind(connection) : value;
+    },
+});
+
+export default lazyDb;
