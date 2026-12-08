@@ -9,6 +9,10 @@ import * as schema from '@/desktop/db/schema';
 export type DesktopSchema = typeof schema;
 export type DesktopDb = PgliteDatabase<DesktopSchema>;
 
+/**
+ * Where the migration files live. Next to this file when run from source or from `dist`;
+ * a bundled or packaged build must pass `migrationsFolder` to openDesktopDatabase explicitly.
+ */
 export const DESKTOP_MIGRATIONS_FOLDER = path.resolve(__dirname, 'migrations');
 
 /** Folder under DOZU_DATA_DIR that holds the PGlite database files. */
@@ -66,7 +70,8 @@ export async function openDesktopDatabase(options: OpenDesktopDatabaseOptions): 
             await migrate(db, { migrationsFolder });
         } catch (error) {
             throw new DesktopDatabaseMigrationError(
-                `Dozu could not update its database, so it was left unchanged and your data is safe. ` +
+                `Dozu could not update its database. The update runs as a single step that is undone on ` +
+                    `failure, so your data should be as it was before this launch. ` +
                     `Details: ${rootMessage(error)}`,
                 { cause: error }
             );
