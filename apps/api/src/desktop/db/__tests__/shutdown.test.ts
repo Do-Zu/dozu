@@ -4,6 +4,7 @@ import { closeDatabaseOnShutdownMessage } from '@/desktop/db/shutdown';
 // The Desktop App posts { type: 'dozu:shutdown' } to the Local Service (a utilityProcess) when the Learner quits;
 // utilityProcess.kill() is a hard terminate on Windows, so this is the only chance for the exit backup.
 const message = (data: unknown) => ({ data });
+const portWith = () => Object.assign(new EventEmitter(), { posted: [] as unknown[], postMessage(m: unknown) { this.posted.push(m); } });
 
 describe('shutting the Local Service down on request', () => {
     it('closes the database, then exits 0, when the Desktop App asks', async () => {
@@ -46,5 +47,11 @@ describe('shutting the Local Service down on request', () => {
         await new Promise(resolve => setImmediate(resolve));
 
         expect(order).toEqual(['close', 'exit 1']);
+    });
+
+    it('announces that it handles the request, so the Desktop App waits for it only when it can be asked', () => {
+        const port = portWith();
+        closeDatabaseOnShutdownMessage(port, async () => undefined, () => undefined);
+        expect(port.posted).toEqual([{ type: 'dozu:shutdown-supported' }]);
     });
 });

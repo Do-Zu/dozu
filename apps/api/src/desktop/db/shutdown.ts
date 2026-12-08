@@ -2,6 +2,8 @@ import type { EventEmitter } from 'node:events';
 
 /** Must equal SHUTDOWN_MESSAGE in apps/desktop/src/supervisor/launchers.ts (two packages, no shared module). */
 export const SHUTDOWN_MESSAGE = 'dozu:shutdown';
+/** Posted to the Desktop App once the handler is registered; without it the Desktop App kills instead of waiting. */
+export const SHUTDOWN_SUPPORTED_MESSAGE = 'dozu:shutdown-supported';
 
 /**
  * The Local Service runs as an Electron utilityProcess; `process.parentPort` is its channel to the Desktop App.
@@ -10,7 +12,7 @@ export const SHUTDOWN_MESSAGE = 'dozu:shutdown';
  * (undefined outside Electron, in which case this does nothing).
  */
 export function closeDatabaseOnShutdownMessage(
-    port: Pick<EventEmitter, 'on'> | undefined,
+    port: (Pick<EventEmitter, 'on'> & { postMessage?(message: unknown): void }) | undefined,
     close: () => Promise<void>,
     exit: (code: number) => void = code => process.exit(code),
 ): void {
@@ -24,4 +26,5 @@ export function closeDatabaseOnShutdownMessage(
             () => exit(1),
         );
     });
+    port.postMessage?.({ type: SHUTDOWN_SUPPORTED_MESSAGE });
 }
