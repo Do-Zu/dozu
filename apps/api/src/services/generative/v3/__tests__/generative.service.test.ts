@@ -2,7 +2,7 @@
 import { InMemoryJobQueue } from '@/libs/queue/inMemoryJobQueue';
 
 const sse = { isClientConnected: jest.fn(), sendEvent: jest.fn() };
-const lambda = { triggerContentGenerationSync: jest.fn() };
+const local = { generateContentLocally: jest.fn() };
 const provider = {
     canLLMProcess: jest.fn().mockResolvedValue(true),
     handleRateLimitResponse: jest.fn().mockResolvedValue(true),
@@ -12,7 +12,7 @@ const provider = {
 };
 
 jest.mock('@/services/sse/sse.service', () => ({ sseManager: sse }));
-jest.mock('../../lambda/lambda.service', () => ({ lambdaService: lambda }));
+jest.mock('../../local/localGeneration.service', () => ({ generateContentLocally: local.generateContentLocally }));
 jest.mock('../../llm/strategies/providers/openai/openai.service', () => ({ OpenAIService: jest.fn(() => provider) }));
 jest.mock('@/libs/queue', () => ({ jobQueue: new (jest.requireActual('@/libs/queue/inMemoryJobQueue').InMemoryJobQueue)() }));
 
@@ -43,7 +43,7 @@ describe('GenerativeService without Redis', () => {
     const request = { content: 'text', type: 'flashcard' } as any;
 
     it('generates through the local queue and keeps the result for polling', async () => {
-        lambda.triggerContentGenerationSync.mockImplementation(async (payload: any) => ({
+        local.generateContentLocally.mockImplementation(async (payload: any) => ({
             jobId: payload.jobId,
             data: [{ q: 'a' }],
         }));
@@ -59,7 +59,7 @@ describe('GenerativeService without Redis', () => {
 
     it('pushes the result to the SSE client when it is connected', async () => {
         sse.isClientConnected.mockReturnValue(true);
-        lambda.triggerContentGenerationSync.mockImplementation(async (payload: any) => ({
+        local.generateContentLocally.mockImplementation(async (payload: any) => ({
             jobId: payload.jobId,
             data: { cards: [{ q: 'b' }] },
         }));
@@ -78,10 +78,10 @@ describe('GenerativeService without Redis', () => {
         await expect(service.getJobStatus('unknown', 'FLASH_CARD')).rejects.toThrow(/not found/i);
     });
 
-    it('rejects registration when the Lambda cannot be reached', async () => {
+    it('rejects registration when local generation fails', async () => {
         sse.isClientConnected.mockReturnValue(true);
-        lambda.triggerContentGenerationSync.mockImplementation(async () => {
-            throw new Error('lambda down');
+        local.generateContentLocally.mockImplementation(async () => {
+            throw new Error('generation down');
         });
 
         await expect(service.registerGenerateContentByLLM(request)).rejects.toBeDefined();

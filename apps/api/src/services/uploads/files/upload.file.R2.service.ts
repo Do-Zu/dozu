@@ -119,7 +119,7 @@ export class UploadFileService {
     private SECRET_ACCESS_KEY: string;
     private END_POINT: string;
     private REGION: string = 'auto'; // Default region, can be changed if needed
-    private R2Client: S3Client;
+    private r2Client?: S3Client;
 
     constructor(config?: Partial<FileUploadConfig>) {
         this.ACCOUNT_ID = process.env.CLOUDFLARE_R2_ACCOUNT_ID!;
@@ -135,7 +135,11 @@ export class UploadFileService {
             allowedExtensions: config?.allowedExtensions || DEFAULT_ALLOWED_EXTENSIONS,
         };
 
-        this.R2Client = new S3Client({
+    }
+
+    /** Created on first use, so a Local Service without Cloudflare R2 configured starts without it. */
+    private get R2Client(): S3Client {
+        this.r2Client ??= new S3Client({
             region: this.REGION,
             endpoint: this.END_POINT,
             credentials: {
@@ -143,6 +147,7 @@ export class UploadFileService {
                 secretAccessKey: this.SECRET_ACCESS_KEY,
             },
         });
+        return this.r2Client;
     }
 
     /**
