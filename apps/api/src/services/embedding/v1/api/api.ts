@@ -14,7 +14,7 @@ class EmbeddingApiService {
         this.baseUrl = BASE_API_EMBEDDING_SERVICE || '';
 
         if (!this.baseUrl) {
-            logger.error('Missing EMBEDDING_API_URL environment variable');
+            logger.debug('EMBEDDING_API_URL is not set; the remote embedding service is not used');
         }
     }
 

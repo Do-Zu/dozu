@@ -37,4 +37,18 @@ describe('Local Service readiness (/health)', () => {
         });
         expect(call(createHealthHandler(readiness)).body).not.toHaveProperty('database');
     });
+
+    it('runs onReady callbacks once the database is ready, and at once when it already is', () => {
+        const readiness = createReadiness({ desktop: true });
+        const early = jest.fn();
+        readiness.onReady(early);
+        expect(early).not.toHaveBeenCalled();
+        readiness.markDatabaseReady();
+        expect(early).toHaveBeenCalledTimes(1);
+        const late = jest.fn();
+        readiness.onReady(late);
+        expect(late).toHaveBeenCalledTimes(1);
+        expect(createReadiness({ desktop: false }).onReady(late)).toBeUndefined();
+        expect(late).toHaveBeenCalledTimes(2);
+    });
 });

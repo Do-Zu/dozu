@@ -14,6 +14,9 @@ describe('desktop config', () => {
         expect(desktopOrigins({ DOZU_DESKTOP: '1' })).toEqual(['app://dozu']);
         expect(desktopOrigins({})).toEqual([]);
         expect(isDesktopMode({ DOZU_DESKTOP: '0' })).toBe(false);
+        // DOZU_DATA_DIR alone is enough: the Website has no per-user data folder.
+        expect(isDesktopMode({ DOZU_DATA_DIR: '/data/dozu' })).toBe(true);
+        expect(isDesktopMode({})).toBe(false);
     });
 
     it('lets everything through when no launch token is configured (Website build)', () => {

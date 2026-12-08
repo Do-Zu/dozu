@@ -10,15 +10,23 @@ export interface Readiness {
     isReady(): boolean;
     markDatabaseReady(): void;
     markDatabaseClosed(): void;
+    /** Runs `callback` when the database is ready (at once if it already is, or in Website mode). */
+    onReady(callback: () => void): void;
 }
 
 export function createReadiness({ desktop }: { desktop: boolean }): Readiness {
     let databaseReady = false;
+    const waiting: Array<() => void> = [];
     return {
         desktop,
         isReady: () => !desktop || databaseReady,
         markDatabaseReady: () => {
             databaseReady = true;
+            waiting.splice(0).forEach(callback => callback());
+        },
+        onReady: callback => {
+            if (!desktop || databaseReady) callback();
+            else waiting.push(callback);
         },
         markDatabaseClosed: () => {
             databaseReady = false;
