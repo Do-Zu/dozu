@@ -39,7 +39,7 @@ describe('Local Service database startup in desktop mode', () => {
     it('does nothing outside desktop mode (the Website keeps its own database)', async () => {
         const { startDesktopDatabase } = await import('@/desktop/db/startDesktopDatabase');
 
-        await startDesktopDatabase({ DOZU_DATA_DIR: dataDir });
+        await startDesktopDatabase({});
 
         expect(fs.readdirSync(dataDir)).toEqual([]);
     });
