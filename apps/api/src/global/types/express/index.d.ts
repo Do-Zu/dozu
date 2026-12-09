@@ -1,4 +1,4 @@
-import { DecodedTokenPayload } from '@/types/auth/jwtPayload.type';
+import type { CurrentUser } from '@/desktop/learner';
 import { IClass } from '@/types/class-based-learning/class.type';
 import { ITopic } from '@/types/topic/topic.type';
 import { IClassInvite } from '@/types/class-based-learning/classInvite.type';
@@ -7,7 +7,7 @@ import { IClassQuizResource } from '@/types/class-based-learning/quizClass.type'
 declare global {
     namespace Express {
         interface Request {
-            currentUser?: DecodedTokenPayload;
+            currentUser?: CurrentUser;
             validated?: {
                 params?: {
                     classId?: number;

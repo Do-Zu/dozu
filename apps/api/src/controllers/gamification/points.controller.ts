@@ -5,7 +5,7 @@ import { progressService } from '@/services/progress/progress.service';
 import topicRepo from '@/repositories/topic.repo';
 import { SuccessResponse } from '@/core/success';
 import { BadRequest, DatabaseError, Forbidden } from '@/core/error';
-import { getUserIdFromRequest, isTeacher } from '@/utils/auth/authHelpers.utils';
+import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { ContentType, ProgressStatus } from '@/types/progress/progress.type';
 
 export class PointsController {
@@ -44,12 +44,10 @@ export class PointsController {
         throw new BadRequest('Invalid user ID');
       }
 
-      // Allow users to view their own stats, or teachers to view any user's stats
+      // The Learner can only view their own stats
       const isViewingOwnStats = currentUserId === userId;
-      const teacherCheck = await isTeacher(req);
-      
-      if (!isViewingOwnStats && !teacherCheck) {
-        throw new Forbidden('Only teachers can view other users\' gamification stats');
+      if (!isViewingOwnStats) {
+        throw new Forbidden('You can only view your own gamification stats');
       }
 
       // Get points summary (includes available & lifetime)

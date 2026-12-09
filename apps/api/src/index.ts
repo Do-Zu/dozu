@@ -19,10 +19,11 @@ import { webSocketService } from './libs/websocket/socket.io';
 // import { notificationWebSocketService } from './libs/websocket/notification.websocket';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
 import { jobQueue } from './libs/queue';
-import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
 import { createHealthHandler, readiness } from './desktop/readiness';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
+import { learnerIdentityMiddleware } from './desktop/learnerIdentity.middleware';
+import { ensureLearner } from './desktop/learner';
 import { startWebsiteGenerationJobs } from './services/generative/v3/startWebsiteGenerationJobs';
 import { dbConfig } from './config/db.config';
 
@@ -70,6 +71,9 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
     res.status(503).json({ status: 'error', code: 503, message: 'Local Service is starting' });
 });
 
+// Every request is the Learner's (ADR 0001), so a route that forgot its auth middleware still has an identity.
+app.use('/api', learnerIdentityMiddleware);
+
 app.use('/api', router);
 
 // Handle 404 errors for undefined routes
@@ -109,8 +113,10 @@ startDesktopDatabase()
     .then(async () => {
         db();
 
-        // The Website keeps generation jobs on its Postgres through pg-boss (the Desktop App did this in startDesktopDatabase).
+        // The Website runs on the same Local Service: its Postgres gets the one Learner, and generation jobs on pg-boss
+        // (the Desktop App did both in startDesktopDatabase).
         if (!isDesktopMode()) {
+            await ensureLearner(db());
             await startWebsiteGenerationJobs({
                 db: db(),
                 connection: {
@@ -124,8 +130,6 @@ startDesktopDatabase()
         // Initialize notification scheduler
         // NotificationScheduler.init();
 
-        // The class quiz scheduler needs the Website's class tables, which the Desktop database does not have.
-        if (!isDesktopMode()) startClassQuizScheduler();
     })
     .catch(error => {
         logger.error(`Database startup failed: ${error instanceof Error ? error.message : String(error)}`);

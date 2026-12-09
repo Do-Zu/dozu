@@ -2,6 +2,7 @@ import { isDesktopMode } from '@/config/desktop.config';
 import { setDesktopConnection } from '@/libs/drizzleClient.lib';
 import logger from '@/utils/logger';
 import { readiness } from '@/desktop/readiness';
+import { ensureLearner } from '@/desktop/learner';
 import { openDesktopDatabase, type DesktopDatabase } from '@/desktop/db/desktopDatabase';
 import { jobQueue, PgBossJobQueue, type JobQueue } from '@/libs/queue';
 import { attachGenerationJobStore } from '@/services/generative/v3/generationJobStore.provider';
@@ -28,6 +29,9 @@ export async function startDesktopDatabase(
 
     opened = await openDesktopDatabase({ dataDir });
     setDesktopConnection(opened.db);
+
+    // The Learner owns every record, so their row must exist before anything is served or any job runs.
+    await ensureLearner(opened.db);
 
     // Generation jobs live in the database: their status rows first, then the queue, whose startup resumes or fails
     // whatever the previous Local Service left running (and tells the listeners, which write the status rows).
