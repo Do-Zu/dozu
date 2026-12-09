@@ -7,10 +7,18 @@ import logger from '@/utils/logger';
 import { AuthenticationError, BadRequest, Forbidden } from '@/core/error';
 import { getUserRolesFromRequest } from '@/utils/auth/authHelpers.utils';
 import { DecodedTokenPayload } from '@/types/auth/jwtPayload.type';
+import { isDesktopMode } from '@/config/desktop.config';
+import { identifyLearner } from '@/desktop/learnerIdentity.middleware';
 
 const SECRET = process.env.JWT_SECRET; // make sure to use env vars in production
 
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
+    // Desktop App: there is one Learner and no login, so no token is read or checked.
+    if (isDesktopMode()) {
+        identifyLearner(req);
+        return next();
+    }
+
     const authHeader = req.headers['authorization'];
     const accessToken = authHeader && authHeader.split(' ')[1]; // Bearer <token>
 
@@ -71,6 +79,11 @@ export const validateAdmin = async (req: Request, res: Response, next: NextFunct
 };
 
 export const authMiddlewareIfHeadersPresent = async (req: Request, res: Response, next: NextFunction) => {
+    if (isDesktopMode()) {
+        identifyLearner(req);
+        return next();
+    }
+
     //todo - DuyND: What the fuck, reread again later.
     const authHeader = req.headers['authorization'];
     const accessToken = authHeader && authHeader.split(' ')[1]; // Bearer <token>

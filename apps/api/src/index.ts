@@ -23,6 +23,7 @@ import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
 import { createHealthHandler, readiness } from './desktop/readiness';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
+import { learnerIdentityMiddleware } from './desktop/learnerIdentity.middleware';
 import { startWebsiteGenerationJobs } from './services/generative/v3/startWebsiteGenerationJobs';
 import { dbConfig } from './config/db.config';
 
@@ -69,6 +70,9 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
     if (readiness.isReady()) return next();
     res.status(503).json({ status: 'error', code: 503, message: 'Local Service is starting' });
 });
+
+// Desktop App: every request is the Learner's, so a route that forgot its auth middleware still has an identity.
+if (isDesktopMode()) app.use('/api', learnerIdentityMiddleware);
 
 app.use('/api', router);
 
