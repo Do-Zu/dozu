@@ -13,9 +13,6 @@ import {
 import { FlashcardItemInterface } from '@/dtos/generate';
 import { ICreateTrackingRecord } from '@/types/tracking/itemSpacedRepetitionTracking.type';
 import itemSpacedRepetitionTrackingRepo from '@/repositories/tracking/itemSpacedRepetitionTracking.repo';
-import { getUserRoles } from '@/repositories/auth.repo';
-import classEnrollmentService from '../class-based-learning/classEnrollment.service';
-import topicService from '../topic/topic.service';
 import unsplashLib from '@/libs/unsplash.lib';
 import {
     IAnkiRating,
@@ -64,9 +61,6 @@ class FlashcardService {
         nodeId?: string | null | undefined;
         flashcards: IFlashcardCreateInput[];
     }): Promise<IFlashcard[]> {
-        const roles = await getUserRoles(userId);
-        const isTeacher = roles.find(role => role.name === 'teacher') !== undefined;
-
         for (const card of flashcards) {
             if (card.image && card.image.type === 'unsplash') await this.saveFlashcardImage(card.image);
         }
@@ -91,82 +85,24 @@ class FlashcardService {
         });
 
         let result: IFlashcard[] = [];
-        // belong to personal topic
-        if (!isTeacher) {
-            await db.transaction(async tx => {
-                result = await flashcardRepo.insertFlashcards(data, tx);
+        // every topic belongs to the Learner
+        await db.transaction(async tx => {
+            result = await flashcardRepo.insertFlashcards(data, tx);
 
-                // insert tracking records for user
-                const trackingRecords: ICreateTrackingRecord[] = result.map(flashcard => {
-                    return {
-                        userId,
-                        topicId,
-                        itemId: flashcard.flashcardId,
-                        type: 'flashcard',
-                        step: 0,
-                    };
-                });
-
-                await itemSpacedRepetitionTrackingRepo.initializeTrackingRecords(trackingRecords, tx);
+            // insert tracking records for user
+            const trackingRecords: ICreateTrackingRecord[] = result.map(flashcard => {
+                return {
+                    userId,
+                    topicId,
+                    itemId: flashcard.flashcardId,
+                    type: 'flashcard',
+                    step: 0,
+                };
             });
-        }
 
-        // belong to class-based topic (teacher CRUD flashcards)
-        else {
-            const topic = await topicService.getTopicById(topicId);
-            let { classId } = topic!;
-            classId = classId!;
-            await db.transaction(async tx => {
-                result = await flashcardRepo.insertFlashcards(data, tx);
-                const students = await classEnrollmentService.getStudentsInClass(classId);
-
-                // insert tracking records for teacher
-                const trackingRecords: ICreateTrackingRecord[] = result.map(flashcard => {
-                    return {
-                        userId,
-                        topicId,
-                        itemId: flashcard.flashcardId,
-                        type: 'flashcard',
-                        step: 0,
-                    };
-                });
-
-                await itemSpacedRepetitionTrackingRepo.initializeTrackingRecords(trackingRecords, tx);
-
-                // students who are leanring that topic (tracking records should > 0)
-                const studentsLearning: { studentId: number }[] = [];
-
-                // get students who are learning
-                for (const student of students) {
-                    const trackingRecords = await itemSpacedRepetitionTrackingRepo.getTrackingRecordsByUserAndTopicId(
-                        {
-                            userId: student.userId,
-                            topicId,
-                            type: 'flashcard',
-                        },
-                        tx
-                    );
-                    if (trackingRecords.length > 0) {
-                        studentsLearning.push({ studentId: student.userId });
-                    }
-                }
-
-                // create sm-2 records for students learning
-                for (const student of studentsLearning) {
-                    const trackingRecords: ICreateTrackingRecord[] = result.map(flashcard => {
-                        return {
-                            userId: student.studentId,
-                            topicId,
-                            itemId: flashcard.flashcardId,
-                            type: 'flashcard',
-                            step: 0,
-                        };
-                    });
-
-                    await itemSpacedRepetitionTrackingRepo.initializeTrackingRecords(trackingRecords, tx);
-                }
-            });
-        }
+            await itemSpacedRepetitionTrackingRepo.initializeTrackingRecords(trackingRecords, tx);
+        });
+    
 
         return result;
     }

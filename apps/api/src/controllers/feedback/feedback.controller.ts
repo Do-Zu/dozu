@@ -17,7 +17,7 @@ class FeedbackController {
             const { message } = req.body;
             const userId = req.currentUser?.userId;
             const userEmail = req.currentUser?.email;
-            const userName = req.currentUser?.username || req.currentUser?.fullName;
+            const userName = req.currentUser?.username;
 
             if (!message || !message.trim()) {
                 throw new BadRequest('Feedback message is required');

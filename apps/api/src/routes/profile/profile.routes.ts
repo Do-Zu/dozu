@@ -13,16 +13,11 @@ router.use(authMiddleware);
 
 // Profile CRUD operations
 router.get('/', profileController.getProfile);
-router.get('/:userId', profileController.getProfileById); // For teachers to view student profiles
 router.put('/', profileController.updateProfile);
-router.delete('/', profileController.deleteAccount);
 
 // Avatar management - TODO: Implement with Cloudinary
 // router.post('/avatar', uploadMiddleware.single('avatar'), ProfileController.uploadAvatar);
 // router.delete('/avatar', ProfileController.removeAvatar);
-
-// Password management
-router.put('/password', profileController.changePassword);
 
 // Settings management
 router.put('/notifications', profileController.updateNotificationSettings);

@@ -1,3 +1,4 @@
+import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { Request, Response } from 'express';
 import { scheduleService } from '@/services/schedule/schedule.service';
 import { SuccessResponse } from '@/core/success';
@@ -25,7 +26,7 @@ class ScheduleController {
      * @param res - Express response object
      */
     async generateSchedule(req: Request, res: Response) {
-        const userId = req.currentUser?.userId;
+        const userId = getUserIdFromRequest(req);
         const timezone = getTimezoneClient(req);
         const { fromDate, toDate } = req.body;
 
@@ -42,7 +43,7 @@ class ScheduleController {
         }
 
         const data = await scheduleService.generateRecommendSchedule({
-            userId: parseInt(userId),
+            userId: userId,
             fromDate,
             toDate,
             timezone,
@@ -56,7 +57,7 @@ class ScheduleController {
      * @param res - Express response object
      */
     async updateSessionSchedule(req: Request, res: Response) {
-        const userId = req.currentUser?.userId;
+        const userId = getUserIdFromRequest(req);
         const { updates } = req.body;
         const { fromDate, toDate } = req.body;
         const timezone = getTimezoneClient(req);
@@ -66,7 +67,7 @@ class ScheduleController {
         }
 
         const data = await scheduleService.updateSessionSchedule({
-            userId: parseInt(userId),
+            userId: userId,
             fromDate,
             toDate,
             timezone,
@@ -82,7 +83,7 @@ class ScheduleController {
      * @param res - Express response object
      */
     async getPreference(req: Request, res: Response) {
-        const userId = req.currentUser?.userId;
+        const userId = getUserIdFromRequest(req);
 
         const data = await scheduleService.getPreferenceForSchedule({ userId });
 
@@ -95,7 +96,7 @@ class ScheduleController {
      * @param res - Express response object
      */
     async batchUpdatePreference(req: Request, res: Response) {
-        const userId = req.currentUser?.userId;
+        const userId = getUserIdFromRequest(req);
         const preferences = req.body;
 
         if (!preferences) {

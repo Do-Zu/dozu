@@ -8,13 +8,21 @@ import type { DesktopDb } from '@/desktop/db/desktopDatabase';
  */
 export const LEARNER_ID = 1;
 
-/** What the Local Service reports as the signed-in user in place of a decoded JWT. */
-export const learnerIdentity = {
+/** What the Local Service reports as `req.currentUser` in place of a decoded JWT. */
+export interface CurrentUser {
+    userId: number;
+    username: string;
+    email: string;
+    fullName: string | null;
+    role: 'user';
+}
+
+export const learnerIdentity: CurrentUser = {
     userId: LEARNER_ID,
     username: 'learner',
     email: 'learner@dozu.local',
-    fullName: null as string | null,
-    role: 'user' as const,
+    fullName: null,
+    role: 'user',
 };
 
 /**

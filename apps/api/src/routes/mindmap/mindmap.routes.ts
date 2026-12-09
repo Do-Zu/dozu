@@ -1,13 +1,12 @@
 import express from 'express';
 import { registerRoute } from '../register.routes';
 import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
-import { authMiddleware, validateTeacher } from '@/middleware/auth.middleware';
+import { authMiddleware } from '@/middleware/auth.middleware';
 import {
     addFlashcardsToNodeController,
     deleteMindmapController,
     getAllChildrenOfANodeController,
     getAllNodesOfMindmapController,
-    getClassProgressOfNodeController,
     getFlashcardsOfNodeController,
     getProgressOfNodeController,
     getSingularNodeController,
@@ -38,13 +37,6 @@ router.get('/:topicId/nodes/:nodeId/children', getAllChildrenOfANodeController);
 // router.get('/:topicId/nodes/:nodeId', getSingularNodeController);
 router.get('/nodes/:nodeId', getFlashcardsOfNodeController); //todo - Duy: Check if  need to improve url structure
 router.get('/nodes/:nodeId/progress', getProgressOfNodeController); //todo - Duy: Check if  need to improve url structure
-router.get(
-    '/:classId/:nodeId/class-progress',
-    paramsValidator.validateId('classId'),
-    validateTeacher,
-    getClassProgressOfNodeController
-);
-
 // router.put('/:topicId/nodes/:nodeId', addFlashcardsToNodeController);
 router.put(
     '/:topicId/nodes/:nodeId',
