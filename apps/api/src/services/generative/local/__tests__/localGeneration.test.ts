@@ -23,6 +23,7 @@ describe('generateContentLocally', () => {
         expect(generate).toHaveBeenCalledWith('FLASH_CARD', expect.stringContaining('Photosynthesis'), {
             temperature: 0.6,
             topP: 0.7,
+            maxOutputTokens: 120000,
         });
     });
 
@@ -38,12 +39,12 @@ describe('generateContentLocally', () => {
         expect(generate.mock.calls[0][2]).toMatchObject({ selection: model });
     });
 
-    it('does not pass the output-token setting on, because each model has its own ceiling', async () => {
+    it('asks for the output tokens the job config sets, and leaves the ceiling of each model to the client', async () => {
         const { client, generate } = clientReturning(cards);
 
         await generateContentLocally({ jobId: 'j1', content: 'c', type: 'FLASH_CARD', config }, client);
 
-        expect(generate.mock.calls[0][2]).not.toHaveProperty('maxOutputTokens');
+        expect(generate.mock.calls[0][2]).toMatchObject({ maxOutputTokens: 120000 });
     });
 
     it('rejects a request with missing parts as a bad request', async () => {

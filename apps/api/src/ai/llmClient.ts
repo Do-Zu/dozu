@@ -37,12 +37,12 @@ export function toProviderError(error: unknown): unknown {
 export function createLlmClient(deps: { resolver: ProviderResolver; maxRetries?: number }): LlmClient {
     const { resolver, maxRetries } = deps;
 
-    const callOptions = (request: GenerateRequest, maxOutputTokens: number): CallOptions => ({
+    const callOptions = (request: GenerateRequest, ceiling: number | undefined): CallOptions => ({
         system: request.system ?? DEFAULT_SYSTEM_PROMPT,
         temperature: request.temperature,
         topP: request.topP,
         // A model cannot give more than its ceiling, and a Provider rejects a request that asks for more.
-        maxOutputTokens: Math.min(request.maxOutputTokens ?? maxOutputTokens, maxOutputTokens),
+        maxOutputTokens: ceiling === undefined ? request.maxOutputTokens : Math.min(request.maxOutputTokens ?? ceiling, ceiling),
         abortSignal: request.abortSignal,
         maxRetries: request.maxRetries ?? maxRetries,
     });

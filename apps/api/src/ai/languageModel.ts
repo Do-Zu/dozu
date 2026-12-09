@@ -7,12 +7,12 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { BadRequest } from '@/core/error';
 import type { ModelCapabilities, ProviderConnection, ProviderKind } from './types';
 
-const MAX_OUTPUT_TOKENS: Record<ProviderKind, number> = {
+const MAX_OUTPUT_TOKENS: Record<ProviderKind, number | undefined> = {
     openai: 16_000,
     anthropic: 16_000,
     google: 32_000,
     openrouter: 16_000,
-    'openai-compatible': 8_000,
+    'openai-compatible': undefined,
 };
 
 export function defaultCapabilities(connection: ProviderConnection): ModelCapabilities {

@@ -7,7 +7,7 @@ import type { ModelSelection, ProviderResolver, StructuredStrategy } from '../ty
 
 const cards = [{ q: 'What is X?', a: 'Y', type: 'term' }];
 
-function clientFor(script: FakeModelScript, structured: StructuredStrategy = 'prompt') {
+function clientFor(script: FakeModelScript, structured: StructuredStrategy = 'prompt', maxOutputTokens?: number) {
     const model = fakeModel(script);
     const selections: Array<ModelSelection | undefined> = [];
     const resolver: ProviderResolver = {
@@ -16,7 +16,7 @@ function clientFor(script: FakeModelScript, structured: StructuredStrategy = 'pr
             selections.push(selection);
             return {
                 model,
-                capabilities: { structured, maxOutputTokens: 1000 },
+                capabilities: { structured, maxOutputTokens },
                 selection: selection ?? { connectionId: 'default', modelId: 'fake' },
             };
         },
@@ -69,13 +69,22 @@ describe('LlmClient.generate', () => {
     });
 
     it('never asks for more output tokens than the model can give', async () => {
-        const { client, model } = clientFor({ replies: ['[]'] }); // the ceiling is 1000
+        const { client, model } = clientFor({ replies: ['[]'] }, 'prompt', 1000);
 
         await client.generate('FLASH_CARD', 'p', { maxOutputTokens: 120000 });
         await client.generate('FLASH_CARD', 'p', { maxOutputTokens: 200 });
         await client.generate('FLASH_CARD', 'p');
 
         expect(model.doGenerateCalls.map(call => call.maxOutputTokens)).toEqual([1000, 200, 1000]);
+    });
+
+    it('passes the requested output tokens on unchanged when the model has no known ceiling', async () => {
+        const { client, model } = clientFor({ replies: ['[]'] }); // no ceiling
+
+        await client.generate('FLASH_CARD', 'p', { maxOutputTokens: 120000 });
+        await client.generate('FLASH_CARD', 'p');
+
+        expect(model.doGenerateCalls.map(call => call.maxOutputTokens)).toEqual([120000, undefined]);
     });
 
     it('turns a Provider HTTP failure into a ProviderError that keeps the status', async () => {

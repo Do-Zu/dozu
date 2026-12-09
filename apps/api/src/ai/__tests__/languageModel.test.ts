@@ -68,9 +68,13 @@ describe('defaultCapabilities', () => {
         );
     });
 
-    it('caps output tokens for every kind, so no request asks for more than a model can give', () => {
-        for (const kind of ['openai', 'anthropic', 'google', 'openrouter', 'openai-compatible'] as const) {
+    it('caps output tokens for a hosted kind, so no request asks for more than a model can give', () => {
+        for (const kind of ['openai', 'anthropic', 'google', 'openrouter'] as const) {
             expect(defaultCapabilities(connection({ kind })).maxOutputTokens).toBeGreaterThan(0);
         }
+    });
+
+    it('sets no cap for an OpenAI-compatible runner, because only the Learner knows what it can give', () => {
+        expect(defaultCapabilities(connection({ kind: 'openai-compatible' })).maxOutputTokens).toBeUndefined();
     });
 });

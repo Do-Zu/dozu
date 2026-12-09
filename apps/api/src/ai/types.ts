@@ -33,8 +33,11 @@ export interface ModelSelection {
 
 export interface ModelCapabilities {
     structured: StructuredStrategy;
-    /** Ceiling for one reply. Asking a model for more than it can give makes the Provider reject the request. */
-    maxOutputTokens: number;
+    /**
+     * Ceiling for one reply. Asking a model for more than it can give makes the Provider reject the request.
+     * Unknown for a runner we only know by address (any model can sit behind it): then no cap is set.
+     */
+    maxOutputTokens?: number;
 }
 
 export interface ResolvedModel {
