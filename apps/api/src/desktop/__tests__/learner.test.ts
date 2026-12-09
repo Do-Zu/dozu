@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openDesktopDatabase, type DesktopDatabase } from '@/desktop/db/desktopDatabase';
+import { drizzle } from 'drizzle-orm/pglite';
 import { ensureLearner, LEARNER_ID } from '@/desktop/learner';
 
 jest.setTimeout(120_000);
@@ -38,6 +39,14 @@ describe('the single local Learner', () => {
         expect(await rows(database, 'select user_id from users')).toEqual([]);
 
         await ensureLearner(database.db);
+
+        expect(await rows(database, 'select user_id from users')).toEqual([{ user_id: LEARNER_ID }]);
+    });
+
+    it('can be created through any Drizzle database, as the Website needs on its Postgres connection', async () => {
+        const database = await launch();
+
+        await ensureLearner(drizzle(database.client)); // no desktop schema attached, as a plain connection string gives
 
         expect(await rows(database, 'select user_id from users')).toEqual([{ user_id: LEARNER_ID }]);
     });

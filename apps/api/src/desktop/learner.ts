@@ -1,5 +1,4 @@
-import { sql } from 'drizzle-orm';
-import type { DesktopDb } from '@/desktop/db/desktopDatabase';
+import { sql, type SQL } from 'drizzle-orm';
 
 /**
  * The Learner is the one person who owns a Desktop App installation (ADR 0001): no account, no sign-in.
@@ -30,7 +29,12 @@ export const learnerIdentity: CurrentUser = {
  * Learner has since changed on it) is left alone. Also moves the id sequence past the Learner so a
  * later insert into `users` can never collide with it.
  */
-export async function ensureLearner(db: DesktopDb): Promise<void> {
+/** Any Drizzle database: the desktop one, or the Website's Postgres connection. */
+export interface LearnerDatabase {
+    execute(query: SQL): PromiseLike<unknown>;
+}
+
+export async function ensureLearner(db: LearnerDatabase): Promise<void> {
     await db.execute(sql`
         insert into users (user_id, username, email)
         values (${LEARNER_ID}, ${learnerIdentity.username}, ${learnerIdentity.email})
