@@ -19,7 +19,15 @@ Checked by generating the full `src/models` schema and diffing table names again
 | `llm_providers`, `llm_models`, `provider_llm_api_keys`, `llm_api_key_model` | Website admin key pool. The Learner brings their own Provider (ADR 0003); Provider Connection storage is a separate task |
 
 Kept columns that pointed at dropped tables are removed: `topics.class_id`, and `class_id` on `points`, `point_transactions`, `streak_events`, `user_achievements` (now scoped to the Learner).
-`users` is unchanged here; replacing it with the single local Learner is its own task.
+`users` keeps the Website's columns on purpose, see the next section.
+
+## The Learner
+
+The Learner (ADR 0001) is row `user_id = 1` of `users` (`LEARNER_ID` in `src/desktop/learner.ts`), created by `ensureLearner()` right after the database opens, before the Local Service reports ready. It is idempotent: later launches leave the row and anything the Learner changed on it alone, and the id sequence is moved past it. Every `user_id` column and repository query is unchanged; they all run for this one id.
+
+In desktop mode `authMiddleware`, `authMiddlewareIfHeadersPresent` and `getUserIdFromRequest` resolve the Learner and ignore any `Authorization` header (no JWT, no `JWT_SECRET`), and `api.routes.ts` does not load the Website-only routes: auth and token refresh, teacher requests, classes and class work, admin screens, subscriptions, payments. The Website keeps all of it.
+
+`users` still has `password_hash`, `role` and `is_verified`. Repositories read it through the Website model (`select()` lists every column), so dropping them here would break queries that must stay unchanged. For the Learner they are inert: no password, role `user`. Removing them belongs with a task that gives the desktop schema its own `users` model and repository imports.
 
 ## Generation jobs and the queue
 
