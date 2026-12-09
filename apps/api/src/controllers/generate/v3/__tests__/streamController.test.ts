@@ -90,6 +90,37 @@ describe('POST /generate/v3/llm/stream', () => {
     });
 });
 
+describe('the model choice that travels on', () => {
+    const withExtras = {
+        body: {
+            content: 'c',
+            type: 'flashcard',
+            options: { model: { connectionId: 'a', modelId: 'b', apiKey: 'sk-secret' } },
+        },
+    } as never;
+
+    it('keeps only connectionId and modelId when streaming', async () => {
+        generative.streamGenerateContent.mockClear().mockImplementation(async function* () {});
+
+        await generateController.streamGenerateContent(withExtras, fakeResponse().res as never);
+
+        expect(generative.streamGenerateContent.mock.calls[0][0].options.model).toEqual({
+            connectionId: 'a',
+            modelId: 'b',
+        });
+    });
+
+    it('keeps only connectionId and modelId in the queued job', async () => {
+        const register = jest.fn().mockResolvedValue({ status: 'queued' });
+        generative.registerGenerateContentByLLM = register;
+        const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as never;
+
+        await generateController.generateContent(withExtras, res);
+
+        expect(register.mock.calls[0][0].options.model).toEqual({ connectionId: 'a', modelId: 'b' });
+    });
+});
+
 describe('POST /generate/v3/text/llm', () => {
     it('refuses a malformed model choice before it registers a job', async () => {
         const register = jest.fn();
