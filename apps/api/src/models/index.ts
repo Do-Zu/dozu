@@ -127,3 +127,5 @@ export * from '@/models/note/note.model';
 
 // feedback
 export * from '@/models/feedback/feedback.model';
+
+export * from '@/models/generationJob.model';

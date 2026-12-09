@@ -23,6 +23,8 @@ import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
 import { createHealthHandler, readiness } from './desktop/readiness';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
+import { startWebsiteGenerationJobs } from './services/generative/v3/startWebsiteGenerationJobs';
+import { dbConfig } from './config/db.config';
 
 setupGlobalErrorHandlers();
 
@@ -104,8 +106,20 @@ server.listen(port, () => {
 // Desktop App: open and migrate the Learner's database. If that fails the service exits non-zero;
 // the supervisor reports the message to the Learner.
 startDesktopDatabase()
-    .then(() => {
+    .then(async () => {
         db();
+
+        // The Website keeps generation jobs on its Postgres through pg-boss (the Desktop App did this in startDesktopDatabase).
+        if (!isDesktopMode()) {
+            await startWebsiteGenerationJobs({
+                db: db(),
+                connection: {
+                    connectionString: dbConfig.connectionString,
+                    ssl: dbConfig.ssl,
+                    max: Math.min(dbConfig.maxConnections, 10),
+                },
+            });
+        }
 
         // Initialize notification scheduler
         // NotificationScheduler.init();

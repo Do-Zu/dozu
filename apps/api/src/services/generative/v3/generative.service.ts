@@ -28,7 +28,7 @@ import { DIFFICULTY, JOB_NAME, WORKER_NAME } from '../constants/constant';
  *
  * This service handles:
  * 1. Content generation requests via LLMs
- * 2. Running each generation as a background job on the JobQueue seam (pg-boss on the app database in the Desktop App)
+ * 2. Running each generation as a background job on the JobQueue seam (pg-boss on the app database: PGlite in the Desktop App, Postgres in the Website)
  * 3. Keeping job status and result in a GenerationJobStore, so polling works and a job survives a restart
  * 4. Output streaming via SSE, including catch-up for a client that connects after the job finished
  *
