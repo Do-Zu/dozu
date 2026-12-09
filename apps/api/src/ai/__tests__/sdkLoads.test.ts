@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { generateText, streamText, Output } from 'ai';
 import { MockLanguageModelV3, simulateReadableStream } from 'ai/test';
 import { createOpenAI } from '@ai-sdk/openai';

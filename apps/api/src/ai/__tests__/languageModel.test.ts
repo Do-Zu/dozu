@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { createLanguageModel, defaultCapabilities } from '../languageModel';
 import type { ProviderConnection } from '../types';
 

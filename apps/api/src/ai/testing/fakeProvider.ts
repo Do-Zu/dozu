@@ -13,13 +13,18 @@ export interface FakeModelScript {
     stream?: string[];
     /** A streaming call fails with this after its deltas. */
     streamError?: Error;
+    /** Behaves like a local runner that answers 400 to any `response_format`. */
+    rejectResponseFormat?: boolean;
 }
 
 /** A language model that answers from a script, so no test needs a real key or network. */
 export function fakeModel(script: FakeModelScript = {}) {
     let call = 0;
     return new MockLanguageModelV3({
-        doGenerate: async () => {
+        doGenerate: async options => {
+            if (script.rejectResponseFormat && options.responseFormat?.type === 'json') {
+                throw Object.assign(new Error('400 response_format is not supported'), { statusCode: 400 });
+            }
             const replies = script.replies ?? [''];
             const reply = replies[Math.min(call++, replies.length - 1)];
             if (reply instanceof Error) throw reply;
