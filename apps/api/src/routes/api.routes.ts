@@ -2,7 +2,6 @@ import express, { Router } from 'express';
 import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
 import { getRoutes } from './register.routes';
 import logger from '@/utils/logger';
-import { isDesktopMode } from '@/config/desktop.config';
 
 const router: Router = express.Router();
 
@@ -38,32 +37,6 @@ import './mediaTranscription/mediaTranscription.routes';
 import './convert/convert.routes';
 import './feedback/feedback.routes';
 import './youtube/youtube.routes';
-
-// Website-only routes: accounts and tokens, roles, classes and class work, plans, payments and the admin screens
-// (ADR 0001). Their tables are not in the Desktop database, so the Local Service never loads them; the Learner has
-// one identity and every feature unlocked. Each module registers its router when it is imported.
-if (!isDesktopMode()) {
-    require('./auth/auth.routes');
-    require('./admin/admin.routes');
-    require('./admin/subscription.route');
-    require('./admin/revenue.route');
-    require('./admin/payment.route');
-    require('./admin/llmModel.routes');
-    require('./admin/llmProvider.routes');
-    require('./admin/llmApiKey.routes');
-    require('./admin/llmApiKeyModel.routes');
-    require('./admin/feedback.routes');
-    require('./class-based-learning/class.routes');
-    require('./subscription/subscription.routes');
-    require('./payment/payment.routes');
-    require('./teacher-request/teacherRequest.routes');
-    require('./class-based-learning/classEnrollment.routes');
-    require('./class-based-learning/learning-material/learningMaterial.routes');
-    require('./class-based-learning/quizClass.routes');
-    require('./class-based-learning/assignment/assignmentSubmission.routes');
-    require('./class-based-learning/class-quiz/studentClassQuiz.routes');
-    require('./class-based-learning/class-quiz/teacherClassQuiz.routes');
-}
 
 // Apply global async handler to router
 globalAsyncHandler(router);

@@ -36,7 +36,7 @@ const mountedPaths = (): string[] => {
     return paths;
 };
 
-/** What ADR 0001 removes for the Learner: accounts and tokens, roles, classes and class work, plans and payments. */
+/** What ADR 0001 removes: accounts and tokens, roles, classes and class work, plans and payments. The code lives in apps/api/archive. */
 const ACCOUNT_AND_MULTI_USER_PREFIXES = [
     '/auth',
     '/admin',
@@ -56,28 +56,22 @@ const startsWithAny = (path: string, prefixes: string[]) =>
     prefixes.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
 
 describe('routes the Local Service mounts', () => {
-    it('in the Desktop App leaves out sign-in, tokens, roles, classes, subscriptions and payments', () => {
-        process.env.DOZU_DESKTOP = '1';
+    it.each([
+        ['the Desktop App', { DOZU_DESKTOP: '1' }],
+        ['the Website build, which runs on the same Local Service', {}],
+    ])('in %s leaves out sign-in, tokens, roles, classes, subscriptions and payments', (_label, env) => {
+        Object.assign(process.env, env);
 
         const paths = mountedPaths();
 
         expect(paths.filter(path => startsWithAny(path, ACCOUNT_AND_MULTI_USER_PREFIXES))).toEqual([]);
     });
 
-    it('in the Desktop App still mounts what the Learner studies with', () => {
-        process.env.DOZU_DESKTOP = '1';
-
+    it('still mounts what the Learner studies with', () => {
         const paths = mountedPaths();
 
         expect(paths).toEqual(
             expect.arrayContaining(['/topics', '/flashcards', '/profile', '/onboarding', '/anki_settings'])
         );
-    });
-
-    it('in the Website still mounts all of them (the Website keeps its accounts)', () => {
-        const paths = mountedPaths();
-
-        const missing = ACCOUNT_AND_MULTI_USER_PREFIXES.filter(prefix => !paths.some(path => startsWithAny(path, [prefix])));
-        expect(missing).toEqual([]);
     });
 });
