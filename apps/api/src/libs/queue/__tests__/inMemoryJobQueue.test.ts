@@ -4,8 +4,11 @@ import type { Settled } from '../jobQueue';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-async function waitFor(check: () => boolean | Promise<boolean>, attempts = 200) {
-    for (let i = 0; i < attempts; i++) {
+// Wall-clock deadline, not an attempt count: under full-suite load a 5 ms sleep can take far longer,
+// so counting attempts turned a slow machine into a failed test.
+async function waitFor(check: () => boolean | Promise<boolean>, timeoutMs = 15_000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
         if (await check()) return;
         await new Promise(resolve => setTimeout(resolve, 5));
     }
