@@ -2,9 +2,9 @@
 /**
  * JobQueue - durable-work seam (ADR 0002, planning/desktop/architecture-options.md §2).
  *
- * Callers never see the backend. Today the only adapter is `InMemoryJobQueue`
- * (jobs vanish on restart). Issue #71 adds a pg-boss adapter on the app database
- * behind this same interface; nothing outside `libs/queue` should change then.
+ * Callers never see the backend. The Desktop App runs `PgBossJobQueue` (pg-boss on the app database, so jobs and
+ * results survive a restart); the Website's development build and tests use `InMemoryJobQueue`. `index.ts` is the single
+ * place that picks one.
  */
 export type JobId = string;
 
