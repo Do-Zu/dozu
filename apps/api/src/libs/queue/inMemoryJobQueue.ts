@@ -140,6 +140,9 @@ export class InMemoryJobQueue implements JobQueue {
 
         const timer = setTimeout(() => {
             this.timers.delete(timer);
+            // The backoff has elapsed. Timers can fire slightly before Date.now() reaches notBefore, and pump()
+            // would then skip the job with no timer left to wake it, leaving it queued forever.
+            job.notBefore = 0;
             this.pump(job.kind);
         }, delay);
         this.timers.add(timer);

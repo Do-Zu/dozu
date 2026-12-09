@@ -28,6 +28,16 @@ const writeLock = (record: object | string, ageMs = 0) => {
 };
 const HOUR = 60 * 60 * 1000;
 
+/** Poll until `check` holds, on a wall-clock deadline (fixed sleeps are flaky when the suite runs in parallel). */
+const waitUntil = async (check: () => boolean, timeoutMs = 15_000) => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        if (check()) return;
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    throw new Error('condition not met in time');
+};
+
 /** A pid that is certainly dead: a child that already exited. */
 const deadPid = async (): Promise<number> => {
     const child = spawn(process.execPath, ['-e', '0']);
@@ -109,7 +119,7 @@ describe('the data folder lock', () => {
     it('can read the real start time of a process on this platform', async () => {
         const child = spawn(process.execPath, ['-e', 'setTimeout(()=>{}, 20000)']);
         try {
-            await new Promise(resolve => setTimeout(resolve, 300));
+            await new Promise(resolve => child.once('spawn', resolve));
             const started = defaultProcessStartTime(child.pid!);
             expect(started).toBeDefined();
             expect(Math.abs(started! - Date.now())).toBeLessThan(60_000);
@@ -145,9 +155,8 @@ describe('the data folder lock', () => {
             const lock = await acquireDataDirLock(dataDir, { watchMs: 40, onProblem: m => problems.push(m) });
             try {
                 fs.rmSync(lockPath());
-                await new Promise(resolve => setTimeout(resolve, 300));
+                await waitUntil(() => problems.some(m => /removed/i.test(m)));
                 expect(JSON.parse(fs.readFileSync(lockPath(), 'utf8')).pid).toBe(process.pid);
-                expect(problems.join()).toMatch(/removed/i);
             } finally {
                 await lock.release();
             }
@@ -158,8 +167,7 @@ describe('the data folder lock', () => {
             const lock = await acquireDataDirLock(dataDir, { watchMs: 40, onProblem: m => problems.push(m) });
             try {
                 writeLock({ pid: process.ppid, token: 'usurper', startedAt: new Date().toISOString() });
-                await new Promise(resolve => setTimeout(resolve, 300));
-                expect(problems.join()).toMatch(/taken over|another/i);
+                await waitUntil(() => problems.some(m => /taken over|another/i.test(m)));
                 expect(JSON.parse(fs.readFileSync(lockPath(), 'utf8')).token).toBe('usurper'); // not fought over
             } finally {
                 await lock.release();
@@ -194,20 +202,44 @@ describe('several real processes taking one stale lock at the same instant', () 
 
     it('lets exactly one of them in', async () => {
         writeLock({ pid: await deadPid(), token: 'crashed', startedAt: new Date().toISOString() });
-        const startAt = Date.now() + 9000; // tsx start-up is slow under load; everyone must be ready before this instant
-        const contenders = Array.from({ length: 5 }, () => {
-            const child = spawn(process.execPath, [tsx, fixture, dataDir, String(startAt), '12000'], { cwd: apiRoot });
-            let out = '';
-            child.stdout.on('data', d => (out += String(d)));
-            child.stderr.on('data', d => (out += String(d)));
-            return new Promise<string>(resolve => child.on('exit', () => resolve(out)));
-        });
+        const COUNT = 5;
+        const children = Array.from({ length: COUNT }, () =>
+            spawn(process.execPath, [tsx, fixture, dataDir], { cwd: apiRoot, stdio: ['pipe', 'pipe', 'pipe'] })
+        );
+        const outputs = children.map(() => '');
+        const exited = children.map(
+            (child, i) =>
+                new Promise<void>(resolve => {
+                    child.stdout!.on('data', d => (outputs[i] += String(d)));
+                    child.stderr!.on('data', d => (outputs[i] += String(d)));
+                    child.on('exit', () => resolve());
+                })
+        );
+        const has = (i: number, text: string) => outputs[i].includes(text);
 
-        const outputs = await Promise.all(contenders);
+        let held: { pid?: number; token?: string } = {};
+        try {
+            // 1. Barrier: nobody tries the lock until every process has finished its (load-dependent) start-up.
+            await waitUntil(() => children.every((_, i) => has(i, 'READY')), 90_000);
+            // 2. Release them together.
+            children.forEach(child => child.stdin!.write('go\n'));
+            // 3. Everyone gets an answer while the winner is still holding the lock.
+            await waitUntil(() => children.every((_, i) => has(i, 'GOT') || has(i, 'REFUSED')), 90_000);
+            held = JSON.parse(fs.readFileSync(lockPath(), 'utf8')); // read while the winner still holds it
+        } finally {
+            // 4. Only now let the winner release and everyone exit.
+            children.forEach(child => child.stdin!.write('stop\n'));
+            children.forEach(child => child.stdin!.end());
+            await Promise.all(exited);
+        }
 
         const winners = outputs.filter(o => o.includes('GOT'));
         expect(outputs.filter(o => !o.includes('GOT') && !o.includes('REFUSED')).length).toBe(0); // nobody crashed
         expect(winners).toHaveLength(1);
-        expect(winners[0]).toContain('recovered=true');
+        // Which process reports recovered=true is a race: one contender removes the stale file, but another may
+        // then create the new lock first and so sees no stale file. What must hold is the outcome on disk: the
+        // crashed owner's lock is gone and the single lock belongs to the single winner.
+        expect(held.token).not.toBe('crashed');
+        expect(winners[0]).toContain(`pid=${held.pid}`);
     });
 });

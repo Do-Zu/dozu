@@ -4,13 +4,19 @@ import type { Settled } from '../jobQueue';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-async function waitFor(check: () => boolean | Promise<boolean>, attempts = 200) {
-    for (let i = 0; i < attempts; i++) {
+// Wall-clock deadline, not an attempt count: under full-suite load a 5 ms sleep can take far longer,
+// so counting attempts turned a slow machine into a failed test.
+async function waitFor(check: () => boolean | Promise<boolean>, timeoutMs = 15_000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
         if (await check()) return;
         await new Promise(resolve => setTimeout(resolve, 5));
     }
     throw new Error('condition not met in time');
 }
+
+// The default 5 s per-test limit is what failed under full-suite load (the worker stalled, backoff is only 1-2 ms).
+jest.setTimeout(30_000);
 
 describe('InMemoryJobQueue', () => {
     let queue: InMemoryJobQueue;
@@ -66,6 +72,31 @@ describe('InMemoryJobQueue', () => {
         await waitFor(async () => (await queue.status(id))?.state === 'succeeded');
 
         expect(await queue.status(id)).toMatchObject({ result: 'fine', attempts: 2 });
+    });
+
+    it('still runs the retry when its timer fires before the clock reaches the backoff deadline', async () => {
+        // Timers may fire a little early relative to Date.now(); simulate it by stepping the clock back
+        // right after the first failure has been scheduled.
+        const realNow = Date.now.bind(Date);
+        let offset = 0;
+        const clock = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + offset);
+        try {
+            const handler = jest
+                .fn()
+                .mockImplementationOnce(async () => {
+                    setImmediate(() => (offset = -50));
+                    throw new Error('flaky');
+                })
+                .mockResolvedValueOnce('fine');
+            queue.work('generate', handler);
+
+            const id = await queue.enqueue('generate', {}, { retries: 2, backoffMs: 5 });
+            await waitFor(async () => (await queue.status(id))?.state === 'succeeded');
+
+            expect(await queue.status(id)).toMatchObject({ result: 'fine', attempts: 2 });
+        } finally {
+            clock.mockRestore();
+        }
     });
 
     it('never runs more jobs at once than the handler concurrency', async () => {

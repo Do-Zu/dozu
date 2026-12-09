@@ -618,8 +618,9 @@ export class ScheduleService {
     private splitItemsIntoStudyChunks(items: IGroupTopic[], targetItemsPerChunk: number): IGroupTopic[][] {
         const chunks: IGroupTopic[][] = [];
 
+        // A group that already fits in one chunk is a single chunk, not dropped work.
         if (items.length <= targetItemsPerChunk) {
-            return [];
+            return items.length > 0 ? [items] : [];
         }
 
         // Sort items by priority (new items first, then by difficulty)
