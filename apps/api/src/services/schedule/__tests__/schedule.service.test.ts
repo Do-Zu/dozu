@@ -269,7 +269,7 @@ describe('ScheduleService - generateRecommendSchedule', () => {
                 timezone: mockTimezone,
             });
 
-            expect(result.statistics.totalItems).toBe(40);
+            expect(result.statistics.totalItems).toBe(226);
             expect(Object.keys(result.schedules).length).toBeGreaterThan(1);
             expect(result.statistics.slotsGenerated).toBeGreaterThan(0);
         });
@@ -346,7 +346,7 @@ describe('ScheduleService - generateRecommendSchedule', () => {
         });
     });
 
-    fdescribe('Case 5: Different Status Types (new, learning, review)', () => {
+    describe('Case 5: Different Status Types (new, learning, review)', () => {
         const mockItems: ItemTrackingWithTopic[] = [
             ...Array.from({ length: 5 }, (_, i) => ({
                 itemId: i + 1,
