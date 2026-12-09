@@ -90,6 +90,7 @@ describe('LlmClient.generate', () => {
         await expect(client.generate('FLASH_CARD', 'p')).rejects.toMatchObject({
             name: 'ProviderError',
             message: 'slow down',
+            providerStatus: 429,
             statusCode: 429,
         });
         await expect(client.generate('FLASH_CARD', 'p')).rejects.toBeInstanceOf(ProviderError);

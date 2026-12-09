@@ -55,7 +55,7 @@ export async function generateContentLocally(
         return { jobId, data, rawText, timestamp: getSystemDate() };
     } catch (error) {
         if (error instanceof LocalGenerationError) throw error;
-        if (error instanceof ProviderError) throw new LocalGenerationError(error.message, error.statusCode);
+        if (error instanceof ProviderError) throw new LocalGenerationError(error.message, error.providerStatus);
         if (error instanceof StructuredOutputError) {
             throw new LocalGenerationError(error.message, HTTP_STATUS.INTERNAL_SERVER);
         }

@@ -4,6 +4,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
+import { BadRequest } from '@/core/error';
 import type { ModelCapabilities, ProviderConnection, ProviderKind } from './types';
 
 const MAX_OUTPUT_TOKENS: Record<ProviderKind, number> = {
@@ -45,7 +46,7 @@ export async function createLanguageModel(connection: ProviderConnection, modelI
         case 'openrouter':
             return createOpenRouter({ apiKey, baseURL })(modelId);
         case 'openai-compatible':
-            if (!baseURL) throw new Error(`Connection "${connection.id}" needs an address (base URL)`);
+            if (!baseURL) throw new BadRequest(`Connection "${connection.id}" needs an address (base URL)`);
             return createOpenAICompatible({ name: connection.id, baseURL, apiKey })(modelId);
     }
 }

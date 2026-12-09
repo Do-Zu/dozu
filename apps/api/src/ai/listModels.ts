@@ -1,3 +1,4 @@
+import { BadRequest } from '@/core/error';
 import { ProviderError } from './errors';
 import type { ProviderConnection, ProviderModel } from './types';
 
@@ -19,7 +20,7 @@ const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : []
 function modelsUrl(connection: ProviderConnection): string {
     const base =
         connection.baseUrl ?? (connection.kind === 'openai-compatible' ? undefined : DEFAULT_URLS[connection.kind]);
-    if (!base) throw new Error(`Connection "${connection.id}" needs an address (base URL)`);
+    if (!base) throw new BadRequest(`Connection "${connection.id}" needs an address (base URL)`);
     const url = `${base.replace(/\/+$/, '')}/models`;
     return connection.kind === 'google' ? `${url}?pageSize=200` : url;
 }

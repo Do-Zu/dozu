@@ -86,7 +86,8 @@ describe('listProviderModels', () => {
 
         await expect(listProviderModels(connection({}), fetch)).rejects.toMatchObject({
             name: 'ProviderError',
-            statusCode: 401,
+            providerStatus: 401,
+            statusCode: 502,
         });
         await expect(listProviderModels(connection({}), fetch)).rejects.not.toThrow(/sk-test/);
     });
