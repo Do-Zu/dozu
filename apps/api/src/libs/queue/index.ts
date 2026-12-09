@@ -1,11 +1,17 @@
+import { isDesktopMode } from '@/config/desktop.config';
 import { InMemoryJobQueue } from './inMemoryJobQueue';
-import type { JobQueue } from './jobQueue';
+import { SwitchableJobQueue } from './switchableJobQueue';
 
 export * from './jobQueue';
 export { InMemoryJobQueue } from './inMemoryJobQueue';
+export { PgBossJobQueue } from './pgBossJobQueue';
+export { SwitchableJobQueue } from './switchableJobQueue';
 
 /**
- * The Local Service job queue. In-memory until #71 swaps in the pg-boss adapter here.
- * This is the single place that picks an adapter.
+ * The Local Service job queue, and the single place that picks an adapter. In the Desktop App it stays unattached until
+ * startDesktopDatabase attaches pg-boss on the opened database (jobs then survive a restart). The Website's development
+ * build has no desktop database and keeps jobs in memory.
  */
-export const jobQueue: JobQueue = new InMemoryJobQueue();
+export const jobQueue = new SwitchableJobQueue();
+
+if (!isDesktopMode()) void jobQueue.attach(new InMemoryJobQueue());

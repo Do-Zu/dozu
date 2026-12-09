@@ -3,6 +3,9 @@ import { setDesktopConnection } from '@/libs/drizzleClient.lib';
 import logger from '@/utils/logger';
 import { readiness } from '@/desktop/readiness';
 import { openDesktopDatabase, type DesktopDatabase } from '@/desktop/db/desktopDatabase';
+import { jobQueue, PgBossJobQueue, type JobQueue } from '@/libs/queue';
+import { attachGenerationJobStore } from '@/services/generative/v3/generationJobStore.provider';
+import { DrizzleGenerationJobStore } from '@/services/generative/v3/drizzleGenerationJobStore';
 
 let opened: DesktopDatabase | null = null;
 
@@ -13,7 +16,10 @@ let opened: DesktopDatabase | null = null;
  * rejects (with a message fit to show the Learner); the caller must not start serving.
  * Outside desktop mode (the Website) it does nothing.
  */
-export async function startDesktopDatabase(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+export async function startDesktopDatabase(
+    env: NodeJS.ProcessEnv = process.env,
+    deps: { createJobQueue?: (database: DesktopDatabase) => JobQueue } = {}
+): Promise<void> {
     if (!isDesktopMode(env)) return;
     if (opened) return;
 
@@ -22,6 +28,14 @@ export async function startDesktopDatabase(env: NodeJS.ProcessEnv = process.env)
 
     opened = await openDesktopDatabase({ dataDir });
     setDesktopConnection(opened.db);
+
+    // Generation jobs live in the database: their status rows first, then the queue, whose startup resumes or fails
+    // whatever the previous Local Service left running (and tells the listeners, which write the status rows).
+    attachGenerationJobStore(new DrizzleGenerationJobStore(opened.db));
+    const queue = deps.createJobQueue?.(opened) ?? new PgBossJobQueue(opened.client, { log: line => logger.info(line) });
+    await jobQueue.attach(queue);
+    if (queue instanceof PgBossJobQueue) await queue.ready();
+
     readiness.markDatabaseReady();
     logger.info('Desktop database opened and migrated');
 }
@@ -32,6 +46,7 @@ export async function stopDesktopDatabase(): Promise<void> {
     const closing = opened;
     opened = null;
     readiness.markDatabaseClosed();
+    await jobQueue.stop(); // lets a running generation finish, and must happen while the database is still open
     setDesktopConnection(null);
     await closing.close();
 }
