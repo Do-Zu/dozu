@@ -71,7 +71,7 @@ describe('routes the Local Service mounts', () => {
         const paths = mountedPaths();
 
         expect(paths).toEqual(
-            expect.arrayContaining(['/topics', '/flashcards', '/profile', '/onboarding', '/anki_settings'])
+            expect.arrayContaining(['/topics', '/flashcards', '/profile', '/onboarding', '/anki_settings', '/learner'])
         );
     });
 });

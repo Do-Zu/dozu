@@ -21,6 +21,7 @@ import './question/question.routes';
 import './quiz/quiz.routes';
 import './inputSet/inputSet.routes';
 import './profile/profile.routes';
+import './learner/learner.routes';
 import './notification/notification.route';
 import './onboarding/onboarding.routes';
 import './gamification/streak.routes';
