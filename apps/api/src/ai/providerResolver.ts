@@ -54,3 +54,20 @@ export function createLegacyDbProviderResolver(
         },
     };
 }
+
+/** One fixed connection and model. For tests, and for a developer pointing the Local Service at a runner by hand. */
+export function createStaticProviderResolver(connection: ProviderConnection, modelId: string): ProviderResolver {
+    return {
+        async resolve(selection?: ModelSelection): Promise<ResolvedModel> {
+            if (selection && selection.connectionId !== connection.id) {
+                throw new BadRequest(`Unknown connection "${selection.connectionId}"`);
+            }
+            const chosen = selection?.modelId ?? modelId;
+            return {
+                model: await createLanguageModel(connection, chosen),
+                capabilities: defaultCapabilities(connection),
+                selection: { connectionId: connection.id, modelId: chosen },
+            };
+        },
+    };
+}

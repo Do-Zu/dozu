@@ -130,7 +130,7 @@ export class GenerativeService extends BaseGenerativeService {
 
     /**
      * Job handler. Runs on the queue's worker, possibly after a restart, so everything it needs is in the payload
-     * except the provider connection, which is read now (the API key is never written to the queue).
+     * except the Provider Connection, which the LlmClient reads now (the API key is never written to the queue).
      */
     private async processor(
         payload: ContentGenerationJobDataInterface,
@@ -144,27 +144,14 @@ export class GenerativeService extends BaseGenerativeService {
 
         await this.store.markRunning(jobId, ctx.attempt);
 
-        try {
-            const result = await generateContentLocally({
-                ...payload,
-                model: this.getModel(),
-                apiKey: this.getApiKey(),
-                providerBaseUrl: this.getProviderBaseUrl(),
-            } as never);
+        const result = await generateContentLocally(payload);
 
-            if (!result) {
-                throw new ServiceUnavailable();
-            }
-
-            await this.updateStatusLLMRateLimit();
-            await this.store.markSucceeded(jobId, result.data);
-            return { jobId };
-        } catch (error) {
-            if ((error as { statusCode?: number })?.statusCode === HTTP_STATUS.RATE_LIMIT) {
-                await this.handleRateLimitAndSwitchModel();
-            }
-            throw error;
+        if (!result) {
+            throw new ServiceUnavailable();
         }
+
+        await this.store.markSucceeded(jobId, result.data);
+        return { jobId };
     }
 
     /**

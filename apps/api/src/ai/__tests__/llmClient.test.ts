@@ -67,6 +67,16 @@ describe('LlmClient.generate', () => {
         expect(selections).toEqual([{ connectionId: 'ollama', modelId: 'llama3' }, undefined]);
     });
 
+    it('never asks for more output tokens than the model can give', async () => {
+        const { client, model } = clientFor({ replies: ['[]'] }); // the ceiling is 1000
+
+        await client.generate('FLASH_CARD', 'p', { maxOutputTokens: 120000 });
+        await client.generate('FLASH_CARD', 'p', { maxOutputTokens: 200 });
+        await client.generate('FLASH_CARD', 'p');
+
+        expect(model.doGenerateCalls.map(call => call.maxOutputTokens)).toEqual([1000, 200, 1000]);
+    });
+
     it('turns a Provider HTTP failure into a ProviderError that keeps the status', async () => {
         const failure = new APICallError({
             message: 'slow down',

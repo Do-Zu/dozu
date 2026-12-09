@@ -41,7 +41,8 @@ export function createLlmClient(deps: { resolver: ProviderResolver; maxRetries?:
         system: request.system ?? DEFAULT_SYSTEM_PROMPT,
         temperature: request.temperature,
         topP: request.topP,
-        maxOutputTokens: request.maxOutputTokens ?? maxOutputTokens,
+        // A model cannot give more than its ceiling, and a Provider rejects a request that asks for more.
+        maxOutputTokens: Math.min(request.maxOutputTokens ?? maxOutputTokens, maxOutputTokens),
         abortSignal: request.abortSignal,
         maxRetries: request.maxRetries ?? maxRetries,
     });
