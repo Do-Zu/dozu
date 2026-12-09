@@ -1,12 +1,12 @@
 # File Upload and Mindmap Generation Service
 
-This implementation provides a complete service for uploading files and generating mindmaps using OpenAI's API.
+This implementation provides a complete service for uploading files and generating mindmaps through the Learner's own Provider (ADR 0003).
 
 ## Features
 
 1. **File Upload Support**: Upload text files, PDFs, and document files
 2. **Text Input Support**: Generate mindmaps directly from text content
-3. **OpenAI Integration**: Uses OpenAI's API to generate mindmap structures
+3. **Provider Integration**: Asks the Learner's Provider, through the `LlmClient`, for a mindmap that is validated against the mindmap schema
 4. **Structured Response**: Returns mindmap data in the format defined by the mindmap model
 
 ## API Endpoints
@@ -85,7 +85,7 @@ Both endpoints return a mindmap response in this format:
 
 1. **File Processing**: Files are uploaded using multer and stored temporarily
 2. **Content Extraction**: Text content is extracted from the uploaded file
-3. **OpenAI API Call**: A specialized prompt is sent to OpenAI to generate mindmap structure
+3. **Provider Call**: A specialized prompt is sent to the Learner's Provider to generate mindmap structure
 4. **Response Validation**: The AI response is validated against the mindmap data structure
 5. **Cleanup**: Temporary files are removed after processing
 
@@ -100,16 +100,15 @@ Currently supports:
 
 ## Configuration
 
-The service uses the existing OpenAI configuration from the base LLM provider:
+The service takes an `LlmClient` (`apps/api/src/ai`). Which Provider and model answer is the Learner's choice, resolved by the client:
 
-- API key from environment variables
-- Base URL configuration
-- Rate limiting and error handling
+- No API key or base URL is read here
+- A reply that does not match the mindmap schema makes the generation return `null`
 
 ## Error Handling
 
 - File upload validation
 - Content extraction errors
-- OpenAI API errors
+- Provider errors (carry the HTTP status)
 - Response validation errors
 - Automatic file cleanup on errors

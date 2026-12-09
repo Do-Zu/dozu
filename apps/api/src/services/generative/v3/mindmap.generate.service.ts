@@ -1,5 +1,4 @@
-import OpenAI from 'openai';
-import { ChatCompletionMessageParam } from 'openai/resources/chat';
+import type { LlmClient } from '@/ai';
 import logger from '@/utils/logger';
 import { MindmapData } from '@/models/mindmap/mindmap.model';
 import { ProcessingProgress, LargeFileProcessingConfig } from '@/types/generate/large-file.type';
@@ -9,7 +8,7 @@ import { createLargeFileMindmapPrompt, createMindmapPrompt } from '@/utils/promp
 import { GenerationOptions } from '../base/base.abstract';
 
 /**
- * Dedicated service for mindmap generation from files using OpenAI API
+ * Dedicated service for mindmap generation from files, through the Learner's Provider
  * Handles large files with intelligent chunking and hierarchical processing
  */
 export class MindmapGenerateService {
@@ -25,8 +24,7 @@ export class MindmapGenerateService {
     };
 
     constructor(
-        private openai: OpenAI,
-        private model: string,
+        private llm: LlmClient,
         config?: Partial<LargeFileProcessingConfig>
     ) {
         if (config) {
@@ -35,7 +33,7 @@ export class MindmapGenerateService {
     }
 
     /**
-     * Generate mindmap from file content using OpenAI API
+     * Generate mindmap from file content through the Learner's Provider
      * Supports large files with intelligent chunking and hierarchical processing
      * @param filePath Path to the uploaded file
      * @param fileName Original file name
@@ -413,89 +411,19 @@ export class MindmapGenerateService {
     }
 
     /**
-     * Generate mindmap content using OpenAI API
+     * Generate mindmap content through the Learner's Provider. The reply is validated against the mind map schema.
      */
     private async generateMindmapContent(prompt: string, config?: GenerationOptions): Promise<MindmapData | null> {
         try {
-            const messages: ChatCompletionMessageParam[] = [
-                {
-                    role: 'system',
-                    content:
-                        'You are an expert at creating educational mindmaps. Always return valid JSON responses that match the requested structure exactly.',
-                },
-                {
-                    role: 'user',
-                    content: prompt,
-                },
-            ];
-
-            const response = await this.openai.chat.completions.create({
-                model: this.model,
-                messages,
-                max_tokens: config?.maxTokens ?? 20000,
+            const { data } = await this.llm.generate('MIND_MAP', prompt, {
+                system: 'You are an expert at creating educational mindmaps. Always return valid JSON responses that match the requested structure exactly.',
                 temperature: config?.temperature ?? 1,
-                response_format: { type: 'json_object' },
+                maxOutputTokens: config?.maxTokens ?? 20000,
             });
-
-            const content = response.choices[0]?.message?.content;
-            if (!content) {
-                logger.error('No content received from OpenAI API');
-                return null;
-            }
-
-            // Parse and validate the JSON response
-            const mindmapData = JSON.parse(content) as MindmapData;
-
-            // Validate the structure
-            if (!this.validateMindmapData(mindmapData)) {
-                logger.error('Invalid mindmap data structure received');
-                return null;
-            }
-
-            return mindmapData;
+            return data as MindmapData;
         } catch (error) {
             logger.error(`Error generating mindmap content: ${error instanceof Error ? error.message : String(error)}`);
             return null;
-        }
-    }
-
-    /**
-     * Validate mindmap data structure
-     */
-    private validateMindmapData(data: unknown): data is MindmapData {
-        try {
-            if (!data || typeof data !== 'object') return false;
-
-            const mindmapData = data as Record<string, unknown>;
-
-            if (!Array.isArray(mindmapData.nodes) || !Array.isArray(mindmapData.edges)) {
-                return false;
-            }
-
-            // Validate nodes structure
-            for (const node of mindmapData.nodes) {
-                if (!node || typeof node !== 'object') return false;
-                const nodeObj = node as Record<string, unknown>;
-                if (!nodeObj.id || !nodeObj.position || !nodeObj.data) return false;
-
-                const position = nodeObj.position as Record<string, unknown>;
-                if (typeof position.x !== 'number' || typeof position.y !== 'number') return false;
-
-                const data = nodeObj.data as Record<string, unknown>;
-                if (!data.label) return false;
-                if (!data.description) return false;
-            }
-
-            // Validate edges structure
-            for (const edge of mindmapData.edges) {
-                if (!edge || typeof edge !== 'object') return false;
-                const edgeObj = edge as Record<string, unknown>;
-                if (!edgeObj.id || !edgeObj.source || !edgeObj.target) return false;
-            }
-
-            return true;
-        } catch {
-            return false;
         }
     }
 

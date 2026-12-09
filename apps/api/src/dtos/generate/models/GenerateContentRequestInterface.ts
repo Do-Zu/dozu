@@ -37,6 +37,8 @@ export interface IConfigParamLLM {
 }
 
 export interface IGenerateOptions {
+    /** The model the Learner chose for this request. Leave out to use their default. */
+    model?: { connectionId: string; modelId: string };
     commonGenerateOptions?: ICommonGenerateOptions;
     nodesData?: NodesData;
     mindmapGenerateOptions?: IMindmapGenerateOptions;

@@ -1,5 +1,5 @@
 // Test fixture: the real Local Service startup (desktop database, pg-boss queue, generation job store) and the real
-// GenerativeService, with only the provider connection stubbed to point at a fake LLM server. Run through tsx by
+// GenerativeService, with only the Provider Connection set to a fake LLM server. Run through tsx by
 // generationRestart.test.ts; not a test itself.
 //   argv: <dataDir> <llmBaseUrl> register            registers one generation and waits (the test kills this process)
 //         <dataDir> <llmBaseUrl> resume <jobId>      starts again and prints the job status until it finishes
@@ -11,14 +11,13 @@ const [dataDir, llmBaseUrl, scenario, jobId] = process.argv.slice(2);
     process.env.DOZU_DESKTOP = '1';
     process.env.DOZU_DATA_DIR = dataDir;
 
-    const { OpenAIService } = await import('@/services/generative/llm/strategies/providers/openai/openai.service');
-    Object.assign(OpenAIService.prototype, {
-        getModel: () => 'fake-model',
-        getApiKey: () => 'fake-key',
-        getProviderBaseUrl: () => llmBaseUrl,
-        canLLMProcess: async () => true,
-        handleRateLimitResponse: async () => true,
-    });
+    const { setProviderResolver, createStaticProviderResolver } = await import('@/ai');
+    setProviderResolver(
+        createStaticProviderResolver(
+            { id: 'fake', kind: 'openai-compatible', baseUrl: llmBaseUrl, apiKey: 'fake-key', structured: 'json' },
+            'fake-model'
+        )
+    );
 
     await startDesktopDatabase();
     console.log(`started pid=${process.pid}`);

@@ -45,7 +45,7 @@ const startFakeLlm = async () => {
             JSON.stringify({
                 id: 'x',
                 object: 'chat.completion',
-                choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: '[{"front":"Q","back":"A"}]' } }],
+                choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: '[{"q":"Q","a":"A","type":"term"}]' } }],
             })
         );
     });
@@ -96,7 +96,7 @@ describe('a generation while the Local Service is killed and started again', () 
                 .filter(l => l.startsWith('status '))
                 .map(l => JSON.parse(l.slice('status '.length)))
                 .pop();
-            expect(finalStatus).toEqual({ jobId, status: 'completed', data: [{ front: 'Q', back: 'A' }] });
+            expect(finalStatus).toEqual({ jobId, status: 'completed', data: [{ q: 'Q', a: 'A', type: 'term' }] });
             expect(llm.requests()).toBe(2);
         } finally {
             llm.close();
