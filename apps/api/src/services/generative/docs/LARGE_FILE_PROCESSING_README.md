@@ -2,7 +2,7 @@
 
 ## Overview
 
-This implementation provides a robust system for processing large files (1000-3000 pages) and generating mindmaps using OpenAI's API. The system includes intelligent chunking, batch processing, progress tracking, and memory-efficient file handling.
+This implementation provides a robust system for processing large files (1000-3000 pages) and generating mindmaps through the Learner's own Provider. The system includes intelligent chunking, batch processing, progress tracking, and memory-efficient file handling.
 
 ## Key Features
 

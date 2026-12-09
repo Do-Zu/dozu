@@ -77,7 +77,7 @@ flowchart TB
 | Local Service | All business logic. The **only** process that opens the database | [0008](adr/0008-pglite-is-the-local-database.md) |
 | PGlite | The single database: schema, queue, vectors | [0008](adr/0008-pglite-is-the-local-database.md), [0002](adr/0002-remove-redis.md) |
 | Embeddings | Computed in the Local Service; no Python, no second port | [0006](adr/0006-embeddings-run-in-the-node-backend.md), [0007](adr/0007-python-is-a-development-tool.md) |
-| Provider abstraction | Every AI feature goes through the Learner's own Provider | [0003](adr/0003-learner-brings-their-own-provider.md) |
+| Provider abstraction | Every AI feature goes through one `LlmClient` (`apps/api/src/ai`, built on the Vercel AI SDK) to the Learner's own Provider. Replies are validated against a schema per generation type; models that cannot enforce a schema get it in the prompt, so local runners work | [0003](adr/0003-learner-brings-their-own-provider.md) |
 
 What is deliberately **not** in the picture: Redis, a Python runtime, Whisper, Gotenberg, headless Chromium, a Next server, accounts and tokens, payments, classes. See ADRs [0001](adr/0001-desktop-is-personal-and-accountless.md), [0002](adr/0002-remove-redis.md), [0005](adr/0005-files-are-read-as-text.md), [0007](adr/0007-python-is-a-development-tool.md).
 
