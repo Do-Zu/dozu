@@ -1,0 +1,34 @@
+import { sql } from 'drizzle-orm';
+import type { DesktopDb } from '@/desktop/db/desktopDatabase';
+
+/**
+ * The Learner is the one person who owns a Desktop App installation (ADR 0001): no account, no sign-in.
+ * Their row lives in `users` so every `user_id` column and repository query keeps working unchanged;
+ * this is the id every record belongs to.
+ */
+export const LEARNER_ID = 1;
+
+/** What the Local Service reports as the signed-in user in place of a decoded JWT. */
+export const learnerIdentity = {
+    userId: LEARNER_ID,
+    username: 'learner',
+    email: 'learner@dozu.local',
+    fullName: null as string | null,
+    role: 'user' as const,
+};
+
+/**
+ * Makes sure the Learner row exists. Safe to run on every launch: an existing row (and anything the
+ * Learner has since changed on it) is left alone. Also moves the id sequence past the Learner so a
+ * later insert into `users` can never collide with it.
+ */
+export async function ensureLearner(db: DesktopDb): Promise<void> {
+    await db.execute(sql`
+        insert into users (user_id, username, email)
+        values (${LEARNER_ID}, ${learnerIdentity.username}, ${learnerIdentity.email})
+        on conflict (user_id) do nothing
+    `);
+    await db.execute(sql`
+        select setval(pg_get_serial_sequence('users', 'user_id'), greatest((select max(user_id) from users), ${LEARNER_ID}))
+    `);
+}
