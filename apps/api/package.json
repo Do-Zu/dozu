@@ -45,6 +45,7 @@
     "author": "",
     "license": "ISC",
     "devDependencies": {
+        "@electric-sql/pglite-socket": "0.3.1",
         "@eslint/js": "9.17.0",
         "@types/cookie-parser": "1.4.8",
         "@types/cors": "2.8.17",
@@ -91,6 +92,7 @@
         "date-fns-tz": "3.2.0",
         "dotenv": "16.4.7",
         "drizzle-orm": "0.41.0",
+        "pg-boss": "12.41.0",
         "express": "^4.21.2",
         "express-rate-limit": "7.5.0",
         "express-validator": "7.2.1",

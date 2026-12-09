@@ -23,6 +23,8 @@ import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
 import { createHealthHandler, readiness } from './desktop/readiness';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
+import { startWebsiteGenerationJobs } from './services/generative/v3/startWebsiteGenerationJobs';
+import { dbConfig } from './config/db.config';
 
 setupGlobalErrorHandlers();
 
@@ -104,8 +106,20 @@ server.listen(port, () => {
 // Desktop App: open and migrate the Learner's database. If that fails the service exits non-zero;
 // the supervisor reports the message to the Learner.
 startDesktopDatabase()
-    .then(() => {
+    .then(async () => {
         db();
+
+        // The Website keeps generation jobs on its Postgres through pg-boss (the Desktop App did this in startDesktopDatabase).
+        if (!isDesktopMode()) {
+            await startWebsiteGenerationJobs({
+                db: db(),
+                connection: {
+                    connectionString: dbConfig.connectionString,
+                    ssl: dbConfig.ssl,
+                    max: Math.min(dbConfig.maxConnections, 10),
+                },
+            });
+        }
 
         // Initialize notification scheduler
         // NotificationScheduler.init();
@@ -127,23 +141,21 @@ process.on('SIGTERM', () => {
     // Stop notification scheduler
     NotificationScheduler.stopAll();
 
-    // Let running generation jobs finish before the process exits.
-    void jobQueue.stop();
-
     server.close(() => {
-        stopDesktopDatabase().finally(() => logger.info('Process terminated'));
+        // Let running generation jobs finish, then close the database (the Desktop App's stop takes both in order).
+        (isDesktopMode() ? stopDesktopDatabase() : jobQueue.stop()).finally(() => logger.info('Process terminated'));
     });
 });
 
 // Desktop App: it posts a shutdown request on quit because utilityProcess.kill() is a hard stop on Windows.
-// The Desktop database (apps/api/src/desktop/db) is not opened by this entry yet; when it is, close it here
-// (`await database.close()` takes the exit backup and releases the data folder lock).
+// Stopping the desktop database drains the job queue, takes the exit backup and releases the data folder lock.
 if (process.env.DOZU_DESKTOP === '1') {
     closeDatabaseOnShutdownMessage((process as unknown as { parentPort?: { on: never } }).parentPort, async () => {
         await new Promise<void>(resolve => {
             server.close(() => resolve());
             server.closeAllConnections(); // open sockets (WebSocket, keep-alive) must not hold the quit
         });
+        await stopDesktopDatabase();
     });
 }
 

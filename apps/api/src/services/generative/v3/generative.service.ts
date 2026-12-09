@@ -5,8 +5,9 @@ import { convertJsonToArray, generatePromptText, TYPE_PROMPT } from '@/utils/pro
 import { v4 as uuidv4 } from 'uuid';
 import logger from '@/utils/logger';
 import { generateContentLocally } from '../local/localGeneration.service';
+import { generationJobStore as defaultGenerationJobStore, type GenerationJobStore } from './generationJobStore.provider';
 import { sseManager } from '@/services/sse/sse.service';
-import { BadRequest, InternalServerError, PayloadTooLarge, ServiceUnavailable } from '@/core/error';
+import { BadRequest, InternalServerError, ServiceUnavailable } from '@/core/error';
 
 // Types and Interfaces
 import {
@@ -14,7 +15,7 @@ import {
     GenerateContentResponseInterface,
     JobStatusResponseInterface,
 } from '@/dtos/generate';
-import { ContentGenerationJobDataInterface, IJobPushQueue } from './types';
+import { ContentGenerationJobDataInterface } from './types';
 import { STATUS_GEN } from '../utils/constant';
 import { HTTP_STATUS } from '@/constants/index.constant';
 import { isEmpty, isNilOrEmpty, lowercase, safeDestructure } from '@/utils/common';
@@ -27,10 +28,11 @@ import { DIFFICULTY, JOB_NAME, WORKER_NAME } from '../constants/constant';
  *
  * This service handles:
  * 1. Content generation requests via LLMs
- * 2. Job queueing and processing through the JobQueue seam (in-memory today, pg-boss in #71)
- * 3. Output streaming via SSE
- * 4. Running generation in this process (no AWS Lambda offload)
- * 5. Handing results to the SSE client, or keeping them on the finished job for polling
+ * 2. Running each generation as a background job on the JobQueue seam (pg-boss on the app database: PGlite in the Desktop App, Postgres in the Website)
+ * 3. Keeping job status and result in a GenerationJobStore, so polling works and a job survives a restart
+ * 4. Output streaming via SSE, including catch-up for a client that connects after the job finished
+ *
+ * No transaction is open while the LLM runs (ADR 0008): the store is written before and after the call, never around it.
  */
 
 export interface IStreamGenerateOptions {
@@ -72,18 +74,39 @@ export class GenerativeService extends BaseGenerativeService {
         },
     };
 
-    constructor(private readonly queue: JobQueue = jobQueue) {
+    private readonly retryBackoffMs: number;
+
+    constructor(
+        private readonly queue: JobQueue = jobQueue,
+        options: { jobStore?: GenerationJobStore; retryBackoffMs?: number } = {}
+    ) {
         super();
+        this.store = options.jobStore ?? defaultGenerationJobStore;
+        this.retryBackoffMs = options.retryBackoffMs ?? 5000;
 
         this.queue.work(WORKER_NAME, this.processor.bind(this), { concurrency: 2 });
         this.queue.onSettled(WORKER_NAME, (id, outcome) => {
-            if (outcome.state === 'succeeded') {
-                void this.deliverResult(id, outcome.result as IJobPushQueue);
-            } else {
-                logger.error(`Job ${id} failed: ${outcome.error}`, { jobId: id });
-                this.notifyClientOfFailure(id, new Error(outcome.error));
-            }
+            void this.onJobSettled(id, outcome);
         });
+        // A client that connects after the job finished (or after a restart) still gets its answer.
+        sseManager.setOnClientConnectCallback?.(jobId => this.deliverIfFinished(jobId));
+    }
+
+    private readonly store: GenerationJobStore;
+
+    private async onJobSettled(
+        jobId: string,
+        outcome: { state: 'succeeded'; result: unknown } | { state: 'failed'; error: string }
+    ): Promise<void> {
+        try {
+            if (outcome.state === 'failed') {
+                logger.error(`Job ${jobId} failed: ${outcome.error}`, { jobId });
+                await this.store.markFailed(jobId, outcome.error);
+            }
+            await this.deliverIfFinished(jobId);
+        } catch (err) {
+            logger.error(`Could not settle job ${jobId}: ${(err as Error).message}`);
+        }
     }
 
     /**
@@ -106,74 +129,74 @@ export class GenerativeService extends BaseGenerativeService {
     }
 
     /**
-     * Job handler. The result stays on the finished job so it can be polled
-     * (getJobStatus) when no SSE client is connected yet.
+     * Job handler. Runs on the queue's worker, possibly after a restart, so everything it needs is in the payload
+     * except the provider connection, which is read now (the API key is never written to the queue).
      */
-    private async processor(payload: IJobPushQueue): Promise<IJobPushQueue> {
-        const { jobId, data: dataGenerated } = safeDestructure(payload);
+    private async processor(
+        payload: ContentGenerationJobDataInterface,
+        ctx: { jobId: string; attempt: number }
+    ): Promise<{ jobId: string }> {
+        const { jobId } = safeDestructure(payload);
 
-        if (!dataGenerated || !jobId) {
+        if (!payload?.content || !jobId) {
             throw new ServiceUnavailable('Processor received invalid data!');
         }
 
-        return payload;
-    }
-
-    /**
-     * Send a settled job's result to the SSE client if one is connected.
-     */
-    private async deliverResult(_queueJobId: string, job: IJobPushQueue): Promise<boolean> {
-        const { jobId, type, isError, statusCode, data } = safeDestructure(job);
+        await this.store.markRunning(jobId, ctx.attempt);
 
         try {
-            if (!jobId || !sseManager.isClientConnected(jobId)) return false;
+            const result = await generateContentLocally({
+                ...payload,
+                model: this.getModel(),
+                apiKey: this.getApiKey(),
+                providerBaseUrl: this.getProviderBaseUrl(),
+            } as never);
 
-            if (isError) {
-                logger.error(`Processing error message for job ${jobId}`, { error: data, jobId });
-                this.handleProcessorError(
-                    new Error((data as { message?: string })?.message || 'An error occurred while processing your request'),
-                    jobId
-                );
-                return false;
+            if (!result) {
+                throw new ServiceUnavailable();
             }
 
-            if (statusCode === HTTP_STATUS.RATE_LIMIT) {
+            await this.updateStatusLLMRateLimit();
+            await this.store.markSucceeded(jobId, result.data);
+            return { jobId };
+        } catch (error) {
+            if ((error as { statusCode?: number })?.statusCode === HTTP_STATUS.RATE_LIMIT) {
                 await this.handleRateLimitAndSwitchModel();
-            } else {
-                await this.updateStatusLLMRateLimit();
             }
-
-            sseManager.sendEvent(jobId, { ...(data as object), type, statusCode }, isError);
-            logger.info(`SSE result delivered for job ${jobId}`);
-            return true;
-        } catch (err) {
-            logger.error(`Error delivering result for job ${jobId}: ${(err as Error).message}`);
-            return false;
+            throw error;
         }
     }
 
     /**
-     * Handle errors in job processor
+     * Send a finished job's outcome to its SSE client if one is connected.
+     * Returns whether anything was sent.
      */
-    private handleProcessorError(error: unknown, jobId: string): void {
-        if (error instanceof Error) {
-            logger.error(`Error processing job ${jobId}: ${error.message}`, {
-                stack: error.stack,
-                jobId,
-            });
+    public async deliverIfFinished(jobId: string): Promise<boolean> {
+        try {
+            if (!sseManager.isClientConnected(jobId)) return false;
 
-            const clientError = {
-                message: 'An error occurred while processing your request',
-                errorType: error.name,
-                statusCode: HTTP_STATUS.INTERNAL_SERVER,
-                errorDetails: error.message,
-                status: STATUS_GEN.error,
-            };
+            const record = await this.store.get(jobId);
+            if (!record) return false;
 
-            // Send error to client if connected
-            if (sseManager.isClientConnected(jobId)) {
-                sseManager.sendEvent(jobId, clientError, true);
+            if (record.state === 'succeeded') {
+                sseManager.sendEvent(
+                    jobId,
+                    { ...(record.result as object), type: record.type, statusCode: HTTP_STATUS.OK },
+                    false
+                );
+                logger.info(`SSE result delivered for job ${jobId}`);
+                return true;
             }
+
+            if (record.state === 'failed') {
+                this.notifyClientOfFailure(jobId, new Error(record.error));
+                return true;
+            }
+
+            return false;
+        } catch (err) {
+            logger.error(`Error delivering result for job ${jobId}: ${(err as Error).message}`);
+            return false;
         }
     }
 
@@ -225,8 +248,19 @@ export class GenerativeService extends BaseGenerativeService {
             config,
         };
 
-        // Generation runs in this process; the result is handed to the local queue.
-        return await this.processLocally(dataSend);
+        try {
+            await this.store.create(jobId, typeSending);
+            await this.queue.enqueue(WORKER_NAME, dataSend, {
+                id: jobId,
+                retries: this.MAX_JOB_RETRIES,
+                backoffMs: this.retryBackoffMs,
+            });
+        } catch (error) {
+            logger.error(`Error adding job to queue: ${error instanceof Error ? error.message : String(error)}`);
+            throw new InternalServerError('Server Busy');
+        }
+
+        return { jobId, timestamp: new Date().toISOString(), status: STATUS_GEN.register };
     }
 
     /**
@@ -279,15 +313,14 @@ export class GenerativeService extends BaseGenerativeService {
      * Get job status and results
      */
     public async getJobStatus(jobId: string, _type: TYPE_PROMPT): Promise<JobStatusResponseInterface> {
-        const job = await this.queue.status(jobId);
+        const job = await this.store.get(jobId);
 
         if (!job) {
             throw new BadRequest('Job not found');
         }
 
         if (job.state === 'succeeded') {
-            const { data } = safeDestructure(job.result as IJobPushQueue);
-            return { jobId, status: STATUS_GEN.completed as 'completed', data: data as never };
+            return { jobId, status: STATUS_GEN.completed as 'completed', data: job.result as never };
         }
 
         return {
@@ -296,119 +329,6 @@ export class GenerativeService extends BaseGenerativeService {
             status: this.mapJobStateToStatus(job.state) as 'register' | 'success' | 'completed' | 'fallback' | 'fail',
             data: [],
         };
-    }
-
-    private async processLocally(
-        dataSend: ContentGenerationJobDataInterface
-    ): Promise<GenerateContentResponseInterface> {
-        const { type } = dataSend;
-
-        const dataToGenerate = {
-            ...dataSend,
-            model: this.getModel(),
-            apiKey: this.getApiKey(),
-            providerBaseUrl: this.getProviderBaseUrl(),
-        };
-
-        try {
-            const result = await generateContentLocally(dataToGenerate as never);
-
-            if (!result) {
-                throw new ServiceUnavailable();
-            }
-
-            const { data, jobId } = result;
-
-            //TODO: Check for SSE client connection first or push to queue
-
-            // Check if SSE client is connected before deciding how to handle the result
-            // await this.storeDataWithMetadata(data, jobId, type, {
-            //     source: 'lambda_sync',
-            //     waitingForClient: true,
-            // });
-
-            // return {
-            //     jobId: jobId,
-            //     timestamp: new Date().toISOString(),
-            //     status: STATUS_GEN.completed,
-            // };
-
-            const dataPushToQueue: IJobPushQueue = { type, jobId, data, isError: false, statusCode: HTTP_STATUS.OK };
-
-            return await this.processWithQueue(WORKER_NAME, dataPushToQueue);
-        } catch (error) {
-            logger.error(`Local generation failed: ${error instanceof Error ? error.message : String(error)}`);
-            return this.handleGenerationError({
-                success: false,
-                statusCode: (error as { statusCode?: number })?.statusCode ?? 500,
-                error: error instanceof Error ? error.message : String(error),
-            });
-        }
-    }
-    /**
-     * Handle generation error cases
-     */
-    private handleGenerationError(failure: {
-        success: boolean;
-        statusCode?: number;
-        error?: string | unknown;
-    }): never {
-        if (failure.statusCode === HTTP_STATUS.SERVICE_UNAVAILABLE) {
-            throw new ServiceUnavailable('Server is currently overloaded. Please try again later.');
-        }
-
-        if (this.isPayloadTooLarge(failure)) {
-            throw new PayloadTooLarge(
-                `Content too large for processing. Please reduce your content or upgrade your plan.`
-            );
-        }
-
-        logger.error(`Generation error: ${failure.error || 'Unknown error'}`);
-
-        throw new InternalServerError();
-    }
-
-    private isPayloadTooLarge({
-        statusCode,
-        error,
-    }: {
-        success: boolean;
-        statusCode?: number;
-        error?: string | unknown;
-    }) {
-        if (statusCode === HTTP_STATUS.PAYLOAD_TOO_LARGE) {
-            return true;
-        }
-
-        if (error && typeof error === 'string' && error.includes('payload is too large')) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Hand a generated result to the local queue so it is delivered to the SSE client or kept for polling.
-     */
-    private async processWithQueue(queueName: string, data: IJobPushQueue): Promise<GenerateContentResponseInterface> {
-        const { jobId } = data;
-
-        try {
-            await this.queue.enqueue(queueName, data, {
-                id: jobId,
-                retries: this.MAX_JOB_RETRIES,
-                backoffMs: 5000,
-            });
-
-            return {
-                jobId: jobId,
-                timestamp: new Date().toISOString(),
-                status: STATUS_GEN.register,
-            };
-        } catch (error) {
-            logger.error(`Error adding job to queue: ${error instanceof Error ? error.message : String(error)}`);
-            throw new InternalServerError('Server Busy');
-        }
     }
 
     /**

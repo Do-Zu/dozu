@@ -1,11 +1,13 @@
-import { InMemoryJobQueue } from './inMemoryJobQueue';
-import type { JobQueue } from './jobQueue';
+import { SwitchableJobQueue } from './switchableJobQueue';
 
 export * from './jobQueue';
 export { InMemoryJobQueue } from './inMemoryJobQueue';
+export { PgBossJobQueue } from './pgBossJobQueue';
+export { SwitchableJobQueue } from './switchableJobQueue';
 
 /**
- * The Local Service job queue. In-memory until #71 swaps in the pg-boss adapter here.
- * This is the single place that picks an adapter.
+ * The job queue services hold. It stays unattached until startup attaches pg-boss on the app database: the Desktop App
+ * in startDesktopDatabase (its PGlite), the Website in startWebsiteGenerationJobs (its Postgres). Jobs then survive a
+ * restart. Tests attach InMemoryJobQueue instead.
  */
-export const jobQueue: JobQueue = new InMemoryJobQueue();
+export const jobQueue = new SwitchableJobQueue();
