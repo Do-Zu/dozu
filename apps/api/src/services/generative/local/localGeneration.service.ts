@@ -50,6 +50,7 @@ export async function generateContentLocally(
         const { data, rawText } = await client.generate(type, generatePromptText(content, type, options), {
             temperature: config.temperature,
             topP: config.top_p,
+            selection: options?.model,
         });
         return { jobId, data, rawText, timestamp: getSystemDate() };
     } catch (error) {

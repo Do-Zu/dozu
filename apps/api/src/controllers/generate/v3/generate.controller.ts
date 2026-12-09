@@ -7,6 +7,7 @@ import { isEmpty } from '@/utils/common';
 import logger from '@/utils/logger';
 import { STATUS_GEN } from '@/services/generative/utils/constant';
 import { DEFAULT_MAX_ITEM_GEN } from '@/utils/prompt';
+import { parseModelSelection } from '@/ai';
 
 class GenerateController {
     constructor() {}
@@ -28,6 +29,8 @@ class GenerateController {
         ) {
             throw new BadRequest('Amount Item Request Over');
         }
+
+        parseModelSelection(options?.model);
 
         const jobInfo = await generativeService.registerGenerateContentByLLM({
             content,
@@ -54,7 +57,7 @@ class GenerateController {
         const clientGone = new AbortController();
 
         try {
-            const { content, type, inputSetId, method } = req.body as GenerateContentRequestInterface;
+            const { content, type, inputSetId, method, options } = req.body as GenerateContentRequestInterface;
 
             if (!content) {
                 throw new BadRequest('Content is required');
@@ -63,6 +66,8 @@ class GenerateController {
             if (isEmpty(type)) {
                 throw new BadRequest('Type is required');
             }
+
+            parseModelSelection(options?.model);
 
             res.writeHead(200, {
                 'Content-Type': 'text/event-stream',
@@ -79,7 +84,7 @@ class GenerateController {
             });
 
             const streamGenerator = generativeService.streamGenerateContent(
-                { content, type, inputSetId, method },
+                { content, type, inputSetId, method, options },
                 clientGone.signal
             );
 

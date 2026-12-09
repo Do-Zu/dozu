@@ -11,6 +11,7 @@ function clientFor(script: FakeModelScript, structured: StructuredStrategy = 'pr
     const model = fakeModel(script);
     const selections: Array<ModelSelection | undefined> = [];
     const resolver: ProviderResolver = {
+        listModels: async () => [],
         resolve: async selection => {
             selections.push(selection);
             return {

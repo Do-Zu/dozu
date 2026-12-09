@@ -26,6 +26,18 @@ describe('generateContentLocally', () => {
         });
     });
 
+    it('uses the model the Learner chose for this request', async () => {
+        const { client, generate } = clientReturning(cards);
+        const model = { connectionId: 'ollama', modelId: 'llama3' };
+
+        await generateContentLocally(
+            { jobId: 'j1', content: 'c', type: 'FLASH_CARD', config, options: { model } },
+            client
+        );
+
+        expect(generate.mock.calls[0][2]).toMatchObject({ selection: model });
+    });
+
     it('does not pass the output-token setting on, because each model has its own ceiling', async () => {
         const { client, generate } = clientReturning(cards);
 

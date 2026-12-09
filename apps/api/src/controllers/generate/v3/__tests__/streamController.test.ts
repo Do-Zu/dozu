@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 /** The SSE the web client reads: a "connected" packet, one per delta, then "completed" or "error". */
-const generative = { streamGenerateContent: jest.fn() };
+const generative: Record<string, jest.Mock> = { streamGenerateContent: jest.fn() };
 jest.mock('@/services/generative/v3/generative.service', () => ({ generativeService: generative }));
 
 import { generateController } from '../generate.controller';
@@ -74,5 +74,29 @@ describe('POST /generate/v3/llm/stream', () => {
 
         expect(signal?.aborted).toBe(true);
         expect(fake.packets().map(p => p.data)).not.toContain('never written');
+    });
+
+    it('starts nothing and reports an error packet when the chosen model is malformed', async () => {
+        generative.streamGenerateContent.mockClear();
+        const { res, packets } = fakeResponse();
+        const bad = {
+            body: { content: 'c', type: 'flashcard', options: { model: { connectionId: 'only-one-half' } } },
+        } as never;
+
+        await generateController.streamGenerateContent(bad, res as never);
+
+        expect(generative.streamGenerateContent).not.toHaveBeenCalled();
+        expect(packets().pop()).toMatchObject({ status: 'error', message: expect.stringContaining('model') });
+    });
+});
+
+describe('POST /generate/v3/text/llm', () => {
+    it('refuses a malformed model choice before it registers a job', async () => {
+        const register = jest.fn();
+        generative.registerGenerateContentByLLM = register;
+        const bad = { body: { content: 'c', type: 'flashcard', options: { model: { modelId: 'x' } } } } as never;
+
+        await expect(generateController.generateContent(bad, {} as never)).rejects.toMatchObject({ statusCode: 400 });
+        expect(register).not.toHaveBeenCalled();
     });
 });

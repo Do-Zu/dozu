@@ -5,6 +5,8 @@ import type { ProviderResolver } from './types';
 export * from './types';
 export * from './errors';
 export { createStaticProviderResolver, createLegacyDbProviderResolver } from './providerResolver';
+export { parseModelSelection } from './selection';
+export { listProviderModels } from './listModels';
 export { createLlmClient, type LlmClient, type GenerateRequest } from './llmClient';
 
 /** The client every AI feature uses. Its resolver is the one place to swap when Provider Connections arrive (#79). */
@@ -15,4 +17,11 @@ export function setProviderResolver(resolver: ProviderResolver): void {
     current = resolver;
 }
 
-export const llmClient = createLlmClient({ resolver: { resolve: selection => current.resolve(selection) } });
+/** Every connection with its models, for the screen where the Learner chooses a model. */
+export function listConnectionModels() {
+    return current.listModels();
+}
+
+export const llmClient = createLlmClient({
+    resolver: { resolve: selection => current.resolve(selection), listModels: () => current.listModels() },
+});

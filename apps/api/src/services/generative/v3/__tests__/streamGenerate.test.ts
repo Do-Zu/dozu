@@ -55,6 +55,14 @@ describe('GenerativeService.streamGenerateContent', () => {
         });
     });
 
+    it('uses the model the Learner chose for this request', async () => {
+        const model = { connectionId: 'ollama', modelId: 'llama3' };
+
+        await collect(service.streamGenerateContent({ content: 'c', type: 'flashcard', options: { model } }));
+
+        expect(stream.mock.calls[0][2]).toMatchObject({ selection: model });
+    });
+
     it('streams the summary as plain text', async () => {
         await collect(service.streamGenerateContent({ content: 'Plants make sugar', type: 'short_summary' }));
 

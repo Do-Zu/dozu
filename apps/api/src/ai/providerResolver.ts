@@ -1,12 +1,13 @@
 import { BadRequest, ServiceUnavailable } from '@/core/error';
-import { getDefaultProviderWithApiKeyAndModels } from '@/repositories/generate/llm/llm.repo';
+import { getAvailableModels, getDefaultProviderWithApiKeyAndModels } from '@/repositories/generate/llm/llm.repo';
 import { createLanguageModel, defaultCapabilities } from './languageModel';
-import type { ModelSelection, ProviderConnection, ProviderResolver, ResolvedModel } from './types';
+import { listProviderModels } from './listModels';
+import type { ConnectionModels, ModelSelection, ProviderConnection, ProviderResolver, ResolvedModel } from './types';
 
 /** The one provider, key and model that the old admin tables mark as default. */
 export interface LegacyDefaultSetting {
     provider: { providerId: number; name: string; baseUrl: string | null };
-    apiKey: { keyValue: string };
+    apiKey: { keyId: number; keyValue: string };
     model: { name: string };
 }
 
@@ -17,9 +18,28 @@ export interface LegacyDefaultSetting {
  * `ProviderResolver` changes.
  */
 export function createLegacyDbProviderResolver(
-    readDefault: () => Promise<LegacyDefaultSetting> = getDefaultProviderWithApiKeyAndModels
+    readDefault: () => Promise<LegacyDefaultSetting> = getDefaultProviderWithApiKeyAndModels,
+    readModels: (providerId: number, apiKeyId: number) => Promise<Array<{ name: string }>> = getAvailableModels
 ): ProviderResolver {
     return {
+        async listModels(): Promise<ConnectionModels[]> {
+            let setting: LegacyDefaultSetting;
+            try {
+                setting = await readDefault();
+            } catch {
+                return [];
+            }
+            const models = await readModels(setting.provider.providerId, setting.apiKey.keyId);
+            return [
+                {
+                    connectionId: String(setting.provider.providerId),
+                    label: setting.provider.name,
+                    kind: 'openai-compatible',
+                    models: models.map(model => ({ id: model.name })),
+                },
+            ];
+        },
+
         async resolve(selection?: ModelSelection): Promise<ResolvedModel> {
             let setting: LegacyDefaultSetting;
             try {
@@ -58,6 +78,11 @@ export function createLegacyDbProviderResolver(
 /** One fixed connection and model. For tests, and for a developer pointing the Local Service at a runner by hand. */
 export function createStaticProviderResolver(connection: ProviderConnection, modelId: string): ProviderResolver {
     return {
+        async listModels(): Promise<ConnectionModels[]> {
+            const models = await listProviderModels(connection);
+            return [{ connectionId: connection.id, label: connection.id, kind: connection.kind, models }];
+        },
+
         async resolve(selection?: ModelSelection): Promise<ResolvedModel> {
             if (selection && selection.connectionId !== connection.id) {
                 throw new BadRequest(`Unknown connection "${selection.connectionId}"`);

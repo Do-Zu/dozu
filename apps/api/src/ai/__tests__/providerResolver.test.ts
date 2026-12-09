@@ -3,7 +3,7 @@ import { createLegacyDbProviderResolver, type LegacyDefaultSetting } from '../pr
 
 const setting: LegacyDefaultSetting = {
     provider: { providerId: 7, name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
-    apiKey: { keyValue: 'sk-test' },
+    apiKey: { keyId: 3, keyValue: 'sk-test' },
     model: { name: 'deepseek/deepseek-chat' },
 };
 
@@ -55,5 +55,33 @@ describe('LegacyDbProviderResolver (until Provider Connections are stored, #79)'
         }));
 
         await expect(resolver.resolve()).rejects.toThrow(/address/i);
+    });
+
+    it('lists the models the database offers for the default connection, and never the key', async () => {
+        const readModels = jest
+            .fn()
+            .mockResolvedValue([{ name: 'deepseek/deepseek-chat' }, { name: 'meta-llama/llama-4-maverick' }]);
+        const resolver = createLegacyDbProviderResolver(async () => setting, readModels);
+
+        const connections = await resolver.listModels();
+
+        expect(readModels).toHaveBeenCalledWith(7, 3);
+        expect(connections).toEqual([
+            {
+                connectionId: '7',
+                label: 'OpenRouter',
+                kind: 'openai-compatible',
+                models: [{ id: 'deepseek/deepseek-chat' }, { id: 'meta-llama/llama-4-maverick' }],
+            },
+        ]);
+        expect(JSON.stringify(connections)).not.toContain('sk-test');
+    });
+
+    it('lists nothing when no Provider is set up, instead of failing the settings screen', async () => {
+        const resolver = createLegacyDbProviderResolver(async () => {
+            throw new Error('No default LLM provider found');
+        });
+
+        expect(await resolver.listModels()).toEqual([]);
     });
 });

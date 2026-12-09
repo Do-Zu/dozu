@@ -284,7 +284,7 @@ export class GenerativeService extends BaseGenerativeService {
             throw new BadRequest('Prompt Invalid');
         }
 
-        for await (const chunk of this.llm.stream(promptType, prompt, { abortSignal })) {
+        for await (const chunk of this.llm.stream(promptType, prompt, { abortSignal, selection: payload.options?.model })) {
             yield { status: 'connected', data: chunk };
         }
     }
