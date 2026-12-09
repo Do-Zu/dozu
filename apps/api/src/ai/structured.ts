@@ -11,6 +11,8 @@ export interface CallOptions {
     topP?: number;
     maxOutputTokens?: number;
     abortSignal?: AbortSignal;
+    /** How often the SDK retries a request that failed in a way worth retrying (429, 5xx). Default 2. */
+    maxRetries?: number;
 }
 
 export interface StructuredResult {
@@ -60,7 +62,7 @@ function firstBalancedJson(text: string): string | undefined {
     return undefined;
 }
 
-const describeIssues = (error: z.ZodError): string[] =>
+export const describeIssues = (error: z.ZodError): string[] =>
     error.issues.map(issue => `${issue.path.join('.') || '(root)'}: ${issue.message}`);
 
 const schemaInstructions = (spec: StructuredSpec): string =>
@@ -120,7 +122,7 @@ export async function generateStructured(args: {
                 topP: options.topP,
                 maxOutputTokens: options.maxOutputTokens ?? capabilities.maxOutputTokens,
                 abortSignal: options.abortSignal,
-                maxRetries: 2,
+                maxRetries: options.maxRetries ?? 2,
             });
             rawText = result.text;
 
@@ -141,10 +143,7 @@ export async function generateStructured(args: {
             issues = [error.cause instanceof Error ? error.cause.message : error.message];
         }
 
-        messages.push(
-            { role: 'assistant', content: rawText },
-            { role: 'user', content: repairInstructions(issues) }
-        );
+        messages.push({ role: 'assistant', content: rawText }, { role: 'user', content: repairInstructions(issues) });
     }
 
     throw new StructuredOutputError(`The model's reply does not match the ${spec.name} format`, rawText, issues);

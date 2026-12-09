@@ -42,3 +42,9 @@ export interface ResolvedModel {
     capabilities: ModelCapabilities;
     selection: ModelSelection;
 }
+
+/** Where the Learner's connections come from. #79 supplies the stored, OS-encrypted ones. */
+export interface ProviderResolver {
+    /** The model to use: the Learner's selection, or their default when none is given. */
+    resolve(selection?: ModelSelection): Promise<ResolvedModel>;
+}

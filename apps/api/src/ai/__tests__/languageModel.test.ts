@@ -16,7 +16,10 @@ describe('createLanguageModel', () => {
         ['google', 'google'],
         ['openrouter', 'openrouter'],
     ] as const)('builds a %s model for the model id it is given', async (kind, providerPrefix) => {
-        const model = (await createLanguageModel(connection({ kind }), 'some-model')) as { modelId: string; provider: string };
+        const model = (await createLanguageModel(connection({ kind }), 'some-model')) as {
+            modelId: string;
+            provider: string;
+        };
 
         expect(model.modelId).toBe('some-model');
         expect(model.provider.startsWith(providerPrefix)).toBe(true);
@@ -24,7 +27,12 @@ describe('createLanguageModel', () => {
 
     it('builds an openai-compatible model against the connection address, named after the connection', async () => {
         const model = (await createLanguageModel(
-            connection({ kind: 'openai-compatible', baseUrl: 'http://localhost:11434/v1', apiKey: undefined, id: 'ollama' }),
+            connection({
+                kind: 'openai-compatible',
+                baseUrl: 'http://localhost:11434/v1',
+                apiKey: undefined,
+                id: 'ollama',
+            }),
             'llama3'
         )) as { modelId: string; provider: string };
 
@@ -49,11 +57,15 @@ describe('createLanguageModel', () => {
 describe('defaultCapabilities', () => {
     it('uses the schema strategy for hosted providers and the prompt strategy for local runners', () => {
         expect(defaultCapabilities(connection({ kind: 'anthropic' })).structured).toBe('schema');
-        expect(defaultCapabilities(connection({ kind: 'openai-compatible', baseUrl: 'http://x' })).structured).toBe('prompt');
+        expect(defaultCapabilities(connection({ kind: 'openai-compatible', baseUrl: 'http://x' })).structured).toBe(
+            'prompt'
+        );
     });
 
     it('lets the connection override the strategy', () => {
-        expect(defaultCapabilities(connection({ kind: 'openai-compatible', structured: 'json' })).structured).toBe('json');
+        expect(defaultCapabilities(connection({ kind: 'openai-compatible', structured: 'json' })).structured).toBe(
+            'json'
+        );
     });
 
     it('caps output tokens for every kind, so no request asks for more than a model can give', () => {

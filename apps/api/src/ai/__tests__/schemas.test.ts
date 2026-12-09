@@ -35,7 +35,13 @@ describe('structured output specs per prompt type', () => {
     it('reads a mind map as { nodes, edges } and allows the empty descriptions of an abstract map', () => {
         const spec = structuredSpecFor('MIND_MAP')!;
         const map = {
-            nodes: [{ id: '1', position: { x: 0, y: 0 }, data: { label: 'Root', description: '', isRoot: true, color: '' } }],
+            nodes: [
+                {
+                    id: '1',
+                    position: { x: 0, y: 0 },
+                    data: { label: 'Root', description: '', isRoot: true, color: '' },
+                },
+            ],
             edges: [{ id: 'e1', source: '1', target: '2', data: { color: '#ef4444' } }],
         };
 
@@ -50,11 +56,18 @@ describe('structured output specs per prompt type', () => {
             edges: [],
         });
 
-        expect(parsed.success && (parsed.data as { nodes: Array<{ data: { roadmapOrder?: number } }> }).nodes[0].data.roadmapOrder).toBe(3);
+        expect(
+            parsed.success &&
+                (parsed.data as { nodes: Array<{ data: { roadmapOrder?: number } }> }).nodes[0].data.roadmapOrder
+        ).toBe(3);
     });
 
     it('reads the Feynman question and review objects', () => {
-        const question = { questions: [{ content: 'Why?' }], hints: ['h'], detectedGaps: [{ word: 'w', suggestion: 's' }] };
+        const question = {
+            questions: [{ content: 'Why?' }],
+            hints: ['h'],
+            detectedGaps: [{ word: 'w', suggestion: 's' }],
+        };
         const review = {
             scores: { overall: 1, clarity: 1, correctness: 1, simplicity: 1, structure: 1, analogyUse: 1 },
             feedback: { summary: 's', strengths: ['a'], improvements: ['b'] },

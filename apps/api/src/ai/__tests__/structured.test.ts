@@ -71,7 +71,10 @@ describe('generateStructured', () => {
     });
 
     describe.each(['prompt', 'json', 'schema'] as const)('repair (%s)', strategy => {
-        const invalid = strategy === 'schema' ? JSON.stringify({ elements: [{ q: 'no answer' }] }) : JSON.stringify([{ q: 'no answer' }]);
+        const invalid =
+            strategy === 'schema'
+                ? JSON.stringify({ elements: [{ q: 'no answer' }] })
+                : JSON.stringify([{ q: 'no answer' }]);
         const valid = strategy === 'schema' ? JSON.stringify({ elements: cards }) : JSON.stringify(cards);
 
         it('asks once more with what was wrong, and uses the corrected reply', async () => {
@@ -92,7 +95,9 @@ describe('generateStructured', () => {
     });
 
     it('does not retry when the provider itself fails', async () => {
-        const { model, result } = run('prompt', [Object.assign(new Error('rate limited'), { statusCode: 429 }) as never]);
+        const { model, result } = run('prompt', [
+            Object.assign(new Error('rate limited'), { statusCode: 429 }) as never,
+        ]);
 
         await expect(result).rejects.toThrow('rate limited');
         expect(model.doGenerateCalls).toHaveLength(1);

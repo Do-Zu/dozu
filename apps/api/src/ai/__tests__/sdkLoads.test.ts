@@ -10,7 +10,13 @@ import { z } from 'zod/v4';
 
 describe('the AI SDK packages load in the CommonJS API', () => {
     it('exposes every provider factory and the test doubles', () => {
-        for (const factory of [createOpenAI, createAnthropic, createGoogleGenerativeAI, createOpenAICompatible, createOpenRouter]) {
+        for (const factory of [
+            createOpenAI,
+            createAnthropic,
+            createGoogleGenerativeAI,
+            createOpenAICompatible,
+            createOpenRouter,
+        ]) {
             expect(typeof factory).toBe('function');
         }
         expect(typeof Output.object).toBe('function');
@@ -20,16 +26,21 @@ describe('the AI SDK packages load in the CommonJS API', () => {
 
     it('generates text and a typed object from a mock language model', async () => {
         const model = new MockLanguageModelV3({
-            doGenerate: async () => ({
-                content: [{ type: 'text', text: '{"q":"a"}' }],
-                finishReason: { unified: 'stop', raw: 'stop' },
-                usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
-                warnings: [],
-            }) as never,
+            doGenerate: async () =>
+                ({
+                    content: [{ type: 'text', text: '{"q":"a"}' }],
+                    finishReason: { unified: 'stop', raw: 'stop' },
+                    usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+                    warnings: [],
+                }) as never,
         });
         const text = await generateText({ model, prompt: 'hi' });
         expect(text.text).toBe('{"q":"a"}');
-        const object = await generateText({ model, prompt: 'hi', output: Output.object({ schema: z.object({ q: z.string() }) }) });
+        const object = await generateText({
+            model,
+            prompt: 'hi',
+            output: Output.object({ schema: z.object({ q: z.string() }) }),
+        });
         expect(object.output).toEqual({ q: 'a' });
         expect(typeof streamText).toBe('function');
     });
