@@ -51,6 +51,7 @@ class GenerateController {
 
     public async streamGenerateContent(req: Request, res: Response) {
         let isClientDisConnected = false;
+        const clientGone = new AbortController();
 
         try {
             const { content, type, inputSetId, method } = req.body as GenerateContentRequestInterface;
@@ -73,10 +74,14 @@ class GenerateController {
 
             res.on('close', () => {
                 isClientDisConnected = true;
+                clientGone.abort();
                 logger.info(`Client disconnected`);
             });
 
-            const streamGenerator = generativeService.streamGenerateContent({ content, type, inputSetId, method });
+            const streamGenerator = generativeService.streamGenerateContent(
+                { content, type, inputSetId, method },
+                clientGone.signal
+            );
 
             for await (const packet of streamGenerator) {
                 if (isClientDisConnected) break;
@@ -92,7 +97,8 @@ class GenerateController {
             }
         } catch (error) {
             if (!isClientDisConnected) {
-                res.write(`data: ${JSON.stringify({ status: STATUS_GEN.error, error })}\n\n`);
+                const message = error instanceof Error ? error.message : String(error);
+                res.write(`data: ${JSON.stringify({ status: STATUS_GEN.error, error, message })}\n\n`);
             }
 
             res.end();

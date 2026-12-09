@@ -1,4 +1,3 @@
-import { ServiceUnavailable } from '@/core/error';
 import { GenerateContentRequestInterface, GenerateContentResponseInterface } from '@/dtos/generate';
 import { MindmapData } from '@/models/mindmap/mindmap.model';
 import { FileProcessingStatus, ProcessingResult } from '@/types/generate/generate.type';
@@ -90,23 +89,11 @@ class GenerateService extends BaseGenerativeService {
 
         const prompt = generatePromptText(content, typeSending);
 
-        const result = await this.getLLMProvider().generate(prompt);
-
-        if (!result) {
-            throw new ServiceUnavailable('Failed to generate mindmap from text');
-        }
-
-        let mindmap: MindmapData | null = null;
-
-        try {
-            mindmap = JSON.parse(result) as MindmapData;
-        } catch {
-            logger.error('Failed to parse mindmap data from generated text');
-        }
+        const { data, rawText } = await this.llm.generate(typeSending, prompt);
 
         return {
-            mindmap,
-            rawText: result,
+            mindmap: data as MindmapData,
+            rawText,
         };
     }
 

@@ -7,18 +7,11 @@ import { InMemoryJobQueue } from '@/libs/queue/inMemoryJobQueue';
 
 const sse = { isClientConnected: jest.fn(), sendEvent: jest.fn() };
 const local = { generateContentLocally: jest.fn() };
-const provider = {
-    canLLMProcess: jest.fn().mockResolvedValue(true),
-    handleRateLimitResponse: jest.fn().mockResolvedValue(true),
-    getModel: jest.fn().mockReturnValue('m'),
-    getApiKey: jest.fn().mockReturnValue('k'),
-    getProviderBaseUrl: jest.fn().mockReturnValue('http://x'),
-};
-
 jest.mock('@/services/sse/sse.service', () => ({ sseManager: sse }));
 jest.mock('../../local/localGeneration.service', () => ({ generateContentLocally: local.generateContentLocally }));
-jest.mock('../../llm/strategies/providers/openai/openai.service', () => ({ OpenAIService: jest.fn(() => provider) }));
-jest.mock('@/libs/queue', () => ({ jobQueue: new (jest.requireActual('@/libs/queue/inMemoryJobQueue').InMemoryJobQueue)() }));
+jest.mock('@/libs/queue', () => ({
+    jobQueue: new (jest.requireActual('@/libs/queue/inMemoryJobQueue').InMemoryJobQueue)(),
+}));
 
 import { GenerativeService } from '../generative.service';
 
@@ -60,7 +53,8 @@ describe('generation contract seen by the web client', () => {
     it('does not make the register call wait for the LLM; polling shows "success" (running) and then "completed" with the data', async () => {
         let release!: (value: unknown) => void;
         local.generateContentLocally.mockImplementation(
-            (payload: any) => new Promise(resolve => (release = () => resolve({ jobId: payload.jobId, data: [{ q: 'a' }] })))
+            (payload: any) =>
+                new Promise(resolve => (release = () => resolve({ jobId: payload.jobId, data: [{ q: 'a' }] })))
         );
 
         const registered = await service.registerGenerateContentByLLM(request);
@@ -127,7 +121,10 @@ describe('generation contract seen by the web client', () => {
     });
 
     it('tells an SSE client that connects after the job finished, instead of leaving it waiting', async () => {
-        local.generateContentLocally.mockImplementation(async (payload: any) => ({ jobId: payload.jobId, data: [{ q: 'c' }] }));
+        local.generateContentLocally.mockImplementation(async (payload: any) => ({
+            jobId: payload.jobId,
+            data: [{ q: 'c' }],
+        }));
         const registered = await service.registerGenerateContentByLLM(request);
         await waitFor(async () => (await service.getJobStatus(registered.jobId, 'FLASH_CARD')).status === 'completed');
 

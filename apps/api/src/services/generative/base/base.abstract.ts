@@ -1,4 +1,4 @@
-import { OpenAIService } from '../llm/strategies/providers/openai/openai.service';
+import { llmClient, type LlmClient } from '@/ai';
 import { GenerateContentRequestInterface, GenerateContentResponseInterface } from '@/dtos/generate';
 
 /**
@@ -52,16 +52,14 @@ export interface ITextFormatGenerateService extends IGenerativeService {
  */
 
 /**
- * Abstract base class for all generative services
- * Provides common functionality for LLM integration, content generation,
- * and request processing.
+ * Abstract base class for all generative services. The LlmClient is the only way to reach a Provider (ADR 0003);
+ * which Provider and model answer is decided there, not here.
  */
 export abstract class BaseGenerativeService implements IGenerativeService {
-    /** The LLM service provider */
-    private llmProvider: OpenAIService;
+    protected readonly llm: LlmClient;
 
-    constructor() {
-        this.llmProvider = new OpenAIService();
+    constructor(llm: LlmClient = llmClient) {
+        this.llm = llm;
     }
 
     /**
@@ -83,101 +81,4 @@ export abstract class BaseGenerativeService implements IGenerativeService {
      * @returns The generated content in the appropriate format
      */
     protected abstract generateContentByLLMBackGround(content: string): Promise<unknown>;
-
-    /**
-     * Check and update LLM rate limiting status
-     * This ensures we respect API limits and switch models if needed
-     *
-     * @returns True if the LLM can process requests, false if rate-limited
-     */
-    protected async updateStatusLLMRateLimit(): Promise<boolean> {
-        return await this.llmProvider.canLLMProcess();
-    }
-
-    /**
-     * Handle 429 rate limit response from the LLM provider
-     * Marks the current model as rate-limited and attempts to switch to another model
-     *
-     * @returns True if successfully switched to another model, false otherwise
-     */
-    protected async handleRateLimitAndSwitchModel(): Promise<boolean> {
-        return await this.llmProvider.handleRateLimitResponse();
-    }
-
-    /**
-     * Get the current LLM model identifier
-     * @returns The model identifier string
-     */
-    protected getModel(): string | null {
-        return this.llmProvider.getModel();
-    }
-
-    /**
-     * Get the API key used for authentication
-     * @returns The API key string
-     */
-    protected getApiKey(): string | null {
-        return this.llmProvider.getApiKey();
-    }
-
-    /**
-     * Get the base URL of the LLM provider
-     * @returns The provider's base URL
-     */
-    protected getProviderBaseUrl(): string | null {
-        return this.llmProvider.getProviderBaseUrl();
-    }
-    /**
-     * Get the LLM provider instance
-     * This allows access to provider-specific methods and properties
-     *
-     * @returns The OpenAIService instance
-     */
-    protected getLLMProvider(): OpenAIService {
-        return this.llmProvider;
-    }
-
-    /**
-     * Generate content with standard error handling and retries
-     * This provides a robust wrapper around the stream generation process
-     *
-     * @param prompt The prompt to generate from
-     * @param options Optional generation parameters
-     * @param maxRetries Maximum number of retries on failure
-     * @returns The complete generated content
-     */
-    protected async generateWithRetries(
-        prompt: string,
-        options?: GenerationOptions,
-        maxRetries: number = 2
-    ): Promise<string> {
-        let retries = 0;
-        let fullContent = '';
-
-        while (retries <= maxRetries) {
-            try {
-                // Generate content using stream
-                for await (const chunk of this.llmProvider.handleProcessStreamContent(prompt)) {
-                    fullContent += chunk;
-                }
-
-                // If we got content, return it
-                if (fullContent) {
-                    return fullContent;
-                }
-
-                // Otherwise, retry
-                retries++;
-            } catch {
-                retries++;
-                // Wait before retrying (exponential backoff)
-                if (retries <= maxRetries) {
-                    await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, retries - 1)));
-                }
-            }
-        }
-
-        // Return what we have, even if incomplete
-        return fullContent;
-    }
 }

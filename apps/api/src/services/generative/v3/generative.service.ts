@@ -1,11 +1,14 @@
 /* eslint-disable no-unused-vars */
 import { jobQueue, type JobQueue } from '@/libs/queue';
 import { BaseGenerativeService } from '../base/base.abstract';
-import { convertJsonToArray, generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
+import { generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
 import { v4 as uuidv4 } from 'uuid';
 import logger from '@/utils/logger';
 import { generateContentLocally } from '../local/localGeneration.service';
-import { generationJobStore as defaultGenerationJobStore, type GenerationJobStore } from './generationJobStore.provider';
+import {
+    generationJobStore as defaultGenerationJobStore,
+    type GenerationJobStore,
+} from './generationJobStore.provider';
 import { sseManager } from '@/services/sse/sse.service';
 import { BadRequest, InternalServerError, ServiceUnavailable } from '@/core/error';
 
@@ -19,7 +22,7 @@ import { ContentGenerationJobDataInterface } from './types';
 import { STATUS_GEN } from '../utils/constant';
 import { HTTP_STATUS } from '@/constants/index.constant';
 import { isEmpty, isNilOrEmpty, lowercase, safeDestructure } from '@/utils/common';
-import { ResponseFormatJSONObject, ResponseFormatJSONSchema, ResponseFormatText } from 'openai/resources/shared';
+import type { LlmClient } from '@/ai';
 import { IGenerateOptions } from '@/dtos/generate/models/GenerateContentRequestInterface';
 import { DIFFICULTY, JOB_NAME, WORKER_NAME } from '../constants/constant';
 
@@ -34,10 +37,6 @@ import { DIFFICULTY, JOB_NAME, WORKER_NAME } from '../constants/constant';
  *
  * No transaction is open while the LLM runs (ADR 0008): the store is written before and after the call, never around it.
  */
-
-export interface IStreamGenerateOptions {
-    response_format?: ResponseFormatJSONObject | ResponseFormatJSONSchema | ResponseFormatText | undefined;
-}
 
 export class GenerativeService extends BaseGenerativeService {
     private readonly TYPE_PROMPT_MAPPING: Record<string, TYPE_PROMPT> = {
@@ -78,9 +77,9 @@ export class GenerativeService extends BaseGenerativeService {
 
     constructor(
         private readonly queue: JobQueue = jobQueue,
-        options: { jobStore?: GenerationJobStore; retryBackoffMs?: number } = {}
+        options: { jobStore?: GenerationJobStore; retryBackoffMs?: number; llmClient?: LlmClient } = {}
     ) {
-        super();
+        super(options.llmClient);
         this.store = options.jobStore ?? defaultGenerationJobStore;
         this.retryBackoffMs = options.retryBackoffMs ?? 5000;
 
@@ -258,26 +257,21 @@ export class GenerativeService extends BaseGenerativeService {
         text: string;
         status: string;
     }> {
-        // Generate prompt for flashcard creation
         const prompt = generatePromptText(content, 'FLASH_CARD');
 
-        // Use retries for more robust generation
-        const fullContent = await this.generateWithRetries(prompt, {
+        const { data, rawText } = await this.llm.generate('FLASH_CARD', prompt, {
             temperature: this.DEFAULT_TEMP,
-            maxTokens: this.DEFAULT_MAX_TOKEN_CONFIG,
+            maxOutputTokens: this.DEFAULT_MAX_TOKEN_CONFIG,
         });
 
-        // Parse output and return formatted result
-        const data = convertJsonToArray(fullContent || '[]');
-
         return {
-            data,
-            text: fullContent,
+            data: data as unknown[],
+            text: rawText,
             status: STATUS_GEN.completed,
         };
     }
 
-    public async *streamGenerateContent(payload: GenerateContentRequestInterface) {
+    public async *streamGenerateContent(payload: GenerateContentRequestInterface, abortSignal?: AbortSignal) {
         const { content, type } = payload;
 
         const key = lowercase(type);
@@ -285,13 +279,12 @@ export class GenerativeService extends BaseGenerativeService {
         const promptType = this.TYPE_PROMPT_MAPPING[key];
 
         const prompt = generatePromptText(content, promptType);
-        const response_format = this.getResponseFormatForGenerationType(type);
 
         if (isNilOrEmpty(prompt)) {
             throw new BadRequest('Prompt Invalid');
         }
 
-        for await (const chunk of this.getLLMProvider().handleProcessStreamContent(prompt, { response_format })) {
+        for await (const chunk of this.llm.stream(promptType, prompt, { abortSignal })) {
             yield { status: 'connected', data: chunk };
         }
     }
@@ -333,19 +326,6 @@ export class GenerativeService extends BaseGenerativeService {
                 return STATUS_GEN.error;
             default:
                 return STATUS_GEN.register;
-        }
-    }
-
-    private getResponseFormatForGenerationType(
-        type: string
-    ): ResponseFormatText | ResponseFormatJSONSchema | ResponseFormatJSONObject | undefined {
-        switch (type) {
-            case 'short_summary': {
-                return { type: 'text' };
-            }
-            default: {
-                return { type: 'json_object' };
-            }
         }
     }
 }
