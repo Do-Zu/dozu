@@ -158,6 +158,8 @@ Consequences worth knowing before touching UI code (full list in [ADR 0009](adr/
 
 Generating flashcards, quizzes, mind maps and the like is a background job so that a slow or failing Provider never blocks the UI. Status and results live in the database, not in a cache.
 
+The UI that shows content as it is written uses `POST /api/generate/v4/stream` instead: server-sent events straight from the Provider, with no job, no queue and nothing stored. If the UI goes away, the Provider call is aborted.
+
 ```mermaid
 sequenceDiagram
     autonumber
