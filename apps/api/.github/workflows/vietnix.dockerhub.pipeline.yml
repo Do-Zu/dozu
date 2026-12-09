@@ -125,15 +125,6 @@ jobs:
                   POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
                   OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
                   GOOGLE_STUDIO_API_KEY: ${{ secrets.GOOGLE_STUDIO_API_KEY }}
-                  REDIS_HOST: ${{ secrets.REDIS_HOST }}
-                  REDIS_PORT: ${{ secrets.REDIS_PORT }}
-                  REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
-                  REDIS_DB: ${{ secrets.REDIS_DB }}
-                  REDIS_USERNAME: ${{ secrets.REDIS_USERNAME }}
-                  REDIS_PUBSUB_HOST: ${{ secrets.REDIS_PUBSUB_HOST }}
-                  REDIS_PUBSUB_PORT: ${{ secrets.REDIS_PUBSUB_PORT }}
-                  REDIS_PUBSUB_PASSWORD: ${{ secrets.REDIS_PUBSUB_PASSWORD }}
-                  REDIS_PUBSUB_DB: ${{ secrets.REDIS_PUBSUB_DB }}
                   AWS_REGION: ${{ secrets.AWS_REGION }}
                   ACCESS_KEY_ID_AWS: ${{ secrets.ACCESS_KEY_ID_AWS }}
                   SECRET_ACCESS_KEY_AWS: ${{ secrets.SECRET_ACCESS_KEY_AWS }}
@@ -179,15 +170,6 @@ jobs:
                     echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
                     echo "OPENAI_API_KEY=$OPENAI_API_KEY"
                     echo "GOOGLE_STUDIO_API_KEY=$GOOGLE_STUDIO_API_KEY"
-                    echo "REDIS_HOST=$REDIS_HOST"
-                    echo "REDIS_PORT=$REDIS_PORT"
-                    echo "REDIS_PASSWORD=$REDIS_PASSWORD"
-                    echo "REDIS_DB=$REDIS_DB"
-                    echo "REDIS_USERNAME=$REDIS_USERNAME"
-                    echo "REDIS_PUBSUB_HOST=$REDIS_PUBSUB_HOST"
-                    echo "REDIS_PUBSUB_PORT=$REDIS_PUBSUB_PORT"
-                    echo "REDIS_PUBSUB_PASSWORD=$REDIS_PUBSUB_PASSWORD"
-                    echo "REDIS_PUBSUB_DB=$REDIS_PUBSUB_DB"
                     echo "AWS_REGION=$AWS_REGION"
                     echo "ACCESS_KEY_ID_AWS=$ACCESS_KEY_ID_AWS"
                     echo "SECRET_ACCESS_KEY_AWS=$SECRET_ACCESS_KEY_AWS"
