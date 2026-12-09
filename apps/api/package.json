@@ -80,9 +80,15 @@
         "typescript-eslint": "8.35.0"
     },
     "dependencies": {
+        "@ai-sdk/anthropic": "^3.0.148",
+        "@ai-sdk/google": "^3.0.153",
+        "@ai-sdk/openai": "^3.0.148",
+        "@ai-sdk/openai-compatible": "^2.0.96",
         "@electric-sql/pglite": "0.6.1",
         "@electric-sql/pglite-pgvector": "0.1.1",
-        "axios": "1.13.2",
+        "@openrouter/ai-sdk-provider": "^2.10.0",
+        "ai": "^6.0.344",
+        "axios": "1.13.2",
         "cloudinary": "2.7.0",
         "cloudinary-build-url": "0.2.4",
         "cookie-parser": "1.4.7",
@@ -92,13 +98,12 @@
         "date-fns-tz": "3.2.0",
         "dotenv": "16.4.7",
         "drizzle-orm": "0.41.0",
-        "pg-boss": "12.41.0",
         "express": "^4.21.2",
         "express-rate-limit": "7.5.0",
         "express-validator": "7.2.1",
         "form-data": "4.0.5",
         "google-auth-library": "9.15.1",
-        "helmet": "8.1.0",
+        "helmet": "8.1.0",
         "jsonwebtoken": "9.0.2",
         "module-alias": "2.2.3",
         "morgan": "1.10.0",
@@ -111,6 +116,7 @@
         "pdf-lib": "1.17.1",
         "pdf-parse": "1.1.1",
         "pg": "8.14.1",
+        "pg-boss": "12.41.0",
         "puppeteer": "24.32.0",
         "sanitize-filename": "1.6.3",
         "socket.io": "4.8.1",
@@ -118,7 +124,7 @@
         "uuid": "11.1.0",
         "winston": "3.17.0",
         "youtubei.js": "16.0.1",
-        "zod": "3.24.3"
+        "zod": "3.25.76"
     },
     "private": true
 }
