@@ -20,6 +20,17 @@ interface Envelope {
     retries: number;
 }
 
+/** A Postgres server the queue connects to itself (the Website). The Desktop App passes its PGlite handle instead. */
+export interface PostgresConnection {
+    connectionString: string;
+    /** Connections pg-boss may open. Default 10. */
+    max?: number;
+    ssl?: boolean | { rejectUnauthorized: boolean };
+}
+
+const isPostgresConnection = (source: PGlite | PostgresConnection): source is PostgresConnection =>
+    'connectionString' in source;
+
 export interface PgBossJobQueueOptions {
     /** How often an idle worker looks for work, in seconds (pg-boss minimum 0.5). Default 1. */
     pollingIntervalSeconds?: number;
@@ -36,8 +47,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
- * JobQueue on the Learner's database through pg-boss (ADR 0002, ADR 0008). Jobs, their retries and their results are
- * rows in the `pgboss` schema of the same PGlite database, so they survive a Local Service restart.
+ * JobQueue on the app database through pg-boss (ADR 0002, ADR 0008). Jobs, their retries and their results are
+ * rows in the `pgboss` schema of that database, so they survive a restart. The Desktop App hands in its PGlite handle;
+ * the Website (a real Postgres) hands in a connection string, and the queue then owns its own pool.
  *
  * - The Local Service is the only process that has the database open, so a job still "running" at startup was cut off
  *   by the previous process. `recoverInterrupted` resumes it (while attempts remain) or fails it with
@@ -45,7 +57,7 @@ const errorMessage = (error: unknown): string => (error instanceof Error ? error
  * - The handler's result is returned to pg-boss, which stores it as the job output. No transaction is held while a
  *   handler runs: pg-boss claims and completes jobs with separate statements.
  * - Job ids must be UUIDs (pg-boss's job id type).
- * - It does not own the PGlite instance: stop() never closes it.
+ * - It does not own a PGlite instance it was given: stop() never closes it. A pool made from a connection string is closed.
  */
 export class PgBossJobQueue implements JobQueue {
     private boss?: PgBoss;
@@ -56,7 +68,7 @@ export class PgBossJobQueue implements JobQueue {
     private readonly workers = new Map<string, Promise<void>>();
 
     constructor(
-        private readonly client: PGlite,
+        private readonly source: PGlite | PostgresConnection,
         private readonly options: PgBossJobQueueOptions = {}
     ) {}
 
@@ -83,7 +95,7 @@ export class PgBossJobQueue implements JobQueue {
     async status(id: JobId): Promise<JobStatus | undefined> {
         if (!UUID.test(id)) return undefined;
         await this.start();
-        const { rows } = await this.client.query<{ state: string; retry_count: number; output: any }>(
+        const { rows } = await this.query<{ state: string; retry_count: number; output: any }>(
             `select state, retry_count, output from pgboss.job where id = $1`,
             [id]
         );
@@ -145,7 +157,7 @@ export class PgBossJobQueue implements JobQueue {
         this.stopped = true;
         if (!this.starting) return;
         const boss = await this.starting.catch(() => undefined);
-        await boss?.stop({ graceful: true, close: false, timeout: 30_000 });
+        await boss?.stop({ graceful: true, close: isPostgresConnection(this.source), timeout: 30_000 });
     }
 
     /** Resolves when the queue is running and every registered worker is polling. For tests and startup. */
@@ -157,13 +169,24 @@ export class PgBossJobQueue implements JobQueue {
     private start(): Promise<PgBoss> {
         this.starting ??= (async () => {
             const { PgBoss, fromPglite } = await loadPgBoss();
-            const boss = new PgBoss({ db: fromPglite(this.client), backend: 'pglite' });
+            const boss = isPostgresConnection(this.source)
+                ? new PgBoss({
+                      connectionString: this.source.connectionString,
+                      max: this.source.max ?? 10,
+                      ...(this.source.ssl !== undefined ? { ssl: this.source.ssl } : {}),
+                  })
+                : new PgBoss({ db: fromPglite(this.source), backend: 'pglite' });
             boss.on('error', error => this.options.log?.(`pg-boss: ${errorMessage(error)}`));
             await boss.start();
             this.boss = boss;
             return boss;
         })();
         return this.starting;
+    }
+
+    private async query<T>(text: string, values: unknown[]): Promise<{ rows: T[] }> {
+        const boss = await this.start();
+        return boss.getDb().executeSql(text, values);
     }
 
     private async ensureQueue(boss: PgBoss, kind: string): Promise<void> {
@@ -174,7 +197,7 @@ export class PgBossJobQueue implements JobQueue {
 
     /** See the class comment: whatever the previous process left running is resumed or failed with a reason. */
     private async recoverInterrupted(boss: PgBoss, kind: string): Promise<void> {
-        const { rows } = await this.client.query<{ id: string }>(
+        const { rows } = await this.query<{ id: string }>(
             `select id from pgboss.job where name = $1 and state = 'active'`,
             [kind]
         );

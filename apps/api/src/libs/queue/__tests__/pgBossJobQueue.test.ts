@@ -16,8 +16,8 @@ interface Run {
     exited: Promise<number | null>;
 }
 
-const start = (dataDir: string, scenario: string, retries = 1): Run => {
-    const child = spawn(process.execPath, [tsx, fixture, dataDir, scenario, String(retries)], { cwd: apiRoot });
+const start = (dataDir: string, scenario: string, retries: number, backend: string): Run => {
+    const child = spawn(process.execPath, [tsx, fixture, dataDir, scenario, String(retries), backend], { cwd: apiRoot });
     let text = '';
     child.stdout.on('data', d => (text += String(d)));
     child.stderr.on('data', d => (text += String(d)));
@@ -48,13 +48,15 @@ afterEach(async () => {
     fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
-const launch = (scenario: string, retries = 1) => {
-    const run = start(dataDir, scenario, retries);
-    running.push(run);
-    return run;
-};
-
-describe('PgBossJobQueue on the desktop database', () => {
+describe.each([
+    ['the desktop database handle (Desktop App)', 'pglite'],
+    ['a Postgres connection string (Website)', 'postgres'],
+])('PgBossJobQueue on %s', (_name, backend) => {
+    const launch = (scenario: string, retries = 1) => {
+        const run = start(dataDir, scenario, retries, backend);
+        running.push(run);
+        return run;
+    };
     it('runs a job and keeps its result as a row after the queue is stopped', async () => {
         const run = launch('ok');
         await until(() => run.output().includes('closed') || run.output().includes('FAILED'));
