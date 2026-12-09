@@ -1,7 +1,7 @@
 // Test fixture: one of several processes that try to take the data folder lock at the same instant.
 // argv: dataDir. Protocol over stdin/stdout, so no wall-clock timing is involved:
 //   prints READY once started, waits for a "go" line, then tries the lock and prints
-//   "GOT recovered=<bool>" or "REFUSED <error name>". Holds the lock until a "stop" line (or stdin closing), then releases.
+//   "GOT pid=<pid> recovered=<bool>" or "REFUSED <error name>". Holds the lock until a "stop" line (or stdin closing), then releases.
 import { acquireDataDirLock } from '@/desktop/db/dataDirLock';
 
 const dataDir = process.argv[2];
@@ -35,7 +35,7 @@ const waitForLine = async (expected: string) => {
     await waitForLine('go');
     try {
         const lock = await acquireDataDirLock(dataDir);
-        console.log(`GOT recovered=${lock.recoveredStaleLock}`);
+        console.log(`GOT pid=${process.pid} recovered=${lock.recoveredStaleLock}`);
         await waitForLine('stop');
         await lock.release();
     } catch (error) {

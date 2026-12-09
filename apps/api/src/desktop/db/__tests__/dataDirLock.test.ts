@@ -217,6 +217,7 @@ describe('several real processes taking one stale lock at the same instant', () 
         );
         const has = (i: number, text: string) => outputs[i].includes(text);
 
+        let held: { pid?: number; token?: string } = {};
         try {
             // 1. Barrier: nobody tries the lock until every process has finished its (load-dependent) start-up.
             await waitUntil(() => children.every((_, i) => has(i, 'READY')), 90_000);
@@ -224,6 +225,7 @@ describe('several real processes taking one stale lock at the same instant', () 
             children.forEach(child => child.stdin!.write('go\n'));
             // 3. Everyone gets an answer while the winner is still holding the lock.
             await waitUntil(() => children.every((_, i) => has(i, 'GOT') || has(i, 'REFUSED')), 90_000);
+            held = JSON.parse(fs.readFileSync(lockPath(), 'utf8')); // read while the winner still holds it
         } finally {
             // 4. Only now let the winner release and everyone exit.
             children.forEach(child => child.stdin!.write('stop\n'));
@@ -234,6 +236,10 @@ describe('several real processes taking one stale lock at the same instant', () 
         const winners = outputs.filter(o => o.includes('GOT'));
         expect(outputs.filter(o => !o.includes('GOT') && !o.includes('REFUSED')).length).toBe(0); // nobody crashed
         expect(winners).toHaveLength(1);
-        expect(winners[0]).toContain('recovered=true');
+        // Which process reports recovered=true is a race: one contender removes the stale file, but another may
+        // then create the new lock first and so sees no stale file. What must hold is the outcome on disk: the
+        // crashed owner's lock is gone and the single lock belongs to the single winner.
+        expect(held.token).not.toBe('crashed');
+        expect(winners[0]).toContain(`pid=${held.pid}`);
     });
 });
