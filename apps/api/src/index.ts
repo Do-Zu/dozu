@@ -19,7 +19,6 @@ import { webSocketService } from './libs/websocket/socket.io';
 // import { notificationWebSocketService } from './libs/websocket/notification.websocket';
 import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
 import { jobQueue } from './libs/queue';
-import { startClassQuizScheduler } from './utils/quiz/classQuizScheduler.job';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
 import { createHealthHandler, readiness } from './desktop/readiness';
 import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDesktopDatabase';
@@ -131,8 +130,6 @@ startDesktopDatabase()
         // Initialize notification scheduler
         // NotificationScheduler.init();
 
-        // The class quiz scheduler needs the Website's class tables, which the Desktop database does not have.
-        if (!isDesktopMode()) startClassQuizScheduler();
     })
     .catch(error => {
         logger.error(`Database startup failed: ${error instanceof Error ? error.message : String(error)}`);
