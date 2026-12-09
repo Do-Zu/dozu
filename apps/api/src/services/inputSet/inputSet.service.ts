@@ -1,6 +1,6 @@
 import { BadRequest, InternalServerError, NotFoundError } from '@/core/error';
 import { getInputSetByTopicId, insertInputSet } from '@/repositories/inputSet.repo';
-import { uploadFileServiceOnR2 } from '../uploads/files/upload.file.R2.service';
+import { localFileStore } from '../uploads/files/localFileStore.service';
 import youtubeService from '../youtube/youtube.service';
 import { embeddingService } from '../embedding/v1/embedding.service';
 import { MetaDataInputEmbedding } from '../embedding/v1/embedding.type';
@@ -93,7 +93,7 @@ class InputSetService {
             throw new InternalServerError('File key is missing');
         }
 
-        const fileContent = await uploadFileServiceOnR2.generateDownloadPresignedUrl(metadata.fileKey);
+        const fileContent = localFileStore.createDownloadUrl(metadata.fileKey);
 
         if (!fileContent) {
             throw new InternalServerError('Failed to retrieve file content');

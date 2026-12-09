@@ -69,7 +69,7 @@ class AssignmentController {
             if (metadata && typeof metadata === 'object' && 'fileKey' in metadata) {
                 const fileKey = (metadata as any).fileKey;
                 if (typeof fileKey === 'string' && fileKey.length > 0) {
-                    fileUrl = `${backendBaseUrl}/api/upload/r2/${encodeURIComponent(fileKey)}`;
+                    fileUrl = `${backendBaseUrl}/api/upload/file/${encodeURIComponent(fileKey)}`;
                 }
             }
 

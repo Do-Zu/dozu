@@ -1,6 +1,7 @@
 import { isDesktopMode } from '@/config/desktop.config';
 import { setDesktopConnection } from '@/libs/drizzleClient.lib';
 import logger from '@/utils/logger';
+import { readiness } from '@/desktop/readiness';
 import { openDesktopDatabase, type DesktopDatabase } from '@/desktop/db/desktopDatabase';
 
 let opened: DesktopDatabase | null = null;
@@ -21,6 +22,7 @@ export async function startDesktopDatabase(env: NodeJS.ProcessEnv = process.env)
 
     opened = await openDesktopDatabase({ dataDir });
     setDesktopConnection(opened.db);
+    readiness.markDatabaseReady();
     logger.info('Desktop database opened and migrated');
 }
 
@@ -29,6 +31,7 @@ export async function stopDesktopDatabase(): Promise<void> {
     if (!opened) return;
     const closing = opened;
     opened = null;
+    readiness.markDatabaseClosed();
     setDesktopConnection(null);
     await closing.close();
 }

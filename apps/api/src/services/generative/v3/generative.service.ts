@@ -4,7 +4,7 @@ import { BaseGenerativeService } from '../base/base.abstract';
 import { convertJsonToArray, generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
 import { v4 as uuidv4 } from 'uuid';
 import logger from '@/utils/logger';
-import { lambdaService } from '../lambda/lambda.service';
+import { generateContentLocally } from '../local/localGeneration.service';
 import { sseManager } from '@/services/sse/sse.service';
 import { BadRequest, InternalServerError, PayloadTooLarge, ServiceUnavailable } from '@/core/error';
 
@@ -29,7 +29,7 @@ import { DIFFICULTY, JOB_NAME, WORKER_NAME } from '../constants/constant';
  * 1. Content generation requests via LLMs
  * 2. Job queueing and processing through the JobQueue seam (in-memory today, pg-boss in #71)
  * 3. Output streaming via SSE
- * 4. AWS Lambda integration (website only)
+ * 4. Running generation in this process (no AWS Lambda offload)
  * 5. Handing results to the SSE client, or keeping them on the finished job for polling
  */
 
@@ -129,7 +129,7 @@ export class GenerativeService extends BaseGenerativeService {
             if (!jobId || !sseManager.isClientConnected(jobId)) return false;
 
             if (isError) {
-                logger.error(`Processing error message from Lambda for job ${jobId}`, { error: data, jobId });
+                logger.error(`Processing error message for job ${jobId}`, { error: data, jobId });
                 this.handleProcessorError(
                     new Error((data as { message?: string })?.message || 'An error occurred while processing your request'),
                     jobId
@@ -225,9 +225,8 @@ export class GenerativeService extends BaseGenerativeService {
             config,
         };
 
-        // The async Lambda path handed its result back through a Redis-backed queue. Without Redis the
-        // result is awaited here and handed to the local queue instead.
-        return await this.processWithLambdaSync(dataSend);
+        // Generation runs in this process; the result is handed to the local queue.
+        return await this.processLocally(dataSend);
     }
 
     /**
@@ -299,12 +298,12 @@ export class GenerativeService extends BaseGenerativeService {
         };
     }
 
-    private async processWithLambdaSync(
+    private async processLocally(
         dataSend: ContentGenerationJobDataInterface
     ): Promise<GenerateContentResponseInterface> {
         const { type } = dataSend;
 
-        const dataSendOnLambda = {
+        const dataToGenerate = {
             ...dataSend,
             model: this.getModel(),
             apiKey: this.getApiKey(),
@@ -312,7 +311,7 @@ export class GenerativeService extends BaseGenerativeService {
         };
 
         try {
-            const result = await lambdaService.triggerContentGenerationSync(dataSendOnLambda, type);
+            const result = await generateContentLocally(dataToGenerate as never);
 
             if (!result) {
                 throw new ServiceUnavailable();
@@ -338,38 +337,38 @@ export class GenerativeService extends BaseGenerativeService {
 
             return await this.processWithQueue(WORKER_NAME, dataPushToQueue);
         } catch (error) {
-            logger.error(`Exception triggering Lambda: ${error instanceof Error ? error.message : String(error)}`);
-            return this.handleLambdaError({
+            logger.error(`Local generation failed: ${error instanceof Error ? error.message : String(error)}`);
+            return this.handleGenerationError({
                 success: false,
-                statusCode: 500,
+                statusCode: (error as { statusCode?: number })?.statusCode ?? 500,
                 error: error instanceof Error ? error.message : String(error),
             });
         }
     }
     /**
-     * Handle specific Lambda error cases
+     * Handle generation error cases
      */
-    private handleLambdaError(lambdaResult: {
+    private handleGenerationError(failure: {
         success: boolean;
         statusCode?: number;
         error?: string | unknown;
     }): never {
-        if (lambdaResult.statusCode === HTTP_STATUS.SERVICE_UNAVAILABLE) {
+        if (failure.statusCode === HTTP_STATUS.SERVICE_UNAVAILABLE) {
             throw new ServiceUnavailable('Server is currently overloaded. Please try again later.');
         }
 
-        if (this.isLambdaPayLoadTooLarge(lambdaResult)) {
+        if (this.isPayloadTooLarge(failure)) {
             throw new PayloadTooLarge(
                 `Content too large for processing. Please reduce your content or upgrade your plan.`
             );
         }
 
-        logger.error(`Lambda processing error: ${lambdaResult.error || 'Unknown error'}`);
+        logger.error(`Generation error: ${failure.error || 'Unknown error'}`);
 
         throw new InternalServerError();
     }
 
-    private isLambdaPayLoadTooLarge({
+    private isPayloadTooLarge({
         statusCode,
         error,
     }: {

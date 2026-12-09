@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'node:path';
 import * as fs from 'fs';
-import { desktopOrigins } from './desktop.config';
+import { desktopOrigins, isDesktopMode } from './desktop.config';
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 const environment = process.env.NODE_ENV || 'development';
@@ -41,7 +41,7 @@ const requiredEnvVars: string[] = ['PORT', 'HOST'];
 
 const missingEnvVars = requiredEnvVars.filter(name => !process.env[name]);
 
-if (missingEnvVars.length > 0) {
+if (missingEnvVars.length > 0 && !isDesktopMode()) {
     process.stderr.write(`Missing required environment variables: ${missingEnvVars.join(', ')}\n`);
 }
 
@@ -69,7 +69,7 @@ const allowedOrigins = [
     ...desktopOrigins(),
 ];
 
-if (allowedOrigins.length === 0) {
+if (allowedOrigins.length === 0 && !isDesktopMode()) {
     process.stderr.write('ALLOWED_ORIGINS is empty. CORS may block all cross-origin requests.\n');
 }
 

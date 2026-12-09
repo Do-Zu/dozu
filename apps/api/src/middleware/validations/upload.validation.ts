@@ -255,7 +255,7 @@ export const validatePresignedUpload = () => {
 };
 
 /**
- * Validate file key parameter for R2 operations
+ * Validate file key parameter for stored-file operations
  */
 export const validateFileKey = () => {
     return (req: Request, res: Response, next: NextFunction) => {

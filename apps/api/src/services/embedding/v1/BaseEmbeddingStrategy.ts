@@ -33,7 +33,7 @@ export abstract class BaseEmbeddingStrategy implements IEmbeddingStrategy {
 
     private init() {
         if (isNilOrEmpty(BASE_API_EMBEDDING_SERVICE)) {
-            logger.error('Missing BASE_API_EMBEDDING_SERVICE');
+            logger.debug('BASE_API_EMBEDDING_SERVICE is not set; the remote embedding service is not used');
         }
     }
 

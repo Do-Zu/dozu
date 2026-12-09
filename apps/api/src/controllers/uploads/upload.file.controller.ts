@@ -8,7 +8,7 @@ import logger from '@/utils/logger';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { TypeInsertInputSet } from '@/models';
 import { insertInputSet } from '@/repositories/inputSet.repo';
-import { uploadFileServiceOnR2 } from '@/services/uploads/files/upload.file.R2.service';
+import { localFileStore } from '@/services/uploads/files/localFileStore.service';
 
 /**
  * Upload File Controller
@@ -379,7 +379,7 @@ class UploadFileController {
             };
 
             const result: PresignedUrlResponse =
-                await uploadFileServiceOnR2.generatePresignedUrlWithR2Cloudflare(request);
+                localFileStore.createUploadTarget(request);
 
             SuccessResponse.created(res, result, 'Presigned URL generated successfully');
         } catch (error) {
@@ -510,10 +510,10 @@ class UploadFileController {
     }
 
     /**
-     * Get file from R2 Cloudflare storage
-     * GET /api/upload/r2/:fileKey
+     * Get file from local storage
+     * GET /api/upload/file/:fileKey
      */
-    public async getFileFromR2(req: Request, res: Response): Promise<void> {
+    public async getStoredFile(req: Request, res: Response): Promise<void> {
         try {
             const { fileKey } = req.params;
 
@@ -524,7 +524,7 @@ class UploadFileController {
             // Decode the file key in case it was URL encoded
             const decodedFileKey = decodeURIComponent(fileKey);
 
-            const fileResult = await uploadFileServiceOnR2.getFileFromR2Cloudflare(decodedFileKey);
+            const fileResult = await localFileStore.read(decodedFileKey);
 
             // Set appropriate headers for file response
             res.setHeader('Content-Type', fileResult.contentType);
@@ -537,20 +537,20 @@ class UploadFileController {
 
             res.send(fileResult.content);
         } catch (error) {
-            logger.error(`Error getting file from R2: ${error instanceof Error ? error.message : String(error)}`);
+            logger.error(`Error getting stored file: ${error instanceof Error ? error.message : String(error)}`);
             if (error instanceof BadRequest) {
                 throw error;
             } else {
-                throw new InternalServerError('Failed to retrieve file from R2 storage');
+                throw new InternalServerError('Failed to retrieve file');
             }
         }
     }
 
     /**
-     * Download file from R2 Cloudflare storage
-     * GET /api/upload/r2/:fileKey/download
+     * Download file from local storage
+     * GET /api/upload/file/:fileKey/download
      */
-    public async downloadFileFromR2(req: Request, res: Response): Promise<void> {
+    public async downloadStoredFile(req: Request, res: Response): Promise<void> {
         try {
             const { fileKey } = req.params;
 
@@ -561,31 +561,31 @@ class UploadFileController {
             // Decode the file key in case it was URL encoded
             const decodedFileKey = decodeURIComponent(fileKey);
 
-            const fileResult = await uploadFileServiceOnR2.getFileFromR2Cloudflare(decodedFileKey);
+            const fileResult = await localFileStore.read(decodedFileKey);
 
             // Set appropriate headers for file download
             res.setHeader('Content-Type', fileResult.contentType);
             res.setHeader('Content-Length', fileResult.size);
             res.setHeader('Content-Disposition', `attachment; filename="${fileResult.fileName}"`);
 
-            logger.info(`File downloaded from R2: ${fileResult.fileName} (${(fileResult.size / 1024).toFixed(2)}KB)`);
+            logger.info(`File downloaded from local storage: ${fileResult.fileName} (${(fileResult.size / 1024).toFixed(2)}KB)`);
 
             res.send(fileResult.content);
         } catch (error) {
-            logger.error(`Error downloading file from R2: ${error instanceof Error ? error.message : String(error)}`);
+            logger.error(`Error downloading file from local storage: ${error instanceof Error ? error.message : String(error)}`);
             if (error instanceof BadRequest) {
                 throw error;
             } else {
-                throw new InternalServerError('Failed to download file from R2 storage');
+                throw new InternalServerError('Failed to download file');
             }
         }
     }
 
     /**
-     * Generate download presigned URL for R2 file
-     * GET /api/upload/r2/:fileKey/presigned-download
+     * Generate download presigned URL for a stored file
+     * GET /api/upload/file/:fileKey/download-url
      */
-    public async generateR2DownloadUrl(req: Request, res: Response): Promise<void> {
+    public async generateDownloadUrl(req: Request, res: Response): Promise<void> {
         try {
             const { fileKey } = req.params;
             const { expiresInMinutes } = req.query;
@@ -605,11 +605,11 @@ class UploadFileController {
                 throw new BadRequest('Expiration must be between 1 and 1440 minutes');
             }
 
-            const result = await uploadFileServiceOnR2.generateDownloadPresignedUrl(decodedFileKey, expiration);
+            const result = localFileStore.createDownloadUrl(decodedFileKey, expiration);
 
             SuccessResponse.ok(res, result, 'Download URL generated successfully');
         } catch (error) {
-            logger.error(`Error generating R2 download URL: ${error instanceof Error ? error.message : String(error)}`);
+            logger.error(`Error generating download URL: ${error instanceof Error ? error.message : String(error)}`);
             if (error instanceof BadRequest) {
                 throw error;
             } else {
@@ -634,12 +634,40 @@ class UploadFileController {
             throw new BadRequest('File name, size, and content type are required');
         }
 
-        const result = await uploadFileServiceOnR2.completeSingleFileUpload({
+        const result = await localFileStore.completeSingleFileUpload({
             ...req.body,
             userId,
         });
 
         SuccessResponse.ok(res, result, 'Single file upload completed successfully');
+    }
+
+    /**
+     * Receive a file at a signed local upload URL (what createUploadTarget handed out).
+     * PUT /api/upload/local/:fileKey?expires=&sig=
+     */
+    public async putSignedFile(req: Request, res: Response): Promise<void> {
+        const fileKey = decodeURIComponent(req.params.fileKey ?? '');
+        localFileStore.verifySignature('put', fileKey, req.query.expires, req.query.sig);
+
+        await localFileStore.saveStream(fileKey, req, req.header('content-type') || 'application/octet-stream');
+
+        res.status(200).json({ status: 'success', code: 200, message: 'File stored' });
+    }
+
+    /**
+     * Serve a file at a signed local download URL (what createDownloadUrl handed out).
+     * GET /api/upload/local/:fileKey?expires=&sig=
+     */
+    public async getSignedFile(req: Request, res: Response): Promise<void> {
+        const fileKey = decodeURIComponent(req.params.fileKey ?? '');
+        localFileStore.verifySignature('get', fileKey, req.query.expires, req.query.sig);
+
+        const file = await localFileStore.read(fileKey);
+        res.setHeader('Content-Type', file.contentType);
+        res.setHeader('Content-Length', file.size);
+        res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.fileName)}"`);
+        res.send(file.content);
     }
 }
 

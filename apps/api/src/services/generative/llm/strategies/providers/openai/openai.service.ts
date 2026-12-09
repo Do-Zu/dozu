@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { ChatCompletionCreateParamsStreaming, ChatCompletionMessageParam } from 'openai/resources/chat';
 import { BaseLLMProvider } from '../../../core/baseLLM.abstract';
+import { readiness } from '@/desktop/readiness';
 import logger from '@/utils/logger';
 import { GenerationOptions } from '@/services/generative/base/base.abstract';
 import { MindmapData } from '@/models/mindmap/mindmap.model';
@@ -27,7 +28,8 @@ export class OpenAIService extends BaseLLMProvider {
 
     constructor() {
         super();
-        this.initialize();
+        // The provider settings live in the database, which the Desktop App opens after this module loads.
+        readiness.onReady(() => void this.initialize());
     }
     /**
      * Initializes the OpenAI client if API key and base URL are available
@@ -79,7 +81,7 @@ export class OpenAIService extends BaseLLMProvider {
      * Handles and logs initialization errors
      */
     private handleInitError(error: unknown): void {
-        logger.error(`Failed to initialize OpenAI client: ${error instanceof Error ? error.message : String(error)}`);
+        logger.warn(`OpenAI client not initialized: ${error instanceof Error ? error.message : String(error)}`);
         this.isClientInitialized = false;
     }
 
