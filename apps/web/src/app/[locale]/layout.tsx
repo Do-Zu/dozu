@@ -6,7 +6,6 @@ import { getMessages } from '@/i18n/messages';
 import { routing } from '@/i18n/routing';
 import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
-import UpgradePlanModal from '@/components/upgrade-plan/UpgradePlanModal';
 
 export default async function LocaleLayout({
     children,
@@ -27,7 +26,6 @@ export default async function LocaleLayout({
             <LocaleFontProvider>
                 <DefaultLayout>
                     {children}
-                    <UpgradePlanModal />
                 </DefaultLayout>
             </LocaleFontProvider>
         </Providers>
