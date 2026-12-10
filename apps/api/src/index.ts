@@ -10,7 +10,7 @@ import router from './routes/api.routes';
 import helmet from './config/middlewares/helmet.config';
 import cookieParser from 'cookie-parser';
 import cors from './config/middlewares/cors.config';
-import { isDesktopMode, launchTokenGuard } from './config/desktop.config';
+import { isDesktopMode, launchTokenGuard, listenHost } from './config/desktop.config';
 import { db } from './libs/drizzleClient.lib';
 import NotificationScheduler from './services/notification/notification.scheduler';
 import { createServer } from 'http';
@@ -63,7 +63,8 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
     res.status(503).json({ status: 'error', code: 503, message: 'Local Service is starting' });
 });
 
-app.use('/api', router);
+// Every API route (including streaming/SSE and file endpoints) needs the per-launch token in the Desktop App.
+app.use('/api', launchTokenGuard(), router);
 
 // Handle 404 errors for undefined routes
 app.all('*', (req: Request, _res: Response, next: NextFunction) => {
@@ -87,10 +88,14 @@ webSocketService.initialize(httpServer);
 // Bind the port at once so the supervisor can poll /health; the gate above answers 503 until the
 // Desktop App's database is open and migrated (readiness), so no request sees an unmigrated database.
 const server = httpServer;
-server.listen(port, () => {
-    logger.info(`Server is running at http://${host}:${port}`);
+// Desktop App: loopback only, never the LAN (listenHost); the Website build keeps Node's default.
+const bindHost = listenHost();
+const onListening = () => {
+    logger.info(`Server is running at http://${bindHost ?? host}:${port}`);
     logger.info('WebSocket server initialized and ready for connections');
-});
+};
+if (bindHost) server.listen(port, bindHost, onListening);
+else server.listen(port, onListening);
 
 // Desktop App: open and migrate the Learner's database. If that fails the service exits non-zero;
 // the supervisor reports the message to the Learner.

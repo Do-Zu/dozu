@@ -1,6 +1,23 @@
 import { Server, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import logger from '@/utils/logger';
+import { config } from '@/config/env.config';
+import { isDesktopMode, isLaunchToken, LAUNCH_TOKEN_HEADER } from '@/config/desktop.config';
+
+/**
+ * Socket.IO counterpart of launchTokenGuard: a browser WebSocket cannot set headers, so the UI sends the token
+ * in the handshake `auth` payload (not in the URL, so it is never logged); a header is accepted too.
+ * Without DOZU_LAUNCH_TOKEN (Website build) it lets every connection through, except in the Desktop App.
+ */
+export const launchTokenSocketGuard =
+  (env: NodeJS.ProcessEnv = process.env) =>
+  (socket: Pick<Socket, 'handshake'>, next: (err?: Error) => void) => {
+    const expected = env.DOZU_LAUNCH_TOKEN;
+    if (!expected) return env.DOZU_DESKTOP === '1' ? next(new Error('Invalid launch token')) : next();
+    const { auth, headers } = socket.handshake;
+    if (isLaunchToken(auth?.launchToken, expected) || isLaunchToken(headers?.[LAUNCH_TOKEN_HEADER], expected)) return next();
+    next(new Error('Invalid launch token'));
+  };
 
 export class WebSocketService {
   protected static instance: WebSocketService;
@@ -19,7 +36,10 @@ export class WebSocketService {
   public initialize(httpServer: HttpServer): void {
     if (this.io) return;
 
-    const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').map(origin => origin.trim()) || ['*'];
+    // Desktop App: only app://dozu (plus a dev UI origin), never the wildcard.
+    const allowedOrigins = isDesktopMode()
+      ? config.allowedOrigins
+      : process.env.ALLOWED_ORIGINS?.split(',').map(origin => origin.trim()) || ['*'];
     
     this.io = new Server(httpServer, {
       cors: {
@@ -38,6 +58,7 @@ export class WebSocketService {
       transports: ['websocket', 'polling'],
     });
 
+    this.io.use(launchTokenSocketGuard());
     this.setupListeners();
     logger.info('WebSocket server initialized');
   }
