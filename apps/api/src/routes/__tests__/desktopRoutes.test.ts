@@ -1,6 +1,6 @@
 jest.setTimeout(120_000);
 
-// nanoid ships as ESM only, which Jest cannot load; the class routes import it and nothing here calls it.
+// nanoid ships as ESM only, which Jest cannot load; the route modules import it and nothing here calls it.
 jest.mock('nanoid', () => ({ nanoid: () => 'id', customAlphabet: () => () => 'id' }));
 
 jest.mock('@/utils/logger', () => ({
@@ -36,7 +36,7 @@ const mountedPaths = (): string[] => {
     return paths;
 };
 
-/** What ADR 0001 removes: accounts and tokens, roles, classes and class work, plans and payments. The code lives in apps/api/archive. */
+/** What ADR 0001 removes: accounts and tokens, roles, classes and class work, plans and payments. The account code lives in apps/api/archive; the class code is deleted. */
 const ACCOUNT_AND_MULTI_USER_PREFIXES = [
     '/auth',
     '/admin',

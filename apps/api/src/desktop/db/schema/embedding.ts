@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { pgTable, serial, integer, timestamp, vector, jsonb, index, varchar } from 'drizzle-orm/pg-core';
-import { topicsTable } from './topic';
+import { topicsTable } from '@/models/topic/topic.model';
 import type { TypeMetaDataChunkEmbed } from '@/models/embedding/embedding.model';
 
 /** Dimensions of the multilingual MiniLM model (ADR 0006). */

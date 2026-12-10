@@ -8,8 +8,6 @@ import { IQuestion } from '../../question/types/question.type';
 import ContentRenderer from './ContentRender';
 import { CreateTopicModal } from '../../topics/components/modals/CreateTopicModal';
 import { ICreateTopicPayload } from '@/services/topic/topic.service';
-import { ICreateClassFeedBody } from '@/services/class-based-learning/classFeed.service';
-import CreateFeedModal, { IDefaultFeed } from '../../teacher/feeds/components/modals/CreateFeedModal';
 import { useCardImportSelector } from '../hooks/useReduxStore';
 import { safeDestructure } from '@/utils';
 
@@ -36,20 +34,11 @@ interface GenerateContentForTopicProps extends BaseContentGenerationProps {
     isTopicModalOpen: boolean;
     setIsTopicModalOpen: (open: boolean) => void;
     onSave: (topic: ICreateTopicPayload) => Promise<void>;
-
-    shouldCreateFeed?: boolean;
-    isFeedModalOpen?: boolean;
-    setIsFeedModalOpen?: (open: boolean) => void;
-    openFeedModal?: () => void;
-    onSaveFeed?: (feed: ICreateClassFeedBody) => Promise<void>;
-    defaultFeed?: IDefaultFeed | null;
-    onCancelFeed?: () => void;
 }
 
 // type for generating flashcards for a node
 interface GenerateContentForNodeProps extends BaseContentGenerationProps {
     shouldCreateTopic: false;
-    shouldCreateFeed: false;
     onSave: () => Promise<void>;
 }
 
@@ -86,20 +75,6 @@ const ContentGenerationPreview: React.FC<ContentGenerationPreviewProps> = (props
                         onSubmit={onSave}
                         loading={isUploading}
                     />
-                    {props.shouldCreateFeed === true &&
-                    props.isFeedModalOpen &&
-                    props.setIsFeedModalOpen &&
-                    props.onSaveFeed &&
-                    props.onCancelFeed ? (
-                        <CreateFeedModal
-                            isOpen={props.isFeedModalOpen}
-                            setIsOpen={props.setIsFeedModalOpen}
-                            onSubmit={props.onSaveFeed}
-                            defaultFeed={props.defaultFeed}
-                            type="system"
-                            onCancel={props.onCancelFeed}
-                        />
-                    ) : null}
                 </>
             ) : null}
 

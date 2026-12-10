@@ -29,8 +29,6 @@ import { closeSheet } from '@/stores/features/mindmap/selectedNodeSlice';
 import NodeFlashcardsEdit from '../flashcard/node/NodeFlashcardsEdit';
 import NodeFlashcardsLinker from '../flashcard/node/NodeFlashcardsLinker';
 import NodeFlashcardsLearning from '../flashcard/node/NodeFlashcardsLearning';
-import { UserRoleEnum } from '@/utils/constants/roles';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
 import { IGenerateNodeFlashcardsItem } from '../../types/generate.type';
 import MultiNodeFlashcardsPreview from '../flashcard/node/MultiNodeFlashcardsPreview';
 import MultiNodeGeneratePanel from '../flashcard/node/MultiNodeGeneratePanel';
@@ -38,7 +36,6 @@ import MindmapGenerate from './components/MindmapGenerate';
 import RoadmapButtonPanel from '@/app/[locale]/mindmap/components/RoadmapButtonPanel';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import Roadmap from './components/Roadmap';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 
 //set react flow to use custom nodes & edges
 const nodeTypes = {
@@ -47,15 +44,6 @@ const nodeTypes = {
 const edgeTypes = {
     floating: FloatingEdge,
 };
-
-interface StudentProps {
-    role: UserRoleEnum.USER;
-}
-interface TeacherProps {
-    role: UserRoleEnum.TEACHER;
-}
-
-type Props = { mode: ILearningMode } & (StudentProps | TeacherProps);
 
 type FlashcardsViewMode = 'idle' | 'browse' | 'edit' | 'link' | 'learning' | 'multiNodePreview';
 
@@ -72,7 +60,7 @@ type NodeRoadmapPanelMode = {
 
 type NodePanelMode = NodeFlashcardPanelMode | NodeRoadmapPanelMode | { mode: 'idle' };
 
-const MindmapContent = ({ mode, role }: Props) => {
+const MindmapContent = () => {
     const {
         isLoading,
         nodes,
@@ -314,7 +302,7 @@ const MindmapContent = ({ mode, role }: Props) => {
                         minZoom={0.001}
                         className={showGenerateModal ? 'blur-sm' : 'rounded-md'}
                     >
-                        <MindmapButtonsPanel mode={mode} role={role} />
+                        <MindmapButtonsPanel />
                         <RoadmapButtonPanel onClick={onRoadmapOpen} />
                         <MultiNodeGeneratePanel
                             nodes={nodes}
@@ -326,42 +314,41 @@ const MindmapContent = ({ mode, role }: Props) => {
                     </ReactFlow>
 
                     {/* Scoped Modal Overlay */}
-                    {showGenerateModal &&
-                        (mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER) && (
-                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                <div
-                                    className="pointer-events-auto w-full max-w-sm rounded-lg bg-white p-6 shadow-lg dark:bg-slate-950"
-                                    onClick={(e) => e.stopPropagation()}
-                                >
-                                    <h2 className="mb-2 text-lg font-semibold">Generate Mindmap</h2>
-                                    <p className="mb-6 text-sm text-muted-foreground">
-                                        Would you like to generate a mindmap for this topic, or create it manually?
-                                    </p>
-                                    <div className="flex w-full gap-6">
-                                        <div className="flex-1">
-                                            <div className=" flex items-center justify-center py-4">
-                                                <Button
-                                                    disabled={isGenerating}
-                                                    variant="outline"
-                                                    onClick={handleManualCreation}
-                                                    className="w-full"
-                                                >
-                                                    Manual Creation
-                                                </Button>
-                                            </div>
+                    {showGenerateModal && (
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                            <div
+                                className="pointer-events-auto w-full max-w-sm rounded-lg bg-white p-6 shadow-lg dark:bg-slate-950"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <h2 className="mb-2 text-lg font-semibold">Generate Mindmap</h2>
+                                <p className="mb-6 text-sm text-muted-foreground">
+                                    Would you like to generate a mindmap for this topic, or create it manually?
+                                </p>
+                                <div className="flex w-full gap-6">
+                                    <div className="flex-1">
+                                        <div className=" flex items-center justify-center py-4">
+                                            <Button
+                                                disabled={isGenerating}
+                                                variant="outline"
+                                                onClick={handleManualCreation}
+                                                className="w-full"
+                                            >
+                                                Manual Creation
+                                            </Button>
                                         </div>
-                                        <div className="flex-1">
-                                            <MindmapGenerate
-                                                onHandleBeforeGenerate={() => {
-                                                    setIsGenerating(true);
-                                                }}
-                                                onSuccess={onGenerateSuccess}
-                                            />
-                                        </div>
+                                    </div>
+                                    <div className="flex-1">
+                                        <MindmapGenerate
+                                            onHandleBeforeGenerate={() => {
+                                                setIsGenerating(true);
+                                            }}
+                                            onSuccess={onGenerateSuccess}
+                                        />
                                     </div>
                                 </div>
                             </div>
-                        )}
+                        </div>
+                    )}
                 </ResizablePanel>
 
                 {isSheetOpen && (
@@ -376,8 +363,6 @@ const MindmapContent = ({ mode, role }: Props) => {
                                     onLearnNodeFlashcardsClick={() => onFlashcardsViewOpen('learning')}
                                     onEditNodeFlashcardsClick={() => onFlashcardsViewOpen('edit')}
                                     setIsNodeFlashcardsEditOpen={() => onFlashcardsViewOpen('edit')}
-                                    mode={mode}
-                                    role={role}
                                 />
                             </div>
                         </ResizablePanel>
@@ -397,7 +382,7 @@ const MindmapContent = ({ mode, role }: Props) => {
                     <>
                         <ResizableHandle withHandle />
                         <ResizablePanel defaultSize={20} minSize={20}>
-                            <Roadmap mode={mode} role={role} onClose={onRoadmapClose} />
+                            <Roadmap onClose={onRoadmapClose} />
                         </ResizablePanel>
                     </>
                 )}

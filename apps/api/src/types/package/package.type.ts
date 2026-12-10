@@ -9,5 +9,4 @@ export type TopicInPackageRecord = {
     packageId: number | null;
     name: string;
     description?: string;
-    classId?: number | null;
 };

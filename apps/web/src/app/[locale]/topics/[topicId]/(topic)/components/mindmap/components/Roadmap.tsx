@@ -2,20 +2,16 @@ import RoadmapList from '@/app/[locale]/mindmap/components/RoadmapList';
 import { useMindMapContext } from '@/app/[locale]/mindmap/context/MindMapContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
 import { AppNode } from '@/types/mindmap/mindmap.type';
-import { UserRoleEnum } from '@/utils/constants/roles';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 interface Props {
-    mode?: ILearningMode;
-    role?: UserRoleEnum.USER | UserRoleEnum.TEACHER;
     onClose?: () => void;
 }
 
-export default function Roadmap({ mode, role, onClose }: Props) {
+export default function Roadmap({ onClose }: Props) {
     const t = useTranslations('RoadmapButton');
     const { nodes, edges, setNodes } = useMindMapContext();
 
@@ -101,8 +97,6 @@ export default function Roadmap({ mode, role, onClose }: Props) {
                         allEdges={edges}
                         getImmediateChildNodes={getImmediateChildNodes}
                         normalizeRoadmapOrder={normalizeRoadmapOrder}
-                        role={role}
-                        mode={mode}
                     />
                 </div>
             </CardContent>

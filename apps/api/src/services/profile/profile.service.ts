@@ -10,7 +10,6 @@ import logger from '@/utils/logger';
 import { runtimePaths } from '@/config/runtimePaths.config';
 import { progressService } from '@/services/progress/progress.service';
 import { quizService } from '@/services/quiz/quiz.service';
-import classService from '@/services/class-based-learning/class.service';
 
 import type { 
   ProfileData, 
@@ -44,11 +43,7 @@ class ProfileService {
     const profileData = this.mapUserToProfileData(user);
     
     try {
-      // Note: Points and streaks are class-specific, not global
-      // Profile is personal and doesn't include class-based gamification
-      // For class-based gamification, use class-specific endpoints
-      
-      // Calculate real learning statistics (from all progress, not class-specific)
+      // Calculate real learning statistics (from all progress)
       const learningStats = await this.calculateLearningStatistics(userId);
       
       profileData.gamificationStats = {
@@ -299,25 +294,8 @@ class ProfileService {
       logger.warn('Failed to calculate learning statistics from progress data', { userId, error });
       
       // Fallback to points-based calculation if progress data fails
-      // Note: This fallback uses point transactions, but points are now class-specific
-      // So we need to get transactions from all classes or skip this fallback
       try {
-        // Get all classes for user to aggregate transactions
-        const studentClasses = await classService.getClassesForStudent(userId);
-        const teacherClasses = await classService.getClassesForTeacher(userId);
-        const allClasses = [...studentClasses, ...teacherClasses];
-        const classIds = allClasses.map(c => c.classId);
-
-        // Aggregate transactions from all classes
-        const allTransactions = [];
-        for (const classId of classIds) {
-          try {
-            const classTransactions = await pointsService.getPointHistory(userId, classId, 1000);
-            allTransactions.push(...classTransactions);
-          } catch (error) {
-            logger.debug('Failed to get point history for class', { userId, classId, error });
-          }
-        }
+        const allTransactions = await pointsService.getPointHistory(userId, 1000);
         
         // Sort by createdAt descending and limit to 1000
         const transactions = allTransactions

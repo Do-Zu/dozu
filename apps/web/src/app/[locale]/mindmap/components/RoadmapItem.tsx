@@ -3,9 +3,6 @@ import { ArrowUp, ArrowDown, Check, ChevronRight } from 'lucide-react'; // Impor
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { AppNode } from '@/types/mindmap/mindmap.type';
-import { UserRoleEnum } from '@/utils/constants/roles';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 import { useInternalNode } from '@xyflow/react';
 import { useMindMapContext } from '../context/MindMapContext';
 
@@ -19,8 +16,6 @@ interface RoadmapItemProps {
     onComplete?: () => void;
     onExpand?: () => void; // New prop for expand action
     node: AppNode;
-    role?: UserRoleEnum.USER | UserRoleEnum.TEACHER;
-    mode?: ILearningMode;
 }
 export function RoadmapItem({
     label,
@@ -32,8 +27,6 @@ export function RoadmapItem({
     onComplete,
     onExpand,
     node,
-    role = UserRoleEnum.TEACHER,
-    mode,
 }: RoadmapItemProps) {
     const completeButtonVariant = completed ? 'secondary' : 'outline';
 
@@ -59,34 +52,30 @@ export function RoadmapItem({
             {/* Left content (text truncates behind buttons) */}
             <div className="flex flex-1 items-center gap-3 pr-20">
                 {/* Reorder buttons */}
-                {mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER ? (
-                    <>
-                        {' '}
-                        <div className="flex flex-col gap-1.5">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                disabled={index === 0}
-                                onClick={onMoveUp}
-                                className="size-6 p-0"
-                            >
-                                <ArrowUp className="size-4" />
-                            </Button>
+                <>
+                    {' '}
+                    <div className="flex flex-col gap-1.5">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={index === 0}
+                            onClick={onMoveUp}
+                            className="size-6 p-0"
+                        >
+                            <ArrowUp className="size-4" />
+                        </Button>
 
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                disabled={index === total - 1}
-                                onClick={onMoveDown}
-                                className="size-6 p-0"
-                            >
-                                <ArrowDown className="size-4" />
-                            </Button>
-                        </div>
-                    </>
-                ) : (
-                    ''
-                )}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={index === total - 1}
+                            onClick={onMoveDown}
+                            className="size-6 p-0"
+                        >
+                            <ArrowDown className="size-4" />
+                        </Button>
+                    </div>
+                </>
 
                 {/* Label */}
                 <div className="line-clamp-2 break-words text-base font-medium">{label}</div>
@@ -106,20 +95,14 @@ export function RoadmapItem({
 
                 {/* Complete */}
 
-                {mode === MODE_ACCESS_PAGE_ROLE.personal && role !== UserRoleEnum.TEACHER ? (
-                    <>
-                        <Button
-                            variant={completeButtonVariant}
-                            size="icon"
-                            onClick={onComplete}
-                            className="h-full w-11 rounded-none"
-                        >
-                            <Check className="size-4" />
-                        </Button>
-                    </>
-                ) : (
-                    ''
-                )}
+                <Button
+                    variant={completeButtonVariant}
+                    size="icon"
+                    onClick={onComplete}
+                    className="h-full w-11 rounded-none"
+                >
+                    <Check className="size-4" />
+                </Button>
             </div>
         </div>
     );

@@ -23,7 +23,6 @@ import AnkiService, {
     learnAheadLimit,
 } from '@/services/spaced-repetition-system/super-memo-2/anki.service';
 import ankiSettingService from '@/services/anki-setting/ankiSetting.service';
-import topicRepo from '@/repositories/topic.repo';
 import AnkiScheduler from '@/services/spaced-repetition-system/super-memo-2/anki/implementation/anki-scheduler';
 class FlashcardController {
     constructor() {}
@@ -156,17 +155,13 @@ class FlashcardController {
 
         // Award points for flashcard review and update streak
         try {
-            // Get classId from topic
-            const topic = await topicRepo.getTopicById(topicId);
-            if (topic?.classId) {
-                await pointsService.awardFlashcardReview(userId, topic.classId, flashcardId);
-                // Update streak when user reviews flashcard
-                try {
-                    await streakService.updateUserStreak(userId, topic.classId);
-                } catch (streakError) {
-                    // Log but don't fail the request if streak update fails
-                    logger.warn('Failed to update streak after flashcard review:', streakError);
-                }
+            await pointsService.awardFlashcardReview(userId, flashcardId);
+            // Update streak when user reviews flashcard
+            try {
+                await streakService.updateUserStreak(userId);
+            } catch (streakError) {
+                // Log but don't fail the request if streak update fails
+                logger.warn('Failed to update streak after flashcard review:', streakError);
             }
         } catch (error) {
             console.error('Failed to award flashcard review points:', error);

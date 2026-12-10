@@ -7,8 +7,8 @@ Why: ADR 0001. The Desktop App is personal and accountless: one Learner, no sign
 | Folder | What | Replaced by |
 |---|---|---|
 | `auth/` | Sign-up, sign-in, refresh tokens, email verification, password change, Google sign-in, JWT issuing and verification, roles | The Learner (`src/desktop/learner.ts`), `authMiddleware` that always resolves them, `GET/PATCH /api/learner` |
-| `multi-user-routes/` | Route modules for classes and class work, teacher requests and admin screens, the class middleware, and the teacher-request controller | Nothing: these features are gone (ADR 0001). Their services, repositories and models are still in `src/` and nothing mounts them |
+| `multi-user-routes/` | Route modules for the admin screens | Nothing: the admin API is not part of the Desktop App (ADR 0001). Their controllers, services and repositories are still in `src/` and nothing mounts them |
 
-Plans, subscriptions, feature gating and payments (issue #75) are deleted, not archived: their routes, services, repositories, models and the gating middleware are only in git history. `auth/services/auth.service.ts` still shows the old sign-up creating a free subscription; that call has nothing behind it.
+Classes, teachers, students and everything that served them (class work, class quizzes, learning materials, class invites, teacher requests, comments, the class streak and the class quiz websocket; issue #74) are deleted too: their routes, controllers, services, repositories, models and tests are only in git history. Plans, subscriptions, feature gating and payments (issue #75) are deleted, not archived: their routes, services, repositories, models and the gating middleware are only in git history. `auth/services/auth.service.ts` still shows the old sign-up creating a free subscription; that call has nothing behind it.
 
 To bring something back, move it into `src/`, fix its imports and register its route in `src/routes/api.routes.ts`. That is new work, not a toggle (ADR 0001).

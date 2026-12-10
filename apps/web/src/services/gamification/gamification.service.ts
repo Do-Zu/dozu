@@ -1,40 +1,18 @@
 import { postRequest, getRequest } from '@/api/api';
 import { API_GAMIFICATION_ROUTES } from '@/utils/constants/api.routes';
-import { 
-    StreakData, 
-    StreakUpdateResult, 
-    PointsData, 
-    GamificationStats, 
-    ApiResponse 
+import {
+    StreakData,
+    StreakUpdateResult,
+    PointsData,
+    GamificationStats,
+    ApiResponse,
 } from '@/types/streaks/gamification.type';
 
 class GamificationService {
     // Streak-related methods
-    /**
-     * @deprecated This method is deprecated. Use getUserGamificationStats(userId, classId) instead.
-     * Streak is now class-specific and requires both userId and classId.
-     */
-    async getUserStreak(): Promise<StreakData | null> {
-        console.warn('getUserStreak() is deprecated. Use getUserGamificationStats(userId, classId) instead.');
-        // Return default data since endpoint no longer exists
-        return {
-            currentStreak: 0,
-            longestStreak: 0,
-            lastStudyDate: null,
-            streakFreezeActive: false,
-            streakFreezeCount: 0
-        };
-    }
-
-    async updateStreak(classId: number): Promise<StreakUpdateResult | null> {
+    async updateStreak(): Promise<StreakUpdateResult | null> {
         try {
-            if (!classId || typeof classId !== 'number') {
-                throw new Error('classId is required and must be a number');
-            }
-
-            // Send classId in request body as required by backend
-            const response = await postRequest(API_GAMIFICATION_ROUTES.UPDATE_STREAK, {
-                classId,
+            const response = (await postRequest(API_GAMIFICATION_ROUTES.UPDATE_STREAK, {
                 activityType: 'learning_session',
                 timestamp: Date.now(),
                 route: window.location.pathname,
@@ -42,9 +20,9 @@ class GamificationService {
                 metadata: {
                     userAgent: navigator.userAgent,
                     referrer: document.referrer,
-                    sessionId: this.getSessionId()
-                }
-            }) as ApiResponse<StreakUpdateResult>;
+                    sessionId: this.getSessionId(),
+                },
+            })) as ApiResponse<StreakUpdateResult>;
 
             if (response.status === 'success' && response.data) {
                 return response.data;
@@ -56,16 +34,11 @@ class GamificationService {
         }
     }
 
-    async buyStreakFreeze(classId: number, cost: number = 100): Promise<boolean> {
+    async buyStreakFreeze(cost: number = 100): Promise<boolean> {
         try {
-            if (!classId || typeof classId !== 'number') {
-                throw new Error('classId is required and must be a number');
-            }
-
-            const response = await postRequest(API_GAMIFICATION_ROUTES.BUY_STREAK_FREEZE, {
-                classId,
+            const response = (await postRequest(API_GAMIFICATION_ROUTES.BUY_STREAK_FREEZE, {
                 cost,
-            }) as ApiResponse;
+            })) as ApiResponse;
 
             return response.status === 'success';
         } catch (error) {
@@ -79,7 +52,7 @@ class GamificationService {
 
     async getStreakStats(): Promise<any> {
         try {
-            const response = await getRequest(API_GAMIFICATION_ROUTES.GET_STREAK_STATS) as ApiResponse;
+            const response = (await getRequest(API_GAMIFICATION_ROUTES.GET_STREAK_STATS)) as ApiResponse;
             if (response.status === 'success' && response.data) {
                 return response.data;
             }
@@ -91,13 +64,9 @@ class GamificationService {
     }
 
     // Points-related methods
-    async getUserPoints(classId: number): Promise<PointsData | null> {
+    async getUserPoints(): Promise<PointsData | null> {
         try {
-            if (!classId || typeof classId !== 'number') {
-                throw new Error('classId is required and must be a number');
-            }
-
-            const response = await getRequest(`${API_GAMIFICATION_ROUTES.GET_USER_POINTS}?classId=${classId}`) as ApiResponse<PointsData>;
+            const response = (await getRequest(API_GAMIFICATION_ROUTES.GET_USER_POINTS)) as ApiResponse<PointsData>;
             if (response.status === 'success' && response.data) {
                 return response.data;
             }
@@ -110,18 +79,16 @@ class GamificationService {
                 availablePoints: 0,
                 level: 1,
                 experiencePoints: 0,
-                nextLevelExperience: 200
+                nextLevelExperience: 200,
             };
         }
     }
 
-    async getUserGamificationStats(userId: number, classId: number): Promise<GamificationStats | null> {
+    async getUserGamificationStats(userId: number): Promise<GamificationStats | null> {
         try {
-            if (!classId || typeof classId !== 'number') {
-                throw new Error('classId is required and must be a number');
-            }
-
-            const response = await getRequest(`${API_GAMIFICATION_ROUTES.GET_USER_GAMIFICATION_STATS({ userId })}?classId=${classId}`) as ApiResponse<{ gamificationStats: GamificationStats }>;
+            const response = (await getRequest(
+                API_GAMIFICATION_ROUTES.GET_USER_GAMIFICATION_STATS({ userId }),
+            )) as ApiResponse<{ gamificationStats: GamificationStats }>;
             if (response.status === 'success' && response.data?.gamificationStats) {
                 return response.data.gamificationStats;
             }
@@ -134,7 +101,7 @@ class GamificationService {
 
     async getPointHistory(): Promise<any[]> {
         try {
-            const response = await getRequest(API_GAMIFICATION_ROUTES.GET_POINTS_HISTORY) as ApiResponse<any[]>;
+            const response = (await getRequest(API_GAMIFICATION_ROUTES.GET_POINTS_HISTORY)) as ApiResponse<any[]>;
             if (response.status === 'success' && response.data) {
                 return response.data;
             }
@@ -147,10 +114,10 @@ class GamificationService {
 
     async spendPoints(amount: number, description: string): Promise<boolean> {
         try {
-            const response = await postRequest(API_GAMIFICATION_ROUTES.SPEND_POINTS, {
+            const response = (await postRequest(API_GAMIFICATION_ROUTES.SPEND_POINTS, {
                 amount,
                 description,
-            }) as ApiResponse;
+            })) as ApiResponse;
 
             return response.status === 'success';
         } catch (error) {
@@ -159,26 +126,18 @@ class GamificationService {
         }
     }
 
-    // Batch methods for efficiency
-    // Note: This method is deprecated because streak/points are now class-specific
-    // Use getClassStudentStreaks from GamificationContext instead
-    async getStudentStreaks(userIds: number[]): Promise<Map<number, GamificationStats>> {
-        console.warn('getStudentStreaks is deprecated. Use getClassStudentStreaks with classId instead.');
-        return new Map();
-    }
-
     // Helper method to generate session ID
     private getSessionId(): string {
         const sessionId = sessionStorage.getItem('gamification_session_id');
         if (sessionId) {
             return sessionId;
         }
-        
+
         // Use crypto.getRandomValues() for cryptographically secure random ID
         const array = new Uint8Array(16);
         crypto.getRandomValues(array);
-        const randomPart = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
-        
+        const randomPart = Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('');
+
         const newSessionId = `session_${Date.now()}_${randomPart}`;
         sessionStorage.setItem('gamification_session_id', newSessionId);
         return newSessionId;

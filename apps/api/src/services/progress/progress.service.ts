@@ -14,7 +14,6 @@ import {
   createProgressSchema, 
   updateProgressSchema,
 } from '@/middleware/validations/progress.validation';
-import topicRepo from '@/repositories/topic.repo';
 import pointsService from '@/services/gamification/points.service';
 
 class ProgressService {
@@ -140,10 +139,7 @@ class ProgressService {
       // Award points for lesson completion if just completed
       if (data.isCompleted && data.contentType === ContentType.TOPIC && existingProgress.status !== ProgressStatus.COMPLETED) {
         try {
-          const topic = await topicRepo.getTopicById(topicIdNum);
-          if (topic?.classId) {
-            await pointsService.awardLessonCompletion(data.userId, topic.classId, topicIdNum);
-          }
+          await pointsService.awardLessonCompletion(data.userId, topicIdNum);
         } catch (error) {
           console.error('Failed to award lesson completion points:', error);
         }
@@ -170,10 +166,7 @@ class ProgressService {
       // Award points for lesson completion if completed
       if (data.isCompleted && data.contentType === ContentType.TOPIC) {
         try {
-          const topic = await topicRepo.getTopicById(topicIdNum);
-          if (topic?.classId) {
-            await pointsService.awardLessonCompletion(data.userId, topic.classId, topicIdNum);
-          }
+          await pointsService.awardLessonCompletion(data.userId, topicIdNum);
         } catch (error) {
           console.error('Failed to award lesson completion points:', error);
         }

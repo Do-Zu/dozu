@@ -5,7 +5,7 @@
  */
 export * from '@/models/user.model';
 export * from '@/models/package';
-export * from './topic';
+export * from '@/models/topic/topic.model';
 export * from '@/models/flashcard.model';
 export * from '@/models/flashcardBacklog.model';
 export * from '@/models/inputSet.model';
@@ -25,7 +25,9 @@ export * from '@/models/studySlotLearningMethod.model';
 export * from '@/models/mindmap/mindmap.model';
 export * from '@/models/progress/progress.model';
 export * from '@/models/progress/dailyStudy.model';
-export * from './gamification';
+export * from '@/models/gamification/points.model';
+export * from '@/models/gamification/streak-events.model';
+export * from '@/models/gamification/achievement.model';
 export * from '@/models/feynman';
 export * from './ankiSetting';
 export * from '@/models/topic/userTopicSetting.model';

@@ -2,17 +2,14 @@
 
 import React, { ComponentType, ReactNode, useEffect } from 'react';
 
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
 import { ROUTES } from '@/utils/constants/routes';
 import { useRouter } from 'next/navigation';
 import { useAuthStorage } from '../auth/hooks/useAuthStorage';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 import PersonalTopicLibrary from '../topics/components/ui/PersonalTopicLibrary';
 import CurrentProcessLearning from './components/CurrentProcessLearning';
 import HeroSection from './components/HeroSection';
 import Actions from './components/actions/Actions';
 import LoadingPage from '@/app/loading';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useRoleChecker } from '@/hooks/useRoleChecker';
 import { BackgroundGradient } from '@/components/common/BackgroundGradient';
 import GuestLibraryPlaceholder from './components/GuestLibraryPlaceholder';
@@ -34,9 +31,8 @@ const SECTIONS: Section[] = [
     { key: 'library', isAuth: true, Comp: PersonalTopicLibrary, ReplaceComp: <GuestLibraryPlaceholder /> },
 ];
 
-// only for user and student
+// only for the Learner (and the admin, who is redirected)
 const Home: React.FC = () => {
-    const [learningMode] = useLocalStorage<ILearningMode>('learningMode', MODE_ACCESS_PAGE_ROLE.personal);
     const router = useRouter();
     const { isAuthenticated } = useAuthStorage();
     const { isAdmin } = useRoleChecker();
@@ -49,14 +45,8 @@ const Home: React.FC = () => {
         }
     }, [isAdmin, router]);
 
-    useEffect(() => {
-        if (learningMode === MODE_ACCESS_PAGE_ROLE.classBased) {
-            router.push(ROUTES.CLASS_BASED);
-        }
-    }, [learningMode, router]);
-
-    // Show loading if redirecting admin or changing learning mode
-    if (isAdmin || learningMode === MODE_ACCESS_PAGE_ROLE.classBased) {
+    // Show loading if redirecting admin
+    if (isAdmin) {
         return <LoadingPage />;
     }
 

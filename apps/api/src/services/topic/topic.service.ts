@@ -106,7 +106,6 @@ class TopicService {
             //... (delete resources related to ONLY quiz if necessary)
 
             // sm-2 information deletion
-            // todo-ka: should annouce teacher that deleting topic would clear sm-2 info of students
             await itemSpacedRepetitionTrackingRepo.deleteTrackingRecordsByTopicId(topicId, tx);
 
             // topic deletion

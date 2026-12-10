@@ -13,7 +13,7 @@ router.use(authMiddleware);
 // GET /api/gamification/points - Get user's points
 router.get('/', pointsController.getUserPoints);
 
-// GET /api/gamification/points/user/:userId - Get gamification stats for specific user (teachers only)
+// GET /api/gamification/points/user/:userId - Get gamification stats for a specific user id (the Learner's own stats)
 router.get('/user/:userId', pointsController.getUserGamificationStats);
 
 // GET /api/gamification/points/summary - Get point summary

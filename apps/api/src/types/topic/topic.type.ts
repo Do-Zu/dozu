@@ -5,7 +5,6 @@ export interface ITopic {
     createdAt: Date;
 
     userId?: number;
-    classId?: number | null;
     imageUrl?: string | null;
     flashcardCounts?: IFlashcardCounts;
     hasProgress?: boolean;

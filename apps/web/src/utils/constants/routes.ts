@@ -1,4 +1,3 @@
-import { ClassDashboardTab } from '@/app/[locale]/class-based/[id]/utils/class.constant';
 import { ContentType } from '@/app/[locale]/generate/components/ContentGenerationPreview';
 
 export const ROUTES = Object.freeze({
@@ -76,27 +75,7 @@ export const ROUTES = Object.freeze({
     ADMIN_FEEDBACK_UPDATE: (id: string | number) => `/admin/feedback/${id}`,
     ADMIN_FEEDBACK_AUTO_IGNORE: '/admin/feedback/ops/auto-ignore',
 
-    // ======================= CLASS BASED ROUTES ========================
-    CLASS_BASED: '/class-based',
-    CLASS_BASED_ID: (classId: string | number) => `/class-based/${classId}`,
-    CLASS_BASED_ID_GENERATE: (classId: string | number) => `/class-based/${classId}/generate`,
-    CLASS_BASED_ID_STUDENTS: (classId: string | number) => `/class-based/${classId}/students`,
-    ASSIGNMENT_DETAILS: ({ classId, assignmentId }: { classId: number; assignmentId: number }) =>
-        `/class-based/${classId}/assignments/${assignmentId}/details`,
-    CLASS_TOPIC_WORKSPACE: ({
-        classId,
-        topicId,
-        tab,
-    }: {
-        classId: number;
-        topicId: number;
-        tab?: ContentType | null;
-    }) => (tab ? `/class-based/${classId}/topics/${topicId}?tab=${tab}` : `/class-based/${classId}/topics/${topicId}`),
-
     MINDMAP_EDIT: (topicId: string | number) => `/mindmap/${topicId}`,
-    MINDMAP_VIEW: (topicId: string | number) => `/mindmap/view/${topicId}`,
-    CLASS_MINDMAP_VIEW: (classId: string | number, topicId: string | number) =>
-        `/class-based/${classId}/mindmap/${topicId}`,
 
     QUIZ_START: (topicId: string | number) => `/quiz/${topicId}/quiz-type`,
     QUIZ_EDIT: (topicId: string | number) => `/question/edit/${topicId}`,
@@ -104,42 +83,6 @@ export const ROUTES = Object.freeze({
     // ======================= GAMES ========================
     FLASHCARDS_BRAIN_CHASE: (topicId: string | number) => `/games/brain-chase?topicId=${topicId}`,
     FLASHCARDS_MEMORY_MATCH: (topicId: string | number) => `/games/memory-match?topicId=${topicId}`,
-
-    // ======================= TEACHER ROUTES ========================
-
-    TEACHER: {
-        HOME: '/teacher/home',
-        CLASS_BASED: '/teacher/class-based',
-        CLASS_BASED_ID: (classId: string | number, defaultTab?: ClassDashboardTab) =>
-            `/teacher/class-based/${classId}${defaultTab ? `?defaultTab=${defaultTab}` : ''}`,
-        CLASS_BASED_ID_GENERATE: (classId: string | number) => `/teacher/class-based/${classId}/generate`,
-        CLASS_BASED_ID_STUDENTS: (classId: string | number) => `/teacher/class-based/${classId}/students`,
-        CLASS_BASED_ID_MINDMAP_EDIT: (classId: string | number, topicId: string | number) =>
-            `/teacher/class-based/${classId}/mindmap/${topicId}`,
-        CLASS_BASED_ID_ASSIGNMENTS: (classId: string | number) => `/teacher/class-based/${classId}/assignments`,
-        CLASS_BASED_ID_ASSIGNMENT_ID_EDIT: ({ classId, assignmentId }: { classId: number; assignmentId: number }) =>
-            `/teacher/class-based/${classId}/assignments/${assignmentId}/edit`,
-        CLASS_BASED_ID_ASSIGNMENT_ID_DETAILS: ({ classId, assignmentId }: { classId: number; assignmentId: number }) =>
-            `/teacher/class-based/${classId}/assignments/${assignmentId}/details`,
-        CLASS_BASED_ID_LEARNING_MATERIAL: (classId: string | number) =>
-            `/teacher/class-based/${classId}/learning-material`,
-
-        CLASS_TOPIC_WORKSPACE: ({ classId, topicId }: { classId: number; topicId: number }) =>
-            `/teacher/class-based/${classId}/topics/${topicId}`,
-        CLASS_BASED_ID_CLASS_QUIZ_LIST: (classId: number) => `/teacher/class-based/${classId}`,
-        CLASS_BASED_ID_CLASS_QUIZ_EDIT: (classId: number, classQuizId: number) =>
-            `/teacher/class-based/${classId}/class-quiz/${classQuizId}/edit`,
-        CLASS_BASED_ID_CLASS_QUIZ_ACTIVITY: (classId: number, classQuizId: number) =>
-            `/teacher/class-based/${classId}/activities/${classQuizId}`,
-    },
-
-    // ======================= STUDENT ROUTES ========================
-    STUDENT: {
-        CLASS_BASED_ID_CLASS_QUIZ_START: (classId: number, classQuizId: number) =>
-            `/class-based/${classId}/class-quiz/${classQuizId}/start`,
-        CLASS_BASED_ID_CLASS_QUIZ_SUBMIT: (classId: number, classQuizId: number, attemptId: number) =>
-            `/class-based/${classId}/class-quiz/${classQuizId}/submit?attemptId=${attemptId}`,
-    },
 });
 
 // Route groups for easier management

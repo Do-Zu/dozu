@@ -2,7 +2,6 @@ import { BadRequest } from '@/core/error';
 import { flashcardsTable, SelectMindmap } from '@/models';
 import {
     deleteMindmapByTopicId,
-    getFlashcardClassProgress,
     getFlashcardProgress,
     getFlashcardsByNodeId,
     getMindmapByTopicId,
@@ -10,8 +9,6 @@ import {
 } from '@/repositories/mindmap/mindmap.repo';
 import { and, eq, inArray, sql, SQL } from 'drizzle-orm';
 import db from '@/libs/drizzleClient.lib';
-import { IStudentInClass } from '@/types/class-based-learning/classEnrollment.type';
-import classEnrollmentService from '../class-based-learning/classEnrollment.service';
 import { NodeStat } from '@/types/mindmap/nodeStat.type';
 
 export const getSingleNodeService = async (topicId: number, nodeId: string) => {
@@ -102,24 +99,6 @@ export const getFlashcardsOfNodeWithSummaryService = async (
     //get user id
 
     return { flashcards: result, summaryData: summaryData };
-};
-
-export const getFlashcardsOfNodeWithClassProgressSummaryService = async (
-    //todo:Split to repo layer
-    classId: number,
-    nodeId: string
-) => {
-    //todo:type array
-    const studentResult: IStudentInClass[] = await classEnrollmentService.getStudentsInClass(classId);
-    const studentIds: number[] = studentResult.map(student => student.userId);
-
-    const flashcardResult = await getFlashcardsByNodeId(nodeId);
-    const flashcardIds: number[] = flashcardResult.map(flashcard => flashcard.flashcardId);
-
-    const summaryData = await getFlashcardClassProgress(studentIds, flashcardIds);
-    //get user id
-
-    return { flashcards: flashcardResult, summaryData: summaryData };
 };
 
 // export const getProgressOfNodeService = async (

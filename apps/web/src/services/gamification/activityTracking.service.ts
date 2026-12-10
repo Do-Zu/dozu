@@ -6,7 +6,7 @@ export enum ActivityType {
     QUIZ_COMPLETION = 'quiz_completion',
     MINDMAP_INTERACTION = 'mindmap_interaction',
     LESSON_COMPLETION = 'lesson_completion',
-    STUDY_SESSION = 'study_session'
+    STUDY_SESSION = 'study_session',
 }
 
 export interface LearningActivity {
@@ -32,9 +32,8 @@ class ActivityTrackingService {
 
     /**
      * Track a learning activity and potentially update streak
-     * Note: Streak update requires classId (class-based learning only)
      */
-    async trackActivity(activity: LearningActivity, classId?: number): Promise<void> {
+    async trackActivity(activity: LearningActivity): Promise<void> {
         try {
             const today = this.getDateString(new Date());
             const activityKey = `${today}-${activity.type}`;
@@ -50,11 +49,9 @@ class ActivityTrackingService {
             this.dailyActivities.add(activityKey);
             this.saveDailyActivities();
 
-            // Update streak if this is the first meaningful activity today and classId is provided
-            if (this.isFirstMeaningfulActivityToday(today) && classId) {
-                await gamificationService.updateStreak(classId);
-            } else if (this.isFirstMeaningfulActivityToday(today) && !classId) {
-                console.warn('⚠️ Cannot update streak: classId is required but not provided');
+            // Update streak if this is the first meaningful activity today
+            if (this.isFirstMeaningfulActivityToday(today)) {
+                await gamificationService.updateStreak();
             }
         } catch (error) {
             console.error('Error tracking activity:', error);
@@ -66,7 +63,7 @@ class ActivityTrackingService {
      */
     hasActivityToday(): boolean {
         const today = this.getDateString(new Date());
-        return Array.from(this.dailyActivities).some(key => key.startsWith(today));
+        return Array.from(this.dailyActivities).some((key) => key.startsWith(today));
     }
 
     /**
@@ -74,13 +71,13 @@ class ActivityTrackingService {
      */
     getTodayActivityCount(): number {
         const today = this.getDateString(new Date());
-        return Array.from(this.dailyActivities).filter(key => key.startsWith(today)).length;
+        return Array.from(this.dailyActivities).filter((key) => key.startsWith(today)).length;
     }
 
     /**
      * Track flashcard review completion
      */
-    async trackFlashcardReview(flashcardId: number, score: number, duration: number, classId?: number): Promise<void> {
+    async trackFlashcardReview(flashcardId: number, score: number, duration: number): Promise<void> {
         await this.trackActivity({
             type: ActivityType.FLASHCARD_REVIEW,
             timestamp: Date.now(),
@@ -88,15 +85,15 @@ class ActivityTrackingService {
                 flashcardId,
                 score,
                 duration,
-                pointsEarned: this.calculateFlashcardPoints(score)
-            }
-        }, classId);
+                pointsEarned: this.calculateFlashcardPoints(score),
+            },
+        });
     }
 
     /**
      * Track quiz completion
      */
-    async trackQuizCompletion(quizId: number, score: number, duration: number, classId?: number): Promise<void> {
+    async trackQuizCompletion(quizId: number, score: number, duration: number): Promise<void> {
         await this.trackActivity({
             type: ActivityType.QUIZ_COMPLETION,
             timestamp: Date.now(),
@@ -104,30 +101,30 @@ class ActivityTrackingService {
                 quizId,
                 score,
                 duration,
-                pointsEarned: this.calculateQuizPoints(score)
-            }
-        }, classId);
+                pointsEarned: this.calculateQuizPoints(score),
+            },
+        });
     }
 
     /**
      * Track mindmap interaction
      */
-    async trackMindmapInteraction(topicId: number, duration: number, classId?: number): Promise<void> {
+    async trackMindmapInteraction(topicId: number, duration: number): Promise<void> {
         await this.trackActivity({
             type: ActivityType.MINDMAP_INTERACTION,
             timestamp: Date.now(),
             metadata: {
                 topicId,
                 duration,
-                pointsEarned: this.calculateMindmapPoints(duration)
-            }
-        }, classId);
+                pointsEarned: this.calculateMindmapPoints(duration),
+            },
+        });
     }
 
     /**
      * Track lesson completion
      */
-    async trackLessonCompletion(topicId: number, score: number, duration: number, classId?: number): Promise<void> {
+    async trackLessonCompletion(topicId: number, score: number, duration: number): Promise<void> {
         await this.trackActivity({
             type: ActivityType.LESSON_COMPLETION,
             timestamp: Date.now(),
@@ -135,49 +132,45 @@ class ActivityTrackingService {
                 topicId,
                 score,
                 duration,
-                pointsEarned: this.calculateLessonPoints(score)
-            }
-        }, classId);
+                pointsEarned: this.calculateLessonPoints(score),
+            },
+        });
     }
 
     /**
      * Track study session
      */
-    async trackStudySession(params: StudySessionParams, classId?: number): Promise<StudySessionResult> {
-            this.validateStudySessionParams(params);
+    async trackStudySession(params: StudySessionParams): Promise<StudySessionResult> {
+        this.validateStudySessionParams(params);
 
-            // Calculate points based on duration and quality
-            const pointsEarned = this.calculateStudySessionPoints(params);
+        // Calculate points based on duration and quality
+        const pointsEarned = this.calculateStudySessionPoints(params);
 
-            // Track the activity
-            await this.trackActivity({
-                type: ActivityType.STUDY_SESSION,
-                timestamp: Date.now(),
-                metadata: {
-                    topicId: params.topicId,
-                    duration: params.duration,
-                    pointsEarned,
-                    ...params.metadata
-                }
-            }, classId);
-
-            return {
-                success: true,
+        // Track the activity
+        await this.trackActivity({
+            type: ActivityType.STUDY_SESSION,
+            timestamp: Date.now(),
+            metadata: {
+                topicId: params.topicId,
+                duration: params.duration,
                 pointsEarned,
-                streakUpdated: !!classId, // Only update streak if classId is provided
-                message: `Study session tracked! Earned ${pointsEarned} points.`
-            };
+                ...params.metadata,
+            },
+        });
+
+        return {
+            success: true,
+            pointsEarned,
+            streakUpdated: true,
+            message: `Study session tracked! Earned ${pointsEarned} points.`,
+        };
     }
 
     /**
      * Manual streak update (for testing)
-     * Note: Requires classId for class-based learning streaks
      */
-    async manualStreakUpdate(classId: number): Promise<void> {
-        if (!classId) {
-            throw new Error('classId is required to update streak');
-        }
-        await gamificationService.updateStreak(classId);
+    async manualStreakUpdate(): Promise<void> {
+        await gamificationService.updateStreak();
     }
 
     // Private helper methods
@@ -187,12 +180,12 @@ class ActivityTrackingService {
             ActivityType.QUIZ_COMPLETION,
             ActivityType.LESSON_COMPLETION,
             ActivityType.MINDMAP_INTERACTION,
-            ActivityType.STUDY_SESSION
+            ActivityType.STUDY_SESSION,
         ];
 
         const todayMeaningfulActivities = Array.from(this.dailyActivities)
-            .filter(key => key.startsWith(today))
-            .filter(key => meaningfulActivities.some(type => key.includes(type)));
+            .filter((key) => key.startsWith(today))
+            .filter((key) => meaningfulActivities.some((type) => key.includes(type)));
 
         return todayMeaningfulActivities.length === 1; // First meaningful activity
     }
@@ -205,7 +198,7 @@ class ActivityTrackingService {
         try {
             const stored = localStorage.getItem('daily_learning_activities');
             const data = stored ? JSON.parse(stored) : {};
-            
+
             this.lastActivityDate = data.date || null;
             this.dailyActivities = new Set(data.activities || []);
 
@@ -227,7 +220,7 @@ class ActivityTrackingService {
         try {
             const data = {
                 date: this.lastActivityDate,
-                activities: Array.from(this.dailyActivities)
+                activities: Array.from(this.dailyActivities),
             };
             localStorage.setItem('daily_learning_activities', JSON.stringify(data));
         } catch (error) {
@@ -255,16 +248,16 @@ class ActivityTrackingService {
 
     private calculateStudySessionPoints(params: StudySessionParams): number {
         const basePoints = Math.min(params.duration * 2, 200); // 2 points per minute, max 200 for 100+ minutes
-        
+
         // Bonus points for longer sessions
         let bonusPoints = 0;
         if (params.duration >= 60) bonusPoints += 50; // 1+ hour bonus
         if (params.duration >= 120) bonusPoints += 50; // 2+ hour bonus
-        
+
         // Difficulty bonus
         if (params.metadata?.difficulty === 'hard') bonusPoints += 25;
         else if (params.metadata?.difficulty === 'medium') bonusPoints += 10;
-        
+
         return Math.round(basePoints + bonusPoints);
     }
 
@@ -272,19 +265,20 @@ class ActivityTrackingService {
         if (!params.userId || typeof params.userId !== 'string') {
             throw new Error('Valid userId is required');
         }
-        
+
         if (!params.duration || params.duration <= 0) {
             throw new Error('Duration must be greater than 0');
         }
-        
-        if (params.duration > 480) { // 8 hours max
+
+        if (params.duration > 480) {
+            // 8 hours max
             throw new Error('Duration cannot exceed 480 minutes (8 hours)');
         }
-        
+
         if (params.topicId && (typeof params.topicId !== 'number' || params.topicId <= 0)) {
             throw new Error('topicId must be a positive number if provided');
         }
-        
+
         if (params.metadata?.difficulty && !['easy', 'medium', 'hard'].includes(params.metadata.difficulty)) {
             throw new Error('Difficulty must be easy, medium, or hard');
         }

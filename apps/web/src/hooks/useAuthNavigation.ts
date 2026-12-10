@@ -64,7 +64,7 @@ export function useAuthNavigation() {
     /**
      * Checks if a user has a specific role (case-insensitive)
      * @param user - The user object to check
-     * @param role - The role to check for ('admin', 'teacher', 'user')
+     * @param role - The role to check for ('admin', 'user')
      * @returns Boolean indicating if the user has the specified role
      */
     const hasRole = useCallback((user: User | null, role: string): boolean => {
@@ -88,18 +88,6 @@ export function useAuthNavigation() {
         [hasRole],
     );
 
-    /**
-     * Checks if a user has teacher role (case-insensitive)
-     * @param user - The user object to check
-     * @returns Boolean indicating if the user is a teacher
-     */
-    const isTeacher = useCallback(
-        (user: User | null): boolean => {
-            return hasRole(user, USER_ROLES.TEACHER);
-        },
-        [hasRole],
-    );
-
     // ==================== AUTHENTICATION FLOW HANDLERS ====================
     /**
      * Handles navigation after successful login
@@ -112,10 +100,6 @@ export function useAuthNavigation() {
             try {
                 if (isAdmin(user)) {
                     return navigate(ROUTES.ADMIN);
-                }
-
-                if (isTeacher(user)) {
-                    return navigate(ROUTES.TEACHER.HOME);
                 }
 
                 // Create redirect chain for users who need intermediate steps
@@ -404,7 +388,6 @@ export function useAuthNavigation() {
         // Role checking utilities
         hasRole,
         isAdmin,
-        isTeacher,
 
         // Current state and utilities
         userType,

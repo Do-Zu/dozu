@@ -16,7 +16,6 @@ import NotificationScheduler from './services/notification/notification.schedule
 import { createServer } from 'http';
 import { webSocketService } from './libs/websocket/socket.io';
 // import { notificationWebSocketService } from './libs/websocket/notification.websocket';
-import { quizActivityWebSocketService } from './libs/websocket/quizActivity.websocket';
 import { jobQueue } from './libs/queue';
 import { closeDatabaseOnShutdownMessage } from './desktop/db/shutdown';
 import { createHealthHandler, readiness } from './desktop/readiness';
@@ -84,10 +83,6 @@ webSocketService.initialize(httpServer);
 // Initialize Notification WebSocket service
 // This reuses the same Socket.IO instance from base service to avoid conflicts
 // notificationWebSocketService.initialize(httpServer);
-
-// Initialize Quiz Activity WebSocket service
-// This reuses the same Socket.IO instance for realtime quiz activity tracking
-quizActivityWebSocketService.initialize(httpServer);
 
 // Bind the port at once so the supervisor can poll /health; the gate above answers 503 until the
 // Desktop App's database is open and migrated (readiness), so no request sees an unmigrated database.

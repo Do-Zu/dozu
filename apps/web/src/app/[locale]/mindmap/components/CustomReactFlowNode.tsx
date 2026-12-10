@@ -13,7 +13,6 @@ import {
     toggleNodeSelection,
 } from '@/stores/features/mindmap/selectedNodeSlice';
 import { getRouter } from '@/utils/routerService';
-import CommentThread from '../../class-based/components/comment/CommentThread';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpenIcon, Target, CheckCircle, MoreHorizontal, Plus, Minus } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';

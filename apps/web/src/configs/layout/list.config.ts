@@ -44,27 +44,6 @@ export const layoutConfigs: PageLayoutConfig[] = [
         isDisplayFooter: false,
         isDisplaySidebar: true,
     },
-    {
-        pathPattern: '/${locale}/class-based/*/topics/*',
-        isDisplayHeader: false,
-        isDisplayFooter: false,
-        isDisplaySidebar: true,
-    },
-    {
-        pathPattern: '/${locale}/teacher/class-based/*/topics/*',
-        isDisplayHeader: false,
-        isDisplayFooter: false,
-        isDisplaySidebar: true,
-    },
 ];
 
-export const displayPackagesConfigs = [
-    {
-        pathPattern: '/${locale}/*/teacher/*',
-        isDisplayPackage: false,
-    },
-    {
-        pathPattern: '/${locale}/*/class-based/*',
-        isDisplayPackage: false,
-    },
-];
+export const displayPackagesConfigs: { pathPattern: string; isDisplayPackage: boolean }[] = [];

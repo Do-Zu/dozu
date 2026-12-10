@@ -3,10 +3,9 @@ import { postRequest } from '@/api/api';
 import { IFlashcardWithServer, handleConvertToFlashcardsSubmitted } from '../../flashcards/components/FlashcardEditor';
 import { handleConvertToQuestionsSubmitted } from '../../question/utils/handleConvertToQuestionsSubmitted';
 import { ContentType } from '../components/ContentGenerationPreview';
-import topicService, { ICreateTopicForClassPayload, ICreateTopicPayload } from '@/services/topic/topic.service';
+import topicService, { ICreateTopicPayload } from '@/services/topic/topic.service';
 import { IQuestion } from '@/app/[locale]/question/types/question.type';
 import flashcardService from '@/services/flashcard/flashcard.service';
-import teacherTopicService from '@/services/class-based-learning/teacher/teacherTopic.service';
 import { RESOURCE_CONTENT_TYPE, ResourceContentType } from '../constants/resource';
 import { VideoInfo } from '../stores/features/contentExtractionSlice';
 import { UploadFileResponse } from '@/components/generative/types';
@@ -15,12 +14,6 @@ import { ITranscriptSegment } from '../../topics/[topicId]/(topic)/types';
 
 export interface CreateContentParams {
     topic: ICreateTopicPayload;
-    contentType: ContentType | null;
-    contentData: any;
-}
-
-export interface CreateContentForClassParams {
-    topic: ICreateTopicForClassPayload;
     contentType: ContentType | null;
     contentData: any;
 }
@@ -139,52 +132,6 @@ export class ContentCreationService {
 
             return { success: true, topicId };
         } catch (error) {
-            return {
-                success: false,
-                error: error instanceof Error ? error.message : 'Unknown error occurred',
-            };
-        }
-    }
-
-    static async createContentForClass(params: CreateContentForClassParams): Promise<ContentCreationResult> {
-        const { topic, contentType, contentData } = params;
-        const { classId, name, description, imageFile } = topic;
-
-        try {
-            // Phase 1: Create topic in a specific class
-            const data = await teacherTopicService.createTopicForClass({
-                classId,
-                name,
-                description,
-                imageFile,
-            });
-
-            const topic = data;
-
-            if (!topic) {
-                return { success: false, error: 'Failed to create topic' };
-            }
-
-            const { topicId } = topic;
-
-            // Phase 2: Save content based on type
-            switch (contentType) {
-                case 'flashcard':
-                    await this.saveFlashcards(topicId, contentData);
-                    break;
-                case 'quiz':
-                    await this.saveQuiz(topicId, contentData as IQuestion[]);
-                    break;
-                case 'mindmap':
-                    await this.saveMindmap(topicId, contentData);
-                    break;
-                default:
-                    return { success: false, error: `Unsupported content type: ${contentType}` };
-            }
-
-            return { success: true, topicId, topicName: topic.name };
-        } catch (error) {
-            console.error('Content creation failed:', error);
             return {
                 success: false,
                 error: error instanceof Error ? error.message : 'Unknown error occurred',

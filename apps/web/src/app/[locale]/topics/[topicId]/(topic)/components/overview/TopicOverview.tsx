@@ -14,8 +14,6 @@ import topicService, { IUpdateTopicPayload } from '@/services/topic/topic.servic
 import { IUpdateTopicResponse } from '@/app/[locale]/topics/types/topic.type';
 import toastHelper from '@/utils/toast.helper';
 import { useValidateTopic } from '@/app/[locale]/topics/hooks/useTopics';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
-import { UserRoleEnum } from '@/utils/constants/roles';
 import { useRequireTopic } from '../../context/useRequireTopic';
 
 interface StatCardProps {
@@ -40,23 +38,7 @@ const StatCard = ({ icon, value, label, description, bgColorClass, dotColorClass
     </div>
 );
 
-interface PersonalProps {
-    mode: MODE_ACCESS_PAGE_ROLE.personal;
-    role?: undefined;
-}
-
-interface StudentProps {
-    mode: MODE_ACCESS_PAGE_ROLE.classBased;
-    role: UserRoleEnum.USER;
-}
-interface TeacherProps {
-    mode: MODE_ACCESS_PAGE_ROLE.classBased;
-    role: UserRoleEnum.TEACHER;
-}
-
-type Props = PersonalProps | StudentProps | TeacherProps;
-
-export default function TopicOverview({ mode, role }: Props) {
+export default function TopicOverview() {
     const tCommon = useTranslations('common');
     const tTopic = useTranslations('topic');
     const topicLabel = tTopic('topic');
@@ -98,22 +80,18 @@ export default function TopicOverview({ mode, role }: Props) {
             <div>
                 <div className="flex items-center gap-4">
                     <h1 className="text-2xl font-extrabold tracking-tight lg:text-4xl">{topic.name}</h1>
-                    {mode === MODE_ACCESS_PAGE_ROLE.personal || role === 'teacher' ? (
-                        <>
-                            <Button variant="ghost" size="icon" onClick={handleUpdateModalOpen}>
-                                <SquarePen className="h-6 w-6 text-muted-foreground" />
-                                <span className="sr-only">Edit Topic</span>
-                            </Button>
+                    <Button variant="ghost" size="icon" onClick={handleUpdateModalOpen}>
+                        <SquarePen className="h-6 w-6 text-muted-foreground" />
+                        <span className="sr-only">Edit Topic</span>
+                    </Button>
 
-                            <UpdateTopicModal
-                                isOpen={isEditOpen}
-                                setIsOpen={setIsEditOpen}
-                                topic={editingTopic}
-                                onSubmit={handleUpdateSubmit}
-                                loading={updateTopicLoading}
-                            />
-                        </>
-                    ) : null}
+                    <UpdateTopicModal
+                        isOpen={isEditOpen}
+                        setIsOpen={setIsEditOpen}
+                        topic={editingTopic}
+                        onSubmit={handleUpdateSubmit}
+                        loading={updateTopicLoading}
+                    />
                 </div>
 
                 <p className="text-lg text-muted-foreground mt-2">

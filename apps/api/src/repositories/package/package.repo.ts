@@ -115,7 +115,6 @@ class PackageRepository {
                 packageId: topicsTable.packageId,
                 name: topicsTable.name,
                 description: topicsTable.description,
-                classId: topicsTable.classId,
             });
         return result as TopicInPackageRecord | undefined;
     }

@@ -3,15 +3,11 @@
 import Link from 'next/link';
 import { RootState } from '@/stores/store';
 import { useSelector } from 'react-redux';
-import { useRoleChecker } from '@/hooks/useRoleChecker';
 import { Fragment } from 'react';
-import { ShowIf } from '../ui/ShowIf';
-import { LearningModeSelect } from './LearningModeSelect';
 import Pomodoro from '../pomodoro/Pomodoro';
 import Image from 'next/image';
 
 export default function Navbar() {
-    const { isStudent } = useRoleChecker();
     const { isDisplay: isDisplayPomodoro } = useSelector((state: RootState) => state.pomodoro);
 
     return (
@@ -27,10 +23,6 @@ export default function Navbar() {
                     <Link href="/" className="text-lg font-bold ">
                         Dozu
                     </Link>
-
-                    <ShowIf when={isStudent}>
-                        <LearningModeSelect />
-                    </ShowIf>
                 </div>
 
                 <div className="flex items-center gap-3">

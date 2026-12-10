@@ -4,7 +4,6 @@ export interface ITopic {
     name: string;
     description: string;
     createdAt: Date;
-    classId?: number;
     imageUrl?: string;
     flashcardCounts?: IFlashcardCounts;
     hasProgress?: boolean;
@@ -25,9 +24,3 @@ export type ICreateTopicBody = Pick<ITopic, 'name' | 'description'> & {
 export type ICreateTopicResponse = Pick<ITopic, 'topicId' | 'name' | 'description' | 'createdAt' | 'imageUrl'>;
 export type IUpdateTopicBody = Pick<ITopic, 'name' | 'description'> & { imageFile?: File | null };
 export type IUpdateTopicResponse = Pick<ITopic, 'topicId' | 'name' | 'description' | 'imageUrl'>;
-
-export type ICreateTopicForClassBody = Pick<ITopic, 'name' | 'description'> & {
-    inputSetId?: number;
-    imageFile?: File | null;
-};
-export type ICreateTopicForClassResponse = ICreateTopicResponse;
