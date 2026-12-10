@@ -5,11 +5,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
 import { defaultLearnerUser, learnerUserType, userFromLearner } from '@/lib/learner';
 import { getLearner } from '@/services/learner/learner.service';
-import { getAllFeatureBelongPlan, getCurrentPlanSubscription } from '@/services/features/feature.service';
-import { ICurrentPlan } from '@/services/features/feature.type';
 import { User, UserType } from '@/types/auth';
 import { getUserType } from '@/utils/auth/redirectService';
-import { isEmpty, safeDestructure } from '@/utils';
 
 interface AuthContextType {
     user: User | null | undefined;
@@ -17,14 +14,12 @@ interface AuthContextType {
     isAuthenticated: boolean;
     hasCompletedOnboarding: boolean;
     userType: UserType;
-    currentPlanUser: ICurrentPlan | null;
     setAuthData: (userData: User) => void;
     clearAuthData: () => void;
     hasRole: (role: string) => boolean;
     hasPermission: (permission: string) => boolean;
     updateUser: (userData: Partial<User>) => void;
     markOnboardingComplete: () => void;
-    refreshUserPlan: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,15 +29,12 @@ function WebsiteAuthProvider({ children }: { children: ReactNode }) {
 
     const { isAuthenticated, user, setAuthData, updateUser, clearAuthData, markOnboardingComplete } = useAuthStorage();
 
-    const [currentPlanUser, setCurrentPlanUser] = useState<ICurrentPlan | null>(null)
-
     const checkAuthStatus = useCallback(async () => {
         try {
             setIsLoading(true);
 
             if (!isAuthenticated) {
                 clearAuthData();
-                setCurrentPlanUser(null);
                 return;
             }
         } catch (error) {
@@ -52,45 +44,9 @@ function WebsiteAuthProvider({ children }: { children: ReactNode }) {
         }
     }, [isAuthenticated]);
 
-    const getUserCurrentPlan = useCallback(async () => {
-        const { data } = await getCurrentPlanSubscription();
-
-        const { plan, subscription } = data;
-
-        if (!plan || !plan?.planId) {
-            setCurrentPlanUser(null);
-            return;
-        }
-
-        const { data: features } = await getAllFeatureBelongPlan(plan.planId);
-
-        if (isEmpty(features)) {
-            setCurrentPlanUser(null);
-            return;
-        }
-
-        const { createdAt, currentPeriodEnd, currentPeriodStart, updatedAt, status } = safeDestructure(subscription);
-
-        const subscriptionInfoCache = { createdAt, currentPeriodEnd, currentPeriodStart, updatedAt, status };
-
-        const planWithFeatures = {
-            plan,
-            features,
-            subscription: subscriptionInfoCache,
-        };
-
-        setCurrentPlanUser(planWithFeatures);
-    }, []);
-
     useEffect(() => {
         checkAuthStatus();
     }, []);
-
-    useEffect(() => {
-        if (isAuthenticated && isEmpty(currentPlanUser)) {
-            getUserCurrentPlan();
-        }
-    }, [isAuthenticated]);
 
     const hasRole = useCallback(
         (role: string): boolean => {
@@ -118,16 +74,14 @@ function WebsiteAuthProvider({ children }: { children: ReactNode }) {
             isNewUser,
             hasCompletedOnboarding,
             userType,
-            currentPlanUser,
             setAuthData,
             clearAuthData,
             hasRole,
             hasPermission,
             updateUser,
             markOnboardingComplete,
-            refreshUserPlan: getUserCurrentPlan,
         };
-    }, [user, isLoading, currentPlanUser, clearAuthData]);
+    }, [user, isLoading, clearAuthData]);
 
     return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }
@@ -139,7 +93,6 @@ function WebsiteAuthProvider({ children }: { children: ReactNode }) {
  * Service has answered GET /api/learner (at most a few seconds), so first-run onboarding is known.
  */
 const noop = () => undefined;
-const noopAsync = async () => undefined;
 
 function DesktopAuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User>(defaultLearnerUser);
@@ -183,14 +136,12 @@ function DesktopAuthProvider({ children }: { children: ReactNode }) {
             isAuthenticated: true,
             hasCompletedOnboarding: user.hasCompletedOnboarding,
             userType: learnerUserType(user),
-            currentPlanUser: null,
             setAuthData: noop,
             clearAuthData: noop,
             hasRole: (role: string) => user.roles.includes(role),
             hasPermission: (permission: string) => user.permissions.includes(permission),
             updateUser,
             markOnboardingComplete,
-            refreshUserPlan: noopAsync,
         }),
         [user, isLoading, updateUser, markOnboardingComplete],
     );

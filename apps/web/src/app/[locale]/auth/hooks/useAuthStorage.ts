@@ -19,8 +19,6 @@ export function useAuthStorage() {
         MODE_ACCESS_PAGE_ROLE.personal,
     );
 
-    const [currentPlan, setCurrentPlan, removeCurrentPlanSession] = useSessionStorage('currentPlanUser');
-
     const [redirectChain, setRedirectChain, removeRedirectChain] =
         useSessionStorage<string>('auth_redirect_destination');
 
@@ -56,7 +54,6 @@ export function useAuthStorage() {
         removeLoginStatus();
         removeLearningMode();
         removeRedirectChain();
-        removeCurrentPlanSession();
     }, [removeUser, removeLoginStatus, removeLearningMode]);
 
     const isAuthenticated = useCallback(() => {
