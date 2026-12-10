@@ -3,7 +3,7 @@ import { IS_DESKTOP_TARGET, launchTokenHeaders } from '@/lib/desktop-target';
 
 /** The part of EventSource that the hooks use. */
 export interface EventSourceLike {
-    onopen: ((event?: Event) => void) | null;
+    onopen: ((event: Event) => void) | null;
     onerror: ((event: Event) => void) | null;
     onmessage: ((event: MessageEvent) => void) | null;
     close(): void;
@@ -25,7 +25,7 @@ export function openEventSource(url: string, options: { withCredentials?: boolea
         openWhenHidden: true,
         async onopen(response) {
             if (!response.ok) throw new Error(`SSE ${response.status}`);
-            source.onopen?.();
+            source.onopen?.(new Event('open'));
         },
         onmessage(message) {
             source.onmessage?.(new MessageEvent('message', { data: message.data }));
