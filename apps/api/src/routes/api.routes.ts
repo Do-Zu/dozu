@@ -35,8 +35,6 @@ import './package/package.routes';
 import './content/content.routes';
 import './embedding/embedding.route';
 import './image/image.routes';
-import './mediaTranscription/mediaTranscription.routes';
-import './convert/convert.routes';
 import './feedback/feedback.routes';
 import './youtube/youtube.routes';
 

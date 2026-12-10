@@ -14,6 +14,4 @@ export const resolveDataPath = (configuredPath: string | undefined, fallback: st
 export const runtimePaths = {
     logs: resolveDataPath(process.env.LOG_DIR, 'logs'),
     uploads: resolveDataPath(process.env.UPLOAD_DIR, 'uploads'),
-    convertUploads: resolveDataPath(process.env.UPLOAD_CONVERT_FILE_DIR, 'uploads/convert'),
-    convertOutputs: resolveDataPath(process.env.OUTPUT_CONVERT_FILE_DIR, 'outputs/convert'),
 };

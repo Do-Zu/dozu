@@ -19,5 +19,4 @@ ignoredBuiltDependencies:
   - fsevents
   - msgpackr-extract
   - msw
-  - puppeteer
   - unrs-resolver

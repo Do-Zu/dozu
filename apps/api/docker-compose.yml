@@ -44,17 +44,6 @@ services:
         networks:
             - dozu-app-network
 
-    whisper-service:
-        container_name: whisper-service
-        build:
-            context: ./containers/whisper
-            dockerfile: Dockerfile
-        restart: always
-        ports:
-            - '8624:8624'
-        networks:
-            - dozu-app-network
-
     postgres:
         container_name: postgres-db
         image: postgres:17
@@ -77,21 +66,6 @@ services:
             timeout: 5s
             retries: 5
             start_period: 10s
-
-    gotenberg:
-        container_name: gotenberg
-        image: gotenberg/gotenberg:8
-        restart: always
-        ports:
-            - '3224:3000'
-        networks:
-            - dozu-app-network
-        healthcheck:
-            test: ['CMD', 'curl', '-f', 'http://localhost:3000/health']
-            interval: 30s
-            timeout: 10s
-            retries: 3
-            start_period: 15s
 
 networks:
     dozu-app-network:

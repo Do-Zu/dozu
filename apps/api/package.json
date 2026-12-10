@@ -34,9 +34,7 @@
         "docker:build:db:postgres": "docker-compose -f containers/database/postgres/docker-compose.yml build",
         "docker:logs:db:postgres": "docker-compose -f containers/database/postgres/docker-compose.yml logs -f postgres",
         "docker:restart:db:postgres": "docker-compose -f containers/database/postgres/docker-compose.yml restart",
-        "docker:clean:db:postgres": "docker-compose -f containers/database/postgres/docker-compose.yml down -v --remove-orphans",
-        "docker:whisper:build": "docker build -f containers/whisper/Dockerfile -t whisper-service containers/whisper",
-        "docker:whisper:run": "docker run --rm -p 8624:8624 --name whisper-service whisper-service"
+        "docker:clean:db:postgres": "docker-compose -f containers/database/postgres/docker-compose.yml down -v --remove-orphans"
     },
     "engines": {
         "node": ">=20"
@@ -99,7 +97,6 @@
         "drizzle-orm": "0.41.0",
         "express": "^4.21.2",
         "express-validator": "7.2.1",
-        "form-data": "4.0.5",
         "google-auth-library": "9.15.1",
         "helmet": "8.1.0",
         "jsonwebtoken": "9.0.2",
@@ -113,7 +110,6 @@
         "pdf-lib": "1.17.1",
         "pg": "8.14.1",
         "pg-boss": "12.41.0",
-        "puppeteer": "24.32.0",
         "sanitize-filename": "1.6.3",
         "socket.io": "4.8.1",
         "unpdf": "2.2.3",
