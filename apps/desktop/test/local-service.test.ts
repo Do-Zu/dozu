@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
 import path from 'node:path';
 import { localServiceEnv, localServiceSpec, resolveLocalServiceEntry } from '../src/service/local-service';
 
@@ -40,5 +41,25 @@ describe('local service spec', () => {
     it('finds apps/api/dist/index.js next to the desktop app, with an override', () => {
         expect(resolveLocalServiceEntry(path.join('r', 'apps', 'desktop'), {})).toBe(path.resolve('r', 'apps', 'api', 'dist', 'index.js'));
         expect(resolveLocalServiceEntry('x', { DOZU_API_ENTRY: 'custom.js' })).toBe(path.resolve('custom.js'));
+    });
+
+    it('hands the launch token to the process by environment only: not in its arguments, not in the log', () => {
+        const calls: any[] = [];
+        const logged: string[] = [];
+        const api = { fork: (m: string, a: string[], o: any) => (calls.push({ m, a, o }), { pid: 1, on: () => {}, kill: () => true }) };
+        const spec = localServiceSpec({ utilityProcess: api, entry: 'E:\api\index.js', dataDir: 'D:\data', log: (l) => logged.push(l), baseEnv: {} });
+        spec.launch({ port: 1234, token: 'tok-9f8e7d', attempt: 1 });
+        expect(calls[0].o.env.DOZU_LAUNCH_TOKEN).toBe('tok-9f8e7d');
+        expect(JSON.stringify(calls[0].a)).not.toContain('tok-9f8e7d');
+        expect(logged.join(' ')).not.toContain('tok-9f8e7d');
+    });
+
+    it('the main process never puts the token on the command line, in a log line, or in settings', () => {
+        const main = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'main.ts'), 'utf8');
+        const preload = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'preload.ts'), 'utf8');
+        expect(main).not.toMatch(/additionalArguments/);
+        expect(preload).not.toMatch(/process\.argv/);
+        const logLines = main.split(/\r?\n/).filter((l) => /\blog\(|console\./.test(l));
+        expect(logLines.filter((l) => /token/i.test(l))).toEqual([]);
     });
 });

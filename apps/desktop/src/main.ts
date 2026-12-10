@@ -10,6 +10,7 @@ import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
 import { SidecarInfo, SidecarStoppedError } from './supervisor/types';
 import { errorPage, startingPage } from './window/error-page';
+import { launchConfigFor } from './window/launch-config';
 import { isAllowedNavigation } from './window/navigation';
 
 const LOCALES = ['en', 'vi'] as const;
@@ -121,7 +122,7 @@ function registerAppProtocol(apiBase: () => string) {
     });
 }
 
-function createWindow(additionalArguments: string[]): BrowserWindow {
+function createWindow(): BrowserWindow {
     const w = new BrowserWindow({
         width: 1280,
         height: 860,
@@ -131,7 +132,6 @@ function createWindow(additionalArguments: string[]): BrowserWindow {
             sandbox: true,
             contextIsolation: true,
             nodeIntegration: false,
-            additionalArguments,
         },
     });
     w.webContents.setWindowOpenHandler(({ url }) => {
@@ -156,7 +156,7 @@ function replaceWindow(next: BrowserWindow) {
 }
 
 function showStatus(url: string) {
-    const w = createWindow([]);
+    const w = createWindow();
     replaceWindow(w);
     void w.loadURL(url);
 }
@@ -180,16 +180,16 @@ async function startLocalService(): Promise<void> {
         if (info.state === 'ready') ready = true;
     });
     try {
-        const info = await sup.start();
-        openApp(info, sup.launchToken);
+        await sup.start();
+        openApp();
     } catch (e) {
         if (e instanceof SidecarStoppedError) return; // quitting: no error page
         showFailure((e as Error).message);
     }
 }
 
-function openApp(info: SidecarInfo, token: string) {
-    const w = createWindow([`--dozu-api-base=${info.baseUrl}`, `--dozu-launch-token=${token}`]);
+function openApp() {
+    const w = createWindow();
     replaceWindow(w);
     void w.loadURL(devUiUrl ?? `${APP_ORIGIN}/`);
 }
@@ -215,6 +215,17 @@ app.on('window-all-closed', () => {
     if (platform.quitWhenAllWindowsClosed) app.quit();
 });
 
+// The preload asks for the Local Service address and the per-launch token. Answered for the Dozu UI's top frame only,
+// never written to disk or logged; the token is not on the renderer's command line.
+ipcMain.on('dozu:launch-config', (e) => {
+    e.returnValue = launchConfigFor({
+        frameUrl: e.senderFrame?.url,
+        isMainFrame: !!e.senderFrame && e.senderFrame === e.sender.mainFrame,
+        devUiUrl,
+        apiBase: supervisor?.info().baseUrl ?? '',
+        token: supervisor?.launchToken ?? '',
+    });
+});
 ipcMain.on('dozu:set-locale', (_e, locale: unknown) => {
     if (typeof locale === 'string') localeStore.set(locale);
 });
