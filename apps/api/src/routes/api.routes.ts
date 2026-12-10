@@ -32,7 +32,6 @@ import './feynman/feynman.routes';
 import './backlog/backlog.routes';
 import './anki-setting/ankiSetting.routes';
 import './package/package.routes';
-import './comment/comment.routes';
 import './content/content.routes';
 import './embedding/embedding.route';
 import './image/image.routes';
