@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { withAuth } from '@/hoc/withAuth';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 
 // Dynamically import CardImport with no SSR
 const GeneratePage = dynamic(() => import('./components/GeneratePage'), {
@@ -27,7 +26,7 @@ export default function HomePage() {
                 </div>
             }
         >
-            <AuthComponent mode={MODE_ACCESS_PAGE_ROLE.personal} />
+            <AuthComponent />
         </Suspense>
     );
 }

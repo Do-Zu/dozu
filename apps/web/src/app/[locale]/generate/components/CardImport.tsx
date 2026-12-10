@@ -20,18 +20,15 @@ import { useContentGeneration } from '../hooks/useContentGeneration';
 import { useCardImportDispatch, useCardImportSelector } from '../hooks/useReduxStore';
 import { ApiResponsePubGenContent, ISseData } from '../types';
 import { URL_API_GENERATE } from '../utils/constant';
-import { ClassPropsInGenerate } from './GeneratePage';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 import { EXTRACTION_TAB, IMPORT_METHOD, RESOURCE_CONTENT_TYPE } from '../constants/resource';
 import { isEmpty } from '@/utils';
 
 interface CardImportProps {
     onOpenChange?: (open: boolean) => void;
     onComplete?: (data: unknown) => void;
-    classProps: ClassPropsInGenerate;
 }
 
-const CardImport: React.FC<CardImportProps> = ({ onComplete = () => {}, classProps }) => {
+const CardImport: React.FC<CardImportProps> = ({ onComplete = () => {} }) => {
     const dispatch = useCardImportDispatch();
     const t = useTranslations('generate.cardImport');
     const tTextUrlTab = useTranslations('generate.textUrlTab');
@@ -57,20 +54,8 @@ const CardImport: React.FC<CardImportProps> = ({ onComplete = () => {}, classPro
         jobId ? `/event/generate/job/${jobId}` : null,
     );
 
-    const {
-        dataGenerated,
-        setDataGenerated,
-        isTopicModalOpen,
-        setIsTopicModalOpen,
-        handleOnClickSave,
-
-        isCreateFeedModalOpen,
-        setIsCreateFeedModalOpen,
-        handleCreateFeedModalOpen,
-        handleCreateFeedClick,
-        defaultFeed,
-        handleCancelFeedClick,
-    } = useContentGeneration({ sseData, sseStatus, classProps });
+    const { dataGenerated, setDataGenerated, isTopicModalOpen, setIsTopicModalOpen, handleOnClickSave } =
+        useContentGeneration({ sseData, sseStatus });
 
     const handleRequestGenContent = async () => {
         let content = '';
@@ -166,13 +151,6 @@ const CardImport: React.FC<CardImportProps> = ({ onComplete = () => {}, classPro
                         isTopicModalOpen={isTopicModalOpen}
                         setIsTopicModalOpen={setIsTopicModalOpen}
                         onSave={handleOnClickSave}
-                        shouldCreateFeed={classProps.mode === MODE_ACCESS_PAGE_ROLE.classBased}
-                        isFeedModalOpen={isCreateFeedModalOpen}
-                        setIsFeedModalOpen={setIsCreateFeedModalOpen}
-                        openFeedModal={handleCreateFeedModalOpen}
-                        onSaveFeed={handleCreateFeedClick}
-                        defaultFeed={defaultFeed}
-                        onCancelFeed={handleCancelFeedClick}
                     />
                 );
 
