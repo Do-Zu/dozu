@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
 import { openUpgradeModal } from '@/stores/features/subscription/subscriptionUtils';
 import { getTimestampWithClientOffset } from '@/utils';
 import { ROUTES } from '@/utils/constants/routes';
@@ -37,8 +38,9 @@ const requestInterceptor = Axios.interceptors.request.use(
             config.headers['Content-Type'] = 'application/json';
         }
 
-        // If the user is authenticated, attach the token to the request
-        const userString = localStorage.getItem('user'); //get user object saved in localStorage
+        // The Desktop App has no sign-in and no token: the Local Service answers to the Learner.
+        // The Website attaches the token of the signed-in user.
+        const userString = IS_DESKTOP_TARGET ? null : localStorage.getItem('user'); //get user object saved in localStorage
 
         if (userString) {
             const userObject = JSON.parse(userString);
@@ -76,7 +78,7 @@ const responseInterceptor = Axios.interceptors.response.use(
         const originalRequest = error.config;
         if (error.response) {
             // Handle errors based on HTTP status codes (e.g., 401 Unauthorized, 500 Server Error)
-            if (error.response.status === 401 && !originalRequest._retry) {
+            if (!IS_DESKTOP_TARGET && error.response.status === 401 && !originalRequest._retry) {
                 //checks if already retried
                 originalRequest._retry = true; // Mark the request as retried to avoid infinite loops.
                 try {
