@@ -11,7 +11,6 @@ export interface StreakProgressData {
     completionPercentage?: number;
     score?: number;
     timeSpent?: number;
-    classId?: number; // Optional classId for class-based learning streaks
     metadata?: {
         attempts?: number;
         lastPosition?: number;
@@ -32,24 +31,21 @@ class StreakProgressService {
         try {
             // 1. Update or create progress record
             const progressResult = await this.updateProgressRecord(data);
-            
+
             // 2. Check if this activity qualifies for streak update
             const shouldUpdateStreak = this.shouldUpdateStreak(data);
-            
+
             let streakResult = false;
             if (shouldUpdateStreak) {
-                // 3. Update streak if activity qualifies and classId is provided
-                streakResult = await this.updateStreak(data.userId, data.classId);
+                // 3. Update the Learner's streak if the activity qualifies
+                streakResult = await this.updateStreak();
             }
-            
+
             return {
                 progressUpdated: progressResult,
                 streakUpdated: streakResult,
-                message: streakResult 
-                    ? 'Progress and streak updated successfully!' 
-                    : 'Progress updated successfully!'
+                message: streakResult ? 'Progress and streak updated successfully!' : 'Progress updated successfully!',
             };
-            
         } catch (error) {
             throw new Error('Failed to track learning activity');
         }
@@ -60,14 +56,12 @@ class StreakProgressService {
      */
     private async updateProgressRecord(data: StreakProgressData): Promise<boolean> {
         try {
-            
             // Check if progress record exists
             const existingProgress = await progressService.getAllProgress({
                 userId: data.userId,
                 topicId: data.topicId || data.contentId,
-                contentType: data.contentType
+                contentType: data.contentType,
             });
-
 
             if (existingProgress.length > 0) {
                 // Update existing progress
@@ -80,9 +74,9 @@ class StreakProgressService {
                     metadata: {
                         ...data.metadata,
                         timeSpent: data.timeSpent,
-                    }
+                    },
                 };
-                
+
                 await progressService.updateProgress(progressId, updateData);
             } else {
                 // Create new progress record
@@ -96,12 +90,12 @@ class StreakProgressService {
                     metadata: {
                         ...data.metadata,
                         timeSpent: data.timeSpent,
-                    }
+                    },
                 } as IProgressCreate;
-                
+
                 await progressService.createProgress(createData);
             }
-            
+
             return true;
         } catch (error) {
             return false;
@@ -115,7 +109,7 @@ class StreakProgressService {
         // Only update streak for meaningful learning activities
         const qualifyingStatuses = [ProgressStatus.IN_PROGRESS, ProgressStatus.COMPLETED];
         const qualifyingContentTypes = [ContentType.FLASHCARD, ContentType.QUIZ];
-        
+
         return (
             qualifyingStatuses.includes(data.status) &&
             qualifyingContentTypes.includes(data.contentType) &&
@@ -124,19 +118,11 @@ class StreakProgressService {
     }
 
     /**
-     * Update user's streak
-     * Note: Requires classId for class-based learning streaks
-     * If classId is not provided, streak update will be skipped
+     * Update the Learner's streak
      */
-    private async updateStreak(userId: string, classId?: number): Promise<boolean> {
+    private async updateStreak(): Promise<boolean> {
         try {
-            // Only update streak if classId is provided (streaks are class-specific)
-            if (!classId) {
-                console.warn('updateStreak: classId is required but not provided. Skipping streak update.');
-                return false;
-            }
-            // Call gamification service to update streak
-            await gamificationService.updateStreak(classId);
+            await gamificationService.updateStreak();
             return true;
         } catch (error) {
             console.error('Error updating streak:', error);
@@ -157,23 +143,23 @@ class StreakProgressService {
             // Get progress data for the last 30 days
             const thirtyDaysAgo = new Date();
             thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-            
+
             const progressData = await progressService.getAllProgress({
                 userId: userId,
                 fromDate: thirtyDaysAgo,
-                contentType: ContentType.FLASHCARD // Focus on flashcard learning
+                contentType: ContentType.FLASHCARD, // Focus on flashcard learning
             });
 
             // Calculate streak based on daily learning activity
             const streakData = this.calculateStreakFromProgress(progressData);
-            
+
             return streakData;
         } catch (error) {
             return {
                 currentStreak: 0,
                 longestStreak: 0,
                 lastStudyDate: null,
-                streakActive: false
+                streakActive: false,
             };
         }
     }
@@ -189,8 +175,8 @@ class StreakProgressService {
     } {
         // Group progress by date
         const dailyActivity = new Map<string, boolean>();
-        
-        progressData.forEach(progress => {
+
+        progressData.forEach((progress) => {
             const date = new Date(progress.lastInteractionAt).toDateString();
             dailyActivity.set(date, true);
         });
@@ -202,16 +188,14 @@ class StreakProgressService {
         let lastStudyDate: Date | null = null;
 
         const today = new Date();
-        const dates = Array.from(dailyActivity.keys()).sort((a, b) => 
-            new Date(b).getTime() - new Date(a).getTime()
-        );
+        const dates = Array.from(dailyActivity.keys()).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
 
         // Calculate current streak (consecutive days from today backwards)
         for (let i = 0; i < 30; i++) {
             const checkDate = new Date(today);
             checkDate.setDate(checkDate.getDate() - i);
             const dateString = checkDate.toDateString();
-            
+
             if (dailyActivity.has(dateString)) {
                 currentStreak++;
                 if (!lastStudyDate) {
@@ -220,24 +204,24 @@ class StreakProgressService {
             } else {
                 // Allow grace period: streak continues if studied yesterday
                 if (i > 1) {
-                    break;  // Break if gap is more than 1 day
+                    break; // Break if gap is more than 1 day
                 }
             }
         }
 
         // Calculate longest streak by checking consecutive days
-        const sortedDates = Array.from(dailyActivity.keys()).sort((a, b) => 
-            new Date(a).getTime() - new Date(b).getTime() // Sort from oldest to newest
+        const sortedDates = Array.from(dailyActivity.keys()).sort(
+            (a, b) => new Date(a).getTime() - new Date(b).getTime(), // Sort from oldest to newest
         );
-        
+
         tempStreak = 1; // Start with 1 for the first date
         longestStreak = 1; // Minimum streak is 1
-        
+
         for (let i = 1; i < sortedDates.length; i++) {
             const currentDate = new Date(sortedDates[i]);
             const previousDate = new Date(sortedDates[i - 1]);
             const dayDiff = Math.floor((currentDate.getTime() - previousDate.getTime()) / (1000 * 60 * 60 * 24));
-            
+
             if (dayDiff === 1) {
                 // Consecutive day
                 tempStreak++;
@@ -247,7 +231,7 @@ class StreakProgressService {
                 tempStreak = 1; // Reset to 1 for the current date
             }
         }
-        
+
         // Update longest streak with the final temp streak
         longestStreak = Math.max(longestStreak, tempStreak);
 
@@ -255,7 +239,7 @@ class StreakProgressService {
             currentStreak,
             longestStreak,
             lastStudyDate,
-            streakActive: currentStreak > 0
+            streakActive: currentStreak > 0,
         };
     }
 
@@ -267,11 +251,10 @@ class StreakProgressService {
         topicId: string,
         flashcardsStudied: number,
         accuracy: number,
-        timeSpent: number
+        timeSpent: number,
     ): Promise<{ progressUpdated: boolean; streakUpdated: boolean; message: string }> {
-        
         const status = flashcardsStudied > 0 ? ProgressStatus.IN_PROGRESS : ProgressStatus.NOT_STARTED;
-        
+
         const result = await this.trackLearningActivity({
             userId,
             contentId: topicId,
@@ -282,10 +265,10 @@ class StreakProgressService {
             timeSpent,
             metadata: {
                 attempts: 1,
-                answers: { flashcardsStudied, accuracy }
-            }
+                answers: { flashcardsStudied, accuracy },
+            },
         });
-        
+
         return result;
     }
 
@@ -297,7 +280,7 @@ class StreakProgressService {
         quizId: string,
         score: number,
         timeSpent: number,
-        topicId?: string
+        topicId?: string,
     ): Promise<{ progressUpdated: boolean; streakUpdated: boolean; message: string }> {
         return this.trackLearningActivity({
             userId,
@@ -310,8 +293,8 @@ class StreakProgressService {
             timeSpent,
             metadata: {
                 attempts: 1,
-                answers: { score, timeSpent }
-            }
+                answers: { score, timeSpent },
+            },
         });
     }
 }
