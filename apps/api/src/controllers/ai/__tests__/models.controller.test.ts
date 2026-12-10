@@ -2,7 +2,7 @@
 const ai = { listConnectionModels: jest.fn() };
 jest.mock('@/ai', () => ({ listConnectionModels: ai.listConnectionModels }));
 
-import { modelsController } from '../models.controller';
+import { listModels } from '../models.controller';
 
 const fakeResponse = () => {
     const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
@@ -17,7 +17,7 @@ describe('GET /ai/models', () => {
         ai.listConnectionModels.mockResolvedValue(connections);
         const res = fakeResponse();
 
-        await modelsController.listModels({} as never, res as never);
+        await listModels({} as never, res as never);
 
         expect(res.status).toHaveBeenCalledWith(200);
         expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: { connections } }));

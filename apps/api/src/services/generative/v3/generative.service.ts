@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import { jobQueue, type JobQueue } from '@/libs/queue';
 import { BaseGenerativeService } from '../base/base.abstract';
-import { generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
+import { generatePromptText, promptTypeFor, TYPE_PROMPT } from '@/utils/prompt';
 import { v4 as uuidv4 } from 'uuid';
 import logger from '@/utils/logger';
 import { generateContentLocally } from '../local/localGeneration.service';
@@ -21,7 +21,7 @@ import {
 import { ContentGenerationJobDataInterface } from './types';
 import { STATUS_GEN } from '../utils/constant';
 import { HTTP_STATUS } from '@/constants/index.constant';
-import { isEmpty, isNilOrEmpty, lowercase, safeDestructure } from '@/utils/common';
+import { isEmpty, isNilOrEmpty, safeDestructure } from '@/utils/common';
 import type { LlmClient } from '@/ai';
 import { IGenerateOptions } from '@/dtos/generate/models/GenerateContentRequestInterface';
 import { DIFFICULTY, JOB_NAME, WORKER_NAME } from '../constants/constant';
@@ -39,16 +39,6 @@ import { DIFFICULTY, JOB_NAME, WORKER_NAME } from '../constants/constant';
  */
 
 export class GenerativeService extends BaseGenerativeService {
-    private readonly TYPE_PROMPT_MAPPING: Record<string, TYPE_PROMPT> = {
-        flashcard: 'FLASH_CARD',
-        quiz: 'QUIZ',
-        mindmap: 'MIND_MAP',
-        feynman_review: 'FEYNMAN_REVIEW',
-        feynman_question: 'FEYNMAN_QUESTION',
-        short_summary: 'SHORT_SUMMARY',
-        multi_node_flashcard: 'MULTI_NODE_FLASHCARD',
-    };
-
     private readonly MAX_JOB_RETRIES: number = 3;
     private readonly DEFAULT_MAX_TOKEN_CONFIG = 8000;
     private readonly DEFAULT_TEMP = 0.2;
@@ -187,8 +177,7 @@ export class GenerativeService extends BaseGenerativeService {
     }
 
     private mapRequestType(input: string): TYPE_PROMPT {
-        const key = lowercase(input);
-        return this.TYPE_PROMPT_MAPPING[key];
+        return promptTypeFor(input) as TYPE_PROMPT;
     }
 
     private mapConfigLLM(options?: IGenerateOptions) {
@@ -274,9 +263,7 @@ export class GenerativeService extends BaseGenerativeService {
     public async *streamGenerateContent(payload: GenerateContentRequestInterface, abortSignal?: AbortSignal) {
         const { content, type } = payload;
 
-        const key = lowercase(type);
-
-        const promptType = this.TYPE_PROMPT_MAPPING[key];
+        const promptType = promptTypeFor(type) as TYPE_PROMPT;
 
         const prompt = generatePromptText(content, promptType);
 

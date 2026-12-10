@@ -5,8 +5,8 @@ import type { ProviderResolver } from './types';
 export * from './types';
 export * from './errors';
 export { createStaticProviderResolver, createLegacyDbProviderResolver } from './providerResolver';
-export { parseModelSelection } from './selection';
-export { listProviderModels } from './listModels';
+export { parseModelSelection } from './modelSelection';
+export { listProviderModels } from './providerModels';
 export { createLlmClient, type LlmClient, type GenerateRequest } from './llmClient';
 
 /** The client every AI feature uses. Its resolver is the one place to swap when Provider Connections arrive (#79). */

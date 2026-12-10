@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-import { listProviderModels } from '../listModels';
+import { listProviderModels } from '../providerModels';
 import type { ProviderConnection } from '../types';
 
 const fetchReturning = (body: unknown, status = 200) =>

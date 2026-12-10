@@ -1,7 +1,7 @@
 import { llmClient, parseModelSelection, type LlmClient } from '@/ai';
 import { BadRequest } from '@/core/error';
 import { IGenerateOptions } from '@/dtos/generate/models/GenerateContentRequestInterface';
-import { DEFAULT_MAX_ITEM_GEN, generatePromptText, TYPE_PROMPT } from '@/utils/prompt';
+import { DEFAULT_MAX_ITEM_GEN, generatePromptText, promptTypeFor } from '@/utils/prompt';
 import { DIFFICULTY } from '../constants/constant';
 
 export interface StreamGenerationRequest {
@@ -9,16 +9,6 @@ export interface StreamGenerationRequest {
     type: string;
     options?: IGenerateOptions;
 }
-
-const PROMPT_TYPES: Record<string, TYPE_PROMPT> = {
-    flashcard: 'FLASH_CARD',
-    quiz: 'QUIZ',
-    mindmap: 'MIND_MAP',
-    feynman_review: 'FEYNMAN_REVIEW',
-    feynman_question: 'FEYNMAN_QUESTION',
-    short_summary: 'SHORT_SUMMARY',
-    multi_node_flashcard: 'MULTI_NODE_FLASHCARD',
-};
 
 const SAMPLING_BY_DIFFICULTY = {
     EASY: { temperature: 0.3, topP: 0.5 },
@@ -45,7 +35,7 @@ export function createStreamGenerationService(llm: LlmClient = llmClient) {
             const { content, type, options } = request;
 
             if (!content) throw new BadRequest('Content is required');
-            const promptType = typeof type === 'string' ? PROMPT_TYPES[type.toLowerCase()] : undefined;
+            const promptType = promptTypeFor(type);
             if (!promptType) throw new BadRequest(`Unsupported type "${type}"`);
             if ((options?.commonGenerateOptions?.numberOfItem ?? 0) > DEFAULT_MAX_ITEM_GEN) {
                 throw new BadRequest('Amount Item Request Over');
