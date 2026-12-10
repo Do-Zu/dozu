@@ -1,7 +1,6 @@
 import { PointsRepository } from '@/repositories/gamification/points.repo';
 import { Points, PointTransaction, POINT_RULES } from '@/models/gamification/points.model';
 import { progressRepository } from '@/repositories/progress/progress.repo';
-import topicRepo from '@/repositories/topic.repo';
 import { ContentType, ProgressStatus, IProgress } from '@/types/progress/progress.type';
 
 class PointsService {
@@ -23,27 +22,26 @@ class PointsService {
     };
   }
 
-  async awardPoints(userId: number, classId: number, points: number, type: string, description: string, relatedId?: number, relatedType?: string): Promise<Points> {
-    return await this.pointsRepo.awardPoints(userId, classId, points, type, description, relatedId, relatedType);
+  async awardPoints(userId: number, points: number, type: string, description: string, relatedId?: number, relatedType?: string): Promise<Points> {
+    return await this.pointsRepo.awardPoints(userId, points, type, description, relatedId, relatedType);
   }
 
-  async spendPoints(userId: number, classId: number, points: number, type: string, description: string): Promise<Points> {
-    return await this.pointsRepo.spendPoints(userId, classId, points, type, description);
+  async spendPoints(userId: number, points: number, type: string, description: string): Promise<Points> {
+    return await this.pointsRepo.spendPoints(userId, points, type, description);
   }
 
-  async getUserPoints(userId: number, classId: number): Promise<Points | null> {
-    return await this.pointsRepo.findByUserId(userId, classId);
+  async getUserPoints(userId: number): Promise<Points | null> {
+    return await this.pointsRepo.findByUserId(userId);
   }
 
-  async getPointHistory(userId: number, classId: number, limit: number = 50): Promise<PointTransaction[]> {
-    return await this.pointsRepo.getTransactionHistory(userId, classId, limit);
+  async getPointHistory(userId: number, limit: number = 50): Promise<PointTransaction[]> {
+    return await this.pointsRepo.getTransactionHistory(userId, limit);
   }
 
   // Award points for different activities
-  async awardLessonCompletion(userId: number, classId: number, lessonId: number): Promise<void> {
+  async awardLessonCompletion(userId: number, lessonId: number): Promise<void> {
     await this.awardPoints(
       userId,
-      classId,
       POINT_RULES.LESSON_COMPLETED,
       'lesson_completed',
       'Completed lesson',
@@ -52,7 +50,7 @@ class PointsService {
     );
   }
 
-  async awardQuizCompletion(userId: number, classId: number, quizId: number, score: number): Promise<void> {
+  async awardQuizCompletion(userId: number, quizId: number, score: number): Promise<void> {
     let points = 0;
     let description = '';
 
@@ -67,13 +65,12 @@ class PointsService {
       description = `Quiz completed (${score}%)`;
     }
 
-    await this.awardPoints(userId, classId, points, 'quiz_completed', description, quizId, 'quiz');
+    await this.awardPoints(userId, points, 'quiz_completed', description, quizId, 'quiz');
   }
 
-  async awardTopicCompletion(userId: number, classId: number, topicId: number): Promise<void> {
+  async awardTopicCompletion(userId: number, topicId: number): Promise<void> {
     await this.awardPoints(
       userId,
-      classId,
       POINT_RULES.TOPIC_COMPLETED,
       'topic_completed',
       'Completed topic',
@@ -82,10 +79,9 @@ class PointsService {
     );
   }
 
-  async awardFlashcardReview(userId: number, classId: number, flashcardId: number): Promise<void> {
+  async awardFlashcardReview(userId: number, flashcardId: number): Promise<void> {
     await this.awardPoints(
       userId,
-      classId,
       POINT_RULES.FLASHCARD_REVIEW,
       'flashcard_review',
       'Reviewed flashcard',
@@ -94,20 +90,19 @@ class PointsService {
     );
   }
 
-  async awardDailyGoal(userId: number, classId: number): Promise<void> {
+  async awardDailyGoal(userId: number): Promise<void> {
     await this.awardPoints(
       userId,
-      classId,
       POINT_RULES.DAILY_GOAL_REACHED,
       'daily_goal_reached',
       'Reached daily study goal'
     );
   }
 
-  // Get point summary for user in a class
-  async getPointSummary(userId: number, classId: number) {
-    const userPoints = await this.getUserPoints(userId, classId);
-    const recentTransactions = await this.getPointHistory(userId, classId, 10);
+  // Get the user's point summary
+  async getPointSummary(userId: number) {
+    const userPoints = await this.getUserPoints(userId);
+    const recentTransactions = await this.getPointHistory(userId, 10);
 
     if (!userPoints) {
       return {
@@ -135,33 +130,26 @@ class PointsService {
     };
   }
 
-  // Check if user can afford something in a class
-  async canAfford(userId: number, classId: number, cost: number): Promise<boolean> {
-    const userPoints = await this.getUserPoints(userId, classId);
+  // Check if user can afford something
+  async canAfford(userId: number, cost: number): Promise<boolean> {
+    const userPoints = await this.getUserPoints(userId);
     return userPoints ? userPoints.availablePoints >= cost : false;
   }
 
-  // Calculate learning statistics from point transactions and progress records for a specific class
-  async calculateLearningStatistics(userId: number, classId: number): Promise<{
+  // Calculate learning statistics from point transactions and progress records
+  async calculateLearningStatistics(userId: number): Promise<{
     totalLessonsCompleted: number;
     totalQuizzesCompleted: number;
     totalFlashcardsCompleted: number;
     averageScore: number;
   }> {
     try {
-      // Get all point transactions for this user in this class
-      const transactions = await this.getPointHistory(userId, classId, 1000);
+      // Get all point transactions for this user
+      const transactions = await this.getPointHistory(userId, 1000);
       
-      // Get all topics in this class
-      const topics = await topicRepo.getTopicsInClassForTeacher(classId);
-      const topicIds = topics.map(t => t.topicId);
-
       // Get all progress records for this user
       const allProgress = await progressRepository.findAllProgress({ userId });
       
-      // Filter progress by topics in this class
-      const classProgress = allProgress.filter(p => topicIds.includes(p.topicId));
-
       let totalLessonsCompleted = 0;
       let totalQuizzesCompleted = 0;
       let totalFlashcardsCompleted = 0;
@@ -174,7 +162,7 @@ class PointsService {
 
       // Group progress by topicId
       const progressByTopic = new Map<number, IProgress[]>();
-      for (const progress of classProgress) {
+      for (const progress of allProgress) {
         if (!progressByTopic.has(progress.topicId)) {
           progressByTopic.set(progress.topicId, []);
         }

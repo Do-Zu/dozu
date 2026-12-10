@@ -1,5 +1,5 @@
 import db, { Transaction } from '@/libs/drizzleClient.lib';
-import { flashcardsTable, itemSpacedRepetitionTrackingTable, usersTable } from '@/models';
+import { flashcardsTable, itemSpacedRepetitionTrackingTable } from '@/models';
 import { InsertMindmap, mindmapsTable, SelectMindmap } from '@/models/mindmap/mindmap.model';
 import { NodeStat } from '@/types/mindmap/nodeStat.type';
 import { and, eq, sql, inArray } from 'drizzle-orm';
@@ -85,34 +85,6 @@ export const getFlashcardProgress = async (userId: number, flashcardIds: number[
 
     return result[0];
 };
-export const getFlashcardClassProgress = async (userIds: number[], flashcardIds: number[]) => {
-    if (userIds.length === 0 || flashcardIds.length === 0) {
-        return [];
-    }
-    const result = await db
-        .select({
-            userId: itemSpacedRepetitionTrackingTable.userId,
-            userName: usersTable.fullName,
-            total: sql<number>`COUNT(*)`,
-            mature: sql<number>`COUNT(*) FILTER (WHERE ${itemSpacedRepetitionTrackingTable.reviewInterval} >= 21)`,
-        })
-        .from(itemSpacedRepetitionTrackingTable)
-        .innerJoin(
-            usersTable,
-            eq(usersTable.userId, itemSpacedRepetitionTrackingTable.userId) // join condition
-        )
-        .where(
-            and(
-                eq(itemSpacedRepetitionTrackingTable.type, 'flashcard'),
-                inArray(itemSpacedRepetitionTrackingTable.userId, userIds),
-                inArray(itemSpacedRepetitionTrackingTable.itemId, flashcardIds)
-            )
-        )
-        .groupBy(itemSpacedRepetitionTrackingTable.userId, usersTable.fullName); // <-- needed when using COUNT
-
-    return result;
-};
-
 export const deleteMindmapByTopicId = async (topicId: number, tx?: Transaction) => {
     const executor = tx ?? db;
     await executor.delete(mindmapsTable).where(eq(mindmapsTable.topicId, topicId));

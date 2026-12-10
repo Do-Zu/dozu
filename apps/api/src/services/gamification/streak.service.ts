@@ -27,7 +27,7 @@ class StreakService {
     return await this.profileRepo.getUserById(userId);
   }
 
-  async updateUserStreak(userId: number, classId: number): Promise<{
+  async updateUserStreak(userId: number): Promise<{
     currentStreak: number;
     isNewStreak: boolean;
     pointsEarned: number;
@@ -43,17 +43,15 @@ class StreakService {
     const today = getStartOfDayInTimezone(userTimezone);
     const yesterday = getYesterdayInTimezone(userTimezone);
 
-    // Get current streak data for this class
-    let streak = await this.streakRepo.getClassStreak(userId, classId);
+    // The Learner's streak lives on their users row
+    const streak = await this.streakRepo.getUserStreak(userId);
 
-    if (!streak) {
-      // Initialize streak for new user in this class
-      streak = await this.streakRepo.getClassStreak(userId, classId);
-      
-      // Use atomic update for first study session
-      const result = await this.streakRepo.atomicClassStreakUpdate(
+    // `users.last_study_date` defaults to the sign-up time, so "no streak yet" is a current streak of 0
+    // (the streak event of the day keeps this idempotent).
+    if (!streak || !streak.lastStudyDate || streak.currentStreak === 0) {
+      // First study session
+      const result = await this.streakRepo.atomicStreakUpdate(
         userId,
-        classId,
         today,
         'streak_restarted',
         POINT_RULES.STREAK_MAINTAINED,
@@ -65,7 +63,6 @@ class StreakService {
         // Award points for first study session
         await pointsService.awardPoints(
           userId,
-          classId,
           POINT_RULES.STREAK_MAINTAINED, 
           'first_study_session', 
           'Started your learning journey!'
@@ -122,9 +119,8 @@ class StreakService {
       }
 
       // Use atomic update
-      const result = await this.streakRepo.atomicClassStreakUpdate(
+      const result = await this.streakRepo.atomicStreakUpdate(
         userId,
-        classId,
         today,
         'streak_continued',
         pointsEarned,
@@ -136,7 +132,6 @@ class StreakService {
         // Award points
         await pointsService.awardPoints(
           userId,
-          classId,
           pointsEarned, 
           'streak_maintained', 
           `Maintained ${newCurrentStreak}-day streak!`
@@ -184,9 +179,8 @@ class StreakService {
       }
 
       // Use atomic update with freeze
-      const result = await this.streakRepo.atomicClassStreakUpdate(
+      const result = await this.streakRepo.atomicStreakUpdate(
         userId,
-        classId,
         today,
         'freeze_used',
         pointsEarned,
@@ -198,7 +192,6 @@ class StreakService {
         // Award points for maintaining streak with freeze
         await pointsService.awardPoints(
           userId,
-          classId,
           pointsEarned, 
           'streak_maintained', 
           `Maintained ${newCurrentStreak}-day streak (freeze used)`
@@ -232,9 +225,8 @@ class StreakService {
     }
 
     // Streak broken - reset with atomic update
-    const result = await this.streakRepo.atomicClassStreakUpdate(
+    const result = await this.streakRepo.atomicStreakUpdate(
       userId,
-      classId,
       today,
       'streak_broken',
       POINT_RULES.STREAK_MAINTAINED,
@@ -246,7 +238,6 @@ class StreakService {
       // Award points for restarting
       await pointsService.awardPoints(
         userId,
-        classId,
         POINT_RULES.STREAK_MAINTAINED, 
         'streak_restarted', 
         'Restarted learning streak'
@@ -271,31 +262,17 @@ class StreakService {
     }
   }
 
-  // DEPRECATED: Streak is now class-specific. Use getClassStreak(userId, classId) instead.
-  // This method is kept for backward compatibility but should not be used.
   async getUserStreak(userId: number): Promise<StreakData | null> {
-    throw new Error('getUserStreak is deprecated. Streak is now class-specific. Use getClassStreak(userId, classId) instead.');
+    return await this.streakRepo.getUserStreak(userId);
   }
 
-  async getClassStreak(userId: number, classId: number): Promise<StreakData | null> {
-    return await this.streakRepo.getClassStreak(userId, classId);
+  async buyStreakFreeze(userId: number, cost: number = 100): Promise<void> {
+    await this.streakRepo.atomicBuyStreakFreeze(userId, cost, 1);
   }
 
-  async initializeClassStreak(userId: number, classId: number): Promise<StreakData> {
-    return await this.streakRepo.initializeClassStreak(userId, classId);
-  }
-
-  async buyStreakFreeze(userId: number, classId: number, cost: number = 100): Promise<void> {
-    await this.streakRepo.atomicBuyStreakFreeze(userId, classId, cost, 1);
-  }
-
-  async giftStreakFreeze(userId: number, amount: number = 1): Promise<void> {
-    await this.streakRepo.incrementStreakFreeze(userId, amount);
-  }
-
-  // Get streak statistics for a class
-  async getClassStreakStats(userId: number, classId: number) {
-    const streak = await this.getClassStreak(userId, classId);
+  // Get the Learner's streak statistics
+  async getStreakStats(userId: number) {
+    const streak = await this.getUserStreak(userId);
     if (!streak) {
       return {
         currentStreak: 0,

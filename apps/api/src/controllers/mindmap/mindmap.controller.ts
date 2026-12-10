@@ -13,7 +13,6 @@ import {
     changeNodeIdOfFlashcardsService,
     deleteMindmapService,
     getFlashcardsOfNodeService,
-    getFlashcardsOfNodeWithClassProgressSummaryService,
     getFlashcardsOfNodeWithSummaryService,
     getMindmapAndProgressSummaryService,
     getSingleNodeService,
@@ -181,21 +180,6 @@ export const getFlashcardsOfNodeController = async (req: Request, res: Response)
 export const getProgressOfNodeController = async (req: Request, res: Response) => {
     const nodeId = req.params.nodeId;
     const result = await getFlashcardsOfNodeService(nodeId);
-    SuccessResponse.ok(res, result);
-};
-
-export const getClassProgressOfNodeController = async (req: Request, res: Response) => {
-    let { classId } = req.params as { classId: string | number };
-    classId = parseInt(classId as string);
-    if (isNaN(classId)) {
-        throw new BadRequest('Invalid param, cannot get students');
-    }
-
-    //  const studentResult: IStudentInClass[] = await classEnrollmentService.getStudentsInClass(classId);
-    //         // SuccessResponse.ok(res, result);
-
-    const nodeId = req.params.nodeId;
-    const result = await getFlashcardsOfNodeWithClassProgressSummaryService(classId, nodeId);
     SuccessResponse.ok(res, result);
 };
 

@@ -11,17 +11,11 @@ import { ContentType, ProgressStatus } from '@/types/progress/progress.type';
 export class PointsController {
   constructor() {}
 
-  // GET /api/gamification/points?classId=xxx
+  // GET /api/gamification/points
   getUserPoints = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const classId = req.query.classId ? parseInt(req.query.classId as string) : undefined;
-
-      if (!classId || isNaN(classId)) {
-        throw new BadRequest('classId query parameter is required and must be a valid number');
-      }
-
-      const points = await pointsService.getUserPoints(userId, classId);
+      const points = await pointsService.getUserPoints(userId);
       
       SuccessResponse.ok(res, points, 'User points retrieved successfully');
     } catch (error) {
@@ -35,7 +29,7 @@ export class PointsController {
     }
   };
 
-  // GET /api/gamification/points/user/:userId - For teachers to view student stats, or users to view their own stats
+  // GET /api/gamification/points/user/:userId - The Learner's own stats
   getUserGamificationStats = async (req: Request, res: Response): Promise<void> => {
     try {
       const currentUserId = getUserIdFromRequest(req);
@@ -51,18 +45,10 @@ export class PointsController {
       }
 
       // Get points summary (includes available & lifetime)
-      const classId = req.query.classId ? parseInt(req.query.classId as string) : undefined;
-      if (!classId || isNaN(classId)) {
-        throw new BadRequest('classId query parameter is required and must be a valid number');
-      }
-      const summary = await pointsService.getPointSummary(userId, classId);
+      const summary = await pointsService.getPointSummary(userId);
       
-      // Get streak data for this specific class
-      // If streak doesn't exist, initialize it
-      let streak = await streakService.getClassStreak(userId, classId);
-      if (!streak) {
-        streak = await streakService.initializeClassStreak(userId, classId);
-      }
+      // The Learner's streak (kept on the users row)
+      let streak = await streakService.getUserStreak(userId);
       
       // If streak is 0, try to recalculate from progress
       // This ensures streak is calculated from existing progress data
@@ -70,17 +56,17 @@ export class PointsController {
         try {
           // Try to update streak from progress (this will calculate streak from progress history)
           // This is a "silent" update - it won't award points if streak was already calculated
-          await streakService.updateUserStreak(userId, classId);
+          await streakService.updateUserStreak(userId);
           // Fetch updated streak
-          streak = await streakService.getClassStreak(userId, classId) || streak;
+          streak = await streakService.getUserStreak(userId) || streak;
         } catch (error) {
           // If update fails (e.g., no progress data), just use the initialized streak
           console.error('Failed to recalculate streak from progress:', error);
         }
       }
       
-      // Calculate learning statistics from point transactions for this class
-      const learningStats = await pointsService.calculateLearningStatistics(userId, classId);
+      // Calculate learning statistics from point transactions
+      const learningStats = await pointsService.calculateLearningStatistics(userId);
       
       // Combine into gamification stats format
       const gamificationStats = {
@@ -108,17 +94,11 @@ export class PointsController {
     }
   };
 
-  // GET /api/gamification/points/summary?classId=xxx
+  // GET /api/gamification/points/summary
   getPointSummary = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const classId = req.query.classId ? parseInt(req.query.classId as string) : undefined;
-
-      if (!classId || isNaN(classId)) {
-        throw new BadRequest('classId query parameter is required and must be a valid number');
-      }
-
-      const summary = await pointsService.getPointSummary(userId, classId);
+      const summary = await pointsService.getPointSummary(userId);
       
       SuccessResponse.ok(res, summary, 'Point summary retrieved successfully');
     } catch (error) {
@@ -132,18 +112,12 @@ export class PointsController {
     }
   };
 
-  // GET /api/gamification/points/history?classId=xxx
+  // GET /api/gamification/points/history
   getPointHistory = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const classId = req.query.classId ? parseInt(req.query.classId as string) : undefined;
-
-      if (!classId || isNaN(classId)) {
-        throw new BadRequest('classId query parameter is required and must be a valid number');
-      }
-
       const limit = parseInt(req.query.limit as string) || 50;
-      const history = await pointsService.getPointHistory(userId, classId, limit);
+      const history = await pointsService.getPointHistory(userId, limit);
       
       SuccessResponse.ok(res, history, 'Point history retrieved successfully');
     } catch (error) {
@@ -161,11 +135,7 @@ export class PointsController {
   spendPoints = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const { classId, points, type, description } = req.body;
-
-      if (!classId || typeof classId !== 'number') {
-        throw new BadRequest('classId is required and must be a number');
-      }
+      const { points, type, description } = req.body;
 
       const spend = Number(points);
       if (!Number.isFinite(spend) || !Number.isInteger(spend) || spend <= 0) {
@@ -178,7 +148,7 @@ export class PointsController {
         throw new BadRequest('Field "description" must be a non-empty string');
       }
 
-      const result = await pointsService.spendPoints(userId, classId, spend, type.trim(), description.trim());
+      const result = await pointsService.spendPoints(userId, spend, type.trim(), description.trim());
       
       SuccessResponse.ok(res, result, 'Points spent successfully');
     } catch (error) {
@@ -198,24 +168,17 @@ export class PointsController {
   awardLessonPoints = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const { lessonId, classId } = req.body;
+      const { lessonId } = req.body;
 
       if (!lessonId) {
         throw new BadRequest('Lesson ID is required');
       }
-      if (!classId || typeof classId !== 'number') {
-        throw new BadRequest('classId is required and must be a number');
-      }
-
       const topicId = parseInt(lessonId);
       
-      // Validate that the topic/lesson exists and belongs to the class
+      // Validate that the topic/lesson exists
       const topic = await topicRepo.getTopicById(topicId);
       if (!topic) {
         throw new BadRequest('Lesson not found');
-      }
-      if (topic.classId !== classId) {
-        throw new BadRequest('Lesson does not belong to the specified class');
       }
 
       // Check if lesson is already completed in progress
@@ -234,7 +197,7 @@ export class PointsController {
       }
 
       // Check if points were already awarded for this lesson
-      const pointHistory = await pointsService.getPointHistory(userId, classId, 100);
+      const pointHistory = await pointsService.getPointHistory(userId, 100);
       const alreadyAwarded = pointHistory.some(
         transaction => 
           transaction.type === 'lesson_completed' && 
@@ -246,7 +209,7 @@ export class PointsController {
         throw new BadRequest('Points for this lesson have already been awarded');
       }
 
-      await pointsService.awardLessonCompletion(userId, classId, topicId);
+      await pointsService.awardLessonCompletion(userId, topicId);
       
       SuccessResponse.ok(res, null, 'Lesson completion points awarded');
     } catch (error) {
@@ -264,16 +227,12 @@ export class PointsController {
   awardQuizPoints = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const { quizId, score, classId } = req.body;
+      const { quizId, score } = req.body;
 
       if (!quizId || score === undefined) {
         throw new BadRequest('Quiz ID and score are required');
       }
-      if (!classId || typeof classId !== 'number') {
-        throw new BadRequest('classId is required and must be a number');
-      }
-
-      await pointsService.awardQuizCompletion(userId, classId, parseInt(quizId), score);
+      await pointsService.awardQuizCompletion(userId, parseInt(quizId), score);
       
       SuccessResponse.ok(res, null, 'Quiz completion points awarded');
     } catch (error) {
@@ -291,16 +250,12 @@ export class PointsController {
   awardTopicPoints = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const { topicId, classId } = req.body;
+      const { topicId } = req.body;
 
       if (!topicId) {
         throw new BadRequest('Topic ID is required');
       }
-      if (!classId || typeof classId !== 'number') {
-        throw new BadRequest('classId is required and must be a number');
-      }
-
-      await pointsService.awardTopicCompletion(userId, classId, parseInt(topicId));
+      await pointsService.awardTopicCompletion(userId, parseInt(topicId));
       
       SuccessResponse.ok(res, null, 'Topic completion points awarded');
     } catch (error) {
@@ -318,16 +273,12 @@ export class PointsController {
   awardFlashcardPoints = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const { flashcardId, classId } = req.body;
+      const { flashcardId } = req.body;
 
       if (!flashcardId) {
         throw new BadRequest('Flashcard ID is required');
       }
-      if (!classId || typeof classId !== 'number') {
-        throw new BadRequest('classId is required and must be a number');
-      }
-
-      await pointsService.awardFlashcardReview(userId, classId, parseInt(flashcardId));
+      await pointsService.awardFlashcardReview(userId, parseInt(flashcardId));
       
       SuccessResponse.ok(res, null, 'Flashcard review points awarded');
     } catch (error) {
@@ -345,13 +296,7 @@ export class PointsController {
   awardDailyGoalPoints = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = getUserIdFromRequest(req);
-      const { classId } = req.body;
-
-      if (!classId || typeof classId !== 'number') {
-        throw new BadRequest('classId is required and must be a number');
-      }
-
-      await pointsService.awardDailyGoal(userId, classId);
+      await pointsService.awardDailyGoal(userId);
       
       SuccessResponse.ok(res, null, 'Daily goal points awarded');
     } catch (error) {

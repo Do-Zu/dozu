@@ -2,13 +2,14 @@ import { db } from '@/libs/drizzleClient.lib';
 import { pointsTable, pointTransactionTable, Points, PointsInsert, PointTransaction, PointTransactionInsert } from '@/models/gamification/points.model';
 import { eq, desc, and, gte, sql } from 'drizzle-orm';
 
+/** The Learner's points: one `points` row per user, every transaction keyed by `user_id`. */
 export class PointsRepository {
   
-  async findByUserId(userId: number, classId: number): Promise<Points | null> {
+  async findByUserId(userId: number): Promise<Points | null> {
     const result = await db()
       .select()
       .from(pointsTable)
-      .where(and(eq(pointsTable.userId, userId), eq(pointsTable.classId, classId)))
+      .where(eq(pointsTable.userId, userId))
       .limit(1);
     
     return result[0] || null;
@@ -23,11 +24,11 @@ export class PointsRepository {
     return result[0];
   }
 
-  async update(userId: number, classId: number, data: Partial<PointsInsert>): Promise<Points> {
+  async update(userId: number, data: Partial<PointsInsert>): Promise<Points> {
     const result = await db()
       .update(pointsTable)
       .set({ ...data, updatedAt: new Date() })
-      .where(and(eq(pointsTable.userId, userId), eq(pointsTable.classId, classId)))
+      .where(eq(pointsTable.userId, userId))
       .returning();
     
     return result[0];
@@ -42,16 +43,16 @@ export class PointsRepository {
     return result[0];
   }
 
-  async getTransactionHistory(userId: number, classId: number, limit: number = 100): Promise<PointTransaction[]> {
+  async getTransactionHistory(userId: number, limit: number = 100): Promise<PointTransaction[]> {
     return await db()
       .select()
       .from(pointTransactionTable)
-      .where(and(eq(pointTransactionTable.userId, userId), eq(pointTransactionTable.classId, classId)))
+      .where(eq(pointTransactionTable.userId, userId))
       .orderBy(desc(pointTransactionTable.createdAt))
       .limit(limit);
   }
 
-  async spendPoints(userId: number, classId: number, points: number, type: string, description: string): Promise<Points> {
+  async spendPoints(userId: number, points: number, type: string, description: string): Promise<Points> {
     if (!Number.isFinite(points) || !Number.isInteger(points) || points <= 0) {
       throw new Error('Invalid points: must be a positive integer');
     }
@@ -64,7 +65,6 @@ export class PointsRepository {
       })
       .where(and(
         eq(pointsTable.userId, userId),
-        eq(pointsTable.classId, classId),
         gte(pointsTable.availablePoints, points)
       ))
       .returning();
@@ -77,7 +77,6 @@ export class PointsRepository {
     // Record transaction
     await this.createTransaction({
       userId,
-      classId,
       points: -points, // Negative for spending
       type,
       description,
@@ -86,14 +85,14 @@ export class PointsRepository {
     return updatedPoints;
   }
 
-  async awardPoints(userId: number, classId: number, points: number, type: string, description: string, relatedId?: number, relatedType?: string): Promise<Points> {
+  async awardPoints(userId: number, points: number, type: string, description: string, relatedId?: number, relatedType?: string): Promise<Points> {
     // Use transaction to ensure atomicity of points update and transaction logging
     return await db().transaction(async (tx) => {
-      // Get or create user points record for this class
+      // Get or create the user's points record
       let userPoints = await tx
         .select()
         .from(pointsTable)
-        .where(and(eq(pointsTable.userId, userId), eq(pointsTable.classId, classId)))
+        .where(eq(pointsTable.userId, userId))
         .limit(1);
 
       if (!userPoints[0]) {
@@ -102,7 +101,6 @@ export class PointsRepository {
           .insert(pointsTable)
           .values({
             userId,
-            classId,
             totalPoints: points,
             availablePoints: points,
             lifetimePoints: points,
@@ -120,7 +118,7 @@ export class PointsRepository {
             lifetimePoints: sql`${pointsTable.lifetimePoints} + ${points}`,
             updatedAt: new Date(),
           })
-          .where(and(eq(pointsTable.userId, userId), eq(pointsTable.classId, classId)))
+          .where(eq(pointsTable.userId, userId))
           .returning();
         
         userPoints = updatedPoints;
@@ -131,7 +129,6 @@ export class PointsRepository {
         .insert(pointTransactionTable)
         .values({
           userId,
-          classId,
           points,
           type,
           description,
