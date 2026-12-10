@@ -113,3 +113,37 @@ describe('PATCH /api/learner', () => {
         expect(error).toMatchObject({ statusCode: 400 });
     });
 });
+
+describe('the Learner controller goes through ProfileService, not the repository', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('reads and updates the Learner via the service', async () => {
+        const { default: profileService } = await import('@/services/profile/profile.service');
+        const { getLearner, updateLearner } = await import('@/controllers/learner/learner.controller');
+        const getUserRecord = jest.spyOn(profileService, 'getUserRecord');
+        const updateUserRecord = jest.spyOn(profileService, 'updateUserRecord');
+
+        await call(updateLearner, { fullName: 'Linh' });
+        await call(getLearner);
+
+        expect(updateUserRecord).toHaveBeenCalledWith(LEARNER_ID, { fullName: 'Linh' });
+        expect(getUserRecord).toHaveBeenCalledWith(LEARNER_ID);
+    });
+
+    it('answers 404 when the Learner row is missing', async () => {
+        const { default: profileService } = await import('@/services/profile/profile.service');
+        const { getLearner } = await import('@/controllers/learner/learner.controller');
+        const { NotFoundError } = await import('@/core/error');
+        jest.spyOn(profileService, 'getUserRecord').mockRejectedValue(new NotFoundError('User not found'));
+
+        const { error } = await call(getLearner);
+
+        expect(error).toMatchObject({ statusCode: 404 });
+    });
+
+    it('does not import the repository at all', () => {
+        const source = fs.readFileSync(path.resolve(__dirname, '../learner.controller.ts'), 'utf8');
+
+        expect(source).not.toMatch(/repositories\//);
+    });
+});

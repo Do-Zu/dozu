@@ -1,11 +1,9 @@
 import type { Request, Response } from 'express';
-import { BadRequest, NotFoundError } from '@/core/error';
+import { BadRequest } from '@/core/error';
 import { SuccessResponse } from '@/core/success';
-import ProfileRepository from '@/repositories/profile/profile.repo';
+import profileService from '@/services/profile/profile.service';
 import type { SelectUser } from '@/models/user.model';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
-
-const profiles = new ProfileRepository();
 
 /** What the Learner can see and change about themselves. Never the password hash, role or verification flags. */
 const toLearnerView = (user: SelectUser) => ({
@@ -56,13 +54,12 @@ const parseUpdate = (body: unknown) => {
 
 /** GET /api/learner: the one Learner of this installation. */
 export const getLearner = async (req: Request, res: Response): Promise<void> => {
-    const user = await profiles.getUserById(getUserIdFromRequest(req));
-    if (!user) throw new NotFoundError('Learner not found');
+    const user = await profileService.getUserRecord(getUserIdFromRequest(req));
     SuccessResponse.ok(res, toLearnerView(user));
 };
 
 /** PATCH /api/learner: change the Learner's own details. */
 export const updateLearner = async (req: Request, res: Response): Promise<void> => {
-    const user = await profiles.updateProfile(getUserIdFromRequest(req), parseUpdate(req.body));
+    const user = await profileService.updateUserRecord(getUserIdFromRequest(req), parseUpdate(req.body));
     SuccessResponse.ok(res, toLearnerView(user), 'Learner updated');
 };
