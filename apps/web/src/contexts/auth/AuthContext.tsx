@@ -3,7 +3,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
-import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
 import { defaultLearnerUser, learnerUserType, userFromLearner } from '@/lib/learner';
 import { getLearner } from '@/services/learner/learner.service';
 import { getAllFeatureBelongPlan, getCurrentPlanSubscription } from '@/services/features/feature.service';
@@ -200,7 +199,7 @@ function DesktopAuthProvider({ children }: { children: ReactNode }) {
 }
 
 // Chosen at build time, so the Desktop bundle carries none of the Website's sign-in state.
-export const AuthProvider = IS_DESKTOP_TARGET ? DesktopAuthProvider : WebsiteAuthProvider;
+export const AuthProvider = process.env.NEXT_PUBLIC_DOZU_TARGET === 'desktop' ? DesktopAuthProvider : WebsiteAuthProvider;
 
 export const useAuth = () => {
     const context = useContext(AuthContext);

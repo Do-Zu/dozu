@@ -1,9 +1,11 @@
 import axios from 'axios';
-import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
 import { openUpgradeModal } from '@/stores/features/subscription/subscriptionUtils';
 import { getTimestampWithClientOffset } from '@/utils';
 import { ROUTES } from '@/utils/constants/routes';
 import toastHelper from '@/utils/toast.helper';
+
+// Written out here (not imported) so the bundler folds it and drops the Website's token code from the Desktop build.
+const IS_DESKTOP_TARGET = process.env.NEXT_PUBLIC_DOZU_TARGET === 'desktop';
 
 const BASE_URL_MAI_API = process.env.NEXT_PUBLIC_API_URL;
 
