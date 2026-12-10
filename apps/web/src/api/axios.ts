@@ -1,5 +1,4 @@
 import axios from 'axios';
-import { openUpgradeModal } from '@/stores/features/subscription/subscriptionUtils';
 import { getTimestampWithClientOffset } from '@/utils';
 import { ROUTES } from '@/utils/constants/routes';
 import toastHelper from '@/utils/toast.helper';
@@ -119,9 +118,6 @@ const responseInterceptor = Axios.interceptors.response.use(
                 // Redirect to login page or show login modal
             } else if (error.response.status === 500) {
                 console.error('Server error occurred. Please try again later.');
-            } else if (error.response.status === 402) {
-                console.error("Payment required - User's plan may have expired or is not valid.");
-                openUpgradeModal();
             } else {
                 console.error('API Error:', error.response.data.message || error.message);
             }

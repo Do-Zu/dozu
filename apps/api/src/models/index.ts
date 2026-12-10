@@ -59,11 +59,6 @@ export * from '@/models/auth/rolePermission.model';
 
 export * from '@/models/auth/changePasswordRequest.model';
 
-//payment
-export * from '@/models/subscription';
-
-export * from '@/models/payment';
-
 // class based learning
 export * from '@/models/class-based-learning/class.model';
 

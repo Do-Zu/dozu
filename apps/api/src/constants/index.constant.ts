@@ -1,11 +1,10 @@
-type HttpStatusCode = 200 | 201 | 202 | 204 | 400 | 401 | 402 | 403 | 404 | 409 | 413 | 429 | 500 | 503 | 504;
+type HttpStatusCode = 200 | 201 | 202 | 204 | 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503 | 504;
 type HttpResponse =
     | 'OK'
     | 'CREATED'
     | 'ACCEPTED'
     | 'NO_CONTENT'
     | 'BAD_REQUEST'
-    | 'PAYMENT_REQUIRED'
     | 'UNAUTHORIZED'
     | 'FORBIDDEN'
     | 'NOT_FOUND'
@@ -22,7 +21,6 @@ const HTTP_STATUS: Record<HttpResponse, HttpStatusCode> = {
     ACCEPTED: 202,
     NO_CONTENT: 204,
     BAD_REQUEST: 400,
-    PAYMENT_REQUIRED: 402,
     UNAUTHORIZED: 401,
     FORBIDDEN: 403,
     NOT_FOUND: 404,

@@ -2,7 +2,7 @@
 
 Local-first desktop delivery and the retained website share the imported applications in `apps/web`, `apps/api`, and `services/embedding`. Approved scope and platform requirements are in [planning](planning/README.md).
 
-This desktop version does not process payments. PayOS is removed; checkout/callbacks/paid upgrades/refunds are unavailable, with existing history/subscription records retained. See the [payment-removal evidence](planning/payment-removal/README.md).
+There are no plans, subscriptions, feature gating or payments: every feature is unlocked ([ADR 0001](docs/adr/0001-desktop-is-personal-and-accountless.md)). The Website, a development build on the same Local Service, has no usage caps either.
 
 Outgoing email is excluded from this version. Username/password signup/login remain; email recovery and invitations are unavailable, with manual classroom invite links retained. `BACKEND_BASE_URL` defaults to `http://localhost:3333` using the configured API port; `BACK_END_URL` is an accepted alias. See the [email/URL follow-up](planning/email-removal/README.md) for exact behavior and checks.
 

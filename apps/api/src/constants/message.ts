@@ -4,7 +4,6 @@ export const ERROR_MESSAGES = {
     NOT_FOUND: 'Resource not found',
     DATABASE_OPERATION_FAILED: 'Database operation failed',
     BAD_REQUEST: 'Bad Request',
-    PAYMENT_REQUIRED: 'Payment Required',
     PAYLOAD_TOO_LARGE: 'Payload Too Large',
     FORBIDDEN: 'Forbidden',
     INTERNAL_SERVER_ERROR: 'Internal Server Error',
