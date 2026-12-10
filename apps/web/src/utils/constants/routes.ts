@@ -27,7 +27,6 @@ export const ROUTES = Object.freeze({
     PROFILE_NOTIFICATIONS: '/setting/profile/notifications',
     PROFILE_PRIVACY: '/setting/profile/privacy',
     PROFILE_SETTINGS: '/setting/profile/settings',
-    PAYMENT: (planId: string | number) => `/payment?planId=${planId}`,
     FEYNMAN_REVIEW: (topicId: string | number, method: string) => `/feynman/${topicId}?method=${method}`,
     ANKI_SETTINGS: (topicId: string | number) => `/topics/${topicId}/settings/anki`,
     TOPIC_WORKSPACE: ({ topicId, tab }: { topicId: number; tab?: ContentType | null }) =>

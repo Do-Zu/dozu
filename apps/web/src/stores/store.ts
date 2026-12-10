@@ -1,7 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authSlice from './features/auth/authSlice';
 import selectedNodeSlice from './features/mindmap/selectedNodeSlice';
-import subscriptionSlice from './features/subscription/subscriptionSlice';
 import learningModeSlice from './features/class-based-learning/learningModeSlice';
 import inputSetSlice from './features/inputSet/inputSetSlice';
 import pomodoroSlice from './features/pomodoro/pomodoroSlice';
@@ -16,8 +15,6 @@ export const makeStore = () => {
             selectedNodeSlice: selectedNodeSlice,
 
             isEditingMindmapSlice: isEditingMindmapSlice,
-
-            subscription: subscriptionSlice,
 
             learningMode: learningModeSlice,
 

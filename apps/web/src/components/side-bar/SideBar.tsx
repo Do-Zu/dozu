@@ -1,6 +1,6 @@
 'use client';
 
-import { Calendar, Home, Settings, BookOpen, BarChart3, Crown, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Calendar, Home, Settings, BookOpen, BarChart3, MessageCircle, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -29,8 +29,6 @@ import { ScrollArea } from '../ui/scroll-area';
 import { USER_ROLES } from '@/utils/constants/roles';
 import { getConfigLayoutPackageForSidebar } from '@/configs/layout/layoutConfig';
 import { safeDestructure } from '@/utils';
-import { useUpgradeModal } from '@/stores/features/subscription/useUpgradeModal';
-import { Button } from '@/components/ui/button';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { useState } from 'react';
 
@@ -70,16 +68,10 @@ const secondaryItems = [
     },
 ];
 
-const NAME_CONVERSION_PLAN_UPGRADE = 'free';
-
 export function AppSidebar() {
     const pathname = usePathname();
-    const { hasRole, currentPlanUser, isAuthenticated } = useAuth();
-    const { openUpgradeModal } = useUpgradeModal();
+    const { hasRole, isAuthenticated } = useAuth();
     const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
-
-    const isUpgradeButtonVisible =
-        isAuthenticated && currentPlanUser?.plan?.name?.toLocaleLowerCase().includes(NAME_CONVERSION_PLAN_UPGRADE);
 
     const { isDisplayPackages } = safeDestructure(getConfigLayoutPackageForSidebar(pathname));
 
@@ -197,18 +189,6 @@ export function AppSidebar() {
                         <div className="flex flex-col gap-4 group-data-[collapsible=icon]:hidden">
                             <ThemeToggle />
                             <LanguageSwitcher />
-                        </div>
-                    )}
-                    {isUpgradeButtonVisible && (
-                        <div className="px-2 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-                            <Button
-                                onClick={openUpgradeModal}
-                                variant="outline"
-                                className="w-full justify-center gap-1.5 py-1.5 font-semibold  shadow-sm transition-all duration-200 hover:shadow-md group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:p-0 "
-                            >
-                                <Crown className="size-3 shrink-0" />
-                                <span className="group-data-[collapsible=icon]:hidden">Upgrade Plan</span>
-                            </Button>
                         </div>
                     )}
                     {isAuthenticated ? <UserMenu /> : <AuthButton />}

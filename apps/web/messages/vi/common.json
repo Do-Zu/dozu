@@ -106,9 +106,6 @@
         "username": "Username"
     },
     "userMenu": {
-        "plan": "Gói",
-        "planPro": "Pro",
-        "planFree": "Miễn phí",
         "theme": "Giao diện",
         "language": "Ngôn ngữ",
         "logout": "Đăng xuất",

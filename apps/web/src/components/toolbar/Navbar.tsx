@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { RootState } from '@/stores/store';
 import { useSelector } from 'react-redux';
-import { useAuth } from '@/contexts/auth/AuthContext';
 import { useRoleChecker } from '@/hooks/useRoleChecker';
 import { Fragment } from 'react';
 import { ShowIf } from '../ui/ShowIf';
@@ -12,7 +11,6 @@ import Pomodoro from '../pomodoro/Pomodoro';
 import Image from 'next/image';
 
 export default function Navbar() {
-    const { currentPlanUser } = useAuth();
     const { isStudent } = useRoleChecker();
     const { isDisplay: isDisplayPomodoro } = useSelector((state: RootState) => state.pomodoro);
 
@@ -30,9 +28,6 @@ export default function Navbar() {
                         Dozu
                     </Link>
 
-                    <span className="px-2 py-1 text-xs font-bold dark:bg-[#1d2721] text-[#3cb371] border border-[#3cb37199] rounded-3xl shadow-md">
-                        {currentPlanUser?.plan?.name?.toUpperCase()}
-                    </span>
                     <ShowIf when={isStudent}>
                         <LearningModeSelect />
                     </ShowIf>

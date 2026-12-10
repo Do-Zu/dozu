@@ -105,9 +105,6 @@
         "username": "Username"
     },
     "userMenu": {
-        "plan": "Plan",
-        "planPro": "Pro",
-        "planFree": "Free",
         "theme": "Theme",
         "language": "Language",
         "logout": "Logout",
