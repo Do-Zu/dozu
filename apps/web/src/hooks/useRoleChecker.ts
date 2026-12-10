@@ -6,8 +6,6 @@ export function useRoleChecker() {
 
     return useMemo(
         () => ({
-            isStudent: hasRole('user') && !hasRole('teacher') && !hasRole('admin'),
-            isTeacher: hasRole('teacher'),
             isAdmin: hasRole('admin'),
         }),
         [hasRole],

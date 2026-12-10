@@ -14,7 +14,6 @@ export interface TopicItem {
     packageId: PackageId;
     name: string;
     description?: string | null;
-    classId?: number | string | null;
 }
 
 /* Requests */

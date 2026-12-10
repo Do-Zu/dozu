@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LEARNER_ID, defaultLearnerUser, learnerStartPath, learnerUserType, userFromLearner } from '../learner';
 
 describe('the Learner as the signed-in user', () => {
-    it('is always the one local Learner, with no token and no admin or teacher role', () => {
+    it('is always the one local Learner, with no token and no admin role', () => {
         const user = defaultLearnerUser();
         expect(user.userId).toBe(LEARNER_ID);
         expect(user.roles).toEqual(['user']);

@@ -1,7 +1,6 @@
 import { deleteRequest, getRequest, postRequest, putRequest } from '@/api/api';
 import { ApiResponse } from '@/api/type';
 import {
-    ICreateTopicForClassBody as ICreateTopicForClassBody,
     ICreateTopicBody,
     ICreateTopicResponse,
     IUpdateTopicBody,
@@ -13,10 +12,6 @@ import { HttpStatusCode, isAxiosError } from 'axios';
 
 export type ICreateTopicPayload = ICreateTopicBody;
 export type IUpdateTopicPayload = IUpdateTopicBody & { topicId: number };
-
-export type ICreateTopicForClassPayload = ICreateTopicForClassBody & { classId: number };
-export type IUpdateTopicInClassPayload = IUpdateTopicBody & { classId: number; topicId: number };
-export type IDeleteTopicInClassPayload = Pick<ITopic, 'classId' | 'topicId'>;
 
 class TopicService {
     public async getTopicById(topicId: number) {
