@@ -37,4 +37,42 @@ describe('MindmapGenerateService on the LlmClient', () => {
 
         expect(await service.generateMindmapFromFile(file, 'notes.txt')).toBeNull();
     });
+
+    describe('from a PDF', () => {
+        const pdf = path.join(__dirname, '../../../pdf/__tests__/fixtures/two-pages.pdf');
+        const generateWith = () => jest.fn().mockResolvedValue({ data: map, rawText: JSON.stringify(map) });
+
+        it('prompts with the text of a small PDF', async () => {
+            const generate = generateWith();
+            const service = new MindmapGenerateService({ generate, stream: jest.fn() } as unknown as LlmClient);
+
+            await service.generateMindmapFromFile(pdf, 'two-pages.pdf');
+
+            expect(generate).toHaveBeenCalledWith(
+                'MIND_MAP',
+                expect.stringContaining('Photosynthesis converts light into chemical energy.'),
+                expect.any(Object)
+            );
+        });
+
+        it('prompts with the text, not the raw bytes, of a PDF big enough to be read in chunks', async () => {
+            const realStat = fs.statSync;
+            const stat = jest.spyOn(fs, 'statSync').mockImplementation(((p: fs.PathLike, ...rest: unknown[]) => {
+                const stats = (realStat as (...args: unknown[]) => fs.Stats)(p, ...rest);
+                return String(p) === pdf ? Object.assign(stats, { size: 20 * 1024 * 1024 }) : stats;
+            }) as typeof fs.statSync);
+            const generate = generateWith();
+            const service = new MindmapGenerateService({ generate, stream: jest.fn() } as unknown as LlmClient);
+
+            try {
+                await service.generateMindmapFromFile(pdf, 'two-pages.pdf');
+            } finally {
+                stat.mockRestore();
+            }
+
+            const prompt = generate.mock.calls[0][1] as string;
+            expect(prompt).toContain('Mitochondria produce ATP for the cell.');
+            expect(prompt).not.toContain('%PDF-');
+        });
+    });
 });

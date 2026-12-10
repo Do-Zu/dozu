@@ -119,6 +119,26 @@ function cleanPDFText(text: string, pageCount: number): string {
 }
 
 /**
+ * Split text into pieces of at most `chunkSize` characters, cutting at a space where there is one
+ */
+function splitTextIntoChunks(text: string, chunkSize: number): string[] {
+    const chunks: string[] = [];
+    let start = 0;
+    while (start < text.length) {
+        let end = Math.min(start + chunkSize, text.length);
+        if (end < text.length) {
+            const lastSpace = text.lastIndexOf(' ', end);
+            if (lastSpace > start) end = lastSpace;
+        }
+        const chunk = text.slice(start, end).trim();
+        if (chunk) chunks.push(chunk);
+        start = end;
+        while (text[start] === ' ') start++;
+    }
+    return chunks;
+}
+
+/**
  * Memory-efficient streaming file reader for very large files
  */
 async function readFileStream(filePath: string, maxSize: number = 100 * 1024 * 1024): Promise<string> {
@@ -178,4 +198,4 @@ export function validateFileMimeTypes(
     }
 }
 
-export { readFileContent, readFileStream };
+export { readFileContent, readFileStream, splitTextIntoChunks };

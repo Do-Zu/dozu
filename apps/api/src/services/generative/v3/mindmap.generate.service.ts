@@ -3,7 +3,8 @@ import logger from '@/utils/logger';
 import { MindmapData } from '@/models/mindmap/mindmap.model';
 import { ProcessingProgress, LargeFileProcessingConfig } from '@/types/generate/large-file.type';
 import * as fs from 'fs';
-import { readFileContent } from '@/utils/file/file.util';
+import * as path from 'path';
+import { readFileContent, splitTextIntoChunks } from '@/utils/file/file.util';
 import { createLargeFileMindmapPrompt, createMindmapPrompt } from '@/utils/prompt/mindmap.prompt';
 import { GenerationOptions } from '../base/base.abstract';
 
@@ -315,6 +316,12 @@ export class MindmapGenerateService {
      */
     private async readFileInChunks(filePath: string, chunkSize: number): Promise<string[] | null> {
         try {
+            // A PDF is not text on disk: read its extracted text, not its raw bytes
+            if (path.extname(filePath).toLowerCase() === '.pdf') {
+                const text = await readFileContent(filePath);
+                return text ? splitTextIntoChunks(text, chunkSize) : null;
+            }
+
             const chunks: string[] = [];
             const buffer = Buffer.alloc(chunkSize);
             const fd = fs.openSync(filePath, 'r');

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readFileContent } from '@/utils/file/file.util';
+import { readFileContent, splitTextIntoChunks } from '@/utils/file/file.util';
 
 jest.mock('@/utils/logger', () => ({
     __esModule: true,
@@ -45,5 +45,25 @@ describe('readFileContent', () => {
 
     it('returns null for a file that does not exist', async () => {
         expect(await readFileContent(path.join(dir, 'missing.pdf'))).toBeNull();
+    });
+});
+
+describe('splitTextIntoChunks', () => {
+    it('splits on word boundaries into pieces no longer than the chunk size', () => {
+        const chunks = splitTextIntoChunks('alpha beta gamma delta', 11);
+
+        expect(chunks).toEqual(['alpha beta', 'gamma delta']);
+    });
+
+    it('returns the whole text when it fits in one chunk', () => {
+        expect(splitTextIntoChunks('short text', 100)).toEqual(['short text']);
+    });
+
+    it('cuts a word that is longer than the chunk size rather than looping forever', () => {
+        expect(splitTextIntoChunks('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
+    });
+
+    it('returns no chunks for empty text', () => {
+        expect(splitTextIntoChunks('', 10)).toEqual([]);
     });
 });
