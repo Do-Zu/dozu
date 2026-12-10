@@ -63,13 +63,6 @@ class BadRequest extends AppError {
     }
 }
 
-class PaymentRequire extends AppError {
-    constructor(message = ERROR_MESSAGES.PAYMENT_REQUIRED) {
-        super(message, HTTP_STATUS.PAYMENT_REQUIRED);
-        this.name = 'PaymentRequire';
-    }
-}
-
 class PayloadTooLarge extends AppError {
     constructor(message = ERROR_MESSAGES.PAYLOAD_TOO_LARGE) {
         super(message, HTTP_STATUS.PAYLOAD_TOO_LARGE);
@@ -198,7 +191,6 @@ export {
     NotFoundError,
     DatabaseError,
     BadRequest,
-    PaymentRequire,
     PayloadTooLarge,
     Forbidden,
     InternalServerError,
