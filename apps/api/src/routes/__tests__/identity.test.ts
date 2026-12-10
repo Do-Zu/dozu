@@ -44,6 +44,11 @@ describe('identity without a global shim', () => {
         expect(entry).not.toMatch(/learnerIdentity/);
     });
 
+    it('there is one identity middleware, authMiddleware, and no second copy of it', () => {
+        expect(fs.existsSync(path.join(SRC, 'desktop/learnerIdentity.middleware.ts'))).toBe(false);
+        expect(read(path.join(SRC, 'middleware/auth.middleware.ts'))).toMatch(/export const authMiddleware: RequestHandler/);
+    });
+
     it('every route module except the public ones applies authMiddleware to all its routes', () => {
         const withoutAuth = routeModules()
             .filter(file => !(relative(file) in PUBLIC_ROUTE_MODULES))
