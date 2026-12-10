@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useAppDispatch } from '@/stores/hooks';
 import { logout } from '@/stores/features/auth/authSlice';
 import { useRoleChecker } from '@/hooks/useRoleChecker';
+import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
 
 /**
  * Unified auth action button.
@@ -50,6 +51,9 @@ export function AuthButton() {
             });
         }
     };
+
+    // The Desktop App has no account to sign in to or out of.
+    if (IS_DESKTOP_TARGET) return null;
 
     if (loading) return <LoadingPage isOverlay={true} />;
 

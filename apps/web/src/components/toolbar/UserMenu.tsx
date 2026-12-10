@@ -23,6 +23,7 @@ import { useAppDispatch } from '@/stores/hooks';
 import { logout } from '@/stores/features/auth/authSlice';
 import { ROUTES } from '@/utils/constants/routes';
 import { cn } from '@/lib/utils';
+import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
 import { useLanguageSwitcher } from '@/hooks/useLanguageSwitcher';
 import { THEMES } from '@/utils/constants/themes';
 import { useTranslations } from 'next-intl';
@@ -196,14 +197,18 @@ export function UserMenu() {
                                 </DropdownMenuItem>
                             );
                         })}
-                    <DropdownMenuItem
-                        onClick={handleLogout}
-                        className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400"
-                    >
-                        <LogOut className="mr-2 h-4 w-4" />
-                        {t('logout')}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
+                    {!IS_DESKTOP_TARGET && (
+                        <>
+                            <DropdownMenuItem
+                                onClick={handleLogout}
+                                className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400"
+                            >
+                                <LogOut className="mr-2 h-4 w-4" />
+                                {t('logout')}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                        </>
+                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
