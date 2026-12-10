@@ -87,8 +87,9 @@ export function useEventSourceStream<TReq, TRes>(
                 headers: {
                     // eslint-disable-next-line @typescript-eslint/naming-convention
                     'Content-Type': 'application/json',
+                    // The Desktop App has no token; the Local Service answers to the Learner.
                     // eslint-disable-next-line @typescript-eslint/naming-convention
-                    Authorization: `Bearer ${user?.accessToken}`,
+                    ...(user?.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {}),
                 },
 
                 signal: abortControllerRef.current.signal,
