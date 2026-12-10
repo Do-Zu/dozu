@@ -19,12 +19,9 @@ interface Unpdf {
     extractText(data: Uint8Array, options: { mergePages: false }): Promise<{ totalPages: number; text: string[] }>;
 }
 
-// unpdf is ESM-only and the API compiles to CommonJS, where TypeScript rewrites `import()` into
-// `require()`. Going through Function keeps a real dynamic import.
-const importUnpdf = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<Unpdf>;
-
-let unpdf: Promise<Unpdf> | undefined;
-const loadUnpdf = (): Promise<Unpdf> => (unpdf ??= importUnpdf('unpdf'));
+// unpdf is ESM-only and the API compiles to CommonJS: the real `import()` lives in a plain .cjs file.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { loadUnpdf } = require('./unpdf.loader.cjs') as { loadUnpdf: () => Promise<Unpdf> };
 
 export async function extractPdfText(data: Uint8Array): Promise<PdfText> {
     const { extractText } = await loadUnpdf();
