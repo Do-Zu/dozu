@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EventStreamContentType, fetchEventSource } from '@microsoft/fetch-event-source';
+import { launchTokenHeaders } from '@/lib/desktop-target';
 import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
 interface EventSourceOptions<TRes> {
     method: string;
@@ -90,6 +91,8 @@ export function useEventSourceStream<TReq, TRes>(
                     // The Desktop App has no token; the Local Service answers to the Learner.
                     // eslint-disable-next-line @typescript-eslint/naming-convention
                     ...(user?.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {}),
+                    // The Desktop App's per-launch token (none in the Website build)
+                    ...launchTokenHeaders(),
                 },
 
                 signal: abortControllerRef.current.signal,

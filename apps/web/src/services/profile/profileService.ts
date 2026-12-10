@@ -1,7 +1,7 @@
 import { ProfileData } from '../../types/profile';
 import { getRequest, postRequest, putRequest, deleteRequest } from '@/api/api';
 import { ApiResponse } from '@/api/type';
-import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
+import { IS_DESKTOP_TARGET, launchTokenHeaders } from '@/lib/desktop-target';
 
 export class ProfileService {
   // Helper method to convert relative avatar URL to absolute URL
@@ -103,6 +103,7 @@ export class ProfileService {
         headers: {
           // eslint-disable-next-line @typescript-eslint/naming-convention
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...launchTokenHeaders(),
           // Don't set Content-Type for FormData, let browser set it with boundary
         },
         body: formData,

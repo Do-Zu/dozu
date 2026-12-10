@@ -19,7 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import Axios from '@/api/axios';
-import { apiUrl } from '@/lib/desktop-target';
+import { apiUrl, launchTokenHeaders } from '@/lib/desktop-target';
 import { toast } from '@/hooks/use-toast';
 
 interface ImportPanelProps {
@@ -228,7 +228,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
         // 1. Initialize upload session with metadata
         await fetch(apiUrl('/api/content/upload/init'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...launchTokenHeaders() },
           body: JSON.stringify({
             filename: file.name,
             fileType: file.type,
@@ -251,6 +251,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
 
           await fetch(apiUrl('/api/content/upload/chunk'), {
             method: 'POST',
+            headers: launchTokenHeaders(),
             body: formData,
           });
 
@@ -262,7 +263,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
         // 3. Complete upload
         await fetch(apiUrl('/api/content/upload/complete'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...launchTokenHeaders() },
           body: JSON.stringify({ fileId }),
         });
       } catch (error) {
@@ -277,6 +278,7 @@ const ImportPanel: React.FC<ImportPanelProps> = ({
       try {
         await fetch(apiUrl('/api/content/upload'), {
           method: 'POST',
+          headers: launchTokenHeaders(),
           body: formData,
         });
 

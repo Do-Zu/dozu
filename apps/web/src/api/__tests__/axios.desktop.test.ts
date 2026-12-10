@@ -32,6 +32,13 @@ describe('the API client in the Desktop App', () => {
         expect(config.headers.Authorization).toBeUndefined();
     });
 
+    it('attaches the per-launch token the preload handed over, so the Local Service accepts the request', async () => {
+        vi.stubGlobal('dozu', { apiBase: 'http://127.0.0.1:5000', launchToken: 'launch-tok' });
+        const axios = await loadAxios('desktop');
+        const config = await handlers(axios, 'request')[0].fulfilled({ headers: {}, data: {} });
+        expect(config.headers['x-dozu-launch-token']).toBe('launch-tok');
+    });
+
     it('never calls /auth/refresh-token after a 401: it just rejects the error', async () => {
         const axios = await loadAxios('desktop');
         const error = { config: {}, response: { status: 401, data: { message: 'nope' } } };
@@ -42,6 +49,13 @@ describe('the API client in the Desktop App', () => {
 });
 
 describe('the API client in the Website', () => {
+    it('sends no launch token', async () => {
+        vi.stubGlobal('dozu', { launchToken: 'launch-tok' });
+        const axios = await loadAxios('website');
+        const config = await handlers(axios, 'request')[0].fulfilled({ headers: {}, data: {} });
+        expect(config.headers['x-dozu-launch-token']).toBeUndefined();
+    });
+
     it('still attaches the stored token', async () => {
         const axios = await loadAxios('website');
         const config = await handlers(axios, 'request')[0].fulfilled({ headers: {}, data: {} });
