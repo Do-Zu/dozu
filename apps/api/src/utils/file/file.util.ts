@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import pdfParse from 'pdf-parse';
 import logger from '../logger';
+import { extractPdfText } from '@/services/pdf/pdfText.service';
 import { BadRequest } from '@/core/error';
 import type { Express } from 'express';
 
@@ -62,35 +62,24 @@ function readTextFile(filePath: string): string | null {
 }
 
 /**
- * Read PDF files using pdf-parse for professional text extraction
+ * Read PDF files: text is extracted with unpdf (see services/pdf), no external service involved
  */
 async function readPDFFile(filePath: string): Promise<string | null> {
     try {
         logger.info(`Reading PDF file: ${path.basename(filePath)}`);
 
-        // Read the PDF buffer
-        const pdfBuffer = fs.readFileSync(filePath);
-        // Parse PDF using pdf-parse with simplified options
-        const pdfData = await pdfParse(pdfBuffer, {
-            // Maximum number of pages to process (0 = all pages)
-            max: 0,
-        });
+        const { text, pageCount } = await extractPdfText(fs.readFileSync(filePath));
 
         // Validate extracted content
-        if (!pdfData.text || pdfData.text.trim().length === 0) {
+        if (text.trim().length === 0) {
             logger.warn('PDF text extraction resulted in empty content');
             return 'PDF appears to contain only images, graphics, or scanned content that cannot be extracted as text. Please ensure the PDF contains selectable text.';
         }
 
-        return cleanPDFText(pdfData.text, pdfData.numpages || 0);
+        return cleanPDFText(text, pageCount);
     } catch (error) {
-        logger.error(
-            `Error reading PDF file with pdf-parse: ${error instanceof Error ? error.message : String(error)}`
-        );
-
-        // Fallback to basic extraction if pdf-parse fails completely
-        logger.info('PDF-parse failed, attempting fallback extraction method...');
-        return readPDFFileFallback(filePath);
+        logger.error(`Error reading PDF file: ${error instanceof Error ? error.message : String(error)}`);
+        return 'PDF content could not be extracted. Please ensure the PDF contains selectable text and is not password protected.';
     }
 }
 
@@ -130,33 +119,23 @@ function cleanPDFText(text: string, pageCount: number): string {
 }
 
 /**
- * Fallback PDF reading method (basic extraction)
+ * Split text into pieces of at most `chunkSize` characters, cutting at a space where there is one
  */
-function readPDFFileFallback(filePath: string): string | null {
-    try {
-        logger.warn('Using fallback PDF extraction method (limited functionality)');
-
-        const buffer = fs.readFileSync(filePath);
-        const text = buffer.toString('binary');
-
-        // Extract readable text patterns (very basic)
-        const textMatches = text.match(/\(([^)]+)\)/g);
-        if (textMatches) {
-            const extractedText = textMatches
-                .map(match => match.slice(1, -1))
-                .filter(text => text.length > 3 && /[a-zA-Z]/.test(text))
-                .join(' ');
-
-            if (extractedText.length > 50) {
-                return `[Fallback PDF extraction - limited quality]\n\n${extractedText}`;
-            }
+function splitTextIntoChunks(text: string, chunkSize: number): string[] {
+    const chunks: string[] = [];
+    let start = 0;
+    while (start < text.length) {
+        let end = Math.min(start + chunkSize, text.length);
+        if (end < text.length) {
+            const lastSpace = text.lastIndexOf(' ', end);
+            if (lastSpace > start) end = lastSpace;
         }
-
-        return 'PDF content could not be extracted. Please ensure the PDF contains selectable text and is not password protected.';
-    } catch (error) {
-        logger.error(`Fallback PDF reading failed: ${error instanceof Error ? error.message : String(error)}`);
-        return null;
+        const chunk = text.slice(start, end).trim();
+        if (chunk) chunks.push(chunk);
+        start = end;
+        while (text[start] === ' ') start++;
     }
+    return chunks;
 }
 
 /**
@@ -219,4 +198,4 @@ export function validateFileMimeTypes(
     }
 }
 
-export { readFileContent, readFileStream };
+export { readFileContent, readFileStream, splitTextIntoChunks };

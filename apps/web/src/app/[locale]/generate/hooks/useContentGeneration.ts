@@ -116,9 +116,6 @@ export const useContentGeneration = ({ sseData, sseStatus }: UseContentGeneratio
                     contentTypeResource = resolvedContentType ?? null;
                     break;
                 }
-                case IMPORT_METHOD.MEDIA:
-                    // Upcoming import method support can plug in here
-                    break;
                 default:
                     contentTypeResource = null;
                     break;

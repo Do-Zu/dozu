@@ -17,13 +17,10 @@ import {
     resetExtractionState,
     extractYouTubeVideoId,
     extractYouTubeTranscript,
-    setContentType,
 } from '@/app/[locale]/generate/stores/features/contentExtractionSlice';
-import { setFiles, setStep } from '@/app/[locale]/generate/stores/features/importDialogSlice';
+import { setStep } from '@/app/[locale]/generate/stores/features/importDialogSlice';
 import { ExtractionTab, RESOURCE_CONTENT_TYPE } from '../../../constants/resource';
-import { isNilOrEmpty } from '@/utils';
 import useReaderFile from '../../../hooks/useReaderFile';
-import useUrlToPdfConverter from '../../../hooks/useUrlToPdfConverter';
 
 const TabContent: React.FC = () => {
     const dispatch = useCardImportDispatch();
@@ -41,13 +38,19 @@ const TabContent: React.FC = () => {
 
     const { step } = useCardImportSelector((state) => state.importDialog);
     const { loading: isExtractContent } = useReaderFile();
-    const { convertUrlToPdf, isConverting } = useUrlToPdfConverter();
 
     // State to control view switching
     const [showDetailView, setShowDetailView] = useState(false);
     const isYouTubeUrl = (url: string): boolean => {
         return extractYouTubeVideoId(url) !== null;
     };
+
+    // Only YouTube links can be read as text; other pages cannot be converted any more.
+    const notifyUnsupportedUrl = useCallback(() => {
+        toast({
+            title: t('toasts.unsupportedUrl'),
+        });
+    }, [t]);
 
     const handleExtractContent = useCallback(async () => {
         if (!inputUrl.trim()) {
@@ -63,41 +66,16 @@ const TabContent: React.FC = () => {
                     dispatch(extractYouTubeTranscript(videoId));
                 }
             } else {
-                handleExtractUrlContent(inputUrl);
+                notifyUnsupportedUrl();
             }
         } catch (err) {
             //console.error('Error during extraction:', err);
         }
-    }, [dispatch, inputUrl]);
+    }, [dispatch, inputUrl, notifyUnsupportedUrl]);
 
     const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         dispatch(setTextContent(e.target.value));
     };
-
-    const handleFileUpload = useCallback((file: File) => {
-        dispatch(setFiles([file]));
-    }, []);
-
-    const handleExtractUrlContent = useCallback(
-        async (pastedUrl: string) => {
-            if (isNilOrEmpty(pastedUrl)) {
-                return;
-            }
-
-            await convertUrlToPdf(pastedUrl, {
-                onSuccess: (pdfFile) => {
-                    dispatch(setContentType(RESOURCE_CONTENT_TYPE.WEBSITE));
-                    handleFileUpload(pdfFile);
-                },
-                onError: () => {
-                    toast({
-                        title: t('toasts.extractionError'),
-                    });
-                },
-            });
-        },
-        [convertUrlToPdf, dispatch, handleFileUpload],
-    );
 
     const handleUrlOnPaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
         dispatch(resetExtractionState());
@@ -120,7 +98,7 @@ const TabContent: React.FC = () => {
                 dispatch(extractYouTubeTranscript(videoId));
             }
         } else {
-            handleExtractUrlContent(pastedUrl);
+            notifyUnsupportedUrl();
         }
     };
 
@@ -146,10 +124,7 @@ const TabContent: React.FC = () => {
         if (step === 1) dispatch(setStep(2));
     };
 
-    const isProcessingExtract = useMemo(
-        () => isLoading || isExtractContent || isConverting,
-        [isLoading, isExtractContent, isConverting],
-    );
+    const isProcessingExtract = useMemo(() => isLoading || isExtractContent, [isLoading, isExtractContent]);
 
     useEffect(() => {
         if (extractedContent && !isProcessingExtract) {

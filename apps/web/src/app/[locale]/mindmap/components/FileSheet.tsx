@@ -13,7 +13,7 @@ import { pdfjs } from 'react-pdf';
 import { Document, Page } from 'react-pdf';
 import { pdfWorkerSrc } from '@/lib/desktop-target';
 
-pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc(pdfjs.version);
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc();
 //Configure PDF.js worker with external CDN - DuyND
 
 const FileSheet = () => {

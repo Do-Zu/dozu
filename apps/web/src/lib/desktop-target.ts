@@ -8,9 +8,8 @@ type DozuBridge = { apiBase?: string; launchToken?: string };
 export const getDozuBridge = (): DozuBridge | undefined =>
     typeof globalThis === 'undefined' ? undefined : (globalThis as { dozu?: DozuBridge }).dozu;
 
-/** pdf.js worker: bundled with the app in the Desktop build (works offline), CDN otherwise. */
-export const pdfWorkerSrc = (pdfjsVersion: string): string =>
-    IS_DESKTOP_TARGET ? '/pdf.worker.min.mjs' : `//unpkg.com/pdfjs-dist@${pdfjsVersion}/build/pdf.worker.min.mjs`;
+/** pdf.js worker: served from the app itself (apps/web/public), so it works offline and needs no CDN. */
+export const pdfWorkerSrc = (): string => '/pdf.worker.min.mjs';
 
 /**
  * Absolute URL for an API path that code writes as a relative `/api/...` fetch. In the Desktop
