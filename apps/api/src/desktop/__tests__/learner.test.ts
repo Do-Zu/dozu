@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openDesktopDatabase, type DesktopDatabase } from '@/desktop/db/desktopDatabase';
 import { drizzle } from 'drizzle-orm/pglite';
-import { ensureLearner, LEARNER_ID } from '@/desktop/learner';
+import { ensureLearner, LEARNER_ID, LearnerConflictError } from '@/desktop/learner';
 
 jest.setTimeout(120_000);
 
@@ -83,6 +83,66 @@ describe('the single local Learner', () => {
 
         const [learner] = await rows<{ password_hash: string | null }>(database, 'select password_hash from users');
         expect(learner.password_hash).toBeNull();
+    });
+});
+
+describe('a database that already holds other people (the Website on an old Postgres)', () => {
+    const insertUser = (database: DesktopDatabase, id: number, username: string, email: string) =>
+        database.client.query('insert into users (user_id, username, email) values ($1, $2, $3)', [id, username, email]);
+
+    it('refuses to start when user_id 1 belongs to someone else, and leaves their row alone', async () => {
+        const database = await launch();
+        await insertUser(database, LEARNER_ID, 'minh', 'minh@example.test');
+
+        await expect(ensureLearner(database.db)).rejects.toThrow(LearnerConflictError);
+
+        expect(await rows(database, 'select user_id, username from users')).toEqual([
+            { user_id: LEARNER_ID, username: 'minh' },
+        ]);
+    });
+
+    it('names the user and the way out in the error', async () => {
+        const database = await launch();
+        await insertUser(database, LEARNER_ID, 'minh', 'minh@example.test');
+
+        await expect(ensureLearner(database.db)).rejects.toThrow(/user_id 1 already belongs to "minh".*empty database/);
+    });
+
+    it('refuses to start when another user already has the Learner username, and adds no row', async () => {
+        const database = await launch();
+        await insertUser(database, 7, 'learner', 'someone@example.test');
+
+        await expect(ensureLearner(database.db)).rejects.toThrow(LearnerConflictError);
+
+        expect(await rows(database, 'select user_id from users')).toEqual([{ user_id: 7 }]);
+    });
+
+    it('refuses to start when another user already has the Learner email, and adds no row', async () => {
+        const database = await launch();
+        await insertUser(database, 7, 'someone', 'learner@dozu.local');
+
+        await expect(ensureLearner(database.db)).rejects.toThrow(LearnerConflictError);
+
+        expect(await rows(database, 'select user_id from users')).toEqual([{ user_id: 7 }]);
+    });
+
+    it('does not mistake a user_id 1 that has the Learner username but another email for the Learner', async () => {
+        const database = await launch();
+        await insertUser(database, LEARNER_ID, 'learner', 'minh@example.test');
+
+        await expect(ensureLearner(database.db)).rejects.toThrow(LearnerConflictError);
+    });
+
+    it('still creates the Learner next to other people when nothing conflicts', async () => {
+        const database = await launch();
+        await insertUser(database, 7, 'someone', 'someone@example.test');
+
+        await ensureLearner(database.db);
+
+        expect(await rows(database, 'select user_id from users order by user_id')).toEqual([
+            { user_id: LEARNER_ID },
+            { user_id: 7 },
+        ]);
     });
 });
 
