@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import AuthButton from '@/components/toolbar/AuthButton';
-import { Home, Users, BarChart3, TrendingUp, DollarSign, Wallet, MessageSquare } from 'lucide-react';
+import { Home, Users, BarChart3, MessageSquare } from 'lucide-react';
 
 interface SidebarProps {
     className?: string;
@@ -23,22 +23,6 @@ const navItems = [
         icon: Users,
         href: '/admin/users',
     },
-    {
-        label: 'Subscriptions',
-        icon: TrendingUp,
-        href: '/admin/subscriptions',
-    },
-    {
-        label: 'Revenue',
-        icon: DollarSign,
-        href: '/admin/revenue',
-    },
-    {
-        label: 'Payments',
-        icon: Wallet,
-        href: '/admin/payments',
-    },
-
     {
         label: 'Feedback',
         icon: MessageSquare,
