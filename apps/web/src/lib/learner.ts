@@ -1,7 +1,8 @@
 // The Desktop App has no sign-in: the signed-in user is always the Learner, the one local user
 // of this installation (users.user_id = 1, ADR 0001). This file maps what GET /api/learner returns
 // to the `User` shape the rest of the UI already reads, so pages keep working unchanged.
-import type { User } from '@/types/auth';
+import type { User, UserType } from '@/types/auth';
+import { ROUTES } from '@/utils/constants/routes';
 
 export const LEARNER_ID = 1;
 
@@ -44,3 +45,13 @@ export const userFromLearner = (learner: LearnerView): User => {
         createdAt: learner.createdAt ?? undefined,
     };
 };
+
+/** The Learner is never a guest: either first run (onboarding pending) or onboarded. */
+export const learnerUserType = (user: User): UserType => {
+    if (user.hasCompletedOnboarding) return 'onboarded_user';
+    return user.isNewUser ? 'new_user' : 'returning_user';
+};
+
+/** Where the Desktop App opens: straight into the app, or into onboarding on first run. */
+export const learnerStartPath = (user: User): string =>
+    user.hasCompletedOnboarding ? ROUTES.HOME : ROUTES.ONBOARDING;
