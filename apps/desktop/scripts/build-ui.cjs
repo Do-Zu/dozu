@@ -135,13 +135,7 @@ mustReplace(path.join(src, 'hooks', 'useLanguageSwitcher.ts'), "const href = bui
     "const href = buildHref(basePath, query, hash);\n        (window as unknown as { dozu?: { setLocale?: (l: string) => void } }).dozu?.setLocale?.(locale);");
 count('storeLocale');
 
-// 8. react-media-recorder spawns a Worker at import time, which breaks prerender
-mustReplace(path.join(loc, 'home', 'components', 'actions', 'MediaModal.tsx'),
-    "import RecordTab from './components/record/RecordTab';",
-    "import dynamic from 'next/dynamic';\nconst RecordTab = dynamic(() => import('./components/record/RecordTab'), { ssr: false });");
-count('browserOnlyModule');
-
-// 9. build
+// 8. build
 const t0 = Date.now();
 const r = spawnSync(process.execPath, [path.join(webSrc, 'node_modules', 'next', 'dist', 'bin', 'next'), 'build'], {
     cwd: stage, encoding: 'utf8', maxBuffer: 1 << 28,
