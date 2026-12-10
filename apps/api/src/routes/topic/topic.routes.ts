@@ -3,7 +3,6 @@ import { Router } from 'express';
 import { registerRoute } from '../register.routes';
 import topicController from '@/controllers/topic/topic.controller';
 import { authMiddleware } from '@/middleware/auth.middleware';
-import subscriptionMiddleware from '@/middleware/subscription/subscript.middleware';
 import paramsValidator from '@/core/validations/params.validator';
 import { flashcardRoutes } from '../flashcard/flashcard.routes';
 import { flashcardRoutes as flashcardRoutesV2 } from '../flashcard/v2/flashcard.routes';
@@ -35,12 +34,7 @@ router.get(
     topicController.getTopicsForUser
 );
 
-router.post(
-    '/',
-    fileUploadSingleMiddleware,
-    subscriptionMiddleware.handleSubscription,
-    topicController.createTopicForUser
-);
+router.post('/', fileUploadSingleMiddleware, topicController.createTopicForUser);
 router.put(
     '/:topicId',
     fileUploadSingleMiddleware,

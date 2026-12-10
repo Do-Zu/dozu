@@ -4,6 +4,7 @@ import { ICreateTopicService, IUpdateTopicService } from '@/services/topic/topic
 import { IFlashcardCounts, ITopic } from '@/types/topic/topic.type';
 import { safeDestructure } from '@/utils/common';
 import { and, eq, sql } from 'drizzle-orm';
+import { topicsTable as topicsInsertTable } from '@/desktop/db/schema/topic';
 
 export type ICreateTopicRepo = ICreateTopicService & { userId: number; classId?: number | null };
 export type IUpdateTopicRepo = IUpdateTopicService;
@@ -130,12 +131,14 @@ class TopicRepo {
     }
 
     public async createTopicForUser(topic: ICreateTopicRepo): Promise<ITopic> {
-        const [result] = await db.insert(topicsTable).values(topic).returning({
-            topicId: topicsTable.topicId,
-            name: topicsTable.name,
-            description: topicsTable.description,
-            imageUrl: topicsTable.imageUrl,
-            createdAt: topicsTable.createdAt,
+        // The Website `topics` model lists `class_id`, which the desktop table does not have, and Drizzle writes every
+        // column of the model it inserts into. The desktop definition (same table, no class_id) works on both.
+        const [result] = await db.insert(topicsInsertTable).values(topic).returning({
+            topicId: topicsInsertTable.topicId,
+            name: topicsInsertTable.name,
+            description: topicsInsertTable.description,
+            imageUrl: topicsInsertTable.imageUrl,
+            createdAt: topicsInsertTable.createdAt,
         });
 
         return result;
