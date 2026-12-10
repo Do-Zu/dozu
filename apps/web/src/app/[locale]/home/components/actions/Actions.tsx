@@ -2,11 +2,10 @@
 
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { Upload, Link, AudioLines } from 'lucide-react';
+import { Upload, Link } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { UploadModal } from './UploadModal';
 import { PasteLinkModal } from './PasteLinkModal';
-import { MediaModal } from './MediaModal';
 import { ActionProvider, useActionStore } from './context/ActionContext';
 import { IMPORT_METHOD, TypeImportMethod } from './constants/resource';
 import LoadingOverlay from '@/components/loading/LoadingOverLay';
@@ -22,13 +21,13 @@ interface IActionCard {
 }
 
 function ActionsContent() {
-    const { isProcessing, processingType, setShowLink, setShowMedia, setShowUpload } = useActionStore((state) => state);
+    const { isProcessing, processingType, setShowLink, setShowUpload } = useActionStore((state) => state);
 
     const actions: IActionCard[] = useMemo(() => {
         return [
             {
                 title: 'Upload',
-                description: 'PDF, Doc, Txt',
+                description: 'PDF',
                 icon: Upload,
                 onClick: () => setShowUpload(true),
                 delay: 0.1,
@@ -42,14 +41,6 @@ function ActionsContent() {
                 delay: 0.2,
                 type: IMPORT_METHOD.TEXT,
             },
-            {
-                title: 'Media',
-                description: 'Upload media files or record audio',
-                icon: AudioLines,
-                onClick: () => setShowMedia(true),
-                delay: 0.3,
-                type: IMPORT_METHOD.MEDIA,
-            },
         ];
     }, []);
 
@@ -57,7 +48,7 @@ function ActionsContent() {
 
     return (
         <div className="w-full max-w-3xl mx-auto px-4 py-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {actions?.map((action, index) => {
                     const isCardProcessing =
                         isDisabled && processingType && compareIgnoreCapitalization(processingType, action?.type);
@@ -95,7 +86,6 @@ function ActionsContent() {
 
             <UploadModal />
             <PasteLinkModal />
-            <MediaModal />
         </div>
     );
 }

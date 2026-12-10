@@ -12,7 +12,6 @@ import { BadRequest, DatabaseError, Forbidden, InternalServerError, NotFoundErro
 import { insertInputSet } from '@/repositories/inputSet.repo';
 import { PresignedUrlRequest, PresignedUrlResponse } from '@/types/uploads/upload.types';
 import { CONTENT_TYPE_INPUT_SET } from '@/types/inputSet/inputSet.type';
-import { ALLOWED_MEDIA_EXT, ALLOWED_MEDIA_MIME_TYPES } from '@/utils/file/file.constant';
 import logger from '@/utils/logger';
 
 /**
@@ -47,14 +46,12 @@ const DEFAULT_ALLOWED_MIME_TYPES = [
     'application/x-7z-compressed',
     'application/x-tar',
     'application/gzip',
-].concat(ALLOWED_MEDIA_MIME_TYPES);
+];
 
 /**
  * Default allowed file extensions
  */
-const DEFAULT_ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx', '.txt', '.md', '.jpeg', '.png', '.jpg'].concat(
-    ALLOWED_MEDIA_EXT
-);
+const DEFAULT_ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx', '.txt', '.md', '.jpeg', '.png', '.jpg'];
 
 /** What the Learner's files are limited to. */
 export interface FileLimits {

@@ -24,7 +24,7 @@ This implementation provides a robust system for processing large files (1000-30
 
 - **Text Files**: .txt, .md, .log
 - **JSON Files**: Structured data formatted for mindmap generation
-- **PDF Files**: Basic text extraction (can be enhanced with pdf-parse library)
+- **PDF Files**: Text extracted with unpdf (see `services/pdf`), then chunked like any other text
 - **Fallback**: Attempts to read unsupported formats as text
 
 ### 4. API Endpoints
@@ -225,7 +225,7 @@ curl -X GET http://localhost:3000/api/generate/v1/progress/job_12345
 
 ## Future Enhancements
 
-1. **Enhanced PDF Support**: Integration with pdf-parse for better text extraction
+1. **OCR for scanned PDFs**: PDFs with no selectable text return a "cannot be extracted" message today
 2. **Document Format Support**: Add DOCX, PPT support
 3. **Distributed Processing**: Scale across multiple servers
 4. **Caching**: Cache intermediate results for faster re-processing

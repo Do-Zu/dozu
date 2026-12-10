@@ -79,8 +79,6 @@ const CardImport: React.FC<CardImportProps> = ({ onComplete = () => {} }) => {
                 }
             }
             if (activeTab === EXTRACTION_TAB.TEXT) content = textContent;
-        } else if (importMethod === IMPORT_METHOD.MEDIA) {
-            //TODO: for send video or radio or video content
         }
 
         const compressedContent = compressContent(content);

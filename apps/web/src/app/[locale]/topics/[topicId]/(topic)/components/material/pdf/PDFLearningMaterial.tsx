@@ -9,7 +9,7 @@ import DataStatus from '@/components/errors/DataStatus';
 import LoadingPage from '@/app/loading';
 import { pdfWorkerSrc } from '@/lib/desktop-target';
 
-pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc(pdfjs.version);
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc();
 
 interface IData {
     blobUrl: string;

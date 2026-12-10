@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { FileText, Link, Video, Upload, File, Mic } from 'lucide-react';
+import { FileText, Link, Upload, File } from 'lucide-react';
 import { setActiveTab } from '@/app/[locale]/generate/stores/features/contentExtractionSlice';
 import { setImportMethod } from '@/app/[locale]/generate/stores/features/importDialogSlice';
 import TabContent from '../import/components/TextUrlContentTab';
@@ -44,15 +44,13 @@ export const SelectMethodImport = ({ className }: SelectMethodImportProps) => {
             dispatch(setActiveTab(EXTRACTION_TAB.FILE));
         } else if (value === IMPORT_METHOD.TEXT) {
             dispatch(setActiveTab(EXTRACTION_TAB.URL));
-        } else if (value === IMPORT_METHOD.MEDIA) {
-            //TODO: set to media tab when have
         }
     };
 
     return (
         <div className="space-y-4">
             <Tabs defaultValue="file" value={importMethod} onValueChange={(e) => onChangeTab(e)} className="w-full">
-                <TabsList className="grid grid-cols-3 w-full">
+                <TabsList className="grid grid-cols-2 w-full">
                     <TabsTrigger value="file" className="flex items-center gap-2">
                         <FileText className="h-4 w-4" />
                         <span>Files</span>
@@ -60,10 +58,6 @@ export const SelectMethodImport = ({ className }: SelectMethodImportProps) => {
                     <TabsTrigger value="text" className="flex items-center gap-2">
                         <Link className="h-4 w-4" />
                         <span>URL</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="media" className="flex items-center gap-2">
-                        <Video className="h-4 w-4" />
-                        <span>Media</span>
                     </TabsTrigger>
                 </TabsList>
 
@@ -80,12 +74,12 @@ export const SelectMethodImport = ({ className }: SelectMethodImportProps) => {
                             multiple
                             className="hidden"
                             onChange={handleFileChange}
-                            accept=".pdf,.doc,.docx,.txt"
+                            accept=".pdf"
                         />
                         <Upload className="h-10 w-10 mx-auto mb-4" />
                         <h3 className="font-medium mb-1">Drag & drop files here</h3>
                         <p className="text-sm mb-2">or click to browse your files</p>
-                        <p className="text-xs">Supports PDF, Word, and text files</p>
+                        <p className="text-xs">Supports PDF files</p>
 
                         {files.length > 0 && (
                             <div className="mt-4 text-left">
@@ -105,33 +99,6 @@ export const SelectMethodImport = ({ className }: SelectMethodImportProps) => {
 
                 <TabsContent value="text" className="mt-4">
                     <TabContent />
-                </TabsContent>
-
-                <TabsContent value="media" className="mt-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div
-                            className="border-2 border-dashed border-border rounded-lg p-6 text-center transition-colors cursor-pointer"
-                            onClick={() => document.getElementById('audio-upload')?.click()}
-                        >
-                            <input id="audio-upload" type="file" className="hidden" accept="audio/*" />
-                            <Mic className="h-8 w-8 mx-auto mb-3" />
-                            <h3 className="font-medium text-sm mb-1">Upload Audio</h3>
-                            <p className="text-xs">MP3, WAV, M4A files</p>
-                        </div>
-
-                        <div
-                            className="border-2 border-dashed border-border rounded-lg p-6 text-center transition-colors cursor-pointer"
-                            onClick={() => document.getElementById('video-upload')?.click()}
-                        >
-                            <input id="video-upload" type="file" className="hidden" accept="video/*" />
-                            <Video className="h-8 w-8 mx-auto mb-3" />
-                            <h3 className="font-medium text-sm mb-1">Upload Video</h3>
-                            <p className="text-xs">MP4, MOV, AVI files</p>
-                        </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-4">
-                        Note: Audio and video content will be processed to extract learning material.
-                    </p>
                 </TabsContent>
             </Tabs>
         </div>

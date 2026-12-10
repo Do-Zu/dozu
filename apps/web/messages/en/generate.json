@@ -21,7 +21,7 @@
                 "dragDrop": {
                     "title": "Drag & drop a file here",
                     "subtitle": "or click to browse your files",
-                    "supported": "Supports PDF, Word, and text files"
+                    "supported": "Supports PDF files"
                 }
             },
             "loading": {
@@ -32,15 +32,10 @@
                 "processing": {
                     "title": "Processing your content...",
                     "description": "Please wait while we extract the content"
-                },
-                "converting": {
-                    "title": "Converting",
-                    "description": "Please wait while we converting the format"
                 }
             },
             "toasts": {
-                "uploadFailed": "Failed to upload content. Please try again.",
-                "convertFailed": "Convert format failed"
+                "uploadFailed": "Failed to upload content. Please try again."
             },
             "validations": {
                 "fileRejected": "File rejected. Only {types} files up to {size}MB are allowed."
@@ -52,7 +47,7 @@
                 "text": "Text"
             },
             "input": {
-                "urlPlaceholder": "Enter YouTube URL or website URL (e.g., https://youtube.com/... or https://example.com)",
+                "urlPlaceholder": "Enter a YouTube URL (e.g., https://youtube.com/watch?v=...)",
                 "textPlaceholder": "Paste or type your content here..."
             },
             "buttons": {
@@ -69,7 +64,8 @@
                 "extractedContent": "Extracted Content:"
             },
             "toasts": {
-                "extractionError": "Extraction Error"
+                "extractionError": "Extraction Error",
+                "unsupportedUrl": "Only YouTube links are supported. To use a web page, paste its text in the Text tab."
             }
         },
         "selectMethod": {
