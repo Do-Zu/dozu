@@ -97,6 +97,13 @@ async function normal(ctx: Ctx) {
     record('Local Service allows the app://dozu origin in CORS (preflighted request)', cors.ok === true, cors);
     const noCors = await js<{ ok: boolean; err?: string }>(`fetch(window.dozu.apiBase + '/health').then(r => ({ ok: r.ok })).catch(e => ({ ok: false, err: String(e) }))`);
     record('Local Service rejects /health without the launch token', noCors.ok === false, noCors);
+    const apiCall = (headers: string) =>
+        js<{ status: number; err?: string }>(`fetch(window.dozu.apiBase + '/api/learner', { headers: ${headers} }).then(r => ({ status: r.status })).catch(e => ({ status: 0, err: String(e) }))`);
+    const apiWithout = await apiCall('{}');
+    const apiWrong = await apiCall(`{ 'x-dozu-launch-token': 'wrong' }`);
+    const apiWith = await apiCall(`{ 'x-dozu-launch-token': window.dozu.launchToken }`);
+    record('every /api route needs the launch token (without or wrong: 401)', apiWithout.status === 401 && apiWrong.status === 401, { apiWithout, apiWrong });
+    record('/api answers the UI when it sends the launch token', apiWith.status === 200, apiWith);
 
     const rel = await js<string[]>(`(async () => { const w = new Worker('/pdf.worker.min.mjs', { type: 'module' }); w.terminate(); return ['ok']; })().catch(e => [String(e)])`);
     record('pdf worker is served from the app, not unpkg', rel[0] === 'ok' && !(await js<string>('document.documentElement.outerHTML')).includes('unpkg.com'), rel);

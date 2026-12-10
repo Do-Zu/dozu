@@ -5,7 +5,7 @@ Decisions: `GLOSSARY.md`, `docs/adr/0004`, `0007`, `0009`.
 
 ```
 src/main.ts                      app lifecycle: single instance, data dir, windows, quit
-src/preload.ts                   exposes window.dozu { apiBase, launchToken, setLocale, retry, quit }
+src/preload.ts                   exposes window.dozu { apiBase, launchToken (from main over IPC), setLocale, retry, quit }
 src/supervisor/                  sidecar supervisor (generic) + launchers
 src/service/local-service.ts     the Local Service (apps/api) as a sidecar spec
 src/protocol/app-protocol.ts     app://dozu request resolution (locale redirect, route shells, 404, CSP)
@@ -46,12 +46,35 @@ drives a real child process).
 
 ## How the UI finds the Local Service
 
-The port is chosen at launch, so it cannot be built into the export. Main passes
-`--dozu-api-base=<url>` and `--dozu-launch-token=<token>` as renderer arguments; the preload exposes them as
-`window.dozu`. In the desktop build `build-ui.cjs` rewrites `process.env.NEXT_PUBLIC_API_URL` and
+The port is chosen at launch, so it cannot be built into the export. The preload asks main for the address and the
+launch token over IPC (`dozu:launch-config`) and exposes them as `window.dozu.apiBase` / `window.dozu.launchToken`.
+In the desktop build `build-ui.cjs` rewrites `process.env.NEXT_PUBLIC_API_URL` and
 `..._API_STREAM_SSE_URL` to `window.dozu.apiBase`, and `apiUrl()` in `apps/web/src/lib/desktop-target.ts`
-prefixes the few relative `/api/...` fetches (ImportPanel). The Local Service allows the `app://dozu` origin
-when started with `DOZU_DESKTOP=1`, and answers `/health` only with the right `x-dozu-launch-token`.
+prefixes the few relative `/api/...` fetches (ImportPanel).
+
+## Protecting the Local Service (per-launch token)
+
+Without a login, any local process or web page could call the Local Service, so:
+
+- **Loopback only, random port.** The supervisor picks a free port and passes `HOST=127.0.0.1`; the service binds
+  `127.0.0.1` itself whenever it runs as the Desktop App (`listenHost()`), whatever `HOST` says.
+- **Secret per launch.** The supervisor generates 32 random bytes (hex) and gives them to the service as
+  `DOZU_LAUNCH_TOKEN` in its environment: not in its arguments, not on disk, not in `desktop.log`. A restart after a
+  crash reuses it (the UI already holds it); the next launch gets a new one.
+- **Every `/api` route needs it.** `app.use('/api', launchTokenGuard(), router)` in `apps/api/src/index.ts` answers
+  `401` without the `x-dozu-launch-token` header (constant-time compare), for plain, upload and SSE routes alike;
+  `/health` takes the same header. Socket.IO connections send it in the handshake `auth` (`launchToken`). If a
+  Desktop App service starts without a token it refuses everything. The Website build (no token configured) is unchanged.
+- **CORS is the Desktop App origin only.** `app://dozu` (plus the dev UI origin in `dozu-desktop dev`), never `*`;
+  the same list is used for Socket.IO.
+- **The UI attaches it.** Only the app://dozu (or dev UI) *top frame* gets the token from main
+  (`window/launch-config.ts`): not iframes, the error page or other sites, and not through the renderer's command line.
+  In `apps/web` the axios client, the raw `fetch` calls to the API, fetch-based SSE and the Socket.IO client add it
+  (`launchTokenHeaders()` in `lib/desktop-target.ts`). A native `EventSource` cannot send headers and the token
+  must not go in a URL (request logs), so in the desktop build `openEventSource()` (`lib/event-source.ts`) streams with
+  `fetch`. Never attach the token to a third-party URL (presigned storage links, YouTube...).
+- **Rule for new code:** anything that reaches the Local Service must send the header. Embedding an API URL in
+  `<img>`, `<iframe>`, `<audio>` or `window.open` cannot, so fetch the bytes with the header and use a blob URL.
 
 ## One owner of the database folder, and backups (ADR 0008)
 

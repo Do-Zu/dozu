@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { EventSourceLike, openEventSource } from '@/lib/event-source';
 
 interface EventSourceOptions {
     onOpen?: () => void;
@@ -15,7 +16,7 @@ const DEFAULT_TIMEOUT_MS = 5 * 60000; // 5 minutes
 export type EventSourceStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'timeout' | 'error' | 'completed';
 
 export function useEventSource<T>(url: string | null, options: EventSourceOptions = {}) {
-    const eventSourceRef = useRef<EventSource | null>(null);
+    const eventSourceRef = useRef<EventSourceLike | null>(null);
     const [data, setData] = useState<T | null>(null);
     const [status, setStatus] = useState<EventSourceStatus>('idle');
 
@@ -29,7 +30,7 @@ export function useEventSource<T>(url: string | null, options: EventSourceOption
 
         // console.log('Connecting to SSE:', `${BASE_URL}${url}`);
 
-        const eventSource = new EventSource(`${BASE_URL}${url}`, {
+        const eventSource = openEventSource(`${BASE_URL}${url}`, {
             withCredentials: options?.withCredentials || false,
         });
 
@@ -47,7 +48,7 @@ export function useEventSource<T>(url: string | null, options: EventSourceOption
         };
 
         eventSource.onerror = (error) => {
-            console.error('EventSource error:', error);
+            console.error('EventSource error:', error.type);
             setStatus('closed');
             eventSource.close();
             clearTimeout(timeoutId);

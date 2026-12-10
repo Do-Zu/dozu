@@ -19,3 +19,18 @@ export const apiUrl = (path: string): string => {
     const base = getDozuBridge()?.apiBase;
     return IS_DESKTOP_TARGET && base ? `${base.replace(/\/+$/, '')}${path}` : path;
 };
+
+export const LAUNCH_TOKEN_HEADER = 'x-dozu-launch-token';
+
+/**
+ * The per-launch token the Local Service requires on every /api request, handed over by the Desktop App's
+ * preload. Empty in the Website build and when there is no bridge. Attach it ONLY to requests for the Local
+ * Service (the API base), never to third-party URLs such as presigned storage links.
+ */
+export const getLaunchToken = (): string => (IS_DESKTOP_TARGET ? (getDozuBridge()?.launchToken ?? '') : '');
+
+/** Headers carrying the launch token, or none (Website build). Spread into the headers of a Local Service request. */
+export const launchTokenHeaders = (): Record<string, string> => {
+    const token = getLaunchToken();
+    return token ? { [LAUNCH_TOKEN_HEADER]: token } : {};
+};

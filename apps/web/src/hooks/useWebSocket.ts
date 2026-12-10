@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Socket, io } from 'socket.io-client';
+import { getLaunchToken } from '@/lib/desktop-target';
 import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
 import { toast } from '@/hooks/use-toast';
 import { NotificationSettings } from '@/types/profile';
@@ -127,6 +128,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       // Pass userId in handshake to track it
       auth: {
         userId: userId,
+        // The Desktop App's per-launch token (a browser WebSocket cannot set headers); absent in the Website build
+        ...(getLaunchToken() ? { launchToken: getLaunchToken() } : {}),
       },
     });
 

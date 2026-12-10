@@ -1,4 +1,4 @@
-import { desktopOrigins, isDesktopMode, launchTokenGuard } from '../desktop.config';
+import { desktopOrigins, isDesktopMode, isLaunchToken, launchTokenGuard, listenHost } from '../desktop.config';
 
 const run = (env: NodeJS.ProcessEnv, header?: string) => {
     const res: any = { statusCode: 200, body: undefined };
@@ -29,5 +29,25 @@ describe('desktop config', () => {
         expect(run(env).res.statusCode).toBe(401);
         expect(run(env, 'wrong').nexted).toBe(false);
         expect(run(env, 'secret').nexted).toBe(true);
+    });
+
+    it('refuses every request in the Desktop App when the launch token is missing (fails closed)', () => {
+        const env = { DOZU_DESKTOP: '1' };
+        expect(run(env).nexted).toBe(false);
+        expect(run(env, 'anything').res.statusCode).toBe(401);
+    });
+
+    it('compares the token without accepting empty or non-string values', () => {
+        expect(isLaunchToken('abc', 'abc')).toBe(true);
+        expect(isLaunchToken('abd', 'abc')).toBe(false);
+        expect(isLaunchToken('', 'abc')).toBe(false);
+        expect(isLaunchToken(undefined, 'abc')).toBe(false);
+        expect(isLaunchToken(['abc'], 'abc')).toBe(false);
+    });
+
+    it('listens on loopback only in the Desktop App', () => {
+        expect(listenHost({ DOZU_DESKTOP: '1', HOST: '0.0.0.0' })).toBe('127.0.0.1');
+        expect(listenHost({ DOZU_DATA_DIR: '/d' })).toBe('127.0.0.1');
+        expect(listenHost({})).toBeUndefined();
     });
 });

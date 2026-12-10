@@ -2,6 +2,7 @@ import axios from 'axios';
 import { getTimestampWithClientOffset } from '@/utils';
 import { ROUTES } from '@/utils/constants/routes';
 import toastHelper from '@/utils/toast.helper';
+import { launchTokenHeaders } from '@/lib/desktop-target';
 
 // Written out here (not imported) so the bundler folds it and drops the Website's token code from the Desktop build.
 const IS_DESKTOP_TARGET = process.env.NEXT_PUBLIC_DOZU_TARGET === 'desktop';
@@ -48,6 +49,10 @@ const requestInterceptor = Axios.interceptors.request.use(
             const accessToken = userObject?.accessToken;
             config.headers['Authorization'] = `Bearer ${accessToken}`;
         }
+
+        // The Desktop App's per-launch token: the Local Service refuses every /api request without it.
+        // Only requests made with this client (the Local Service) carry it; none in the Website build.
+        Object.assign(config.headers, launchTokenHeaders());
 
         const { timestamp, timezone } = getTimestampWithClientOffset();
 
