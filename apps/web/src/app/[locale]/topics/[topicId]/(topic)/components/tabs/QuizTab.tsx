@@ -12,33 +12,12 @@ import QuizHistoryTab from '../quiz/quiz-history/QuizHistoryTab';
 import QuizEditTab from '../quiz/quiz-edit/QuizEditTab';
 
 import QuizDoingPanel from '../quiz/quiz-generate/quiz-doing/QuizDoingPanel';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
-import { useRoleChecker } from '@/hooks/useRoleChecker';
-import { UserRoleEnum } from '@/utils/constants/roles';
 import QuizHealthyTab from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/quiz-healthy/QuizHealthyTab';
 
 function QuizTabContent() {
-    const [learningMode] = useLocalStorage<ILearningMode>('learningMode', MODE_ACCESS_PAGE_ROLE.personal);
-    const { isStudent, isTeacher } = useRoleChecker();
+    const canGenerateByAI = true;
 
-    const role = isTeacher ? UserRoleEnum.TEACHER : isStudent ? UserRoleEnum.USER : UserRoleEnum.ADMIN;
-    const canGenerateByAI = learningMode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER;
-
-    const availableQuizTabs: QuizMode[] = useMemo(() => {
-        // Teacher & personal user → full permission (generate + history + edit)
-        if (learningMode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER) {
-            return ['generate', 'history', 'edit', 'healthy'];
-        }
-
-        // Student user → cannot see Edit
-        if (role === UserRoleEnum.USER) {
-            return ['generate', 'history', 'healthy'];
-        }
-
-        return ['generate', 'history', 'edit', 'healthy'];
-    }, [learningMode, role]);
+    const availableQuizTabs: QuizMode[] = useMemo(() => ['generate', 'history', 'edit', 'healthy'], []);
 
     const { quizMode, setQuizMode, doingMode } = useQuizWorkspace();
 

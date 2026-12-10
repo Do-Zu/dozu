@@ -62,9 +62,7 @@ export default function PersonalTopicLibrary() {
         };
     }, [topicsFiltered]);
 
-    const { fetchTopics, createTopic, updateTopic, deleteTopic, showTopicDetails, selectPackage } = useTopics({
-        mode: 'personal',
-    });
+    const { fetchTopics, createTopic, updateTopic, deleteTopic, showTopicDetails, selectPackage } = useTopics();
 
     const { topics, topicsError, topicsLoading } = fetchTopics;
 
@@ -331,5 +329,5 @@ export default function PersonalTopicLibrary() {
         </Button>
     );
 
-    return <LearningSpace mode="personal" topicContent={topicContent} mainActionButtons={mainActionButtons} />;
+    return <LearningSpace topicContent={topicContent} mainActionButtons={mainActionButtons} />;
 }

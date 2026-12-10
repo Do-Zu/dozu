@@ -6,13 +6,10 @@ import LearningFlashcards from './learning/LearningFlashcards';
 import { UserTrackingProvider } from '@/contexts/tracking/UserTrackingContext';
 import flashcardUtils from '../../utils/flashcard.utils';
 import FlashcardSettings from './settings/FlashcardSettings';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
-import { UserRoleEnum } from '@/utils/constants/roles';
 import TopicFlashcardsEdit from './edit/TopicFlashcardsEdit';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import GamesContent from '../games/GamesContent';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
 import TopicFlashcardsBrowse from './browse/TopicFlashcardsBrowse';
 
 export type FlashcardTab = 'browse' | 'learning' | 'edit' | 'settings' | 'games';
@@ -24,18 +21,11 @@ export enum FlashcardTabEnum {
     GAMES = 'games',
 }
 
-interface Props {
-    mode: ILearningMode;
-    role: UserRoleEnum;
-}
-
-export default function FlashcardContent({ mode, role }: Props) {
-    const availableFlashcardTabs: FlashcardTab[] = useMemo(() => {
-        if (mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER)
-            return ['browse', 'learning', 'edit', 'settings', 'games'];
-        if (role === UserRoleEnum.USER) return ['browse', 'learning', 'settings', 'games'];
-        return [];
-    }, [mode, role]);
+export default function FlashcardContent() {
+    const availableFlashcardTabs: FlashcardTab[] = useMemo(
+        () => ['browse', 'learning', 'edit', 'settings', 'games'],
+        [],
+    );
 
     const itemIcons: { item: FlashcardTab; icon: JSX.Element }[] = [
         { item: 'browse', icon: <LayoutGrid className="mr-2 size-4" /> },
@@ -77,9 +67,7 @@ export default function FlashcardContent({ mode, role }: Props) {
 
                 <div className="min-h-0 flex-1">
                     <TabsContent value={FlashcardTabEnum.BROWSE} className="h-full">
-                        <TopicFlashcardsBrowse
-                            canGenerate={mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER}
-                        />
+                        <TopicFlashcardsBrowse canGenerate />
                     </TabsContent>
 
                     <TabsContent value={FlashcardTabEnum.LEARNING} className="h-full">

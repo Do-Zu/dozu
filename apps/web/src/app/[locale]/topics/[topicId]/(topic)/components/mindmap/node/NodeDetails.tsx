@@ -25,7 +25,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppEdge, AppNode } from '../../../../../../../../types/mindmap/mindmap.type';
 import { addChildNode, changeNodeLabel, deleteNode } from '../../../../../../../../utils/mindmap/mindmapUtils';
 import Reference from '../../reference/Reference';
-import { UserRoleEnum } from '@/utils/constants/roles';
 import { EnumLearningMaterial, IReturnItemFileReference } from '../../../types';
 import ReferenceDocumentViaPage from '../../../../../../mindmap/components/ReferenceDocumentViaPage';
 import { isNullOrEmpty, toNumber } from '@/utils';
@@ -33,8 +32,6 @@ import Generate from '../../generate/Generate';
 import { METHOD_LEARNING } from '@/utils/constants/method';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 import { IResponseFlashCardGenerate } from '../../../hooks/useFlashCardWorkSpace';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 import { IStartGenerateFn } from '../../../types/generate.type';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import ReferenceEdit from '../../flashcard/node/reference/ReferenceEdit';
@@ -61,8 +58,6 @@ interface Props {
     onLearnNodeFlashcardsClick?: () => void;
     onEditNodeFlashcardsClick?: () => void;
     setIsNodeFlashcardsEditOpen?: React.Dispatch<React.SetStateAction<boolean>>;
-    mode?: ILearningMode;
-    role?: UserRoleEnum.USER | UserRoleEnum.TEACHER;
 }
 
 const NodeDetails = ({
@@ -72,8 +67,6 @@ const NodeDetails = ({
     onLearnNodeFlashcardsClick,
     onEditNodeFlashcardsClick,
     setIsNodeFlashcardsEditOpen,
-    mode,
-    role = UserRoleEnum.TEACHER,
 }: Props) => {
     const router = useRouter();
 
@@ -100,11 +93,7 @@ const NodeDetails = ({
     const [isExpanded, setIsExpanded] = useState(false);
 
     const toggleExpand = () => setIsExpanded(!isExpanded);
-    const availableFlashcardActions: FlashcardActionType[] = useMemo(() => {
-        if (role === UserRoleEnum.TEACHER || mode === MODE_ACCESS_PAGE_ROLE.personal) return flashcardActionsTypes;
-        if (role === UserRoleEnum.USER) return [FlashcardActionEnum.BROWSE, FlashcardActionEnum.LEARNING];
-        return [];
-    }, [mode, role]);
+    const availableFlashcardActions: FlashcardActionType[] = flashcardActionsTypes;
 
     const { setGeneratingFlashcards, setIsLearningContentFullscreen, setPageNumber, seekTo } = useTopicWorkspace();
     const { prepareGeneratedData, onHandleBeforeGenerate } = useMultiNodeFlashcardsGenerate({
@@ -430,11 +419,9 @@ const NodeDetails = ({
                     <div className="border-t pt-4 space-y-2">
                         <Label className="text-sm font-semibold text-muted-foreground">Actions</Label>
                         <div className="grid grid-cols-1 gap-2">
-                            {mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER ? (
-                                <Button onClick={handleAddChild} variant="outline" className="justify-start gap-2">
-                                    <DiamondPlus className="h-4 w-4" /> Add Child
-                                </Button>
-                            ) : null}
+                            <Button onClick={handleAddChild} variant="outline" className="justify-start gap-2">
+                                <DiamondPlus className="h-4 w-4" /> Add Child
+                            </Button>
 
                             <div className="flex flex-col space-y-2 w-full">
                                 <Button
@@ -509,17 +496,11 @@ const NodeDetails = ({
                             </div>
                         </div>
                     </div>
-                    {mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER ? (
-                        <div className="border-t pt-4">
-                            <Button
-                                onClick={handleDeleteNode}
-                                variant="destructive"
-                                className="w-full justify-center gap-2"
-                            >
-                                <Trash className="h-4 w-4" /> Delete Node
-                            </Button>
-                        </div>
-                    ) : null}
+                    <div className="border-t pt-4">
+                        <Button onClick={handleDeleteNode} variant="destructive" className="w-full justify-center gap-2">
+                            <Trash className="h-4 w-4" /> Delete Node
+                        </Button>
+                    </div>
                 </div>
             </CardContent>
         </Card>

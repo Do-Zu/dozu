@@ -12,9 +12,6 @@ import { Save } from 'lucide-react';
 // import ImportMindmapButton from './buttons/ImportMindmapButton';
 import ImportButton from './buttons/ImportButton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { UserRoleEnum } from '@/utils/constants/roles';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 import SelectMultipleButton from '@/components/mindmap/button/SelectMultipleButton';
 import { useAppSelector } from '@/stores/hooks';
 import ChangeColorThemeButton from '@/components/mindmap/button/ChangeColorThemeButton';
@@ -26,16 +23,7 @@ import CustomizeMindmapLayoutOptionsButton from '@/components/mindmap/button/Cus
 
 // import { Toggle } from "@/components/ui/toggle"
 
-interface StudentProps {
-    role: UserRoleEnum.USER;
-}
-interface TeacherProps {
-    role?: UserRoleEnum.TEACHER;
-}
-
-type Props = { mode?: ILearningMode } & (StudentProps | TeacherProps);
-
-const MindmapButtonsPanel = ({ mode, role = UserRoleEnum.TEACHER }: Props) => {
+const MindmapButtonsPanel = () => {
     const [isPanelExpanded, setIsPanelExpanded] = useState(false);
 
     const isMultiSelectMode = useAppSelector((state) => state.selectedNodeSlice.isMultiSelectMode);
@@ -83,32 +71,22 @@ const MindmapButtonsPanel = ({ mode, role = UserRoleEnum.TEACHER }: Props) => {
     return (
         <Panel position="top-center">
             <div className="flex flex-row gap-2">
-                {mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER ? (
-                    <>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button size="icon-sm" disabled={isSaving} variant="outline" onClick={saveMindmap}>
-                                    <Save />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom">{isSaving ? 'Saving...' : 'Save mindmap'}</TooltipContent>
-                        </Tooltip>
-                        <EditMindmapButton disabled={isMultiSelectMode} isPanelExpanded={isPanelExpanded} />
-                        <SelectMultipleButton />
-                        <ChangeColorThemeButton />
-                    </>
-                ) : (
-                    ''
-                )}
+                <>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button size="icon-sm" disabled={isSaving} variant="outline" onClick={saveMindmap}>
+                                <Save />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">{isSaving ? 'Saving...' : 'Save mindmap'}</TooltipContent>
+                    </Tooltip>
+                    <EditMindmapButton disabled={isMultiSelectMode} isPanelExpanded={isPanelExpanded} />
+                    <SelectMultipleButton />
+                    <ChangeColorThemeButton />
+                </>
 
                 <DownloadButton />
-                {mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER ? (
-                    <>
-                        <ImportButton isPanelExpanded={isPanelExpanded} />
-                    </>
-                ) : (
-                    ''
-                )}
+                <ImportButton isPanelExpanded={isPanelExpanded} />
                 <ExportToCSVButton isPanelExpanded={isPanelExpanded} />
 
                 <CustomizeMindmapLayoutOptionsButton
@@ -118,9 +96,7 @@ const MindmapButtonsPanel = ({ mode, role = UserRoleEnum.TEACHER }: Props) => {
                     onLayoutSuccess={onLayoutSuccess}
                 />
 
-                {(mode === MODE_ACCESS_PAGE_ROLE.personal || role === UserRoleEnum.TEACHER) && (
-                    <DeleteMindmapButton isPanelExpanded={isPanelExpanded} />
-                )}
+                <DeleteMindmapButton isPanelExpanded={isPanelExpanded} />
             </div>
             {/* </Card> */}
         </Panel>

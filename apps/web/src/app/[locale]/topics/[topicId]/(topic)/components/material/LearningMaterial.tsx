@@ -9,18 +9,12 @@ import DataStatus from '@/components/errors/DataStatus';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { useRouter } from 'next/navigation';
 import { ROUTES } from '@/utils/constants/routes';
-import { useRoleChecker } from '@/hooks/useRoleChecker';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
 import AudioLearningMaterial from './media/AudioLearningMaterial';
 import VideoLearningMaterial from './media/video/VideoLearningMaterial';
 import { EnumLearningMaterial } from '../../types';
 
 export default function LearningMaterial() {
     const router = useRouter();
-    const [learningMode] = useLocalStorage<ILearningMode>('learningMode', MODE_ACCESS_PAGE_ROLE.personal);
-    const { isTeacher } = useRoleChecker();
     const { topicId, setLearningMaterial } = useTopicWorkspace();
     const [isNotFound, setIsNotFound] = useState<boolean>(false);
 
@@ -61,21 +55,18 @@ export default function LearningMaterial() {
 
     if (!loading && error) {
         if (isNotFound) {
-            if (learningMode === MODE_ACCESS_PAGE_ROLE.personal || isTeacher) {
-                return (
-                    <DataStatus
-                        variant="empty"
-                        title="This topic does not have any document. Create a new topic with topic generation feature."
-                        action={{
-                            label: 'Generate',
-                            onClick() {
-                                router.push(ROUTES.GENERATE);
-                            },
-                        }}
-                    />
-                );
-            }
-            return <DataStatus variant="empty" title="This topic does not have any document." />;
+            return (
+                <DataStatus
+                    variant="empty"
+                    title="This topic does not have any document. Create a new topic with topic generation feature."
+                    action={{
+                        label: 'Generate',
+                        onClick() {
+                            router.push(ROUTES.GENERATE);
+                        },
+                    }}
+                />
+            );
         }
         return <DataStatus variant="error" title={error} />;
     }

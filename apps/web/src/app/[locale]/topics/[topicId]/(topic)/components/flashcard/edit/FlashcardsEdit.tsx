@@ -299,7 +299,6 @@ export default function FlashcardsEdit({
             <div className="min-h-screen bg-muted px-16 py-7">
                 <ContentGenerationPreview
                     shouldCreateTopic={false}
-                    shouldCreateFeed={false}
                     sseData={sseData}
                     dataGenerated={dataGenerated}
                     setDataGenerated={setDataGenerated}

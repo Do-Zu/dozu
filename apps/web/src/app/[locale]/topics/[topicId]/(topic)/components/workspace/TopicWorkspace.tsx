@@ -21,29 +21,13 @@ import {
     closeSheet,
     turnOffMultiSelectMode,
 } from '@/stores/features/mindmap/selectedNodeSlice';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
-import { MODE_ACCESS_PAGE_ROLE } from '@/utils/constants/common.constant';
-import { useRoleChecker } from '@/hooks/useRoleChecker';
-import { UserRoleEnum } from '@/utils/constants/roles';
-import topicWorkspaceUtils from '../../utils/topicWorkspace.utils';
+import { TOPIC_WORKSPACE_TABS } from '../../layout/config.layout';
 import Pomodoro from '@/components/pomodoro/Pomodoro';
 import { useAppDispatch } from '@/stores/hooks';
 import ScheduleDialog from '../schedule/ScheduleDialog';
 
 export default function TopicWorkspace(): JSX.Element {
-    const [learningMode] = useLocalStorage<ILearningMode>('learningMode', MODE_ACCESS_PAGE_ROLE.personal);
-    const { isStudent, isTeacher } = useRoleChecker();
-
-    const tabs = useMemo(() => {
-        const getRole = () => {
-            if (isStudent) return UserRoleEnum.USER;
-            if (isTeacher) return UserRoleEnum.TEACHER;
-            return UserRoleEnum.ADMIN;
-        };
-        const role = getRole();
-        return topicWorkspaceUtils.getWorkspaceTabs(learningMode ?? MODE_ACCESS_PAGE_ROLE.personal, role);
-    }, [learningMode, isStudent, isTeacher]);
+    const tabs = TOPIC_WORKSPACE_TABS;
 
     const {
         topic,

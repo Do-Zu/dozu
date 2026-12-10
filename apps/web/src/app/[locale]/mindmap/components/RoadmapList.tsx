@@ -4,8 +4,6 @@ import { ArrowDown, ChevronLeft } from 'lucide-react';
 import { AppNode, AppEdge } from '@/types/mindmap/mindmap.type';
 import { Button } from '@/components/ui/button';
 import { getAllChildNodeAndSelfIds, toggleComplete } from '@/utils/mindmap/mindmapUtils';
-import { UserRoleEnum } from '@/utils/constants/roles';
-import { ILearningMode } from '@/stores/features/class-based-learning/learningModeSlice';
 
 interface Props {
     initialItems: AppNode[];
@@ -14,8 +12,6 @@ interface Props {
     allEdges?: AppEdge[];
     getImmediateChildNodes?: (parentNodeId: string) => AppNode[];
     normalizeRoadmapOrder?: (nodes: AppNode[]) => AppNode[];
-    role?: UserRoleEnum.USER | UserRoleEnum.TEACHER;
-    mode?: ILearningMode;
 }
 
 export default function RoadmapList({
@@ -25,8 +21,6 @@ export default function RoadmapList({
     allEdges,
     getImmediateChildNodes,
     normalizeRoadmapOrder,
-    role,
-    mode,
 }: Props) {
     const [items, setItems] = useState<AppNode[]>(initialItems);
     const [currentNode, setCurrentNode] = useState<AppNode | null>(null); // Track the node being drilled into
@@ -147,8 +141,6 @@ export default function RoadmapList({
                             }
                             onExpand={() => handleExpand(node)}
                             node={node}
-                            role={role}
-                            mode={mode}
                         />
 
                         {/* Arrow between items */}

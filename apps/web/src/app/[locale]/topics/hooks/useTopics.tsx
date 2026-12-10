@@ -5,33 +5,13 @@ import { useCreateTopic } from './useCreateTopic';
 import { useUpdateTopic } from './useUpdateTopic';
 import { useDeleteTopic } from './useDeleteTopic';
 import { useTopicDetails } from './useTopicDetails';
-import teacherTopicService from '@/services/class-based-learning/teacher/teacherTopic.service';
-import studentTopicService from '@/services/class-based-learning/student/studentTopic.service';
 import toastHelper from '@/utils/toast.helper';
 import { useTranslations } from 'next-intl';
 import { useSelectPackageForTopic } from './useSelectPackageForTopic';
 
-interface PersonalProps {
-    mode: 'personal';
-}
-
-interface ClassBasedProps {
-    mode: 'class-based';
-    role: 'student' | 'teacher';
-    classId: number;
-}
-
-type Props = PersonalProps | ClassBasedProps;
-
-export function useTopics(props: Props) {
-    const { mode } = props;
+export function useTopics() {
     // ----- FETCH -----
-    const fetchFn = () =>
-        mode === 'personal'
-            ? topicService.getTopics()
-            : props.role === 'teacher'
-              ? teacherTopicService.getTopicsInClass(props.classId)
-              : studentTopicService.getTopicsInClass(props.classId);
+    const fetchFn = () => topicService.getTopics();
     const {
         data: topics,
         setData: setTopics,
@@ -40,26 +20,16 @@ export function useTopics(props: Props) {
     } = useFetch<ITopic[]>(fetchFn);
 
     // ----- CREATE -----
-    const createFn = (payload: ICreateTopicPayload) =>
-        mode === 'personal'
-            ? topicService.createTopic(payload)
-            : teacherTopicService.createTopicForClass({ ...payload, classId: props.classId });
+    const createFn = (payload: ICreateTopicPayload) => topicService.createTopic(payload);
     const createTopic = useCreateTopic({ setTopics, createFn });
 
     // ----- UPDATE -----
-    const updateFn =
-        mode === 'personal'
-            ? (payload: IUpdateTopicPayload) => topicService.updateTopic(payload)
-            : (payload: IUpdateTopicPayload) =>
-                  teacherTopicService.updateTopicInClass({ ...payload, classId: props.classId });
+    const updateFn = (payload: IUpdateTopicPayload) => topicService.updateTopic(payload);
 
     const updateTopic = useUpdateTopic({ setTopics, updateFn });
 
     // ----- DELETE -----
-    const deleteFn =
-        mode === 'personal'
-            ? (payload: number) => topicService.deleteTopic(payload)
-            : (payload: number) => teacherTopicService.deleteTopicInClass({ classId: props.classId, topicId: payload });
+    const deleteFn = (payload: number) => topicService.deleteTopic(payload);
     const deleteTopic = useDeleteTopic({ setTopics, deleteFn });
 
     // ----- DISPLAY TOPIC DETAILS -----
