@@ -76,3 +76,30 @@ describe('what the Local Service no longer has', () => {
         expect(Object.keys(helpers).sort()).toEqual(['getUserIdFromRequest']);
     });
 });
+
+describe('identity does not depend on the mode', () => {
+    const saved = { DOZU_DESKTOP: process.env.DOZU_DESKTOP, DOZU_DATA_DIR: process.env.DOZU_DATA_DIR };
+
+    afterEach(() => {
+        for (const [key, value] of Object.entries(saved)) {
+            if (value === undefined) delete process.env[key];
+            else process.env[key] = value;
+        }
+    });
+
+    it.each([
+        ['the Desktop App', { DOZU_DESKTOP: '1', DOZU_DATA_DIR: 'C:/data' }],
+        ['the Website build', {}],
+    ])('authMiddleware resolves the Learner in %s', async (_label, env) => {
+        delete process.env.DOZU_DESKTOP;
+        delete process.env.DOZU_DATA_DIR;
+        Object.assign(process.env, env);
+        const req = request();
+
+        const { next, error } = await run(req);
+
+        expect(error).toBeUndefined();
+        expect(next).toHaveBeenCalledTimes(1);
+        expect(req.currentUser?.userId).toBe(LEARNER_ID);
+    });
+});
