@@ -43,11 +43,7 @@ class ProfileService {
     const profileData = this.mapUserToProfileData(user);
     
     try {
-      // Note: Points and streaks are class-specific, not global
-      // Profile is personal and doesn't include class-based gamification
-      // For class-based gamification, use class-specific endpoints
-      
-      // Calculate real learning statistics (from all progress, not class-specific)
+      // Calculate real learning statistics (from all progress)
       const learningStats = await this.calculateLearningStatistics(userId);
       
       profileData.gamificationStats = {

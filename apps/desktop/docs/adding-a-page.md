@@ -131,8 +131,7 @@ flowchart LR
     R6 --> E6
 ```
 
-DROP list (in `scripts/build-ui.cjs`): `auth, admin, class-based, teacher, request-teacher,
-activities, payment, welcome, about, blogs, tests`.
+DROP list (in `scripts/build-ui.cjs`): `auth, admin, payment, welcome, about, blogs, tests`.
 
 ---
 

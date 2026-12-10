@@ -15,7 +15,6 @@ Dozu is a comprehensive learning platform that empowers users to build personali
 Our platform integrates multiple proven learning methodologies:
 
 - **Flashcard System**: Spaced repetition for effective memorization
-- **Class-based Learning**: Structured courses and lessons
 - **Progress-based Learning**: Adaptive content based on your advancement
 - **Interactive Content**: Engaging multimedia learning materials
 - **Schedule Management**: Personalized study planning and reminders
