@@ -123,7 +123,9 @@ class ContentCreationService {
         return params.contentType !== null;
     }
 
-    private resolveResourceMetadata(params: NonNullableInsertParams): ResourceMetadataMap[ResourceContentType] | null {
+    private resolveResourceMetadata(
+        params: NonNullableInsertParams,
+    ): ResourceMetadataMap[keyof ResourceMetadataMap] | null {
         switch (params.contentType) {
             case RESOURCE_CONTENT_TYPE.FILE: {
                 return {
@@ -157,11 +159,6 @@ class ContentCreationService {
                 }
 
                 return { content };
-            }
-            case RESOURCE_CONTENT_TYPE.MEDIA: {
-                return {
-                    ...params.payload,
-                };
             }
             default:
                 return null;

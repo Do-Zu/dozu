@@ -21,7 +21,7 @@
                 "dragDrop": {
                     "title": "Kéo và thả tệp vào đây",
                     "subtitle": "hoặc nhấp để chọn tệp",
-                    "supported": "Hỗ trợ tệp PDF, Word và văn bản"
+                    "supported": "Hỗ trợ tệp PDF"
                 }
             },
             "loading": {
@@ -32,15 +32,10 @@
                 "processing": {
                     "title": "Đang xử lý...",
                     "description": "Vui lòng chờ"
-                },
-                "converting": {
-                    "title": "Đang format...",
-                    "description": "Vui lòng chờ"
                 }
             },
             "toasts": {
-                "uploadFailed": "Tải nội dung lên thất bại. Vui lòng thử lại.",
-                "convertFailed": "Chuyển định dạng không thành công"
+                "uploadFailed": "Tải nội dung lên thất bại. Vui lòng thử lại."
             },
             "validations": {
                 "fileRejected": "Tệp bị từ chối. Chỉ cho phép các tệp {types} dung lượng tối đa {size}MB."
@@ -52,7 +47,7 @@
                 "text": "Văn bản"
             },
             "input": {
-                "urlPlaceholder": "Nhập URL YouTube hoặc trang web (ví dụ: https://youtube.com/... hoặc https://example.com)",
+                "urlPlaceholder": "Nhập URL YouTube (ví dụ: https://youtube.com/watch?v=...)",
                 "textPlaceholder": "Dán hoặc nhập nội dung của bạn vào đây..."
             },
             "buttons": {
@@ -69,7 +64,8 @@
                 "extractedContent": "Nội dung đã trích xuất:"
             },
             "toasts": {
-                "extractionError": "Lỗi trích xuất"
+                "extractionError": "Lỗi trích xuất",
+                "unsupportedUrl": "Chỉ hỗ trợ liên kết YouTube. Để dùng trang web, hãy dán nội dung văn bản vào tab Văn bản."
             }
         },
         "selectMethod": {

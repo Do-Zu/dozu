@@ -4,13 +4,10 @@ import React, { memo, useCallback, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Upload } from 'lucide-react';
-import { resetImportDialog, setFiles } from '@/app/[locale]/generate/stores/features/importDialogSlice';
+import { setFiles } from '@/app/[locale]/generate/stores/features/importDialogSlice';
 import { toast } from '@/hooks/use-toast';
 import {
     ALLOWED_FILE_TYPES,
-    FILE_FORMAT,
-    FILE_TYPES_NOT_CONVERT,
-    getFileExtension,
     MAX_FILE_SIZE_MB,
     validateFileSize,
     validateFileType,
@@ -19,19 +16,12 @@ import useReaderFile from '../../../hooks/useReaderFile';
 import { useCardImportSelector, useCardImportDispatch } from '../../../hooks/useReduxStore';
 import FileUploadArea from './FileUploadArea';
 import LoadingOverlay from './LoadingOverlay';
-import { useUploadConvertFile } from '../../../hooks/useUploadConvertFileFormat';
-import { compareIgnoreCapitalization } from '@/utils';
-import { blobToFile } from '../../../utils/helper';
 
 const FileTab: React.FC = () => {
     const dispatch = useCardImportDispatch();
     const t = useTranslations('generate.fileTab');
     const { files } = useCardImportSelector((state) => state.importDialog);
     const { loading: isLoadingExtractFile, error: errorExtractFile } = useReaderFile();
-
-    const { upload, loading: isConverting } = useUploadConvertFile({
-        url: '/convert/file',
-    });
 
     const handleFileUpload = async (file: File) => {
         try {
@@ -48,7 +38,7 @@ const FileTab: React.FC = () => {
     const processFiles = useCallback(
         async (fileList: File[]) => {
             // Only process the first file if multiple files are somehow provided
-            let file = fileList[0];
+            const file = fileList[0];
 
             // Validate file type and size
             if (!validateFileType(file) || !validateFileSize(file)) {
@@ -61,23 +51,6 @@ const FileTab: React.FC = () => {
                 });
                 dispatch(setFiles([]));
                 return;
-            }
-
-            //Convert all file type into PDF format
-            if (!compareIgnoreCapitalization(getFileExtension(file), FILE_TYPES_NOT_CONVERT)) {
-                const arrayBuffer = await upload(file);
-
-                if (!arrayBuffer) {
-                    dispatch(resetImportDialog());
-                    toast({
-                        description: t('toasts.convertFailed'),
-                    });
-                    return;
-                }
-
-                const blob = new Blob([arrayBuffer], { type: FILE_FORMAT });
-
-                file = blobToFile(blob, file.name);
             }
 
             await handleFileUpload(file);
@@ -157,7 +130,7 @@ const FileTab: React.FC = () => {
                     type="file"
                     className="hidden"
                     onChange={handleFileChange}
-                    accept=".pdf,.doc,.docx,.txt"
+                    accept={ALLOWED_FILE_TYPES.join(',')}
                 />
                 <Upload className="h-10 w-10 mx-auto mb-4" />
                 <h3 className="font-medium mb-1">{t('ui.dragDrop.title')}</h3>
@@ -165,14 +138,14 @@ const FileTab: React.FC = () => {
                 <p className="text-xs">{t('ui.dragDrop.supported')}</p>
             </div>
 
-            {(isLoadingExtractFile || isConverting) && (
+            {isLoadingExtractFile && (
                 <LoadingOverlay
-                    title={isLoadingExtractFile ? t('loading.processing.title') : t('loading.converting.title')}
+                    title={t('loading.processing.title')}
                     description={t('loading.processing.description')}
                 />
             )}
 
-            {!isLoadingExtractFile && !isConverting && (
+            {!isLoadingExtractFile && (
                 <FileUploadArea
                     files={files}
                     handleDrop={handleDrop}

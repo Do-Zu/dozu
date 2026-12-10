@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useActionStore } from './context/ActionContext';
 import { useTranslations } from 'next-intl';
 import uploadService from '@/services/upload';
@@ -10,24 +10,19 @@ import { Modal } from '@/components/modal/Modal';
 
 import {
     ALLOWED_FILE_TYPES,
-    FILE_FORMAT,
-    FILE_TYPES_NOT_CONVERT,
-    getFileExtension,
     MAX_FILE_SIZE_MB,
     validateFileSize,
     validateFileType,
 } from './constants/validate';
 
-import { useUploadConvertFile } from './hooks/useUploadConvertFileFormat';
-import { compareIgnoreCapitalization, truncate } from '@/utils';
-import { blobToFile, getFileNameWithoutExtension } from './helper/helper';
+import { truncate } from '@/utils';
+import { getFileNameWithoutExtension } from './helper/helper';
 import { RESOURCE_CONTENT_TYPE, IMPORT_METHOD } from './constants/resource';
 import { UploadCloud } from 'lucide-react';
 import LoadingOverlay from '@/components/loading/LoadingOverLay';
 
 import { toast } from 'sonner';
 import useToastManager from './hooks/useToastManager';
-import RenderProgress from './components/upload/RenderProgress';
 
 export const UploadModal: React.FC = () => {
     const t = useTranslations('generate.fileTab');
@@ -41,10 +36,6 @@ export const UploadModal: React.FC = () => {
     } = useActionStore((state) => state);
 
     const [isDragging, setIsDragging] = useState(false);
-
-    const { upload, loading: isConverting } = useUploadConvertFile({
-        url: '/convert/file',
-    });
 
     const toastManager = useToastManager();
 
@@ -93,7 +84,7 @@ export const UploadModal: React.FC = () => {
 
     const processFiles = useCallback(async (fileList: File[]) => {
         // Only process the first file if multiple files are somehow provided
-        let file = fileList[0];
+        const file = fileList[0];
 
         if (!validateFileType(file) || !validateFileSize(file)) {
             toast(
@@ -104,20 +95,6 @@ export const UploadModal: React.FC = () => {
             );
 
             return;
-        }
-
-        //Convert all file type into PDF format
-        if (!compareIgnoreCapitalization(getFileExtension(file), FILE_TYPES_NOT_CONVERT)) {
-            const arrayBuffer = await upload(file);
-
-            if (!arrayBuffer) {
-                toast(t('toasts.convertFailed'));
-                return;
-            }
-
-            const blob = new Blob([arrayBuffer], { type: FILE_FORMAT });
-
-            file = blobToFile(blob, file.name);
         }
 
         await handleProcessingContent(file);
@@ -163,12 +140,6 @@ export const UploadModal: React.FC = () => {
         [processFiles],
     );
 
-    useEffect(() => {
-        const id = 'FILE_CONVERTING_FILE_TOAST';
-        if (isConverting) toast(<RenderProgress message="Converting..." />, { id, duration: Infinity });
-        else toast.dismiss(id);
-    }, [isConverting]);
-
     return (
         <Modal
             isOpen={isOpen}
@@ -190,7 +161,7 @@ export const UploadModal: React.FC = () => {
                         <UploadCloud className="size-8 text-muted-foreground" />
                     </div>
                     <p className="mb-1 text-center text-sm font-medium">Click to upload or drag and drop</p>
-                    <p className="mb-4 text-center text-xs text-muted-foreground">PDF, Doc, Txt</p>
+                    <p className="mb-4 text-center text-xs text-muted-foreground">PDF</p>
 
                     <input
                         id="file-upload"
