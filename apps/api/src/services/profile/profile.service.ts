@@ -74,6 +74,22 @@ class ProfileService {
   }
 
   /**
+   * The stored user row itself (for callers that shape their own view, such as GET /api/learner).
+   */
+  public async getUserRecord(userId: number): Promise<SelectUser> {
+    const user = await this.profileRepo.getUserById(userId);
+    if (!user) throw new NotFoundError('User not found');
+    return user;
+  }
+
+  /**
+   * Update profile fields and return the stored user row (see getUserRecord).
+   */
+  public async updateUserRecord(userId: number, data: ProfileUpdateData): Promise<SelectUser> {
+    return await this.profileRepo.updateProfile(userId, data);
+  }
+
+  /**
    * Update user profile information
    */
   public async updateProfile(userId: number, data: ProfileUpdateData): Promise<ProfileData> {

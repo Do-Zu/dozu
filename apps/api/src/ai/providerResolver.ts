@@ -1,8 +1,8 @@
 import { BadRequest, ServiceUnavailable } from '@/core/error';
 import { getAvailableModels, getDefaultProviderWithApiKeyAndModels } from '@/repositories/generate/llm/llm.repo';
 import { createLanguageModel, defaultCapabilities } from './languageModel';
-import { listProviderModels } from './listModels';
-import type { ConnectionModels, ModelSelection, ProviderConnection, ProviderResolver, ResolvedModel } from './types';
+import { listProviderModels } from './providerModels';
+import type { ConnectionWithModels, ModelSelection, ProviderConnection, ProviderResolver, ResolvedModel } from './types';
 
 /** The one provider, key and model that the old admin tables mark as default. */
 export interface LegacyDefaultSetting {
@@ -22,7 +22,7 @@ export function createLegacyDbProviderResolver(
     readModels: (providerId: number, apiKeyId: number) => Promise<Array<{ name: string }>> = getAvailableModels
 ): ProviderResolver {
     return {
-        async listModels(): Promise<ConnectionModels[]> {
+        async listModels(): Promise<ConnectionWithModels[]> {
             let setting: LegacyDefaultSetting;
             try {
                 setting = await readDefault();
@@ -78,7 +78,7 @@ export function createLegacyDbProviderResolver(
 /** One fixed connection and model. For tests, and for a developer pointing the Local Service at a runner by hand. */
 export function createStaticProviderResolver(connection: ProviderConnection, modelId: string): ProviderResolver {
     return {
-        async listModels(): Promise<ConnectionModels[]> {
+        async listModels(): Promise<ConnectionWithModels[]> {
             const models = await listProviderModels(connection);
             return [{ connectionId: connection.id, label: connection.id, kind: connection.kind, models }];
         },

@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-import { parseModelSelection } from '../selection';
+import { parseModelSelection } from '../modelSelection';
 
 describe('parseModelSelection', () => {
     it('leaves "no choice" alone, so the Learner’s default applies', () => {

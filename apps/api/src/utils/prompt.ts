@@ -25,6 +25,21 @@ export type TYPE_PROMPT =
     | 'SHORT_SUMMARY'
     | 'MULTI_NODE_FLASHCARD';
 
+/** The generation type a request names (`flashcard`, `mind map`...) to the type the prompts and schemas know. */
+const PROMPT_TYPE_BY_REQUEST_TYPE: Record<string, TYPE_PROMPT> = {
+    flashcard: 'FLASH_CARD',
+    quiz: 'QUIZ',
+    mindmap: 'MIND_MAP',
+    feynman_review: 'FEYNMAN_REVIEW',
+    feynman_question: 'FEYNMAN_QUESTION',
+    short_summary: 'SHORT_SUMMARY',
+    multi_node_flashcard: 'MULTI_NODE_FLASHCARD',
+};
+
+/** Maps the `type` of a generate request (any case) to its TYPE_PROMPT; `undefined` when it names none. */
+export const promptTypeFor = (requestType: unknown): TYPE_PROMPT | undefined =>
+    typeof requestType === 'string' ? PROMPT_TYPE_BY_REQUEST_TYPE[requestType.toLowerCase()] : undefined;
+
 const generatePromptText = (content: string, type: TYPE_PROMPT, options?: IGenerateOptions): string => {
     switch (type) {
         case 'FLASH_CARD':

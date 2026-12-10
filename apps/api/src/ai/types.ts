@@ -52,7 +52,7 @@ export interface ProviderModel {
 }
 
 /** A connection and the models the Learner can choose from on it. Never carries the secret. */
-export interface ConnectionModels {
+export interface ConnectionWithModels {
     connectionId: string;
     label: string;
     kind: ProviderKind;
@@ -64,5 +64,5 @@ export interface ProviderResolver {
     /** The model to use: the Learner's selection, or their default when none is given. */
     resolve(selection?: ModelSelection): Promise<ResolvedModel>;
     /** Every connection with its models, for the screen where the Learner chooses. Empty when none is set up. */
-    listModels(): Promise<ConnectionModels[]>;
+    listModels(): Promise<ConnectionWithModels[]>;
 }
