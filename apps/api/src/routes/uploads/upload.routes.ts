@@ -14,14 +14,8 @@ import {
     validateFileKey,
     validateExpirationMinutes,
 } from '@/middleware/validations/upload.validation';
-import { rateLimitMiddleware } from '@/config/middlewares/rate-limit.config';
 
 const router = Router();
-
-const uploadRateLimiter = rateLimitMiddleware({
-    windowMs: 1 * 60 * 1000, // 1 minute
-    max: 10, // max 10 requests per windowMs
-});
 
 // Apply global async handler
 globalAsyncHandler(router);
@@ -36,7 +30,6 @@ router.use(authMiddleware);
 // Single file upload routes
 router.post(
     '/single',
-    uploadRateLimiter,
     uploadFileController.getSingleUploadMiddleware('file'),
     validateSingleFileUpload(),
     uploadFileController.uploadSingleFile
@@ -45,7 +38,6 @@ router.post(
 // Multiple files upload routes
 router.post(
     '/multiple',
-    uploadRateLimiter,
     uploadFileController.getMultipleUploadMiddleware('files', 10),
     validateMultipleFilesUpload(),
     uploadFileController.uploadMultipleFiles.bind(uploadFileController)

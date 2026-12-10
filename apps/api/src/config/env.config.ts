@@ -86,7 +86,7 @@ export const config: AppConfig = {
     backendBaseUrl: (
         getEnv('BACKEND_BASE_URL') || getEnv('BACK_END_URL') || `http://localhost:${getEnv('PORT') || '3333'}`
     ).replace(/\/+$/, ''),
-    // Trust proxy configuration for rate limiting and IP detection
+    // Trust proxy configuration for IP detection
     // Can be configured via TRUST_PROXY environment variable
     // Values: 'true', 'false', or a number (e.g., '1' to trust first proxy)
     trustProxy: process.env.TRUST_PROXY
