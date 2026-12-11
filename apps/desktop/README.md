@@ -27,7 +27,7 @@ first; then `node apps/desktop/node_modules/electron/install.js` once, because s
 | `pnpm --filter dozu-desktop build` | compile the main process and build the UI export (`dist/`, `ui/`) |
 | `pnpm --filter dozu-desktop dev` | compile and open Electron (needs `ui/` and `apps/api/dist`) |
 | `pnpm --filter dozu-desktop test` | unit and process tests (vitest) |
-| `pnpm --filter dozu-desktop smoke` | launches the real app three times and checks it end to end |
+| `pnpm --filter dozu-desktop smoke` | launches the real app three times and checks it end to end, including a Provider key through the real `safeStorage` (add, no plaintext on disk, survives a service restart, remove; reported as skipped when the OS cannot encrypt) |
 | `pnpm --filter dozu-desktop smoke:db` | launches the real app on one data folder: second launch, quit, hard kill, damaged database (needs only `tsc`) |
 | `npx turbo run build --filter=dozu-desktop` | the same through turbo; builds `api-services` first |
 | `npx turbo run dev --filter=dozu-desktop` | dev through turbo |
