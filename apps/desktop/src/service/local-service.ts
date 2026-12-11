@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { LaunchContext, SidecarSpec } from '../supervisor/types';
 import { LOOPBACK } from '../supervisor/defaults';
-import { UtilityProcessApi, utilityProcessLauncher } from '../supervisor/launchers';
+import { ChildMessageHandler, UtilityProcessApi, utilityProcessLauncher } from '../supervisor/launchers';
 
 export const LAUNCH_TOKEN_HEADER = 'x-dozu-launch-token';
 
@@ -19,6 +19,8 @@ export interface LocalServiceOptions {
     /** Extra CORS origins, e.g. a Next dev server in `dev` mode. */
     extraOrigins?: string[];
     baseEnv?: NodeJS.ProcessEnv;
+    /** Handles messages from the service (Provider secret requests, ADR 0010), bound to each child that is launched. */
+    onMessage?: ChildMessageHandler;
 }
 
 /** Environment the Local Service is started with. Pure, so it is tested. */
@@ -49,6 +51,7 @@ export function localServiceSpec(o: LocalServiceOptions): SidecarSpec {
             (ctx) => ({ env: localServiceEnv(ctx, o), cwd: o.dataDir }),
             o.log,
             'local-service',
+            o.onMessage,
         ),
     };
 }

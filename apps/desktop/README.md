@@ -11,6 +11,8 @@ src/service/local-service.ts     the Local Service (apps/api) as a sidecar spec
 src/protocol/app-protocol.ts     app://dozu request resolution (locale redirect, route shells, 404, CSP)
 src/platform/                    everything OS-specific (ADR 0004): data folder, window-close policy
 src/settings/locale-store.ts     Learner's stored language, <data dir>/settings.json
+src/secrets/                     Provider secrets: vault (safeStorage), message handler, protocol (ADR 0010)
+src/secrets/                     Provider secrets: vault (safeStorage), message handler, protocol (ADR 0010)
 scripts/build-ui.cjs             builds apps/web as a static export into ui/ (DOZU_TARGET=desktop)
 scripts/smoke.cjs                end-to-end check against the real app
 ```
@@ -104,3 +106,30 @@ does it kill. It waits only for a service that announced support (`dozu:shutdown
 `closeDatabaseOnShutdownMessage(process.parentPort, close)`); one that never registered the handler is killed at once,
 and a quit during start-up leaves the process to `stop()` instead of killing it. `apps/api/src/index.ts` registers the
 handler and closes its HTTP server; when it opens the desktop database it must close that there too.
+
+## Provider secrets (ADR 0010)
+
+API keys for Providers (and later sign-in tokens) are encrypted with Electron `safeStorage` and kept in
+`<data dir>/provider-secrets.json`: `{"version":1,"entries":{"<connection id>":{"cipher":"<base64>","hint":"...abcd"}}}`.
+Each entry has its own ciphertext, so one that cannot be decrypted breaks only itself. Writes are atomic (temp file +
+rename) and run one at a time. `src/secrets/secret-vault.ts` is the vault; `secret-channel.ts` answers requests.
+
+- **The main process is the only one that encrypts or decrypts.** The Local Service never gets a secret in its
+  environment, arguments or database. When it needs one it posts a `dozu:secret-request` over `process.parentPort`
+  (`status`, `put`, `get`, `delete`, `describe`) and main answers with `dozu:secret-reply`, matched by `requestId`.
+  `utilityProcessLauncher` takes an `onMessage` handler and binds it to every child it forks, so a service restarted
+  after a crash is answered on its own channel. The renderer has no IPC to read a secret; `describe` returns ids and
+  the last four characters only (`hint`, empty for short keys), never values. The two copies of the message names
+  (`src/secrets/secret-protocol.ts` and `apps/api/src/ai/secretProtocol.ts`) are pinned by `test/secret-contract.test.ts`.
+- **When `safeStorage` is unavailable** (the OS cannot encrypt, or on Linux the `basic_text` backend, which uses a
+  fixed key), connections that need an API key cannot be added: `put` answers `unavailable` and writes nothing. There is
+  no plaintext fallback. Connections without a key (a local address) keep working.
+- **When a secret cannot be decrypted** (a profile copied to another machine or user, a reset Windows password, a
+  damaged entry), `get` answers `undecryptable` and that connection has to be re-entered. Nothing crashes and the other
+  entries stay readable. A `provider-secrets.json` that is not valid JSON reads as empty and is moved aside to
+  `provider-secrets.json.damaged-<time>` before the next write, never overwritten.
+- **What this does and does not protect.** On Windows the data is protected with DPAPI. That keeps other Windows users
+  and other machines out of the file, but any app running as the same Windows user can decrypt it. Dozu does not claim
+  more than that. macOS uses the Keychain and Linux the desktop's password manager.
+- **Outside the Desktop App** (the Website development build) there is no secret store; point the service at a Provider
+  with the `DOZU_DEV_AI_*` environment variables instead.
