@@ -135,6 +135,37 @@ describe('opening the desktop database', () => {
         expect(nearest).toEqual([{ chunk: 2, model: 'minilm-l12-v2' }]);
     });
 
+    it('has a provider_connections table that can never hold a secret (ADR 0010)', async () => {
+        const database = await launch();
+
+        const columns = await rows<{ column_name: string }>(
+            database,
+            `select column_name from information_schema.columns
+             where table_schema = 'public' and table_name = 'provider_connections'`
+        );
+        const names = columns.map(c => c.column_name);
+
+        expect(names).toEqual(
+            expect.arrayContaining(['id', 'kind', 'label', 'base_url', 'auth_type', 'selected_model', 'is_default'])
+        );
+        expect(names.filter(name => /key|secret|token|password|hint/i.test(name))).toEqual([]);
+    });
+
+    it('allows at most one default provider connection', async () => {
+        const database = await launch();
+        await database.db.execute(
+            sql`insert into provider_connections (kind, label, is_default) values ('openai', 'A', true), ('openai', 'B', false)`
+        );
+
+        await expect(
+            database.db.execute(sql`insert into provider_connections (kind, label, is_default) values ('anthropic', 'C', true)`)
+        ).rejects.toThrow();
+        await database.db.execute(
+            sql`insert into provider_connections (kind, label, is_default) values ('anthropic', 'D', false)`
+        );
+        expect(await rows(database, `select count(*)::int as n from provider_connections`)).toEqual([{ n: 3 }]);
+    });
+
     it('keeps the Learner\'s data and does not re-apply migrations on later launches', async () => {
         const first = await launch();
         await first.db.execute(

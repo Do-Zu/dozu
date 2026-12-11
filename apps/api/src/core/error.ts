@@ -63,6 +63,13 @@ class BadRequest extends AppError {
     }
 }
 
+class Conflict extends AppError {
+    constructor(message = ERROR_MESSAGES.CONFLICT) {
+        super(message, HTTP_STATUS.CONFLICT);
+        this.name = 'Conflict';
+    }
+}
+
 class PayloadTooLarge extends AppError {
     constructor(message = ERROR_MESSAGES.PAYLOAD_TOO_LARGE) {
         super(message, HTTP_STATUS.PAYLOAD_TOO_LARGE);
@@ -191,6 +198,7 @@ export {
     NotFoundError,
     DatabaseError,
     BadRequest,
+    Conflict,
     PayloadTooLarge,
     Forbidden,
     InternalServerError,

@@ -102,3 +102,5 @@ export * from '@/models/note/note.model';
 export * from '@/models/feedback/feedback.model';
 
 export * from '@/models/generationJob.model';
+
+export * from '@/models/providerConnection.model';

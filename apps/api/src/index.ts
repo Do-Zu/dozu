@@ -23,6 +23,9 @@ import { startDesktopDatabase, stopDesktopDatabase } from './desktop/db/startDes
 import { ensureLearner } from './desktop/learner';
 import { startWebsiteGenerationJobs } from './services/generative/v3/startWebsiteGenerationJobs';
 import { dbConfig } from './config/db.config';
+import { installProviderResolver } from './ai/installProviderResolver';
+import type { ParentPortLike } from './ai/secretStore';
+import { providerConnectionRepo } from './repositories/ai/providerConnection.repo';
 
 setupGlobalErrorHandlers();
 
@@ -102,6 +105,14 @@ else server.listen(port, onListening);
 startDesktopDatabase()
     .then(async () => {
         db();
+
+        // Where the AI Provider connections come from: the Learner's stored ones in the Desktop App (their secrets are
+        // asked of the main process), a developer's DOZU_DEV_AI_* connection in the Website build.
+        installProviderResolver({
+            env: process.env,
+            parentPort: (process as unknown as { parentPort?: ParentPortLike }).parentPort,
+            repo: providerConnectionRepo,
+        });
 
         // The Website runs on the same Local Service: its Postgres gets the one Learner, and generation jobs on pg-boss
         // (the Desktop App did both in startDesktopDatabase).

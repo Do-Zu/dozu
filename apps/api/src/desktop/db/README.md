@@ -2,18 +2,22 @@
 
 PGlite (ADR 0008), opened in-process by `openDesktopDatabase()` and run before the Local Service listens (`startDesktopDatabase()` in `src/index.ts`, desktop mode only). Generate migrations with `pnpm db:generate:desktop`.
 
-## Table accounting: 45 Website tables, 32 kept, 13 left out on purpose
+## Table accounting: 46 tables, 33 kept, 13 left out on purpose
 
-Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql` adds one); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
+Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql` and `0002_provider_connections.sql` add one each); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
 
 | Left out (13) | Why |
 |---|---|
 | `auth_accounts`, `change_password_requests`, `email_verification_codes`, `roles`, `permissions`, `role_permissions`, `user_roles` | Accounts (ADR 0001) |
 | `feedback`, `demo` | Admin feedback and dev scaffolding (feature-inventory D4, D13) |
-| `llm_providers`, `llm_models`, `provider_llm_api_keys`, `llm_api_key_model` | Website admin key pool. The Learner brings their own Provider (ADR 0003); Provider Connection storage is a separate task |
+| `llm_providers`, `llm_models`, `provider_llm_api_keys`, `llm_api_key_model` | Website admin key pool. The Learner brings their own Provider (ADR 0003); their connections are kept in `provider_connections` instead (see below) |
 
 The Website models of `topics`, `points`, `point_transactions`, `streak_events` and `user_achievements` have no `class_id` either (#74), so the desktop schema re-exports them instead of keeping its own copies and every repository reads and writes the same table definition on both. Points are one row per Learner, there is one streak event per day, and the streak itself lives on the `users` row.
 `users` keeps the Website's columns on purpose, see the next section.
+
+## Provider Connections
+
+`provider_connections` (migration `0002`) holds the Learner's Provider Connections (ADR 0003): kind, label, address, auth type, chosen model, and which one is the default (a partial unique index allows at most one). It holds no secret, no key hint and no user id: keys and sign-in tokens are kept by the Desktop App's main process in OS-encrypted storage, and the Local Service asks for them over the parent port (ADR 0010). The four `llm_*` tables stay out of the desktop schema. A test fails if any column name matches key, secret, token, password or hint.
 
 ## The Learner
 
