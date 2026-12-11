@@ -14,4 +14,6 @@ Provider secrets (API keys now, sign-in tokens in #80 and #81) are encrypted wit
 - A secret that cannot be decrypted (a restored profile, a reset Windows password) marks its connection as needing to be re-entered; it never crashes the app.
 - The Local Service must reach the main process: outside the Desktop App (the Website development build) there is no secret store, and a developer points the service at a Provider with `DOZU_DEV_AI_*` environment variables instead.
 - Sign-in kinds (#80, #81) keep their tokens in the same file; the main process refreshes them and answers `get` with a fresh token and an expiry.
+- Electron 39 has only the synchronous `safeStorage` calls (`encryptString`, `decryptString`, `isEncryptionAvailable`). The vault uses them behind a small interface; when Electron is upgraded to a version with the async calls, only that interface's adapter changes.
+- Developer-only connection for the Website build: set `DOZU_DEV_AI_KIND` (`openai`, `anthropic`, `google`, `openrouter` or `openai-compatible`), `DOZU_DEV_AI_MODEL`, and optionally `DOZU_DEV_AI_BASE_URL` and `DOZU_DEV_AI_KEY`. The key comes from the developer's own environment and is never written anywhere by Dozu.
 - The two packages share no module, so the message names are written twice and pinned by a contract test.
