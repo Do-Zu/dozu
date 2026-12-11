@@ -41,7 +41,7 @@ describe('installProviderResolver', () => {
         expect(installed.mode).toBe('stored');
         expect(installed.secrets).toBeDefined();
         expect(getSecretStore()).toBe(installed.secrets);
-        // The installed resolver reads the repo (empty here), not the legacy database default.
+        // The installed resolver reads the repo (empty here), not the empty resolver the module starts with.
         await expect(listConnectionModels()).resolves.toEqual([]);
         expect(repo.list).toHaveBeenCalled();
 

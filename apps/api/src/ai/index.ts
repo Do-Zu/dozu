@@ -1,10 +1,10 @@
 import { createLlmClient } from './llmClient';
-import { createLegacyDbProviderResolver } from './providerResolver';
+import { createEmptyProviderResolver } from './providerResolver';
 import type { ProviderResolver } from './types';
 
 export * from './types';
 export * from './errors';
-export { createStaticProviderResolver, createLegacyDbProviderResolver } from './providerResolver';
+export { createEmptyProviderResolver, createStaticProviderResolver } from './providerResolver';
 export { parseModelSelection } from './modelSelection';
 export { listProviderModels } from './providerModels';
 export { createStoredProviderResolver, type StoredProviderResolver } from './storedProviderResolver';
@@ -18,10 +18,13 @@ export {
 } from './secretStore';
 export { createLlmClient, type LlmClient, type GenerateRequest } from './llmClient';
 
-/** The client every AI feature uses. Its resolver is the one place to swap when Provider Connections arrive (#79). */
-let current: ProviderResolver = createLegacyDbProviderResolver();
+/**
+ * The client every AI feature uses. Its resolver is the one place connections come from. It has none until
+ * `installProviderResolver` sets the stored ones (or a developer's DOZU_DEV_AI_* connection) at startup.
+ */
+let current: ProviderResolver = createEmptyProviderResolver();
 
-/** Where connections come from. The composition root sets this once (#79: the stored Provider Connections). */
+/** Where connections come from. `installProviderResolver` sets this once at startup (the stored Provider Connections). */
 export function setProviderResolver(resolver: ProviderResolver): void {
     current = resolver;
 }
