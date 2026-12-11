@@ -8,6 +8,7 @@ import { compressContent } from '@/app/[locale]/generate/helper/compress';
 import { toast } from '../use-toast';
 import { safeDestructure } from '@/utils';
 import { IGenerateRequest, ValidateGeneratedDataFn } from './type';
+import { useNoProviderNotice } from './useNoProviderNotice';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export interface UsePostOptions<TReq, TRes> {
@@ -58,6 +59,7 @@ export interface UsePostOptions<TReq, TRes> {
  */
 export default function useGenerate<TRes = unknown>(options?: UsePostOptions<IGenerateRequest, TRes>) {
     const t = useTranslations('generate.cardImport');
+    const notifyIfNoProvider = useNoProviderNotice();
     const [jobId, setJobId] = useState<string | undefined>();
     const [dataGenerated, setDataGenerated] = useState<TRes | undefined>();
     const {
@@ -97,9 +99,11 @@ export default function useGenerate<TRes = unknown>(options?: UsePostOptions<IGe
 
     useEffect(() => {
         if (apiPostContentError) {
-            toast({
-                description: apiPostContentError,
-            });
+            if (!notifyIfNoProvider(apiPostContentError)) {
+                toast({
+                    description: apiPostContentError,
+                });
+            }
 
             if (options && options.onError) {
                 options.onError(apiPostContentError);
@@ -109,9 +113,12 @@ export default function useGenerate<TRes = unknown>(options?: UsePostOptions<IGe
 
     useEffect(() => {
         if (sseStatus === 'timeout' || sseStatus === 'error') {
-            toast({
-                description: sseStatus === 'timeout' ? t('toasts.timeout') : t('toasts.error'),
-            });
+            const sseErrorMessage = (sseData as { message?: unknown } | null)?.message;
+            if (!(sseStatus === 'error' && notifyIfNoProvider(sseErrorMessage))) {
+                toast({
+                    description: sseStatus === 'timeout' ? t('toasts.timeout') : t('toasts.error'),
+                });
+            }
 
             if (sseStatus === 'error' && options && options.onError) {
                 options.onError();

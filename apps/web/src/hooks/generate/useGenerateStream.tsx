@@ -6,6 +6,7 @@ import { toast } from '../use-toast';
 import { IGenerateRequest, ValidateGeneratedDataFn } from './type';
 import { isNilOrEmpty, safeDestructure, safeJsonParse } from '@/utils';
 import toastHelper from '@/utils/toast.helper';
+import { useNoProviderNotice } from './useNoProviderNotice';
 
 export interface ISseDataStream {
     data: unknown;
@@ -27,6 +28,7 @@ export interface UsePostOptions<TReq, TRes> {
  */
 export default function useGenerateStream<TRes = unknown>(options?: UsePostOptions<IGenerateRequest, TRes>) {
     const t = useTranslations('generate.cardImport');
+    const notifyIfNoProvider = useNoProviderNotice();
     const [chunkData, setChunkData] = useState<TRes | null>(null);
     const [finalData, setFinalData] = useState<string>('');
     const [error, setError] = useState<unknown>(null);
@@ -65,9 +67,12 @@ export default function useGenerateStream<TRes = unknown>(options?: UsePostOptio
 
     useEffect(() => {
         if (sseStatus === 'timeout' || sseStatus === 'error') {
-            toast({
-                description: sseStatus === 'timeout' ? t('toasts.timeout') : t('toasts.error'),
-            });
+            const sseErrorMessage = (sseData as { message?: unknown } | null)?.message;
+            if (!(sseStatus === 'error' && notifyIfNoProvider(sseErrorMessage))) {
+                toast({
+                    description: sseStatus === 'timeout' ? t('toasts.timeout') : t('toasts.error'),
+                });
+            }
 
             if (sseStatus === 'error' && options && options.onError) {
                 options.onError();

@@ -22,7 +22,7 @@ export interface DeleteConfirmationDialogConfig<T> {
     entityName: string; // e.g., "Model" or "Provider"
     entityDisplayName: string; // e.g., model.name or provider.name
     entityId: number; // e.g., model.modelId or provider.providerId
-    endpoint: string; // e.g., `/admin/llm-models/${id}` or `/admin/llm-providers/${id}`
+    endpoint: string; // e.g., `/admin/users/${id}`
     description: string; // Dialog description
     renderInfoFields: (entity: T) => React.ReactNode; // Custom info fields renderer
     warningMessages: string[]; // Array of warning messages
