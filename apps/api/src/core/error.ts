@@ -98,6 +98,21 @@ class ServiceUnavailable extends AppError {
     }
 }
 /**
+ * An error whose response also carries a stable `errorCode` the client can branch on, next to the human-readable
+ * `message` (e.g. 'provider_rejected_key'). Every other error keeps the plain shape.
+ */
+class CodedError extends AppError {
+    constructor(
+        message: string,
+        statusCode: number,
+        public readonly errorCode: string
+    ) {
+        super(message, statusCode);
+        this.name = 'CodedError';
+    }
+}
+
+/**
  *
  * Global error handler middleware
  * Ensure server never crash in any situation
@@ -112,6 +127,9 @@ const handleError = (error: unknown, _req: Request, res: Response, next: NextFun
 
         if (error instanceof AppError) {
             appError = error;
+        } else if ((error as { type?: unknown } | null)?.type === 'entity.parse.failed') {
+            // The parser's own message quotes a piece of the body, which could be an API key: say nothing of it.
+            appError = new BadRequest('The request body is not valid JSON');
         } else if (error instanceof Error) {
             const message = config.isDevelopment ? error.message : ERROR_MESSAGES.SERVER_ERROR;
             appError = new AppError(message, HTTP_STATUS.INTERNAL_SERVER);
@@ -132,11 +150,14 @@ const handleError = (error: unknown, _req: Request, res: Response, next: NextFun
             isOperational: appError.isOperational,
         });
 
+        const errorCode = appError instanceof CodedError ? { errorCode: appError.errorCode } : {};
+
         try {
             if (config.isDevelopment) {
                 res.status(appError.statusCode).json({
                     status: appError.status,
                     code: appError.statusCode,
+                    ...errorCode,
                     message: appError.message,
                     stack: appError.stack,
                     isOperational: appError.isOperational,
@@ -145,6 +166,7 @@ const handleError = (error: unknown, _req: Request, res: Response, next: NextFun
                 res.status(appError.statusCode).json({
                     status: appError.status,
                     code: appError.statusCode,
+                    ...errorCode,
                     message: appError.message,
                 });
             }
@@ -203,6 +225,7 @@ export {
     Forbidden,
     InternalServerError,
     ServiceUnavailable,
+    CodedError,
     handleError,
     setupGlobalErrorHandlers,
 };

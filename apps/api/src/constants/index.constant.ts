@@ -1,4 +1,4 @@
-type HttpStatusCode = 200 | 201 | 202 | 204 | 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503 | 504;
+type HttpStatusCode = 200 | 201 | 202 | 204 | 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 500 | 503 | 504;
 type HttpResponse =
     | 'OK'
     | 'CREATED'
@@ -11,6 +11,7 @@ type HttpResponse =
     | 'CONFLICT'
     | 'RATE_LIMIT'
     | 'PAYLOAD_TOO_LARGE'
+    | 'UNPROCESSABLE_ENTITY'
     | 'INTERNAL_SERVER'
     | 'SERVICE_UNAVAILABLE'
     | 'GATEWAY_TIMEOUT';
@@ -26,6 +27,7 @@ const HTTP_STATUS: Record<HttpResponse, HttpStatusCode> = {
     NOT_FOUND: 404,
     CONFLICT: 409,
     PAYLOAD_TOO_LARGE: 413,
+    UNPROCESSABLE_ENTITY: 422,
     RATE_LIMIT: 429,
     INTERNAL_SERVER: 500,
     SERVICE_UNAVAILABLE: 503,

@@ -6,9 +6,12 @@ import type { TypeInsertProviderConnection, TypeSelectProviderConnection } from 
 /** One stored connection. Holds no secret: the key lives in the Desktop App (ADR 0010). */
 export type ProviderConnectionRow = TypeSelectProviderConnection;
 
-/** What a new connection needs. `isDefault` is for the very first connection; use `setDefault` to move the default. */
+/**
+ * What a new connection needs. `isDefault` is for the very first connection; use `setDefault` to move the default.
+ * `id` is given when the caller must know it before the row exists (its secret is stored under that id first).
+ */
 export type NewProviderConnection = Pick<TypeInsertProviderConnection, 'kind' | 'label' | 'baseUrl' | 'authType'> &
-    Partial<Pick<TypeInsertProviderConnection, 'selectedModel' | 'isDefault'>>;
+    Partial<Pick<TypeInsertProviderConnection, 'id' | 'selectedModel' | 'isDefault'>>;
 
 /** The fields the Learner may edit afterwards. A field left out is kept. */
 export type ProviderConnectionPatch = Partial<
