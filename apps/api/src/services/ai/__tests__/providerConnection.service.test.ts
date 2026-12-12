@@ -32,6 +32,7 @@ interface Harness {
     service: ReturnType<typeof createProviderConnectionService>;
     storage: { available: boolean; reachable: boolean; failPut: boolean; failDelete: boolean };
     failInsert: { error?: Error };
+    failGet: { error?: Error };
     /** Answers the next model-list requests. A function gets the url. */
     answer: (handler: (url: string) => { status: number; body?: unknown } | Error) => void;
 }
@@ -45,6 +46,7 @@ function makeHarness({ withStore = true }: { withStore?: boolean } = {}): Harnes
     const fetched: Harness['fetched'] = [];
     const storage = { available: true, reachable: true, failPut: false, failDelete: false };
     const failInsert: Harness['failInsert'] = {};
+    const failGet: Harness['failGet'] = {};
     let handler: (url: string) => { status: number; body?: unknown } | Error = () => ({ status: 200, body: okModels });
 
     const clearDefault = (except: string) => rows.forEach(row => row.id !== except && (row.isDefault = false));
@@ -106,6 +108,7 @@ function makeHarness({ withStore = true }: { withStore?: boolean } = {}): Harnes
             return { available: storage.available, backend: 'dpapi' };
         },
         get: async id => {
+            if (failGet.error) throw failGet.error;
             const value = secrets.get(id);
             if (value === undefined) throw new SecretStoreError('No secret is stored for this connection', 'missing');
             return { value };
@@ -146,6 +149,7 @@ function makeHarness({ withStore = true }: { withStore?: boolean } = {}): Harnes
         service,
         storage,
         failInsert,
+        failGet,
         answer: next => {
             handler = next;
         },
@@ -913,6 +917,17 @@ describe('sign-in connections', () => {
             error: { code: 'secret_missing', message: expect.stringContaining('Sign in') },
         });
         await expect(h.service.list()).resolves.toMatchObject({ connections: [{ status: 'secret_missing' }] });
+    });
+
+    it('does not ask to sign in again when the token only could not be refreshed just now', async () => {
+        const h = signedIn();
+        await addSignIn(h);
+        h.failGet.error = new SecretStoreError('unavailable', 'unavailable');
+
+        await expect(h.service.testStored(signInId)).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'provider_unreachable' },
+        });
     });
 
     it('removes the token with the connection', async () => {

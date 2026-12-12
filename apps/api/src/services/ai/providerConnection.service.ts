@@ -3,7 +3,7 @@ import { ProviderError } from '@/ai/errors';
 import { parseModelSelection } from '@/ai/modelSelection';
 import { listProviderModels } from '@/ai/providerModels';
 import { findProvider, type ProviderDefinition } from '@/ai/providers';
-import { getSecretStore, type SecretStore } from '@/ai/secretStore';
+import { getSecretStore, SecretStoreError, type SecretStore } from '@/ai/secretStore';
 import type { ProviderAuthType, ProviderKind, ProviderModel } from '@/ai/types';
 import { BadRequest, CodedError, NotFoundError } from '@/core/error';
 import { providerConnectionRepo } from '@/repositories/ai/providerConnection.repo';
@@ -397,7 +397,26 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
             let apiKey: string | undefined;
             if (row.authType !== 'none') {
                 const store = await secretsOf();
-                apiKey = store ? await store.get(row.id).then(secret => secret.value, () => undefined) : undefined;
+                let failure: unknown;
+                apiKey = store
+                    ? await store.get(row.id).then(
+                          secret => secret.value,
+                          (error: unknown) => {
+                              failure = error;
+                              return undefined;
+                          }
+                      )
+                    : undefined;
+                // A sign-in whose token is due cannot be refreshed offline; that is not a lost sign-in.
+                if (row.authType === 'oauth' && failure instanceof SecretStoreError && failure.code === 'unavailable') {
+                    return {
+                        ok: false,
+                        error: {
+                            code: 'provider_unreachable',
+                            message: 'The sign-in could not be renewed. Check your internet connection and try again.',
+                        },
+                    };
+                }
                 if (apiKey === undefined) {
                     return {
                         ok: false,
