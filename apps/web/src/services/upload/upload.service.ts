@@ -2,6 +2,7 @@ import axios, { HttpStatusCode } from 'axios';
 import Axios from '@/api/axios';
 import { UploadApiResponse, UploadFileResponse } from '@/components/generative/types';
 import { uploadApi } from './upload.api';
+import { launchTokenHeadersFor } from '@/lib/desktop-target';
 // Types for upload functionality
 export interface PresignedUrlRequest {
     fileName: string;
@@ -140,6 +141,7 @@ class UploadService {
             const response = await axios.put(presignedResponse.uploadUrl, file, {
                 headers: {
                     'Content-Type': file.type,
+                    ...launchTokenHeadersFor(presignedResponse.uploadUrl),
                 },
                 signal: abortController.signal,
                 onUploadProgress: (progressEvent) => {

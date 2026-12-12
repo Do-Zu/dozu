@@ -2,6 +2,7 @@ import { getRequest } from '@/api/api';
 import { IResponseFileFromInputSet } from '@/app/[locale]/mindmap/types/context.types';
 import { EnumLearningMaterial, IInputSetResponse, ITranscriptSegment } from '../types/learningMaterial.type';
 import { RESOURCE_CONTENT_TYPE } from '@/app/[locale]/generate/constants/resource';
+import { fetchStoredFile } from '@/lib/stored-file';
 
 export type ILearningMaterial =
     | {
@@ -29,13 +30,7 @@ class LearningMaterialService {
         }
         const fileContent = fileResponse.data;
 
-        const response = await fetch(fileContent.fileUrl, {
-            method: 'GET',
-            headers: {
-                Accept: 'application/pdf, */*',
-                'Cache-Control': 'no-cache',
-            },
-        });
+        const response = await fetchStoredFile(fileContent.fileUrl, { Accept: 'application/pdf, */*' });
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -60,12 +55,7 @@ class LearningMaterialService {
         }
         const fileContent = fileResponse.data;
 
-        const response = await fetch(fileContent.fileUrl, {
-            method: 'GET',
-            headers: {
-                'Cache-Control': 'no-cache',
-            },
-        });
+        const response = await fetchStoredFile(fileContent.fileUrl);
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);

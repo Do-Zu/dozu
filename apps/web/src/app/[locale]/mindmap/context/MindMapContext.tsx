@@ -15,6 +15,7 @@ import { URL_API_GENERATE } from '../../generate/utils/constant';
 import topicService from '@/services/topic/topic.service';
 import { IResponseFileFromInputSet } from '../types/context.types';
 import { getRequest } from '@/api/api';
+import { fetchStoredFile } from '@/lib/stored-file';
 
 // Types for PDF Document
 interface PDFDocumentInfo {
@@ -341,14 +342,7 @@ export const MindMapProvider: React.FC<MindMapProviderProps> = ({ children }) =>
             }
             const fileContent = fileResponse.data;
 
-            // Fetch file from R2
-            const response = await fetch(fileContent.fileUrl, {
-                method: 'GET',
-                headers: {
-                    Accept: 'application/pdf, */*',
-                    'Cache-Control': 'no-cache',
-                },
-            });
+            const response = await fetchStoredFile(fileContent.fileUrl, { Accept: 'application/pdf, */*' });
 
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
