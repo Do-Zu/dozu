@@ -205,6 +205,25 @@ describe('searching one topic', () => {
         expect(indexes.some(i => /hnsw|ivfflat/i.test(i.indexdef))).toBe(false);
     });
 
+    it('returns each page or time once, with its closest passage, so one page cannot fill the results', async () => {
+        const topicId = await createTopic('Pages');
+        const query = randomVectors(1, 6)[0];
+        // page 1 has many passages close to the query; pages 2 and 3 have one each, further away
+        const spreads = [0.3, 0.1, 0.2, 0.25, 0.35, 0.4];
+        const near = spreads.map((spread, i) => randomVectors(1, 10 + i, query, spread)[0]);
+        const far = [randomVectors(1, 20, query, 0.8)[0], randomVectors(1, 21, query, 1.2)[0]];
+        const at = (vector: number[], pageNumber: number, text: string) => ({ ...row(topicId, vector, 'fake@1', text), metadata: { pageNumber } });
+        const r = await repo();
+        await r.insertEmbeddingsBatch([...near.map((v, i) => at(v, 1, `p1.${i}`)), at(far[0], 2, 'p2'), at(far[1], 3, 'p3')]);
+
+        const found = await r.findSimilarEmbeddings({ queryEmbedding: query, topicId, embeddingModel: 'fake@1', topK: 3 });
+
+        expect(found.map(f => f.metadata)).toEqual([{ pageNumber: 1 }, { pageNumber: 2 }, { pageNumber: 3 }]);
+        expect(found[0].originContent.content).toBe('p1.1'); // the closest of page 1's passages
+        expect(found[0].similarity).toBeCloseTo(cosine(near[1], query), 5);
+        expect(found[0].createdAt).toBeInstanceOf(Date);
+    });
+
     it('compares only vectors of the current model', async () => {
         const topicId = await createTopic('Mixed');
         const query = randomVectors(1, 4)[0];

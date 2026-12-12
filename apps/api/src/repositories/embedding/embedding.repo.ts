@@ -87,10 +87,12 @@ class EmbeddingRepo {
     }
 
     /**
-     * The topK vectors of one topic closest to `queryEmbedding` by cosine distance, closest first. The search is
-     * exact: every vector of the topic is compared (there is no approximate index on the desktop table). On the
-     * desktop only vectors made by `embeddingModel` are compared, as vectors of different models are not comparable;
-     * rows still waiting to be re-embedded are left out until they are.
+     * The topK places of one topic closest to `queryEmbedding` by cosine distance, closest first. A place is what a
+     * result points back to, a PDF page or a transcript time (`metadata`); it has one vector per passage, and only the
+     * closest is returned, so one long page cannot fill the results. The search is exact: every vector of the topic is
+     * compared (there is no approximate index on the desktop table). On the desktop only vectors made by
+     * `embeddingModel` are compared, as vectors of different models are not comparable; rows still waiting to be
+     * re-embedded are left out until they are.
      */
     public async findSimilarEmbeddings({
         queryEmbedding,
@@ -155,7 +157,9 @@ class EmbeddingRepo {
         const conditions: SQL[] = [eq(table.topicId, topicId)];
         if (usesDesktopDatabase()) conditions.push(eq(desktopEmbeddingsTable.embeddingModel, embeddingModel));
 
-        const rows = await db
+        // rows that say no place stand for themselves
+        const place = sql`coalesce(nullif(${table.metadata}, '{}'::jsonb), to_jsonb(${table.embeddingId}))`;
+        const passages = db
             .select({
                 embeddingId: table.embeddingId,
                 topicId: table.topicId,
@@ -164,15 +168,22 @@ class EmbeddingRepo {
                 metadata: table.metadata,
                 chunkIndex: table.chunkIndex,
                 createdAt: table.createdAt,
-                distance,
+                distance: distance.as('distance'),
+                rank: sql<number>`row_number() over (partition by ${table.contentType}, ${place} order by ${distance}, ${table.embeddingId})`.as('rank'),
             })
             .from(table)
             .where(and(...conditions))
+            .as('passages');
+
+        const rows = await db
+            .select()
+            .from(passages)
+            .where(eq(passages.rank, 1))
             // ties broken by id, so the same query always returns the same rows
-            .orderBy(distance, asc(table.embeddingId))
+            .orderBy(passages.distance, asc(passages.embeddingId))
             .limit(topK);
 
-        return rows.map(({ distance: d, ...row }) => ({ ...row, similarity: 1 - Number(d) }));
+        return rows.map(({ distance: d, rank: _rank, ...row }) => ({ ...row, similarity: 1 - Number(d) }));
     }
 }
 
