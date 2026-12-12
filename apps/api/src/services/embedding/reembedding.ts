@@ -5,6 +5,7 @@ import type { TextEmbedder } from '@/embedding';
  * Re-embedding after a model change (ADR 0006). Each desktop vector records the model that made it and the text it was
  * made from; when the embedder's `modelKey` changes (a new model file or ONNX Runtime version), every older vector is
  * embedded again from that text, in the background, a batch at a time. Until a row is re-embedded, search leaves it out.
+ * The text is cut into passages again first, so a row holding more than the model reads becomes several (#84).
  *
  * Progress is the rows themselves: a stopped or failed run leaves the rest with the old key, and the next launch carries
  * on. Nothing loads the model unless there is something to re-embed.
@@ -52,11 +53,15 @@ export async function reembedStaleVectors({
         const rows = await store.findStale(model, afterId, batchSize);
         if (rows.length === 0) break;
 
-        const vectors = await embedder.embed(rows.map(row => row.embeddedText));
+        const chunks = await embedder.chunk(rows.map(row => row.embeddedText));
+        // a text with nothing to cut (blank) is embedded as it is
+        const texts = rows.map((row, i) => (chunks[i].length > 0 ? chunks[i].map(c => c.text) : [row.embeddedText]));
+        const vectors = await embedder.embed(texts.flat());
         if (signal?.aborted) break;
+        let next = 0;
         await store.replaceVectors(
             model,
-            rows.map((row, i) => ({ embeddingId: row.embeddingId, embedding: vectors[i] }))
+            rows.map((row, i) => ({ embeddingId: row.embeddingId, passages: texts[i].map(text => ({ text, embedding: vectors[next++] })) }))
         );
 
         reembedded += rows.length;

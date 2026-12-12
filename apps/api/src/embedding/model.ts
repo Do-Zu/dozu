@@ -28,9 +28,10 @@ export const EMBEDDING_MODEL = {
 
 /**
  * What each stored vector records as its model (the `embedding_model` column, #83). A vector made with another
- * model, file or ONNX Runtime version is not comparable and must be re-embedded.
+ * model, file or ONNX Runtime version is not comparable and must be re-embedded. So must one made before texts were
+ * cut into passages (`chunk-128`, #84): it stands for only the first 128 tokens of the text stored with it.
  */
-export const EMBEDDING_MODEL_KEY = `${EMBEDDING_MODEL.folder}@${EMBEDDING_MODEL.revision.slice(0, 8)}/onnx-int8/ort-${EMBEDDING_MODEL.onnxRuntime}`;
+export const EMBEDDING_MODEL_KEY = `${EMBEDDING_MODEL.folder}@${EMBEDDING_MODEL.revision.slice(0, 8)}/onnx-int8/ort-${EMBEDDING_MODEL.onnxRuntime}/chunk-${EMBEDDING_MODEL.maxTokens}`;
 
 export type EmbeddingErrorCode = 'MODEL_DIR_INVALID' | 'MODEL_FILE_MISSING' | 'MODEL_CHECKSUM_MISMATCH' | 'MODEL_LOAD_FAILED' | 'EMBEDDING_FAILED';
 

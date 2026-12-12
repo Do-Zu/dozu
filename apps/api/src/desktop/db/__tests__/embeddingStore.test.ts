@@ -271,6 +271,45 @@ describe('re-embedding when the model changes', () => {
         expect(best.originContent).toEqual({ type: 'text', content: 'text 3' });
     });
 
+    it('cuts a row holding more than one passage into one row each, in the same place', async () => {
+        const { reembedStaleVectors } = await import('@/services/embedding/reembedding');
+        const topicId = await createTopic('Whole pages');
+        const page = (text: string, pageNumber: number, chunkIndex: number): NewEmbedding => ({
+            ...row(topicId, fakeVector(text, 'old@0'), 'old@0', text, chunkIndex),
+            originContent: { type: 'object', content: { charCount: text.length } },
+            contentType: 'file',
+            metadata: { pageNumber },
+        });
+        await (await repo()).insertEmbeddingsBatch([
+            page('start of page one | middle | end of page one', 1, 0),
+            page('short page two', 2, 1),
+            { ...row(topicId, fakeVector('x', 'old@0'), 'old@0', 'ten minutes | later', 2), metadata: { startTime: 600 } },
+        ]);
+
+        expect(await reembedStaleVectors({ embedder: new FakeEmbedder('new@2'), batchSize: 2 })).toEqual({ stale: 3, reembedded: 3, stopped: false });
+
+        const rows = await rowsOf<{ embedded_text: string; origin_content: object; metadata: object; chunk_index: number; embedding: string; embedding_model: string }>(
+            sql`select embedded_text, origin_content, metadata, chunk_index, embedding::text, embedding_model
+                from embeddings where topic_id = ${topicId} order by chunk_index, embedding_id`
+        );
+        const stored = rows.map(r => [r.embedded_text, r.metadata, r.chunk_index, r.origin_content]);
+        const length = (text: string) => ({ type: 'object', content: { charCount: text.length } });
+        expect(stored).toEqual([
+            ['start of page one', { pageNumber: 1 }, 0, length('start of page one')],
+            ['middle', { pageNumber: 1 }, 0, length('middle')],
+            ['end of page one', { pageNumber: 1 }, 0, length('end of page one')],
+            ['short page two', { pageNumber: 2 }, 1, length('short page two')],
+            ['ten minutes', { startTime: 600 }, 2, { type: 'text', content: 'ten minutes' }],
+            ['later', { startTime: 600 }, 2, { type: 'text', content: 'later' }],
+        ]);
+        for (const r of rows) {
+            expect(r.embedding_model).toBe('new@2');
+            expect(cosine(JSON.parse(r.embedding), fakeVector(r.embedded_text, 'new@2'))).toBeGreaterThan(0.99999);
+        }
+        // nothing is left to redo
+        expect(await reembedStaleVectors({ embedder: new FakeEmbedder('new@2') })).toMatchObject({ stale: 0 });
+    });
+
     it('does not load the model when nothing is stale', async () => {
         const { reembedStaleVectors } = await import('@/services/embedding/reembedding');
         const topicId = await createTopic('Current');

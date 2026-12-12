@@ -46,6 +46,19 @@ export interface StaleEmbedding {
     embeddedText: string;
 }
 
+/** What replaces one stored row: its text cut into passages (usually just one), each with its new vector. */
+export interface ReembeddedRow {
+    embeddingId: number;
+    passages: Array<{ text: string; embedding: number[] }>;
+}
+
+/** `originContent` for one passage of a row: a transcript row holds its text, a PDF row the text's length. */
+const contentOf = (origin: TypeMetaDataChunkEmbed, text: string): TypeMetaDataChunkEmbed => {
+    if (origin.type === 'text') return { ...origin, content: text };
+    if (origin.type === 'object') return { ...origin, content: { ...(origin.content as object), charCount: [...text].length } };
+    return origin;
+};
+
 const DEFAULT_TOP_K = 5;
 
 /**
@@ -131,16 +144,30 @@ class EmbeddingRepo {
 
     /**
      * Desktop only: replaces the vectors of these rows with ones made by `embeddingModel`, in one transaction. A row
-     * deleted meanwhile (its topic was deleted) is simply not updated.
+     * whose text is now more than one passage becomes one row per passage, in the same place (topic, metadata, chunk
+     * index). A row deleted meanwhile (its topic was deleted) is left deleted.
      */
-    public async replaceVectors(embeddingModel: string, rows: Array<{ embeddingId: number; embedding: number[] }>): Promise<void> {
+    public async replaceVectors(embeddingModel: string, rows: ReembeddedRow[]): Promise<void> {
         if (!usesDesktopDatabase() || rows.length === 0) return;
+        const table = desktopEmbeddingsTable;
         await db.transaction(async tx => {
-            for (const { embeddingId, embedding } of rows) {
+            for (const { embeddingId, passages } of rows) {
+                const [stored] = await tx.select().from(table).where(eq(table.embeddingId, embeddingId));
+                if (!stored) continue;
+                const [first, ...rest] = passages.map(({ text, embedding }) => ({
+                    embedding,
+                    embeddingModel,
+                    embeddedText: text,
+                    originContent: text === stored.embeddedText ? stored.originContent : contentOf(stored.originContent, text),
+                }));
                 await tx
-                    .update(desktopEmbeddingsTable)
-                    .set({ embedding, embeddingModel, updatedAt: new Date() })
-                    .where(eq(desktopEmbeddingsTable.embeddingId, embeddingId));
+                    .update(table)
+                    .set({ ...first, updatedAt: new Date() })
+                    .where(eq(table.embeddingId, embeddingId));
+                const { topicId, contentType, metadata, chunkIndex, createdAt } = stored;
+                if (rest.length > 0) {
+                    await tx.insert(table).values(rest.map(passage => ({ ...passage, topicId, contentType, metadata, chunkIndex, createdAt })));
+                }
             }
         });
     }
