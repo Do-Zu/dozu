@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/naming-convention -- days are the keys of the API payload */
 import { describe, expect, it } from 'vitest';
 
 import { toBatchUpdate, toCalendarEvents } from '../scheduleEvents';
