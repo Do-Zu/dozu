@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROVIDER_PRESETS, type ProviderPresetId } from '@/constants/providerPresets';
+import { PROVIDER_PRESETS } from '@/constants/providerPresets';
 import {
     buildConnectionPayload,
     buildTestPayload,
@@ -7,7 +7,7 @@ import {
     isConnectionFormComplete,
 } from '../buildConnectionPayload';
 
-const presetById = (id: ProviderPresetId) => {
+const presetById = (id: string) => {
     const preset = PROVIDER_PRESETS.find((candidate) => candidate.id === id);
     if (!preset) throw new Error(`Unknown preset ${id}`);
     return preset;
@@ -43,7 +43,7 @@ describe('buildConnectionPayload', () => {
         const payload = buildConnectionPayload(preset, { ...createEmptyConnectionForm(preset), apiKey: '   ' });
 
         expect(payload).toEqual({
-            kind: 'openai-compatible',
+            kind: 'ollama',
             label: 'Ollama',
             baseUrl: 'http://localhost:11434/v1',
         });

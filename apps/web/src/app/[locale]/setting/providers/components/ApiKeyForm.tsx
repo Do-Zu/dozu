@@ -23,10 +23,10 @@ const ApiKeyForm = ({ preset, apiKey, onApiKeyChange, disabled = false }: ApiKey
     return (
         <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{t(preset.docsHintKey)}</p>
-            {preset.showsFreeTierWarning && (
+            {preset.warningKey && (
                 <Alert>
                     <TriangleAlert className="size-4" aria-hidden="true" />
-                    <AlertDescription>{t('presets.google.freeTierWarning')}</AlertDescription>
+                    <AlertDescription>{t(preset.warningKey)}</AlertDescription>
                 </Alert>
             )}
             <div className="space-y-2">
