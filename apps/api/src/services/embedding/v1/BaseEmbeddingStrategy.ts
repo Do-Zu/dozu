@@ -1,18 +1,9 @@
-import axios from 'axios';
 import { embeddingRepo, IReturnItemQuery, NewEmbedding } from '@/repositories/embedding/embedding.repo';
-import {
-    EmbeddingInput,
-    EmbeddingInputRequest,
-    EmbeddingInputType,
-    EmbeddingResult,
-    IQuerySimilarity,
-} from './embedding.type';
-import { isEmpty, isNilOrEmpty } from '@/utils/common';
-import { BadRequest, ServiceUnavailable } from '@/core/error';
-import { HTTP_STATUS } from '@/constants/index.constant';
+import { EmbeddingInput, EmbeddingInputRequest, EmbeddingInputType, EmbeddingResult, IQuerySimilarity } from './embedding.type';
+import { isEmpty } from '@/utils/common';
 import { TypeMetaDataChunkEmbed } from '@/models/embedding';
+import { localEmbedder, LocalEmbedder } from '@/embedding';
 import logger from '@/utils/logger';
-import { BASE_API_EMBEDDING_SERVICE } from './api/api';
 
 /**
  * Base strategy interface for different embedding types
@@ -23,19 +14,9 @@ export interface IEmbeddingStrategy {
     queryTopSimilarity(payload: IQuerySimilarity): Promise<IReturnItemQuery[]>;
 }
 
+/** Texts are embedded in the Local Service itself (ADR 0006); there is no embedding service to call. */
 export abstract class BaseEmbeddingStrategy implements IEmbeddingStrategy {
-    protected BASE_API_EMBEDDING_SERVICE_PROVIDER;
-
-    constructor() {
-        this.init();
-        this.BASE_API_EMBEDDING_SERVICE_PROVIDER = BASE_API_EMBEDDING_SERVICE;
-    }
-
-    private init() {
-        if (isNilOrEmpty(BASE_API_EMBEDDING_SERVICE)) {
-            logger.debug('BASE_API_EMBEDDING_SERVICE is not set; the remote embedding service is not used');
-        }
-    }
+    constructor(protected readonly embedder: Pick<LocalEmbedder, 'embed' | 'embedOne'> = localEmbedder) {}
 
     /**
      * Check if this strategy can handle the given input
@@ -55,18 +36,7 @@ export abstract class BaseEmbeddingStrategy implements IEmbeddingStrategy {
         try {
             const { query, topicId, topK } = payload;
 
-            const { data, status } = await axios.post(
-                `${this.BASE_API_EMBEDDING_SERVICE_PROVIDER}/single/text/embedding`,
-                {
-                    query,
-                }
-            );
-
-            if (status !== HTTP_STATUS.OK) {
-                throw new BadRequest('Failed to generate query embedding');
-            }
-
-            const queryEmbedding = data?.embedding as number[];
+            const queryEmbedding = await this.embedder.embedOne(query);
 
             const similarEmbeddings = await embeddingRepo.findSimilarEmbeddings({ queryEmbedding, topicId, topK });
 
@@ -82,22 +52,9 @@ export abstract class BaseEmbeddingStrategy implements IEmbeddingStrategy {
 
             return results;
         } catch (error) {
-            logger.error('YoutubeEmbeddingService: queryTopSimilarity ', error);
+            logger.error('EmbeddingStrategy: queryTopSimilarity ', error);
             throw error;
         }
-    }
-
-    /**
-     *
-     */
-    protected async sendEventEmbedding({ url, payload }: { url: string; payload: Record<string, unknown> }) {
-        const { data, status, statusText } = await axios.post(url, payload);
-
-        if (status !== HTTP_STATUS.OK) {
-            throw new ServiceUnavailable(statusText);
-        }
-
-        return { data, status, statusText };
     }
 
     /**

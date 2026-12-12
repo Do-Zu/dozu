@@ -7,7 +7,7 @@ import { platformFor } from './platform';
 import { APP_ORIGIN, contentSecurityPolicy, createAppResolver, parseByteRange } from './protocol/app-protocol';
 import { handleSecretRequest } from './secrets/secret-channel';
 import { createSecretVault, SecretVault } from './secrets/secret-vault';
-import { localServiceSpec, resolveLocalServiceEntry } from './service/local-service';
+import { localServiceSpec, resolveEmbeddingModelDir, resolveLocalServiceEntry } from './service/local-service';
 import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
 import { SidecarInfo, SidecarStoppedError } from './supervisor/types';
@@ -171,6 +171,7 @@ async function startLocalService(): Promise<void> {
             entry: resolveLocalServiceEntry(app.getAppPath()),
             dataDir,
             log,
+            embeddingModelDir: resolveEmbeddingModelDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }),
             extraOrigins: devUiUrl ? [new URL(devUiUrl).origin] : [],
             // the Local Service asks for Provider secrets here (never in its env or arguments); nothing reaches the renderer
             onMessage: async (message, reply) => {

@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { BaseEmbeddingStrategy } from '../BaseEmbeddingStrategy';
 import { EmbeddingInputRequest, EmbeddingInputType, EmbeddingResult, EnumEmbeddingInput } from '../embedding.type';
 import { BadRequest } from '@/core/error';
@@ -6,10 +5,10 @@ import logger from '@/utils/logger';
 import { compareIgnoreCapitalization, isNilOrEmpty, toNumber } from '@/utils/common';
 
 import { calculateAttributeEmbedding } from '@/utils/youtube/youtube.util';
-import { HTTP_STATUS } from '@/constants/index.constant';
 import { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 import { EnumContentSegmentType } from '@/models';
 import { YoutubeResourceMetadata } from '@/services/inputSet/types/inputSet.type';
+import { transcriptSentences } from '../transcriptSentences';
 
 interface EmbeddingItemRes {
     start: number;
@@ -17,13 +16,6 @@ interface EmbeddingItemRes {
     embedding: number[];
 }
 class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
-    private API_END_POINT_EMBEDDING;
-
-    constructor() {
-        super();
-        this.API_END_POINT_EMBEDDING = `${this.BASE_API_EMBEDDING_SERVICE_PROVIDER}/youtube/segments/embedding`;
-    }
-
     public canHandle(type: EmbeddingInputType): boolean {
         return compareIgnoreCapitalization(type, EnumEmbeddingInput.YOUTUBE);
     }
@@ -50,16 +42,11 @@ class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
                 wordCount,
             });
 
-            const { data, status, statusText } = await axios.post(this.API_END_POINT_EMBEDDING, {
-                videoId,
-                segments,
-                max_gap: maxGap,
-                min_length: minLength,
-            });
-
-            if (status !== HTTP_STATUS.OK) throw new BadRequest(statusText);
-
-            const embeddings = (data as { count: number; embeddings: EmbeddingItemRes[] }).embeddings;
+            // captions -> sentences -> one vector each, embedded in the Local Service (was the Python service's
+            // /youtube/segments/embedding)
+            const sentences = transcriptSentences(segments ?? [], maxGap, minLength);
+            const vectors = await this.embedder.embed(sentences.map(s => s.text));
+            const embeddings: EmbeddingItemRes[] = sentences.map((s, i) => ({ start: s.start, text: s.text, embedding: vectors[i] }));
 
             const listEmbeddingAdapter = this.adapterChunkItemAfterEmbedding({
                 topicId,

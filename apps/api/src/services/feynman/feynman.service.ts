@@ -7,7 +7,8 @@ import {
     IUpdateReview,
 } from '@/types/feynman/feynman.type';
 import { safeDestructure } from '@/utils/common';
-import { embeddingApiService } from '../embedding/v1/api/api';
+import { BadRequest } from '@/core/error';
+import { textSimilarity } from '@/embedding';
 
 /**
  * Service class for Feynman functionality
@@ -38,7 +39,10 @@ class FeynmanService {
 
         const MAX_SCORE = 4;
 
-        const { similarity } = await embeddingApiService.compareEmbedding({ pattern, query });
+        if (!pattern || !query) throw new BadRequest('Pattern and query are required');
+
+        // both texts are embedded in the Local Service (ADR 0006)
+        const similarity = await textSimilarity(query, pattern);
 
         // Calculate score based on similarity thresholds
         const score = Math.min(Math.ceil(similarity / 0.25), MAX_SCORE);

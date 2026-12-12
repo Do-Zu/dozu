@@ -137,6 +137,8 @@ async function normal(ctx: Ctx) {
     record('locale-less / redirects to the stored locale', wc.getURL().startsWith('app://dozu/vi'), { url: wc.getURL() });
     ctx.localeStore.set('en');
 
+    await embeddingInLocalService(ctx);
+
     await providerSecretsBeforeRestart(ctx);
 
     // crash and restart
@@ -148,6 +150,68 @@ async function normal(ctx: Ctx) {
     record('renderer still reaches the restarted service on the old address', after === true, { after });
 
     await providerSecretsAfterRestart(ctx);
+}
+
+// ---- Embeddings in the Local Service (issue #82, ADR 0006): onnxruntime-node in a worker thread of the real utilityProcess ----
+
+const EM = 'embeddings:';
+
+interface PythonReference {
+    single: { text: string; vector: number[] }[];
+}
+
+async function embeddingInLocalService(ctx: Ctx) {
+    try {
+        const refFile = path.resolve(app.getAppPath(), '..', 'api', 'src', 'embedding', '__tests__', 'fixtures', 'python-reference.json');
+        const ref = JSON.parse(fs.readFileSync(refFile, 'utf8')) as PythonReference;
+        const sample = ref.single.find((r) => r.text.normalize('NFD') !== r.text && r.text.length > 40);
+        if (!sample) return record(`${EM} reference fixture has a Vietnamese sample`, false, { refFile });
+
+        const before = await callApi(ctx, 'GET', '/api/v1/embedding/status');
+        record(`${EM} the model is not loaded at start-up (lazy)`, before.status === 200 && before.json?.data?.state === 'idle', { status: before.status, data: before.json?.data });
+
+        // the first call loads the model; /health must keep answering quickly meanwhile, so the load is off the main thread
+        const sup = ctx.getSupervisor()!;
+        let done = false;
+        const started = Date.now();
+        const first = callApi(ctx, 'POST', '/api/v1/embedding/text', { text: sample.text }).finally(() => (done = true));
+        let slowest = 0;
+        let probes = 0;
+        while (!done) {
+            const t = Date.now();
+            await fetch(`${sup.info().baseUrl}/health`, { headers: { 'x-dozu-launch-token': sup.launchToken } }).catch(() => undefined);
+            slowest = Math.max(slowest, Date.now() - t);
+            probes++;
+            await sleep(25);
+        }
+        const res = await first;
+        const loadMs = Date.now() - started;
+        if (res.status === 503 && /missing/.test(res.text)) {
+            skip(`${EM} embed a string inside the real utilityProcess`, `no model files for the Local Service (run pnpm --filter api-services model:fetch): ${res.json?.message ?? res.text}`);
+            return;
+        }
+        const vector: number[] = res.json?.data?.embedding ?? [];
+        const cos = vector.reduce((s, x, i) => s + x * sample.vector[i], 0);
+        record(`${EM} POST /api/v1/embedding/text embeds Vietnamese inside the utilityProcess, equal to the Python service's vector`, res.status === 200 && vector.length === 384 && cos > 0.9999999, {
+            status: res.status,
+            model: res.json?.data?.model,
+            dimensions: vector.length,
+            cosineToPython: cos,
+            firstCallMs: loadMs,
+            error: res.status === 200 ? undefined : res.text.slice(0, 300),
+        });
+        record(`${EM} /health keeps answering while the model loads (inference is off the main thread)`, probes > 0 && slowest < 500, { probes, slowestHealthMs: slowest, loadMs });
+
+        const nfd = await callApi(ctx, 'POST', '/api/v1/embedding/text', { text: sample.text.normalize('NFD') });
+        const nfdVector: number[] = nfd.json?.data?.embedding ?? [];
+        const nfdCos = nfdVector.reduce((s, x, i) => s + x * sample.vector[i], 0);
+        record(`${EM} decomposed (NFD) Vietnamese gives the same vector (text is normalized to NFC)`, nfd.status === 200 && nfdCos > 0.9999999, { status: nfd.status, cosineToPython: nfdCos });
+
+        const after = await callApi(ctx, 'GET', '/api/v1/embedding/status');
+        record(`${EM} the model is ready after first use`, after.json?.data?.state === 'ready' && !after.json?.data?.lastError, after.json?.data);
+    } catch (e) {
+        record(`${EM} embed a string inside the real utilityProcess`, false, String((e as Error).stack ?? e));
+    }
 }
 
 // ---- Provider Connection secrets (issue #79, ADR 0010), against the real safeStorage and the real Local Service ----

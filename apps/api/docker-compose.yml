@@ -35,15 +35,6 @@ services:
                     cpus: '1'
                     memory: 500M
 
-    dozu-embedding-service:
-        container_name: dozu-embedding-service
-        image: dozuu/dozu-embedding-service:latest
-        restart: always
-        ports:
-            - '8686:8686'
-        networks:
-            - dozu-app-network
-
     postgres:
         container_name: postgres-db
         image: postgres:17

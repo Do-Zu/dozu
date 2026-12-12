@@ -58,3 +58,6 @@ uploads/*
 
 #migrate db
 drizzle/
+
+# Embedding model files (ADR 0006): ~127 MB, fetched by `pnpm --filter api-services model:fetch`, never committed
+models/

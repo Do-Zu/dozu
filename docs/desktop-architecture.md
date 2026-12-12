@@ -217,6 +217,8 @@ flowchart LR
 
 Each vector records the model that made it. `onnxruntime-node` is pinned to an exact version because other versions give different vectors; changing it or the model means re-embedding ([ADR 0006](adr/0006-embeddings-run-in-the-node-backend.md)).
 
+The model runs in a worker thread of the Local Service and is loaded on the first embedding, after its files' SHA256 are checked; a failed load answers 503 and is retried on the next request. The model files ship with the app (`<resources>/models/…`), not in the data folder ([apps/api/src/embedding/README.md](../apps/api/src/embedding/README.md)).
+
 ---
 
 ## 6. Data on disk
@@ -228,7 +230,6 @@ flowchart TB
     root["DOZU_DATA_DIR"]
     root --> db["PGlite data directory<br/><i>single owner: Local Service</i>"]
     root --> up["uploads/"]
-    root --> models["models/<br/><i>ONNX · checksummed</i>"]
     root --> logs["logs/"]
     root --> bak["backups/<br/><i>periodic dumpDataDir</i>"]
     root --> lock["lock file<br/><i>one instance only</i>"]
