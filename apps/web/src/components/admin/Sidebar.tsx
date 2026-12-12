@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import AuthButton from '@/components/toolbar/AuthButton';
 import { Home, Users, BarChart3, MessageSquare } from 'lucide-react';
 
 interface SidebarProps {
@@ -103,10 +102,6 @@ export function Sidebar({ className }: SidebarProps) {
                         </Link>
                     );
                 })}
-            </div>
-
-            <div className="mt-auto pt-2">
-                <AuthButton />
             </div>
         </aside>
     );
