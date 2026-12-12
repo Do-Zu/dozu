@@ -11,8 +11,7 @@
     "HUSKY"
   ],
   "globalDependencies": [
-    "pnpm-workspace.yaml",
-    "tooling/**"
+    "pnpm-workspace.yaml"
   ],
   "tasks": {
     "build": {
@@ -25,7 +24,8 @@
       ],
       "env": [
         "NODE_ENV",
-        "NEXT_PUBLIC_*"
+        "NEXT_PUBLIC_*",
+        "NEXT_STANDALONE"
       ],
       "outputs": [
         "dist/**",
@@ -49,14 +49,6 @@
         "NODE_ENV",
         "DATABASE_URL",
         "AWS_EC2_METADATA_DISABLED"
-      ]
-    },
-    "package": {
-      "dependsOn": [
-        "build"
-      ],
-      "outputs": [
-        ".package/**"
       ]
     },
     "dev": {
