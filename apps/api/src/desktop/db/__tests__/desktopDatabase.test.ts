@@ -123,8 +123,8 @@ describe('opening the desktop database', () => {
         const unit = (i: number) => `[${Array.from({ length: 384 }, (_, k) => (k === i ? 1 : 0)).join(',')}]`;
         for (const [i, model] of [[0, 'minilm-l12-v2'], [1, 'minilm-l12-v2']] as const) {
             await db.execute(sql`
-                insert into embeddings (topic_id, embedding, embedding_model, origin_content, content_type)
-                values (${topic_id}, ${unit(i)}::vector, ${model}, '{"type":"text","content":"c"}'::jsonb, 'document')`);
+                insert into embeddings (topic_id, embedding, embedding_model, embedded_text, origin_content, content_type)
+                values (${topic_id}, ${unit(i)}::vector, ${model}, 'c', '{"type":"text","content":"c"}'::jsonb, 'document')`);
         }
 
         const nearest = await rows<{ chunk: number; model: string }>(
