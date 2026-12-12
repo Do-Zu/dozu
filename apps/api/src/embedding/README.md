@@ -7,6 +7,7 @@ The Desktop App ships no Python. Nothing in the Local Service calls `services/em
 ```
 model.ts             the model contract: id, revision, files with SHA256, 384 dims, 128 tokens, ORT 1.23.2, model key
 encoding.ts          tokenization (NFC first), padding, mean pooling, L2 normalization: the Python service's rules
+chunking.ts          cuts a text into passages of at most 128 tokens
 engine.ts            verifies the files, loads tokenizer + ONNX session, embeds in chunks of 16
 embedder.worker.ts   the worker thread that runs engine.ts
 localEmbedder.ts     main-thread client: lazy start, request/response, clear errors, retry, restart after a crash
@@ -58,12 +59,13 @@ make that a failure (e.g. in CI once the files are cached there).
 ## Seams for later issues
 
 - **#83 pgvector storage and search (done):** every vector is stored with the embedder's `modelKey`
-  (`paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2`) and the text it embedded; see
+  (`paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2/chunk-128`) and the text it embedded; see
   [src/desktop/db/README.md](../desktop/db/README.md#vectors). Changing the model, its file or `onnxruntime-node` changes
   the key, and the Local Service re-embeds the older vectors in the background.
-- **#84 128-token chunks:** `embed()` cuts each text at 128 tokens. Split pages into chunks before calling it; the
-  tokenizer for counting is `loadTokenizer()` in `engine.ts` (or the worker could expose token counts).
-- **#85 Provider embeddings:** another `TextEmbedder` (`modelKey`, `embed(texts)`, `embedOne(text)`);
+- **#84 128-token passages (done):** `embed()` cuts each text at 128 tokens, so sources are split with `chunk()` first,
+  in the worker, where the tokenizer is. See [docs/embedding-flow.md](../../../../docs/embedding-flow.md) and
+  `src/desktop/db/__tests__/retrieval.test.ts` (the en/vi retrieval check).
+- **#85 Provider embeddings:** another `TextEmbedder` (`modelKey`, `chunk(texts)`, `embed(texts)`, `embedOne(text)`);
   `BaseEmbeddingStrategy` takes the embedder as a constructor argument. Its vectors are stored under its own key and
   searched only against queries it embedded. Its dimensions must be 384, or it needs a column of its own.
 - **#86 clean Windows:** ship the three files under `resources/models/…` and `onnxruntime-node`'s `win32/x64` binaries
