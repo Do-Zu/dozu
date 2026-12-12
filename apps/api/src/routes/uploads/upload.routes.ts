@@ -20,7 +20,8 @@ const router = Router();
 // Apply global async handler
 globalAsyncHandler(router);
 
-// Signed local URLs (see LocalFileStore): the signature is the authorization, so a plain PUT/GET works.
+// Signed local URLs (see LocalFileStore): the signature is the authorization, so no access token is needed.
+// In the Desktop App they also need the launch token, like every /api request (index.ts, launchTokenGuard).
 router.put('/local/:fileKey', uploadFileController.putSignedFile.bind(uploadFileController));
 router.get('/local/:fileKey', uploadFileController.getSignedFile.bind(uploadFileController));
 

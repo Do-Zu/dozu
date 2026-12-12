@@ -74,6 +74,9 @@ Without a login, any local process or web page could call the Local Service, so:
   (`launchTokenHeaders()` in `lib/desktop-target.ts`). A native `EventSource` cannot send headers and the token
   must not go in a URL (request logs), so in the desktop build `openEventSource()` (`lib/event-source.ts`) streams with
   `fetch`. Never attach the token to a third-party URL (presigned storage links, YouTube...).
+  Signed file URLs (`/api/upload/local/...`) are `/api` routes too: the signature authorizes the file and the token
+  is still required. For a URL the server handed out, use `fetchStoredFile()` (`lib/stored-file.ts`) or
+  `launchTokenHeadersFor(url)`, which add the token only when the URL is on the Local Service.
 - **Rule for new code:** anything that reaches the Local Service must send the header. Embedding an API URL in
   `<img>`, `<iframe>`, `<audio>` or `window.open` cannot, so fetch the bytes with the header and use a blob URL.
 

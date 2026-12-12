@@ -34,3 +34,17 @@ export const launchTokenHeaders = (): Record<string, string> => {
     const token = getLaunchToken();
     return token ? { [LAUNCH_TOKEN_HEADER]: token } : {};
 };
+
+/**
+ * launchTokenHeaders() when `url` is on the Local Service, none for any other URL. For URLs the server hands
+ * out (signed file links), which may point anywhere; a relative URL never gets the token either.
+ */
+export const launchTokenHeadersFor = (url: string): Record<string, string> => {
+    const base = getDozuBridge()?.apiBase;
+    if (!base) return {};
+    try {
+        return new URL(url).origin === new URL(base).origin ? launchTokenHeaders() : {};
+    } catch {
+        return {};
+    }
+};

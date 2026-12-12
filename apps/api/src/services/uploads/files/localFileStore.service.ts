@@ -89,7 +89,8 @@ const UPLOAD_PATH = '/api/upload/local/';
 /**
  * File storage for the Local Service: files are kept on disk in the Learner's data folder. It replaces
  * Cloudflare R2. A file key is `<uuid>:<file name>`; the upload and download links are short-lived,
- * HMAC-signed URLs of this service, so a plain PUT/GET to them works without an access token.
+ * HMAC-signed URLs of this service, so a plain PUT/GET to them works without an access token. The Desktop App
+ * also requires its launch token on them, as on every /api request.
  */
 export class LocalFileStore {
     private readonly rootDir: string;
