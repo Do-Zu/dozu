@@ -1,0 +1,15 @@
+/** Messages between LocalEmbedder (Local Service main thread) and embedder.worker. */
+import type { EmbeddingErrorCode } from './model';
+
+export interface WorkerData {
+    modelDir: string;
+    threads: number;
+}
+
+export type ToWorker = { type: 'embed'; id: number; texts: string[] };
+
+export type FromWorker =
+    | { type: 'ready'; onnxRuntime: string }
+    | { type: 'load-error'; code: EmbeddingErrorCode; message: string }
+    | { type: 'result'; id: number; vectors: Float32Array[] }
+    | { type: 'error'; id: number; code: EmbeddingErrorCode; message: string };

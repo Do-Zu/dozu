@@ -23,6 +23,7 @@
         "test:watch": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --watch",
         "test:coverage": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --coverage",
         "generate:api": "node scripts/generate/generate-api.js",
+        "model:fetch": "node scripts/fetch-embedding-model.cjs",
         "db:generate:dev": "cross-env NODE_ENV=development drizzle-kit generate --config=drizzle.config.ts",
         "db:migrate:dev": "cross-env NODE_ENV=development drizzle-kit migrate --config=drizzle.config.ts",
         "db:generate:prod": "cross-env NODE_ENV=production drizzle-kit generate --config=drizzle.config.ts",
