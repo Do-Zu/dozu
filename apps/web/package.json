@@ -3,7 +3,10 @@
     "version": "0.1.0",
     "private": true,
     "scripts": {
+        "clean:standalone": "node -e \"require('fs').rmSync('.next/standalone',{recursive:true,force:true})\"",
+        "predev": "pnpm run clean:standalone",
         "dev": "next dev",
+        "predev:prod": "pnpm run clean:standalone",
         "dev:prod": "cross-env NODE_ENV=production next dev",
         "build:prod": "pnpm run build",
         "build": "next build",
@@ -12,9 +15,7 @@
         "prepare": "husky install",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
-        "package": "node ../../tooling/package-web.cjs",
-        "prebuild": "node ../../tooling/clean-next-standalone.cjs",
-        "postbuild": "node ../../tooling/normalize-standalone-links.cjs"
+        "prebuild": "pnpm run clean:standalone"
     },
     "lint-staged": {
         "*.{ts,tsx,js,jsx}": [
