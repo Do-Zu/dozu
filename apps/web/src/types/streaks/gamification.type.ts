@@ -22,24 +22,6 @@ export interface PointsData {
     nextLevelExperience: number;
 }
 
-export interface GamificationStats {
-    totalPoints: number;
-    currentStreak: number;
-    longestStreak: number;
-    level: number;
-    experiencePoints: number;
-    nextLevelExperience: number;
-    achievements: any[];
-    weeklyActivity: number[];
-    totalLessonsCompleted: number;
-    totalQuizzesCompleted: number;
-    totalFlashcardsCompleted: number;
-    averageScore: number;
-    streakFreezeActive?: boolean;
-    streakFreezeCount?: number;
-    lastStudyDate?: Date | null;
-}
-
 export interface ApiResponse<T = any> {
     status: string;
     data: T;

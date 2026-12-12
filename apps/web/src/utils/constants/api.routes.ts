@@ -31,7 +31,6 @@ export const API_GAMIFICATION_ROUTES = Object.freeze({
     // Points Routes
     GET_USER_POINTS: '/gamification/points',
     GET_POINTS_HISTORY: '/gamification/points/history',
-    GET_USER_GAMIFICATION_STATS: ({ userId }: { userId: ResourceId }) => `/gamification/points/user/${userId}`,
     SPEND_POINTS: '/gamification/points/spend',
     AWARD_QUIZ_POINTS: '/gamification/points/award/quiz',
     AWARD_FLASHCARD_POINTS: '/gamification/points/award/flashcard',

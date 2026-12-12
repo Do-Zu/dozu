@@ -1,25 +1,11 @@
 import { PointsRepository } from '@/repositories/gamification/points.repo';
 import { Points, PointTransaction, POINT_RULES } from '@/models/gamification/points.model';
-import { progressRepository } from '@/repositories/progress/progress.repo';
-import { ContentType, ProgressStatus, IProgress } from '@/types/progress/progress.type';
 
 class PointsService {
   private pointsRepo: PointsRepository;
 
   constructor() {
     this.pointsRepo = new PointsRepository();
-  }
-
-  /**
-   * Get default learning statistics (used for error cases)
-   */
-  private getDefaultLearningStatistics() {
-    return {
-      totalLessonsCompleted: 0,
-      totalQuizzesCompleted: 0,
-      totalFlashcardsCompleted: 0,
-      averageScore: 0
-    };
   }
 
   async awardPoints(userId: number, points: number, type: string, description: string, relatedId?: number, relatedType?: string): Promise<Points> {
@@ -135,142 +121,6 @@ class PointsService {
     const userPoints = await this.getUserPoints(userId);
     return userPoints ? userPoints.availablePoints >= cost : false;
   }
-
-  // Calculate learning statistics from point transactions and progress records
-  async calculateLearningStatistics(userId: number): Promise<{
-    totalLessonsCompleted: number;
-    totalQuizzesCompleted: number;
-    totalFlashcardsCompleted: number;
-    averageScore: number;
-  }> {
-    try {
-      // Get all point transactions for this user
-      const transactions = await this.getPointHistory(userId, 1000);
-      
-      // Get all progress records for this user
-      const allProgress = await progressRepository.findAllProgress({ userId });
-      
-      let totalLessonsCompleted = 0;
-      let totalQuizzesCompleted = 0;
-      let totalFlashcardsCompleted = 0;
-      let totalQuizScore = 0;
-      let quizCount = 0;
-
-      // Use Set to track unique quizzes to avoid duplicates
-      const completedQuizzes = new Set<number>();
-      const completedLessons = new Set<number>();
-
-      // Group progress by topicId
-      const progressByTopic = new Map<number, IProgress[]>();
-      for (const progress of allProgress) {
-        if (!progressByTopic.has(progress.topicId)) {
-          progressByTopic.set(progress.topicId, []);
-        }
-        progressByTopic.get(progress.topicId)!.push(progress);
-      }
-
-      // Calculate lesson completion based on flashcard and quiz completion
-      for (const [topicId, topicProgress] of progressByTopic) {
-        const flashcards = topicProgress.filter(p => p.contentType === ContentType.FLASHCARD);
-        const quizzes = topicProgress.filter(p => p.contentType === ContentType.QUIZ);
-        
-        const hasFlashcards = flashcards.length > 0;
-        const hasQuizzes = quizzes.length > 0;
-        
-        const completedFlashcards = flashcards.filter(p => p.status === ProgressStatus.COMPLETED);
-        const completedQuizzesForTopic = quizzes.filter(p => p.status === ProgressStatus.COMPLETED);
-        
-        const allFlashcardsCompleted = hasFlashcards && completedFlashcards.length === flashcards.length;
-        const allQuizzesCompleted = hasQuizzes && completedQuizzesForTopic.length === quizzes.length;
-
-        // Lesson completion logic:
-        // 1. If has both flashcard and quiz: need both completed
-        // 2. If only has flashcard: need flashcard completed
-        // 3. If only has quiz: need quiz completed
-        if (hasFlashcards && hasQuizzes) {
-          // Case 1: Has both - need both completed
-          if (allFlashcardsCompleted && allQuizzesCompleted) {
-            if (!completedLessons.has(topicId)) {
-              completedLessons.add(topicId);
-              totalLessonsCompleted++;
-            }
-          }
-        } else if (hasFlashcards && !hasQuizzes) {
-          // Case 2: Only flashcard - need flashcard completed
-          if (allFlashcardsCompleted) {
-            if (!completedLessons.has(topicId)) {
-              completedLessons.add(topicId);
-              totalLessonsCompleted++;
-            }
-          }
-        } else if (!hasFlashcards && hasQuizzes) {
-          // Case 3: Only quiz - need quiz completed
-          if (allQuizzesCompleted) {
-            if (!completedLessons.has(topicId)) {
-              completedLessons.add(topicId);
-              totalLessonsCompleted++;
-            }
-          }
-        }
-      }
-
-      // Count quizzes and flashcards from transactions
-      for (const transaction of transactions) {
-        switch (transaction.type) {
-          case 'quiz_completed':
-            if (transaction.points >= POINT_RULES.QUIZ_COMPLETED && transaction.relatedId) {
-              // Only count unique quizzes
-              if (!completedQuizzes.has(transaction.relatedId)) {
-                completedQuizzes.add(transaction.relatedId);
-                totalQuizzesCompleted++;
-                
-                // Estimate score based on points awarded
-                let estimatedScore = 60;
-                if (transaction.points >= POINT_RULES.QUIZ_PERFECT_SCORE) {
-                  estimatedScore = 100;
-                } else if (transaction.points >= POINT_RULES.QUIZ_HIGH_SCORE) {
-                  estimatedScore = 90;
-                } else if (transaction.points > POINT_RULES.QUIZ_COMPLETED) {
-                  const progress = (transaction.points - POINT_RULES.QUIZ_COMPLETED) / 
-                                  (POINT_RULES.QUIZ_HIGH_SCORE - POINT_RULES.QUIZ_COMPLETED);
-                  estimatedScore = Math.min(90, 60 + (progress * 30));
-                }
-                
-                totalQuizScore += estimatedScore;
-                quizCount++;
-              }
-            }
-            break;
-            
-          case 'flashcard_review':
-            if (transaction.points === POINT_RULES.FLASHCARD_REVIEW) {
-              totalFlashcardsCompleted++;
-            }
-            break;
-        }
-      }
-
-      const averageScore = quizCount > 0 ? totalQuizScore / quizCount : 0;
-
-      return {
-        totalLessonsCompleted,
-        totalQuizzesCompleted,
-        totalFlashcardsCompleted,
-        averageScore: Math.round(averageScore * 10) / 10 
-      };
-    } catch (error) {
-      console.error('Failed to calculate learning statistics from point transactions:', error);
-      return this.getDefaultLearningStatistics();
-    }
-  }
-
-  // Get leaderboard (top users by lifetime points)
-//   async getLeaderboard(_limit: number = 10) {
-//     // This would require a more complex query joining users and points tables
-//     // For now, returning empty array - would need to implement in repository
-//     // TODO: Implement actual leaderboard query with _limit parameter
-//     return [];
-//   }
 }
 
 export default new PointsService();

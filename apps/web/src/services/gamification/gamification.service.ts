@@ -4,7 +4,6 @@ import {
     StreakData,
     StreakUpdateResult,
     PointsData,
-    GamificationStats,
     ApiResponse,
 } from '@/types/streaks/gamification.type';
 
@@ -81,21 +80,6 @@ class GamificationService {
                 experiencePoints: 0,
                 nextLevelExperience: 200,
             };
-        }
-    }
-
-    async getUserGamificationStats(userId: number): Promise<GamificationStats | null> {
-        try {
-            const response = (await getRequest(
-                API_GAMIFICATION_ROUTES.GET_USER_GAMIFICATION_STATS({ userId }),
-            )) as ApiResponse<{ gamificationStats: GamificationStats }>;
-            if (response.status === 'success' && response.data?.gamificationStats) {
-                return response.data.gamificationStats;
-            }
-            return null;
-        } catch (error) {
-            console.error('Error fetching user gamification stats:', error);
-            throw new Error('Failed to fetch user gamification stats');
         }
     }
 
