@@ -22,6 +22,11 @@ export const CHUNK_SIZE = 16;
 
 export const normalizeText = (text: string): string => text.normalize('NFC');
 
+/** How many tokens the model needs for the whole text, special tokens included (not cut). */
+export function tokenCount(tokenizer: TextTokenizer, text: string): number {
+    return tokenizer.encode(normalizeText(text), { add_special_tokens: false }).ids.length + 2;
+}
+
 /** Token ids of one text, special tokens included, cut to the model's 128 tokens. */
 export function tokenIds(tokenizer: TextTokenizer, text: string, maxTokens: number = EMBEDDING_MODEL.maxTokens): number[] {
     const body = tokenizer.encode(normalizeText(text), { add_special_tokens: false }).ids.slice(0, maxTokens - 2);

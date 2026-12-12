@@ -7,6 +7,7 @@
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { ServiceUnavailable } from '@/core/error';
+import type { TextChunk } from './chunking';
 import { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY, EmbeddingErrorCode, resolveEmbeddingModelDir, resolveEmbeddingThreads } from './model';
 import type { FromWorker, ToWorker, WorkerData } from './protocol';
 
@@ -43,7 +44,8 @@ export interface LocalEmbedderOptions {
 }
 
 interface Pending {
-    resolve: (vectors: Float32Array[]) => void;
+    /** Takes the vectors of an `embed` request or the passages of a `chunk` request. */
+    resolve: (value: never) => void;
     reject: (error: Error) => void;
 }
 
@@ -61,6 +63,8 @@ function defaultWorker(): { file: string; execArgv?: string[] } {
  */
 export interface TextEmbedder {
     readonly modelKey: string;
+    /** Each text cut into passages this embedder reads whole: `embed` may cut off the rest of a longer text. */
+    chunk(texts: string[]): Promise<TextChunk[][]>;
     embed(texts: string[]): Promise<number[][]>;
     embedOne(text: string): Promise<number[]>;
 }
@@ -79,13 +83,14 @@ export class LocalEmbedder implements TextEmbedder {
     /** One unit-length 384-value vector per text, in order. Texts are normalized to NFC. */
     async embed(texts: string[]): Promise<number[][]> {
         if (texts.length === 0) return [];
-        const worker = await this.ready();
-        const id = this.nextId++;
-        const vectors = await new Promise<Float32Array[]>((resolve, reject) => {
-            this.pending.set(id, { resolve, reject });
-            worker.postMessage({ type: 'embed', id, texts } satisfies ToWorker);
-        });
+        const vectors = await this.request<Float32Array[]>('embed', texts);
         return vectors.map(v => Array.from(v));
+    }
+
+    /** The passages of each text, each at most 128 tokens by the model's tokenizer, in order (chunking.ts). */
+    async chunk(texts: string[]): Promise<TextChunk[][]> {
+        if (texts.length === 0) return [];
+        return this.request<TextChunk[][]>('chunk', texts);
     }
 
     /** One text alone (a batch of one), as the Python service's embed_single. */
@@ -110,6 +115,15 @@ export class LocalEmbedder implements TextEmbedder {
         const worker = this.worker ?? (await this.starting?.catch(() => undefined));
         this.reset(new EmbeddingUnavailable('EMBEDDING_FAILED', 'The embedding worker was stopped'));
         await worker?.terminate();
+    }
+
+    private async request<T>(type: ToWorker['type'], texts: string[]): Promise<T> {
+        const worker = await this.ready();
+        const id = this.nextId++;
+        return new Promise<T>((resolve, reject) => {
+            this.pending.set(id, { resolve, reject });
+            worker.postMessage({ type, id, texts } satisfies ToWorker);
+        });
     }
 
     private ready(): Promise<Worker> {
@@ -158,7 +172,10 @@ export class LocalEmbedder implements TextEmbedder {
                         reject(new EmbeddingUnavailable(message.code, message.message));
                         return;
                     case 'result':
-                        this.settle(message.id, p => p.resolve(message.vectors));
+                        this.settle(message.id, p => p.resolve(message.vectors as never));
+                        return;
+                    case 'chunks':
+                        this.settle(message.id, p => p.resolve(message.chunks as never));
                         return;
                     case 'error':
                         this.settle(message.id, p => p.reject(new EmbeddingUnavailable(message.code, message.message)));

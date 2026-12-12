@@ -46,6 +46,19 @@ export interface StaleEmbedding {
     embeddedText: string;
 }
 
+/** What replaces one stored row: its text cut into passages (usually just one), each with its new vector. */
+export interface ReembeddedRow {
+    embeddingId: number;
+    passages: Array<{ text: string; embedding: number[] }>;
+}
+
+/** `originContent` for one passage of a row: a transcript row holds its text, a PDF row the text's length. */
+const contentOf = (origin: TypeMetaDataChunkEmbed, text: string): TypeMetaDataChunkEmbed => {
+    if (origin.type === 'text') return { ...origin, content: text };
+    if (origin.type === 'object') return { ...origin, content: { ...(origin.content as object), charCount: [...text].length } };
+    return origin;
+};
+
 const DEFAULT_TOP_K = 5;
 
 /**
@@ -87,10 +100,12 @@ class EmbeddingRepo {
     }
 
     /**
-     * The topK vectors of one topic closest to `queryEmbedding` by cosine distance, closest first. The search is
-     * exact: every vector of the topic is compared (there is no approximate index on the desktop table). On the
-     * desktop only vectors made by `embeddingModel` are compared, as vectors of different models are not comparable;
-     * rows still waiting to be re-embedded are left out until they are.
+     * The topK places of one topic closest to `queryEmbedding` by cosine distance, closest first. A place is what a
+     * result points back to, a PDF page or a transcript time (`metadata`); it has one vector per passage, and only the
+     * closest is returned, so one long page cannot fill the results. The search is exact: every vector of the topic is
+     * compared (there is no approximate index on the desktop table). On the desktop only vectors made by
+     * `embeddingModel` are compared, as vectors of different models are not comparable; rows still waiting to be
+     * re-embedded are left out until they are.
      */
     public async findSimilarEmbeddings({
         queryEmbedding,
@@ -129,16 +144,30 @@ class EmbeddingRepo {
 
     /**
      * Desktop only: replaces the vectors of these rows with ones made by `embeddingModel`, in one transaction. A row
-     * deleted meanwhile (its topic was deleted) is simply not updated.
+     * whose text is now more than one passage becomes one row per passage, in the same place (topic, metadata, chunk
+     * index). A row deleted meanwhile (its topic was deleted) is left deleted.
      */
-    public async replaceVectors(embeddingModel: string, rows: Array<{ embeddingId: number; embedding: number[] }>): Promise<void> {
+    public async replaceVectors(embeddingModel: string, rows: ReembeddedRow[]): Promise<void> {
         if (!usesDesktopDatabase() || rows.length === 0) return;
+        const table = desktopEmbeddingsTable;
         await db.transaction(async tx => {
-            for (const { embeddingId, embedding } of rows) {
+            for (const { embeddingId, passages } of rows) {
+                const [stored] = await tx.select().from(table).where(eq(table.embeddingId, embeddingId));
+                if (!stored) continue;
+                const [first, ...rest] = passages.map(({ text, embedding }) => ({
+                    embedding,
+                    embeddingModel,
+                    embeddedText: text,
+                    originContent: text === stored.embeddedText ? stored.originContent : contentOf(stored.originContent, text),
+                }));
                 await tx
-                    .update(desktopEmbeddingsTable)
-                    .set({ embedding, embeddingModel, updatedAt: new Date() })
-                    .where(eq(desktopEmbeddingsTable.embeddingId, embeddingId));
+                    .update(table)
+                    .set({ ...first, updatedAt: new Date() })
+                    .where(eq(table.embeddingId, embeddingId));
+                const { topicId, contentType, metadata, chunkIndex, createdAt } = stored;
+                if (rest.length > 0) {
+                    await tx.insert(table).values(rest.map(passage => ({ ...passage, topicId, contentType, metadata, chunkIndex, createdAt })));
+                }
             }
         });
     }
@@ -155,7 +184,9 @@ class EmbeddingRepo {
         const conditions: SQL[] = [eq(table.topicId, topicId)];
         if (usesDesktopDatabase()) conditions.push(eq(desktopEmbeddingsTable.embeddingModel, embeddingModel));
 
-        const rows = await db
+        // rows that say no place stand for themselves
+        const place = sql`coalesce(nullif(${table.metadata}, '{}'::jsonb), to_jsonb(${table.embeddingId}))`;
+        const passages = db
             .select({
                 embeddingId: table.embeddingId,
                 topicId: table.topicId,
@@ -164,15 +195,22 @@ class EmbeddingRepo {
                 metadata: table.metadata,
                 chunkIndex: table.chunkIndex,
                 createdAt: table.createdAt,
-                distance,
+                distance: distance.as('distance'),
+                rank: sql<number>`row_number() over (partition by ${table.contentType}, ${place} order by ${distance}, ${table.embeddingId})`.as('rank'),
             })
             .from(table)
             .where(and(...conditions))
+            .as('passages');
+
+        const rows = await db
+            .select()
+            .from(passages)
+            .where(eq(passages.rank, 1))
             // ties broken by id, so the same query always returns the same rows
-            .orderBy(distance, asc(table.embeddingId))
+            .orderBy(passages.distance, asc(passages.embeddingId))
             .limit(topK);
 
-        return rows.map(({ distance: d, ...row }) => ({ ...row, similarity: 1 - Number(d) }));
+        return rows.map(({ distance: d, rank: _rank, ...row }) => ({ ...row, similarity: 1 - Number(d) }));
     }
 }
 

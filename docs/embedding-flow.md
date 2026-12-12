@@ -15,7 +15,7 @@ flowchart LR
     end
 
     subgraph main["Local Service, main thread"]
-        le["localEmbedder<br/>embed(texts) / embedOne(text)"]
+        le["localEmbedder<br/>chunk(texts) / embed(texts) / embedOne(text)"]
     end
 
     subgraph worker["Worker thread"]
@@ -55,17 +55,22 @@ flowchart TD
     caps --> merge["Merge captions into sentences"]
     merge --> sents["One text per sentence"]
 
-    pages --> embed["localEmbedder.embed(texts)"]
-    sents --> embed
+    pages --> split["Cut into passages of at most<br/>128 tokens (localEmbedder.chunk)"]
+    sents --> split
+    split --> embed["localEmbedder.embed(passages)"]
 
-    embed --> rows["Build one row per text:<br/>vector, model id, embedded text,<br/>page number or start time"]
+    embed --> rows["Build one row per passage:<br/>vector, model id, embedded text,<br/>page number or start time"]
     rows --> tx[("Insert in one transaction,<br/>200 rows per statement")]
     tx --> ok(["Stored"])
 
     embed -. "model cannot load or run" .-> e503(["503 with what to do<br/>(input set stays, without vectors)"])
 ```
 
-A page longer than 128 tokens is cut: only its start is in the vector. Splitting pages into chunks is issue #84.
+The model reads at most 128 tokens of a text, so longer pages and sentences are cut into passages first (`embedding/chunking.ts`), in the worker, counting with the model's own tokenizer, start and end tokens included:
+
+- A passage is as many whole sentences as fit. A sentence that is too long on its own is cut between lines, then words, then characters, so text without spaces is split too and nothing is dropped.
+- A passage never spans two PDF pages, so each row has one page number.
+- A transcript passage never spans two merged sentences. Its start time is that of the caption it starts in.
 
 ## 3. Inside the embedder
 
@@ -113,13 +118,16 @@ flowchart TD
     q(["Query + topic id"]) --> emb["embedOne(query)"]
     emb --> filter["Take only this topic's vectors<br/>made by the same model"]
     filter --> dist["Cosine distance to every one of them<br/>(exact, no approximate index)"]
-    dist --> sort["Sort, closest first, ties by id"]
-    sort --> top(["Top k (default 5)<br/>similarity = 1 - distance"])
+    dist --> best["Keep the closest passage<br/>of each page or start time"]
+    best --> sort["Sort, closest first, ties by id"]
+    sort --> top(["Top k (default 5) pages or times<br/>similarity = 1 - distance"])
 ```
 
 ## 5. Re-embedding after a model change
 
-The model id stored with each vector is `paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2`. Changing the model, its file or `onnxruntime-node` changes the id.
+The model id stored with each vector is `paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2/chunk-128`. Changing the model, its file, `onnxruntime-node` or the passage size changes the id.
+
+Rows made before passages (#84) lack `/chunk-128`, so they are redone here: the stored text is cut, and a row holding a whole page becomes one row per passage with the same page number. A transcript row cut this way keeps its one start time for every passage (captions are not stored with vectors); adding the video again gives each passage its own time. Website vectors have no stored text and are not redone.
 
 ```mermaid
 flowchart TD
@@ -129,8 +137,8 @@ flowchart TD
     count -- "some" --> batch["Read the next 64 rows"]
     batch --> more{"Any rows?"}
     more -- "no" --> fin(["Done"])
-    more -- "yes" --> emb["Embed their stored text<br/>(outside any transaction)"]
-    emb --> write[("Replace vectors and model id<br/>in one transaction")]
+    more -- "yes" --> emb["Cut their stored text into passages<br/>and embed them (outside any transaction)"]
+    emb --> write[("Replace the rows, one per passage,<br/>in one transaction")]
     write --> batch
 
     emb -. "error or app closing" .-> later(["Stop. The remaining rows keep the old id<br/>and are redone at the next launch"])
@@ -151,5 +159,6 @@ All paths are under `apps/api/src`.
 | Model files and checksums | `embedding/model.ts` |
 | ONNX session and grouping | `embedding/engine.ts` |
 | Tokens, pooling, normalization | `embedding/encoding.ts` |
+| Cutting text into passages | `embedding/chunking.ts`, `services/embedding/v1/transcriptSentences.ts` |
 | Insert and search SQL | `repositories/embedding/embedding.repo.ts` |
 | Re-embedding | `services/embedding/reembedding.ts` |

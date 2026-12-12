@@ -27,7 +27,7 @@ describe('embedding model contract', () => {
 
     it('the model key fits the embedding_model column', () => {
         expect(EMBEDDING_MODEL_KEY.length).toBeLessThanOrEqual(100);
-        expect(EMBEDDING_MODEL_KEY).toBe('paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2');
+        expect(EMBEDDING_MODEL_KEY).toBe('paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2/chunk-128');
     });
 
     it('the model folder is DOZU_EMBEDDING_MODEL_DIR, else apps/api/models/<model>', () => {

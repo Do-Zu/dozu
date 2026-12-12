@@ -4,7 +4,8 @@
  *
  * Seams for later work:
  * - #83 (done): each vector is stored with the embedder's `modelKey` and re-embedded in the background when it changes.
- * - #84 (128-token chunks): `localEmbedder.embed` cuts each text at 128 tokens; split pages before calling it.
+ * - #84 (done): `localEmbedder.embed` cuts each text at 128 tokens; `localEmbedder.chunk` (chunking.ts) splits longer
+ *   text into passages that fit, and stored sources are embedded passage by passage.
  * - #85 (Provider embeddings): a second `TextEmbedder` with its own `modelKey`.
  */
 import logger from '@/utils/logger';
@@ -12,6 +13,7 @@ import { LocalEmbedder } from './localEmbedder';
 
 export { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY, resolveEmbeddingModelDir } from './model';
 export { EmbeddingUnavailable, LocalEmbedder } from './localEmbedder';
+export type { TextChunk } from './chunking';
 export type { EmbedderStatus, TextEmbedder } from './localEmbedder';
 
 /** The Local Service's embedder: the model loads on first use, in a worker thread. */

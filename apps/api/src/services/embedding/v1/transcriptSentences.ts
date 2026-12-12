@@ -4,6 +4,8 @@
  * (The Python `refine` step needed spaCy and was never enabled by the API.)
  */
 
+import type { TextEmbedder } from '@/embedding';
+
 export interface CaptionSegmentInput {
     text?: string | null;
     start?: number | null;
@@ -47,39 +49,78 @@ export function cleanSegments(segments: CaptionSegmentInput[]): TranscriptSenten
 }
 
 /**
- * Joins consecutive captions until one ends with . ? or ! and the piece has at least `minLength` words, or the gap to
+ * Groups consecutive captions until one ends with . ? or ! and the group has at least `minLength` words, or the gap to
  * the next caption is longer than `maxGap` seconds.
  */
-export function mergeSegments(segments: TranscriptSentence[], maxGap = 1.5, minLength = 5): TranscriptSentence[] {
-    const merged: TranscriptSentence[] = [];
-    let current: string[] = [];
-    let currentStart = 0;
-    let currentEnd = 0;
-    const flush = () => {
-        if (current.length === 0) return;
-        merged.push({ start: currentStart, startMs: toMs(currentStart), text: current.join(' ').trim(), end: currentEnd, endMs: toMs(currentEnd) });
-    };
+function groupSegments(segments: TranscriptSentence[], maxGap: number, minLength: number): TranscriptSentence[][] {
+    const groups: TranscriptSentence[][] = [];
+    let current: TranscriptSentence[] = [];
 
     segments.forEach((seg, i) => {
         const text = seg.text.trim();
-        const start = Number(seg.start);
-        const end = Number(seg.end ?? start);
-        if (current.length === 0) currentStart = start;
-        current.push(text);
-        currentEnd = end;
+        const end = Number(seg.end ?? seg.start);
+        current.push(seg);
 
         const gap = i + 1 < segments.length ? Number(segments[i + 1].start) - end : 0;
         const terminal = /[.?!]$/.test(text);
-        if ((terminal && words(current.join(' ')) >= minLength) || gap > maxGap) {
-            flush();
+        if ((terminal && words(current.map(s => s.text).join(' ')) >= minLength) || gap > maxGap) {
+            groups.push(current);
             current = [];
         }
     });
-    flush();
-    return merged;
+    if (current.length > 0) groups.push(current);
+    return groups;
+}
+
+/** Each group of captions (see groupSegments) as one piece. */
+export function mergeSegments(segments: TranscriptSentence[], maxGap = 1.5, minLength = 5): TranscriptSentence[] {
+    return groupSegments(segments, maxGap, minLength).map(group => {
+        const start = Number(group[0].start);
+        const last = group[group.length - 1];
+        const end = Number(last.end ?? last.start);
+        return { start, startMs: toMs(start), text: group.map(s => s.text.trim()).join(' ').trim(), end, endMs: toMs(end) };
+    });
 }
 
 /** Caption segments to sentences, as the Python service's /youtube/segments/embedding did before embedding them. */
 export function transcriptSentences(segments: CaptionSegmentInput[], maxGap = 1.5, minLength = 5): TranscriptSentence[] {
     return mergeSegments(cleanSegments(segments), maxGap, minLength);
+}
+
+/** A part of a transcript to embed, and the time (seconds) of the caption it starts in. */
+export interface TranscriptPassage {
+    text: string;
+    start: number;
+}
+
+/**
+ * The sentences above, cut into passages the embedder reads whole (#84). A passage never crosses from one sentence to
+ * the next, and one that starts inside a long sentence has the time of its own first caption, not the sentence's.
+ */
+export async function transcriptPassages(
+    segments: CaptionSegmentInput[],
+    embedder: Pick<TextEmbedder, 'chunk'>,
+    maxGap = 1.5,
+    minLength = 5
+): Promise<TranscriptPassage[]> {
+    const sentences = groupSegments(cleanSegments(segments), maxGap, minLength).map(group => {
+        const captions = group.map(c => ({ start: c.start, text: c.text.replace(/\s+/g, ' ').normalize('NFC') }));
+        let offset = 0;
+        const offsets = captions.map(c => {
+            const at = offset;
+            offset += c.text.length + 1;
+            return at;
+        });
+        // one caption per line, so that a sentence too long to embed whole is cut between captions
+        return { captions, offsets, text: captions.map(c => c.text).join('\n') };
+    });
+
+    const chunks = await embedder.chunk(sentences.map(s => s.text));
+    return sentences.flatMap(({ captions, offsets }, i) =>
+        chunks[i].map(chunk => {
+            let caption = 0;
+            while (caption + 1 < offsets.length && offsets[caption + 1] <= chunk.start) caption++;
+            return { text: chunk.text.replace(/\n/g, ' '), start: captions[caption].start };
+        })
+    );
 }
