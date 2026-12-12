@@ -4,7 +4,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { InMemoryJobQueue } from '@/libs/queue/inMemoryJobQueue';
-import type { TextEmbedder } from '@/embedding/localEmbedder';
+import { LocalEmbedder, type TextEmbedder } from '@/embedding/localEmbedder';
+import { EMBEDDING_MODEL_KEY } from '@/embedding/model';
+import { describeWithModel } from '@/embedding/__tests__/withModel';
 import type { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 
 /**
@@ -295,5 +297,32 @@ describe('re-embedding when the model changes', () => {
         jest.spyOn(failing, 'embed').mockRejectedValue(new Error('model missing'));
         expect(await (await start(failing))).toBeUndefined();
         expect(await (await repo()).countStale('new@2')).toBe(3);
+    });
+});
+
+describeWithModel('with the real model', () => {
+    let embedder: LocalEmbedder;
+    beforeAll(() => {
+        embedder = new LocalEmbedder();
+    });
+    afterAll(() => embedder.close());
+
+    it('finds the passage a question is about, in Vietnamese and English', async () => {
+        const { PdfFileEmbeddingService } = await import('@/services/embedding/v1/strategies/PdfFileEmbeddingStrategy');
+        const pdf = new PdfFileEmbeddingService(embedder);
+        const topicId = await createTopic('Sinh học');
+        mockPdfPages.push(
+            'Ty thể là nơi tế bào tạo ra năng lượng dưới dạng ATP.',
+            'Quang hợp diễn ra ở lục lạp, nơi cây dùng ánh sáng để tạo đường.',
+            'The French Revolution began in 1789 with the storming of the Bastille.'
+        );
+        await pdf.process({ type: 'file', topicId, metadata: { fileKey: 'k' } });
+
+        const ask = async (query: string) => (await pdf.queryTopSimilarity({ type: 'file', topicId, query, topK: 1 }))[0].metadata;
+        expect(await ask('Tế bào lấy năng lượng từ đâu?')).toEqual({ pageNumber: 1 });
+        expect(await ask('How do plants use sunlight?')).toEqual({ pageNumber: 2 });
+        expect(await ask('Cách mạng Pháp bắt đầu năm nào?')).toEqual({ pageNumber: 3 });
+        const models = await rowsOf<{ embedding_model: string }>(sql`select distinct embedding_model from embeddings`);
+        expect(models).toEqual([{ embedding_model: EMBEDDING_MODEL_KEY }]);
     });
 });
