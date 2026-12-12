@@ -57,19 +57,3 @@ export const detectContentType = (sseData: ISseData | null): ContentType | null 
 export const isSupportedContentType = (type: string): type is ContentType => {
     return (Object.values(CONTENT_TYPE_GENERATE) as string[]).includes(type);
 };
-
-/**
- * Gets display name for content type
- */
-export const getContentTypeDisplayName = (type: ContentType | null): string => {
-    switch (type) {
-        case 'flashcard':
-            return 'Flashcard';
-        case 'quiz':
-            return 'Quiz';
-        case 'mindmap':
-            return 'Mind Map';
-        default:
-            return 'Content';
-    }
-};
