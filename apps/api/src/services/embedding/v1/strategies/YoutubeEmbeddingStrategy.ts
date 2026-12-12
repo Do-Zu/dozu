@@ -15,7 +15,7 @@ interface EmbeddingItemRes {
     text: string;
     embedding: number[];
 }
-class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
+export class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
     public canHandle(type: EmbeddingInputType): boolean {
         return compareIgnoreCapitalization(type, EnumEmbeddingInput.YOUTUBE);
     }

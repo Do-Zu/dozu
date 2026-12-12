@@ -5,7 +5,8 @@ import { chunkText } from '@/embedding/chunking';
 
 /** Cuts at 8 "tokens", one per word plus two, as the model's tokenizer would at 128. */
 const embedder = {
-    chunk: async (texts: string[]) => texts.map(text => chunkText(text, t => t.split(/\s+/).filter(Boolean).length + 2, 8)),
+    chunk: async (texts: string[]) =>
+        texts.map(text => chunkText(text, t => t.split(/\s+/).filter(Boolean).length + 2, 8)),
 };
 
 describe('transcriptPassages', () => {

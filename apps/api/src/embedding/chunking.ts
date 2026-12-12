@@ -52,7 +52,8 @@ export function chunkText(text: string, countTokens: (text: string) => number, m
             if (end + step <= parts.length && fits(join(end + step))) end += step;
         }
         const joined = join(end);
-        if (joined.trim()) chunks.push({ text: joined.trim(), start: offset + joined.length - joined.trimStart().length });
+        if (joined.trim())
+            chunks.push({ text: joined.trim(), start: offset + joined.length - joined.trimStart().length });
         offset += joined.length;
         first = end;
     }
