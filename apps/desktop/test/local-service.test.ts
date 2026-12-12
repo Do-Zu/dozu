@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { localServiceEnv, localServiceSpec, resolveLocalServiceEntry } from '../src/service/local-service';
+import { EMBEDDING_MODEL_FOLDER, localServiceEnv, localServiceSpec, resolveEmbeddingModelDir, resolveLocalServiceEntry } from '../src/service/local-service';
 
 describe('local service spec', () => {
     it('builds the environment from the assigned port, token and data dir', () => {
@@ -36,6 +36,21 @@ describe('local service spec', () => {
         expect(proc.pid).toBe(99);
         expect(code).toBe(5);
         expect(spec).toMatchObject({ name: 'local-service', readinessPath: '/health', tokenHeader: 'x-dozu-launch-token' });
+    });
+
+    it('points the service at the packaged embedding model, or leaves it to the development folder', () => {
+        const resources = path.join('C:', 'Program Files', 'Dozu', 'resources');
+        expect(resolveEmbeddingModelDir({ isPackaged: true, resourcesPath: resources, env: {} })).toBe(path.join(resources, 'models', EMBEDDING_MODEL_FOLDER));
+        expect(resolveEmbeddingModelDir({ isPackaged: false, resourcesPath: resources, env: {} })).toBeUndefined();
+        expect(resolveEmbeddingModelDir({ isPackaged: true, resourcesPath: resources, env: { DOZU_EMBEDDING_MODEL_DIR: 'm' } })).toBe(path.resolve('m'));
+        const env = (embeddingModelDir?: string) => localServiceEnv({ port: 1, token: 't', attempt: 1 }, { dataDir: 'd', baseEnv: {}, embeddingModelDir });
+        expect(env('X:\\models\\m').DOZU_EMBEDDING_MODEL_DIR).toBe('X:\\models\\m');
+        expect(env()).not.toHaveProperty('DOZU_EMBEDDING_MODEL_DIR');
+    });
+
+    it('the folder name matches the Local Service model folder', () => {
+        const model = fs.readFileSync(path.resolve(__dirname, '..', '..', 'api', 'src', 'embedding', 'model.ts'), 'utf8');
+        expect(model).toContain(`folder: '${EMBEDDING_MODEL_FOLDER}'`);
     });
 
     it('finds apps/api/dist/index.js next to the desktop app, with an override', () => {
