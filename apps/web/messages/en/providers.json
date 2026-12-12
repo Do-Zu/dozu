@@ -80,7 +80,8 @@
             "deviceCode": "Enter this code on the page that opened. It has been copied for you.",
             "signInFailed": "Sign-in did not finish. Try again.",
             "signInFailedWith": "Sign-in did not finish: {message}",
-            "signInUnavailable": "This computer cannot store a sign-in securely."
+            "signInUnavailable": "This computer cannot store a sign-in securely.",
+            "gotIt": "Got it"
         },
         "remove": {
             "title": "Remove {label}?",
@@ -120,7 +121,10 @@
                 "hint": "Any server that speaks the OpenAI chat API. An address is required; a key is optional."
             },
             "chatgpt": {
-                "hint": "Sign in with your ChatGPT account. Usage counts against your ChatGPT plan."
+                "hint": "Sign in with your ChatGPT account (an eligible plan, such as Plus or Pro). Usage counts against that plan. The text you generate from is sent to OpenAI, and the sign-in is stored encrypted on this computer. Remove the provider to sign out.",
+                "noticeTitle": "You're using your ChatGPT plan",
+                "noticeBody": "What you generate with this provider counts against your ChatGPT plan's usage limits. You can check and limit it on ChatGPT's usage page.",
+                "planBadge": "Using ChatGPT plan"
             },
             "copilot": {
                 "hint": "Sign in with GitHub. Usage counts against your Copilot plan."

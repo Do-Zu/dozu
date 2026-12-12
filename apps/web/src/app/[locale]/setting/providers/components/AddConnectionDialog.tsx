@@ -35,6 +35,7 @@ import { signInAndSave } from '@/utils/ai/signInAndSave';
 import ApiKeyForm from './ApiKeyForm';
 import ConnectionTestResultMessage from './ConnectionTestResultMessage';
 import LocalAddressForm from './LocalAddressForm';
+import PlanNotice from './PlanNotice';
 import ProviderPresetPicker from './ProviderPresetPicker';
 import SignInForm from './SignInForm';
 
@@ -93,6 +94,7 @@ const AddConnectionDialogBody = ({
     const [saveError, setSaveError] = useState<string | null>(null);
     const [isTesting, setIsTesting] = useState<boolean>(false);
     const [isSaving, setIsSaving] = useState<boolean>(false);
+    const [isNoticeShown, setIsNoticeShown] = useState<boolean>(false);
 
     const isBusy = isTesting || isSaving;
     const isSignIn = preset?.authMode === 'sign-in';
@@ -140,7 +142,8 @@ const AddConnectionDialogBody = ({
 
         if (outcome.ok) {
             toast({ description: t('add.saved', { provider: outcome.connection.label }) });
-            onClose();
+            if (preset.planNotice) setIsNoticeShown(true);
+            else onClose();
             return;
         }
 
@@ -185,6 +188,8 @@ const AddConnectionDialogBody = ({
             </>
         );
     }
+
+    if (isNoticeShown) return <PlanNotice preset={preset} onDone={onClose} />;
 
     const isComplete = isConnectionFormComplete(preset, form);
 

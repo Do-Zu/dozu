@@ -80,7 +80,8 @@
             "deviceCode": "Nhập mã này trên trang vừa mở. Mã đã được sao chép sẵn.",
             "signInFailed": "Chưa đăng nhập xong. Hãy thử lại.",
             "signInFailedWith": "Chưa đăng nhập xong: {message}",
-            "signInUnavailable": "Máy tính này không thể lưu thông tin đăng nhập một cách an toàn."
+            "signInUnavailable": "Máy tính này không thể lưu thông tin đăng nhập một cách an toàn.",
+            "gotIt": "Đã hiểu"
         },
         "remove": {
             "title": "Xóa {label}?",
@@ -120,7 +121,10 @@
                 "hint": "Bất kỳ máy chủ nào dùng giao diện chat của OpenAI. Bắt buộc có địa chỉ; khóa không bắt buộc."
             },
             "chatgpt": {
-                "hint": "Đăng nhập bằng tài khoản ChatGPT. Mức sử dụng được tính vào gói ChatGPT của bạn."
+                "hint": "Đăng nhập bằng tài khoản ChatGPT (cần gói đủ điều kiện, như Plus hoặc Pro). Mức sử dụng được tính vào gói đó. Văn bản bạn dùng để tạo nội dung được gửi đến OpenAI, còn thông tin đăng nhập được mã hóa và lưu trên máy tính này. Xóa nhà cung cấp để đăng xuất.",
+                "noticeTitle": "Bạn đang dùng gói ChatGPT của mình",
+                "noticeBody": "Nội dung bạn tạo bằng nhà cung cấp này được tính vào giới hạn sử dụng của gói ChatGPT. Bạn có thể xem và giới hạn mức dùng trên trang mức sử dụng của ChatGPT.",
+                "planBadge": "Đang dùng gói ChatGPT"
             },
             "copilot": {
                 "hint": "Đăng nhập bằng GitHub. Mức sử dụng được tính vào gói Copilot của bạn."

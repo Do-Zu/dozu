@@ -30,7 +30,7 @@ const ConnectionCard = ({ connection, modelsState, onSelectModel, onTest, onRemo
 
     const needsReentering = connection.status === 'secret_missing';
     const isSignIn = connection.authType === 'oauth';
-    const manageUsageUrl = findPreset(connection.kind)?.manageUsageUrl;
+    const { manageUsageUrl, planNotice } = findPreset(connection.kind) ?? {};
     // A connection becomes the default together with a model (PUT /api/ai/selection), so a model must exist first.
     const canBeDefault = !needsReentering && connection.selectedModel !== null;
     const radioId = `default-connection-${connection.id}`;
@@ -59,6 +59,9 @@ const ConnectionCard = ({ connection, modelsState, onSelectModel, onTest, onRemo
                                 {connection.label}
                             </Label>
                             {connection.isDefault && <Badge>{t('card.default')}</Badge>}
+                            {planNotice && !needsReentering && (
+                                <Badge variant="secondary">{t(planNotice.badgeKey)}</Badge>
+                            )}
                             {needsReentering && (
                                 <Badge variant="destructive">
                                     {isSignIn ? t('card.signInAgain') : t('card.needsReentering')}
