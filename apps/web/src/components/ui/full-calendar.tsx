@@ -1,6 +1,8 @@
 'use client';
 
+import { postRequest } from '@/api/api';
 import { generateSchedule } from '@/app/[locale]/schedule/services/schedule.service';
+import { toBatchUpdate, toCalendarEvents } from '@/app/[locale]/schedule/services/scheduleEvents';
 import { ScheduleData, type ScheduleGenerateRequest } from '@/app/[locale]/schedule/types/schedule.type';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -22,6 +24,7 @@ import {
     subWeeks,
 } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US';
+import { useTranslations } from 'next-intl';
 import { ReactNode, createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 
@@ -66,7 +69,12 @@ type ContextType = {
     setDate: (date: Date) => void;
     events: CalendarEvent[];
     locale: Locale;
+    /** Changes the events on screen; they are unsaved until saveChanges. */
     setEvents: (date: CalendarEvent[]) => void;
+    hasUnsavedChanges: boolean;
+    isSaving: boolean;
+    saveChanges: () => Promise<void>;
+    discardChanges: () => void;
     onChangeView?: (view: View) => void;
     onEventClick?: (event: CalendarEvent) => void;
     handleChangeWeek: (type: 'next' | 'previous') => void;
@@ -114,6 +122,28 @@ const Calendar = ({
     const [view, setView] = useState<View>(_defaultMode);
     const [date, setDate] = useState(defaultDate);
     const [events, setEvents] = useState<CalendarEvent[]>(defaultEvents);
+    const [savedEvents, setSavedEvents] = useState<CalendarEvent[]>(events);
+    const [isSaving, setIsSaving] = useState(false);
+    const t = useTranslations('schedule.saveBar');
+
+    const loadEvents = (loaded: CalendarEvent[]) => {
+        setEvents(loaded);
+        setSavedEvents(loaded);
+    };
+
+    const saveChanges = async () => {
+        if (events.length === 0) return;
+
+        setIsSaving(true);
+        try {
+            await postRequest('/schedule/batch/session', toBatchUpdate(events));
+            setSavedEvents(events);
+        } catch {
+            toast({ description: t('errorSaveMessage') });
+        } finally {
+            setIsSaving(false);
+        }
+    };
 
     const {
         loading,
@@ -169,28 +199,11 @@ const Calendar = ({
             toast({
                 description: 'No schedules found for the selected week.',
             });
-            setEvents([]);
+            loadEvents([]);
             return;
         }
 
-        if (schedules) {
-            const dataEvents = Object.values(schedules).flatMap((day) => {
-                return day?.map(
-                    (event, index) =>
-                        ({
-                            id: `${event.topicId}:${event.type}:${index}`,
-                            type: event?.type,
-                            topicId: event.topicId,
-                            start: new Date(event.startTime),
-                            end: new Date(event.endTime),
-                            title: event.title,
-                            color: 'blue',
-                        }) as CalendarEvent,
-                );
-            });
-
-            setEvents(dataEvents);
-        }
+        loadEvents(toCalendarEvents(schedules));
     }, [response]);
 
     const handleChangeWeek = useCallback(
@@ -220,6 +233,10 @@ const Calendar = ({
                 setDate,
                 events,
                 setEvents,
+                hasUnsavedChanges: events !== savedEvents,
+                isSaving,
+                saveChanges,
+                discardChanges: () => setEvents(savedEvents),
                 locale,
                 enableHotkeys,
                 onEventClick,

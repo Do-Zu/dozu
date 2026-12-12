@@ -13,10 +13,12 @@ import {
 } from '@/components/ui/full-calendar';
 import CalendarDayView from '@/components/schedule/CalendarDayView';
 import CalendarWeekView from '@/components/schedule/CalendarWeekView';
+import SaveBar from '@/components/schedule/SaveBar';
 import LoadingPage from '@/app/loading';
 
 export default function CalendarView() {
-    const { date, isLoading, handleGetGenerateScheduleEvent, view } = useCalendar();
+    const { date, isLoading, handleGetGenerateScheduleEvent, view, hasUnsavedChanges, isSaving, saveChanges, discardChanges } =
+        useCalendar();
 
     const t = useTranslations('schedule.calendar');
 
@@ -58,6 +60,8 @@ export default function CalendarView() {
                 <CalendarDayView />
                 <CalendarWeekView />
             </div>
+
+            <SaveBar isVisible={hasUnsavedChanges} onSave={saveChanges} onCancel={discardChanges} isLoading={isSaving} />
         </div>
     );
 }
