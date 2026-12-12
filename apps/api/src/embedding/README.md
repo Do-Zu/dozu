@@ -57,13 +57,15 @@ make that a failure (e.g. in CI once the files are cached there).
 
 ## Seams for later issues
 
-- **#83 pgvector storage and search:** store `EMBEDDING_MODEL_KEY`
-  (`paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2`) in `embeddings.embedding_model` with every
-  vector. The desktop table requires that column; the repository does not set it yet.
+- **#83 pgvector storage and search (done):** every vector is stored with the embedder's `modelKey`
+  (`paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2`) and the text it embedded; see
+  [src/desktop/db/README.md](../desktop/db/README.md#vectors). Changing the model, its file or `onnxruntime-node` changes
+  the key, and the Local Service re-embeds the older vectors in the background.
 - **#84 128-token chunks:** `embed()` cuts each text at 128 tokens. Split pages into chunks before calling it; the
   tokenizer for counting is `loadTokenizer()` in `engine.ts` (or the worker could expose token counts).
-- **#85 Provider embeddings:** another implementation of `embed(texts) / embedOne(text)` with its own model key;
-  `BaseEmbeddingStrategy` takes the embedder as a constructor argument.
+- **#85 Provider embeddings:** another `TextEmbedder` (`modelKey`, `embed(texts)`, `embedOne(text)`);
+  `BaseEmbeddingStrategy` takes the embedder as a constructor argument. Its vectors are stored under its own key and
+  searched only against queries it embedded. Its dimensions must be 384, or it needs a column of its own.
 - **#86 clean Windows:** ship the three files under `resources/models/…` and `onnxruntime-node`'s `win32/x64` binaries
   (onnxruntime needs the Visual C++ runtime). The smoke (`pnpm --filter dozu-desktop smoke`) embeds inside the real
   utilityProcess.

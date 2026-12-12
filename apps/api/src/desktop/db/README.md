@@ -4,7 +4,7 @@ PGlite (ADR 0008), opened in-process by `openDesktopDatabase()` and run before t
 
 ## Table accounting: 46 tables, 33 kept, 13 left out on purpose
 
-Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql` and `0002_provider_connections.sql` add one each); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
+Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql` and `0002_provider_connections.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
 
 | Left out (13) | Why |
 |---|---|
@@ -32,3 +32,11 @@ The Desktop App and the Website run on this same Local Service and database, so 
 Generation runs as a background job on pg-boss, which keeps its jobs, retries and outputs in its own `pgboss` schema of this same database (created by pg-boss on first start, not by these migrations). `generation_jobs` (migration `0001`) is what the web client reads: job state, result, or the reason it failed. The queue sits behind `libs/queue`'s `JobQueue`; `startDesktopDatabase` attaches it and the job store once the database is open.
 
 A job still running when the Local Service starts was cut off by the previous process (this process is the only owner of the data folder). It is resumed after the retry delay while attempts remain, otherwise marked failed with "The Local Service stopped while this job was running". The LLM call is never inside a transaction (ADR 0008).
+
+## Vectors
+
+`embeddings` (ADR 0006) keeps the Website's columns plus `embedding_model`, the `modelKey` of the embedder that made the vector (`paraphrase-multilingual-MiniLM-L12-v2@86741b4e/onnx-int8/ort-1.23.2` today), and `embedded_text`, the exact text that was embedded (migration `0003`). `embeddingRepo` (`src/repositories/embedding/embedding.repo.ts`) uses this table on the desktop and the Website's elsewhere, which has neither column.
+
+- **Insert:** 200 rows per statement, all of a source in one transaction, after the texts are embedded (nothing slow runs inside it, ADR 0008).
+- **Search:** exact cosine distance within one topic, only against vectors of the query's model. There is no HNSW index (migration `0003` drops it): pgvector applies the topic filter to the neighbours an approximate index found, so a small topic could get fewer than k results. A 10,000-vector topic searches in ~12 ms.
+- **Model change:** after the database opens, `startBackgroundReembedding` (`src/services/embedding/reembedding.ts`) embeds every vector of another model again from `embedded_text`, 64 rows at a time, and is stopped before the database closes. Until a row is redone, search leaves it out. Progress is the rows themselves, so a stopped or failed run carries on at the next launch, and the model is not loaded when nothing is stale.

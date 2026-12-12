@@ -215,7 +215,7 @@ flowchart LR
     ins --> srch --> res["Ranked chunks"]
 ```
 
-Each vector records the model that made it. `onnxruntime-node` is pinned to an exact version because other versions give different vectors; changing it or the model means re-embedding ([ADR 0006](adr/0006-embeddings-run-in-the-node-backend.md)).
+Each vector records the model that made it and the text it was made from. `onnxruntime-node` is pinned to an exact version because other versions give different vectors; changing it or the model changes the model id, and the Local Service re-embeds the older vectors in the background from their stored text, leaving them out of search until then ([ADR 0006](adr/0006-embeddings-run-in-the-node-backend.md), [apps/api/src/desktop/db/README.md](../apps/api/src/desktop/db/README.md#vectors)).
 
 The model runs in a worker thread of the Local Service and is loaded on the first embedding, after its files' SHA256 are checked; a failed load answers 503 and is retried on the next request. The model files ship with the app (`<resources>/models/…`), not in the data folder ([apps/api/src/embedding/README.md](../apps/api/src/embedding/README.md)).
 

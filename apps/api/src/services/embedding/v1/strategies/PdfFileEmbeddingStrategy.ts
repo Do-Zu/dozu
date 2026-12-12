@@ -26,7 +26,7 @@ export function pdfPagesToEmbed(pages: string[]): PdfPageToEmbed[] {
     });
 }
 
-class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
+export class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
     public canHandle(type: EmbeddingInputType): boolean {
         return compareIgnoreCapitalization(type, EnumEmbeddingInput.FILE);
     }
@@ -54,7 +54,7 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
         const listEmbeddingAdapter = this.adapterChunkItemAfterEmbedding({
             topicId,
             type,
-            embeddings: pages.map((page, i) => ({ pageNumber: page.pageNumber, charCount: page.charCount, embedding: vectors[i] })),
+            embeddings: pages.map((page, i) => ({ ...page, embedding: vectors[i] })),
         });
 
         const storages = await this.storageVectorAfterEmbedding(listEmbeddingAdapter);
@@ -75,14 +75,16 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
     }: {
         topicId: number;
         type: string;
-        embeddings: { pageNumber: number; charCount: number; embedding: number[] }[];
+        embeddings: Array<PdfPageToEmbed & { embedding: number[] }>;
     }): NewEmbedding[] {
         try {
             if (!embeddings || embeddings.length === 0) return [];
 
-            return embeddings.map(({ embedding: vector, pageNumber, charCount }, index) => ({
+            return embeddings.map(({ embedding: vector, pageNumber, charCount, text }, index) => ({
                 contentType: type,
                 embedding: vector,
+                embeddingModel: this.embedder.modelKey,
+                embeddedText: text,
                 originContent: {
                     content: {
                         charCount,

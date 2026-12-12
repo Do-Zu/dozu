@@ -61,6 +61,10 @@ class DatabaseManager {
         this.desktopDb = connection;
     }
 
+    public usesDesktopConnection(): boolean {
+        return this.desktopDb !== null;
+    }
+
     /**
      * Initialize the database connection pool and Drizzle instance
      */
@@ -166,6 +170,14 @@ export async function closeDb(): Promise<void> {
  */
 export function setDesktopConnection(connection: unknown): void {
     DatabaseManager.getInstance().setDesktopConnection(connection as Database | null);
+}
+
+/**
+ * True while the Desktop App's PGlite database is the connection. For the few tables whose desktop definition differs
+ * from the Website's (see src/desktop/db/schema), so a repository can pick the one that matches the database.
+ */
+export function usesDesktopDatabase(): boolean {
+    return DatabaseManager.getInstance().usesDesktopConnection();
 }
 
 // Many files import this default at load time, before startup has chosen a database, so it
