@@ -30,9 +30,6 @@ Dozu empowers learners to **study smarter, stay consistent, and achieve mastery*
 
 Home
 [Home](https://dozu.blog/home): The main landing page of the application, providing an overview of features and quick access to various sections.
-User Management
-### Login
-[Login](https://dozu.blog/auth/login): The authentication page where users can enter their credentials to access their accounts.
 Progress Tracking
 [Progress](https://dozu.blog/progress): A section dedicated to tracking user progress, displaying metrics and achievements over time.
 Scheduling
