@@ -22,24 +22,6 @@ export interface PointsData {
     nextLevelExperience: number;
 }
 
-export interface GamificationStats {
-    totalPoints: number;
-    currentStreak: number;
-    longestStreak: number;
-    level: number;
-    experiencePoints: number;
-    nextLevelExperience: number;
-    achievements: any[];
-    weeklyActivity: number[];
-    totalLessonsCompleted: number;
-    totalQuizzesCompleted: number;
-    totalFlashcardsCompleted: number;
-    averageScore: number;
-    streakFreezeActive?: boolean;
-    streakFreezeCount?: number;
-    lastStudyDate?: Date | null;
-}
-
 export interface ApiResponse<T = any> {
     status: string;
     data: T;
@@ -64,41 +46,4 @@ export interface StudySessionResult {
     pointsEarned: number;
     streakUpdated: boolean;
     message: string;
-}
-
-export interface AwardPointsRequest {
-    userId: number;
-    action: 'lesson_completed' | 'quiz_high_score' | 'streak_maintained' | 'flashcard_reviewed' | 'daily_login';
-    points: number;
-    metadata?: Record<string, unknown>;
-}
-
-export interface AwardPointsResponse {
-    success: boolean;
-    pointsAwarded: number;
-    newTotalPoints: number;
-    message: string;
-}
-
-export interface FlashcardAwardPayload {
-    flashcardId?: number;
-    rating?: number;
-    topicName?: string;
-}
-
-export interface LessonAwardPayload {
-    lessonId?: number;
-}
-
-export interface QuizAwardPayload {
-    quizId?: number;
-    score?: number;
-}
-
-export interface StreakAwardPayload {
-    streakDays?: number;
-}
-
-export interface LoginAwardPayload {
-    type: 'login';
 }

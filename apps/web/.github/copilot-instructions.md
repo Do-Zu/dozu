@@ -29,7 +29,7 @@ Use this guide to work productively in this Next.js 14 + TypeScript monorepo. It
 ## Role & Auth Flow
 
 - **Auth context**: [src/contexts/auth/AuthContext.tsx](src/contexts/auth/AuthContext.tsx#L1-L200) exposes `isAuthenticated`, `user`, plan info, notifications, and websocket-driven notifications. It fetches current plan + features and caches in session storage.
-- **Home redirect**: [src/app/[locale]/page.tsx](src/app/%5Blocale%5D/page.tsx#L1-L120) redirects based on role (`admin`, `teacher`, default user) and `ROUTES` constants.
+- **Home redirect**: [src/app/[locale]/page.tsx](src/app/%5Blocale%5D/page.tsx#L1-L120) redirects based on role (`admin`, default user) and `ROUTES` constants.
 
 ## Build & Run
 

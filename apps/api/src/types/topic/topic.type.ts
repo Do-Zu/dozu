@@ -40,5 +40,3 @@ export type ICreateTopicResponse = Pick<ITopic, 'topicId' | 'name' | 'descriptio
 export type IUpdateTopicBody = Pick<ITopic, 'name' | 'description'>;
 export type IUpdateTopicResponse = Pick<ITopic, 'topicId' | 'name' | 'description' | 'imageUrl'>;
 
-export type ICreateTopicInClassBody = Pick<ITopic, 'name' | 'description'>;
-export type ICreateTopicInClassResponse = ICreateTopicResponse;
