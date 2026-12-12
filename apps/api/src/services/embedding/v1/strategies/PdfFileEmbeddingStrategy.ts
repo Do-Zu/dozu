@@ -17,7 +17,8 @@ export interface PdfPageToEmbed {
 
 /**
  * The pages worth embedding, with their text cleaned as the Python service did (`_clean_text`): runs of newlines and
- * of spaces collapsed, ends trimmed, empty pages left out. One vector per page, cut at 128 tokens (chunking is #84).
+ * of spaces collapsed, ends trimmed, empty pages left out. Each page is then cut into passages of at most 128 tokens,
+ * one vector each; no passage spans two pages, so every vector has one page number.
  */
 export function pdfPagesToEmbed(pages: string[]): PdfPageToEmbed[] {
     return pages.flatMap((raw, index) => {
@@ -49,12 +50,16 @@ export class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
 
         if (pages.length === 0) throw new BadRequest('No text content could be extracted from the PDF');
 
-        const vectors = await this.embedder.embed(pages.map(p => p.text));
+        const chunks = await this.embedder.chunk(pages.map(p => p.text));
+        const passages: PdfPageToEmbed[] = pages.flatMap(({ pageNumber }, i) =>
+            chunks[i].map(({ text }) => ({ pageNumber, text, charCount: [...text].length }))
+        );
+        const vectors = await this.embedder.embed(passages.map(p => p.text));
 
         const listEmbeddingAdapter = this.adapterChunkItemAfterEmbedding({
             topicId,
             type,
-            embeddings: pages.map((page, i) => ({ ...page, embedding: vectors[i] })),
+            embeddings: passages.map((passage, i) => ({ ...passage, embedding: vectors[i] })),
         });
 
         const storages = await this.storageVectorAfterEmbedding(listEmbeddingAdapter);

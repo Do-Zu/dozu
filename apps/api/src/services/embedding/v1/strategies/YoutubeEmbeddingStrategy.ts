@@ -8,7 +8,7 @@ import { calculateAttributeEmbedding } from '@/utils/youtube/youtube.util';
 import { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 import { EnumContentSegmentType } from '@/models';
 import { YoutubeResourceMetadata } from '@/services/inputSet/types/inputSet.type';
-import { transcriptSentences } from '../transcriptSentences';
+import { transcriptPassages } from '../transcriptSentences';
 
 interface EmbeddingItemRes {
     start: number;
@@ -42,11 +42,11 @@ class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
                 wordCount,
             });
 
-            // captions -> sentences -> one vector each, embedded in the Local Service (was the Python service's
-            // /youtube/segments/embedding)
-            const sentences = transcriptSentences(segments ?? [], maxGap, minLength);
-            const vectors = await this.embedder.embed(sentences.map(s => s.text));
-            const embeddings: EmbeddingItemRes[] = sentences.map((s, i) => ({ start: s.start, text: s.text, embedding: vectors[i] }));
+            // captions -> sentences -> passages of at most 128 tokens -> one vector each, embedded in the Local Service
+            // (was the Python service's /youtube/segments/embedding)
+            const passages = await transcriptPassages(segments ?? [], this.embedder, maxGap, minLength);
+            const vectors = await this.embedder.embed(passages.map(p => p.text));
+            const embeddings: EmbeddingItemRes[] = passages.map((p, i) => ({ start: p.start, text: p.text, embedding: vectors[i] }));
 
             const listEmbeddingAdapter = this.adapterChunkItemAfterEmbedding({
                 topicId,
