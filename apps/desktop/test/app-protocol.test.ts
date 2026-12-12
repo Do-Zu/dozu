@@ -105,6 +105,11 @@ describe('content security policy', () => {
         expect(csp).toContain('ws://127.0.0.1:51234');
         expect(csp).toContain("object-src 'none'");
     });
+
+    it('lets pdf.js read the blob: URL the UI made for a loaded PDF', () => {
+        const connect = contentSecurityPolicy('http://127.0.0.1:51234').split('; ').find((d) => d.startsWith('connect-src'));
+        expect(connect).toContain('blob:');
+    });
 });
 
 import { parseByteRange } from '../src/protocol/app-protocol';

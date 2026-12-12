@@ -149,7 +149,8 @@ export function contentSecurityPolicy(apiBase: string): string {
         "img-src 'self' data: blob: https:",
         "media-src 'self' blob: https:",
         "font-src 'self' data:",
-        `connect-src 'self' ${api.origin} ${ws} https:`,
+        // blob: is how pdf.js reads a PDF the UI already loaded
+        `connect-src 'self' blob: ${api.origin} ${ws} https:`,
         "worker-src 'self' blob:",
         "frame-src https:",
         "object-src 'none'",
