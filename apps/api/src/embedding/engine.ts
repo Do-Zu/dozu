@@ -4,7 +4,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildBatch, CHUNK_SIZE, checkVectors, meanPoolNormalize, TextTokenizer, tokenIds } from './encoding';
+import { chunkText, type TextChunk } from './chunking';
+import { buildBatch, CHUNK_SIZE, checkVectors, meanPoolNormalize, TextTokenizer, tokenCount, tokenIds } from './encoding';
 import { EMBEDDING_MODEL, EmbeddingModelError, verifyModelFiles } from './model';
 
 export interface EngineOptions {
@@ -17,6 +18,8 @@ export interface EmbeddingEngine {
     /** One vector per text, in order. Texts are run in chunks of 16, as the Python service did. */
     embedBatch(texts: string[]): Promise<Float32Array[]>;
     tokenIds(text: string): number[];
+    /** The passages of a text that each fit in the model's 128 tokens (chunking.ts). */
+    chunk(text: string): TextChunk[];
     /** The ONNX Runtime version actually loaded. */
     onnxRuntime: string;
 }
@@ -77,5 +80,10 @@ export async function loadEngine(options: EngineOptions): Promise<EmbeddingEngin
 
     // like the Python service: a real inference proves the model works before it is called ready
     await embedBatch(['Readiness verifies real CPU inference.']);
-    return { embedBatch, tokenIds: text => tokenIds(tokenizer, text), onnxRuntime };
+    return {
+        embedBatch,
+        tokenIds: text => tokenIds(tokenizer, text),
+        chunk: text => chunkText(text, part => tokenCount(tokenizer, part), EMBEDDING_MODEL.maxTokens),
+        onnxRuntime,
+    };
 }

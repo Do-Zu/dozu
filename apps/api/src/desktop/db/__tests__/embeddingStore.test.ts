@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import { InMemoryJobQueue } from '@/libs/queue/inMemoryJobQueue';
 import { LocalEmbedder, type TextEmbedder } from '@/embedding/localEmbedder';
 import { EMBEDDING_MODEL_KEY } from '@/embedding/model';
+import type { TextChunk } from '@/embedding/chunking';
 import { describeWithModel } from '@/embedding/__tests__/withModel';
 import type { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 
@@ -49,6 +50,10 @@ const fakeVector = (text: string, salt = ''): number[] => {
 class FakeEmbedder implements TextEmbedder {
     readonly calls: string[][] = [];
     constructor(readonly modelKey: string) {}
+    /** One passage per text, except that ' | ' marks where this fake cuts a text too long to embed whole. */
+    async chunk(texts: string[]): Promise<TextChunk[][]> {
+        return texts.map(text => text.split(' | ').map(part => ({ text: part, start: text.indexOf(part) })));
+    }
     async embed(texts: string[]): Promise<number[][]> {
         this.calls.push(texts);
         return texts.map(t => fakeVector(t, this.modelKey));

@@ -20,9 +20,12 @@ loadEngine({ modelDir, threads }).then(
     engine => {
         let queue = Promise.resolve();
         port.on('message', (message: ToWorker) => {
-            if (message.type !== 'embed') return;
             queue = queue.then(async () => {
                 try {
+                    if (message.type === 'chunk') {
+                        post({ type: 'chunks', id: message.id, chunks: message.texts.map(text => engine.chunk(text)) });
+                        return;
+                    }
                     const vectors = await engine.embedBatch(message.texts);
                     post({ type: 'result', id: message.id, vectors }, vectors.map(v => v.buffer as ArrayBuffer));
                 } catch (error) {
