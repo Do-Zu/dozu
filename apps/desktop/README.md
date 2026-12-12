@@ -70,7 +70,7 @@ Without a login, any local process or web page could call the Local Service, so:
   the same list is used for Socket.IO.
 - **The UI attaches it.** Only the app://dozu (or dev UI) *top frame* gets the token from main
   (`window/launch-config.ts`): not iframes, the error page or other sites, and not through the renderer's command line.
-  In `apps/web` the axios client, the raw `fetch` calls to the API, fetch-based SSE and the Socket.IO client add it
+  In `apps/web` the axios client, the raw `fetch` calls to the API and fetch-based SSE add it
   (`launchTokenHeaders()` in `lib/desktop-target.ts`). A native `EventSource` cannot send headers and the token
   must not go in a URL (request logs), so in the desktop build `openEventSource()` (`lib/event-source.ts`) streams with
   `fetch`. Never attach the token to a third-party URL (presigned storage links, YouTube...).
