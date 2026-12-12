@@ -1,10 +1,14 @@
 /**
  * Output parity with the Python embedding service (ADR 0006): the same token ids and the same vectors, within
  * float32 rounding, for English, Vietnamese (composed and decomposed), empty, emoji/CJK and over-long text.
+ * Vectors come from the real worker thread (LocalEmbedder), the path the Local Service uses. (ONNX Runtime cannot run
+ * inside jest's sandbox: its typed arrays belong to another realm than the native addon's.)
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { EmbeddingEngine, loadEngine } from '../engine';
+import { loadTokenizer } from '../engine';
+import { tokenIds } from '../encoding';
+import { LocalEmbedder } from '../localEmbedder';
 import { EMBEDDING_MODEL } from '../model';
 import { describeWithModel, modelDir } from './withModel';
 
@@ -35,13 +39,17 @@ const expectSameVector = (actual: ArrayLike<number>, expected: number[]) => {
 const isVietnamese = (text: string) => text.normalize('NFD') !== text;
 
 describeWithModel('embedding parity with the Python service (onnxruntime 1.23.2)', () => {
-    let engine: EmbeddingEngine;
-    beforeAll(async () => {
-        engine = await loadEngine({ modelDir, threads: reference.threads });
-    }, 60000);
+    const embedder = new LocalEmbedder({ modelDir, threads: reference.threads });
+    let tokenizer: ReturnType<typeof loadTokenizer> | undefined; // loaded lazily: a skipped suite has no model files
+    const engine = {
+        tokenIds: (text: string) => tokenIds((tokenizer ??= loadTokenizer(modelDir)), text),
+        embedBatch: (texts: string[]) => embedder.embed(texts),
+    };
+    beforeAll(() => embedder.embed(['warm up']), 60000);
+    afterAll(() => embedder.close());
 
-    it('loads the pinned ONNX Runtime', () => {
-        expect(engine.onnxRuntime).toBe(reference.onnxruntime);
+    it('the reference was made with the ONNX Runtime the service pins', () => {
+        expect(reference.onnxruntime).toBe(EMBEDDING_MODEL.onnxRuntime);
     });
 
     it.each(reference.single.map(r => [r.text.slice(0, 40), r] as const))('same token ids: %s', (_, r) => {

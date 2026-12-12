@@ -29,6 +29,8 @@ export interface EmbedderStatus {
     dimensions: number;
     /** Why the last load failed, until a load succeeds. */
     lastError?: string;
+    /** The worker thread the model runs in, once ready (never 0, the service's main thread). */
+    threadId?: number;
 }
 
 export interface LocalEmbedderOptions {
@@ -59,6 +61,7 @@ export class LocalEmbedder {
     private readonly pending = new Map<number, Pending>();
     private nextId = 1;
     private lastError?: string;
+    private workerThreadId?: number;
 
     constructor(private readonly options: LocalEmbedderOptions = {}) {}
 
@@ -82,7 +85,13 @@ export class LocalEmbedder {
 
     status(): EmbedderStatus {
         const state: EmbedderState = this.worker ? 'ready' : this.starting ? 'loading' : 'idle';
-        return { state, model: EMBEDDING_MODEL_KEY, dimensions: EMBEDDING_MODEL.dimensions, ...(this.lastError ? { lastError: this.lastError } : {}) };
+        return {
+            state,
+            model: EMBEDDING_MODEL_KEY,
+            dimensions: EMBEDDING_MODEL.dimensions,
+            ...(this.lastError ? { lastError: this.lastError } : {}),
+            ...(this.worker && this.workerThreadId !== undefined ? { threadId: this.workerThreadId } : {}),
+        };
     }
 
     /** Stops the worker; a later call starts a new one. */
@@ -129,6 +138,7 @@ export class LocalEmbedder {
                 switch (message.type) {
                     case 'ready':
                         isReady = true;
+                        this.workerThreadId = message.threadId;
                         this.options.log?.(`embedding model ready in ${Date.now() - started} ms (onnxruntime ${message.onnxRuntime})`);
                         resolve(worker);
                         return;

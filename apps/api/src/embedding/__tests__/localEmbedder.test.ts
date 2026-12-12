@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { threadId as mainThreadId } from 'node:worker_threads';
 import { EmbeddingUnavailable, LocalEmbedder } from '../localEmbedder';
 import { EMBEDDING_MODEL } from '../model';
 import { describeWithModel, modelDir } from './withModel';
@@ -47,7 +48,7 @@ describe('LocalEmbedder without the model', () => {
     }, 60000);
 
     it('rejects pending requests when the worker dies, and starts a new worker on the next call', async () => {
-        const embedder = new LocalEmbedder({ workerFile: path.join(__dirname, 'fixtures', 'crashing.worker.js'), modelDir: tmp, threads: 1 });
+        const embedder = new LocalEmbedder({ workerFile: path.join(__dirname, 'fixtures', 'crashing.worker.cjs'), modelDir: tmp, threads: 1 });
         const first = await embedder.embedOne('a').catch(e => e);
         expect(first).toBeInstanceOf(EmbeddingUnavailable);
         expect(first.message).toContain('embedding worker stopped');
@@ -83,17 +84,12 @@ describeWithModel('LocalEmbedder with the model (worker thread)', () => {
         }
     }, 120000);
 
-    it('keeps the event loop free while the model loads', async () => {
+    it('loads and runs the model in a worker thread, not on the service\'s main thread', async () => {
         const embedder = new LocalEmbedder({ modelDir });
         try {
-            let ticks = 0;
-            const timer = setInterval(() => ticks++, 10);
-            const started = Date.now();
             await embedder.embedOne('Readiness on another thread.');
-            clearInterval(timer);
-            const elapsed = Date.now() - started;
-            // a load on this thread would block the timer for most of the time
-            expect(ticks).toBeGreaterThan((elapsed / 10) * 0.5);
+            expect(embedder.status().threadId).toEqual(expect.any(Number));
+            expect(embedder.status().threadId).not.toBe(mainThreadId);
         } finally {
             await embedder.close();
         }

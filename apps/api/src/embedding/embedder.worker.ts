@@ -2,7 +2,7 @@
  * The embedding worker thread: verifies and loads the model once, then embeds the texts it is sent, one request at a
  * time (the Python service held a lock around inference too). Started by LocalEmbedder; protocol in protocol.ts.
  */
-import { parentPort, workerData } from 'node:worker_threads';
+import { parentPort, threadId, workerData } from 'node:worker_threads';
 import { loadEngine } from './engine';
 import { EmbeddingModelError } from './model';
 import type { ToWorker, WorkerData, FromWorker } from './protocol';
@@ -30,7 +30,7 @@ loadEngine({ modelDir, threads }).then(
                 }
             });
         });
-        post({ type: 'ready', onnxRuntime: engine.onnxRuntime });
+        post({ type: 'ready', onnxRuntime: engine.onnxRuntime, threadId });
     },
     error => post({ type: 'load-error', code: codeOf(error, 'MODEL_LOAD_FAILED'), message: messageOf(error) })
 );

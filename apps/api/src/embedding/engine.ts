@@ -25,6 +25,13 @@ export interface EmbeddingEngine {
 const loadOrt = (): typeof import('onnxruntime-node') => require('onnxruntime-node');
 const loadTokenizers = (): typeof import('@huggingface/tokenizers') => require('@huggingface/tokenizers');
 
+/** The model's tokenizer alone (no ONNX Runtime), from a verified model folder. */
+export function loadTokenizer(modelDir: string): TextTokenizer {
+    const { Tokenizer } = loadTokenizers();
+    const read = (file: string) => JSON.parse(fs.readFileSync(path.join(path.resolve(modelDir), file), 'utf8'));
+    return new Tokenizer(read('tokenizer.json'), read('tokenizer_config.json')) as unknown as TextTokenizer;
+}
+
 export async function loadEngine(options: EngineOptions): Promise<EmbeddingEngine> {
     await verifyModelFiles(options.modelDir);
     const dir = path.resolve(options.modelDir);
@@ -33,9 +40,7 @@ export async function loadEngine(options: EngineOptions): Promise<EmbeddingEngin
     let session: import('onnxruntime-node').InferenceSession;
     try {
         ort = loadOrt();
-        const { Tokenizer } = loadTokenizers();
-        const read = (file: string) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-        tokenizer = new Tokenizer(read('tokenizer.json'), read('tokenizer_config.json')) as unknown as TextTokenizer;
+        tokenizer = loadTokenizer(dir);
         session = await ort.InferenceSession.create(path.join(dir, EMBEDDING_MODEL.onnxFile), {
             executionProviders: ['cpu'],
             intraOpNumThreads: options.threads,

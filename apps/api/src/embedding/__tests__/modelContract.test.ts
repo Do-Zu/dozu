@@ -6,7 +6,6 @@ const API_ROOT = path.resolve(__dirname, '../../..');
 
 describe('embedding model contract', () => {
     it('model:fetch pins the same files as the Local Service', () => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const { MODEL } = require(path.join(API_ROOT, 'scripts', 'fetch-embedding-model.cjs'));
         expect(MODEL).toEqual({ id: EMBEDDING_MODEL.id, revision: EMBEDDING_MODEL.revision, folder: EMBEDDING_MODEL.folder, files: EMBEDDING_MODEL.files });
     });
