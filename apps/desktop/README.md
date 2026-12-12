@@ -12,7 +12,6 @@ src/protocol/app-protocol.ts     app://dozu request resolution (locale redirect,
 src/platform/                    everything OS-specific (ADR 0004): data folder, window-close policy
 src/settings/locale-store.ts     Learner's stored language, <data dir>/settings.json
 src/secrets/                     Provider secrets: vault (safeStorage), message handler, protocol (ADR 0010)
-src/secrets/                     Provider secrets: vault (safeStorage), message handler, protocol (ADR 0010)
 scripts/build-ui.cjs             builds apps/web as a static export into ui/ (DOZU_TARGET=desktop)
 scripts/smoke.cjs                end-to-end check against the real app
 ```
@@ -27,7 +26,7 @@ first; then `node apps/desktop/node_modules/electron/install.js` once, because s
 | `pnpm --filter dozu-desktop build` | compile the main process and build the UI export (`dist/`, `ui/`) |
 | `pnpm --filter dozu-desktop dev` | compile and open Electron (needs `ui/` and `apps/api/dist`) |
 | `pnpm --filter dozu-desktop test` | unit and process tests (vitest) |
-| `pnpm --filter dozu-desktop smoke` | launches the real app three times and checks it end to end, including a Provider key through the real `safeStorage` (add, no plaintext on disk, survives a service restart, remove; reported as skipped when the OS cannot encrypt) |
+| `pnpm --filter dozu-desktop smoke` | launches the real app three times and checks it end to end, including a Provider key through the real `safeStorage` (add, no plaintext on disk, survives a service restart, remove; reported as skipped when the OS cannot encrypt) and embeddings inside the real utilityProcess (reported as skipped when `apps/api/models` has no model files) |
 | `pnpm --filter dozu-desktop smoke:db` | launches the real app on one data folder: second launch, quit, hard kill, damaged database (needs only `tsc`) |
 | `npx turbo run build --filter=dozu-desktop` | the same through turbo; builds `api-services` first |
 | `npx turbo run dev --filter=dozu-desktop` | dev through turbo |
@@ -133,3 +132,19 @@ rename) and run one at a time. `src/secrets/secret-vault.ts` is the vault; `secr
   more than that. macOS uses the Keychain and Linux the desktop's password manager.
 - **Outside the Desktop App** (the Website development build) there is no secret store; point the service at a Provider
   with the `DOZU_DEV_AI_*` environment variables instead.
+
+## Embeddings (ADR 0006)
+
+The Local Service embeds text itself with `onnxruntime-node` in a worker thread (`apps/api/src/embedding/README.md`); the
+Desktop App starts no Python and no second process for it. Main only tells the service where the model files are:
+
+- **Packaged:** `DOZU_EMBEDDING_MODEL_DIR=<resources>/models/paraphrase-multilingual-MiniLM-L12-v2`
+  (`resolveEmbeddingModelDir` in `src/service/local-service.ts`). Putting the files there is packaging work (#86).
+- **Development:** not set, so the service uses `apps/api/models/…`; fill it once with
+  `pnpm --filter api-services model:fetch`.
+- `DOZU_EMBEDDING_MODEL_DIR` in the environment overrides both.
+
+The model is not loaded at start-up; the first embedding loads it (~1 s) after checking every file's SHA256. A missing or
+altered file answers 503 with what to do, and the next request tries again. The smoke checks that the model is idle at
+start, that Vietnamese (composed and decomposed) embeds to the Python service's vector inside the real utilityProcess,
+and that `/health` keeps answering while the model loads.

@@ -1,5 +1,10 @@
 # Dozu text-embedding service
 
+> **Not used by the app any more.** The Local Service (`apps/api/src/embedding`) computes the same vectors with
+> `onnxruntime-node` 1.23.2 and the same int8 model ([ADR 0006](../../docs/adr/0006-embeddings-run-in-the-node-backend.md));
+> the Desktop App ships no Python ([ADR 0007](../../docs/adr/0007-python-is-a-development-tool.md)). This service remains a
+> development tool, e.g. to regenerate the parity reference vectors.
+
 FastAPI service for retained text/PDF/YouTube transcript reference workflows. Speech-to-text is excluded. The default remains the exact multilingual MiniLM baseline on CPU; the smaller ONNX backend is an explicit evaluation candidate, not a selected production replacement.
 
 The user accepted [larger initial desktop hardware/resource targets on 2026-11-14](../../planning/resource-contract-2026-11-14.md), keeping this baseline for initial integration and deferring optimization. Minimum validation is now 8 GB RAM/four physical cores/SSD, with 10 GB free before installation. Whole-app targets are installer ≤1.5 GB, installed ≤3 GB, normal/one-job peak RAM ≤2/3 GB, cold UI ≤15 s and full backend/model ready ≤30 s. Complete native packaging and actual minimum-device acceptance remain pending.

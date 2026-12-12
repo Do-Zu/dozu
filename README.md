@@ -1,6 +1,6 @@
 # Dozu
 
-Local-first desktop delivery and the retained website share the imported applications in `apps/web`, `apps/api`, and `services/embedding`. Approved scope and platform requirements are in [planning](planning/README.md).
+Local-first desktop delivery and the retained website share the imported applications in `apps/web` and `apps/api`. `services/embedding` (Python) is no longer used by either: the Local Service computes embeddings itself ([ADR 0006](docs/adr/0006-embeddings-run-in-the-node-backend.md)); it is kept as a development reference ([ADR 0007](docs/adr/0007-python-is-a-development-tool.md)). Approved scope and platform requirements are in [planning](planning/README.md).
 
 There are no plans, subscriptions, feature gating or payments: every feature is unlocked ([ADR 0001](docs/adr/0001-desktop-is-personal-and-accountless.md)). The Website, a development build on the same Local Service, has no usage caps either.
 
