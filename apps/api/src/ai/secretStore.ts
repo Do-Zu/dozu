@@ -49,6 +49,7 @@ const ERROR_TEXT: Record<SecretError, string> = {
     missing: 'No secret is stored for this connection',
     undecryptable: 'The stored secret can no longer be decrypted',
     invalid: 'The Desktop App refused the secret request',
+    signin_expired: 'The sign-in for this connection has expired',
 };
 
 const isReply = (data: unknown): data is SecretReply =>
