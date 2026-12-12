@@ -137,6 +137,8 @@ async function normal(ctx: Ctx) {
     record('locale-less / redirects to the stored locale', wc.getURL().startsWith('app://dozu/vi'), { url: wc.getURL() });
     ctx.localeStore.set('en');
 
+    await storedPdf(js);
+
     await embeddingInLocalService(ctx);
 
     await providerSecretsBeforeRestart(ctx);
@@ -150,6 +152,44 @@ async function normal(ctx: Ctx) {
     record('renderer still reaches the restarted service on the old address', after === true, { after });
 
     await providerSecretsAfterRestart(ctx);
+}
+
+// ---- A PDF uploaded and read back by the UI through signed local file URLs ----
+
+/** The requests apps/web makes for a PDF, from the real renderer, so CORS, the launch token and the CSP all apply. */
+async function storedPdf(js: <T>(code: string) => Promise<T>) {
+    const r = await js<{ err?: string; putWithout?: number; putWith?: number; getWithout?: number; getWith?: number; sameBytes?: boolean; blobRead?: number }>(
+        `(async () => {
+            const api = window.dozu.apiBase + '/api';
+            const token = { 'x-dozu-launch-token': window.dozu.launchToken };
+            const pdf = new Blob(['%PDF-1.4 smoke'], { type: 'application/pdf' });
+            const data = async (res) => (await res.json()).data;
+            const target = await data(await fetch(api + '/upload/presigned-url', {
+                method: 'POST',
+                headers: { ...token, 'content-type': 'application/json' },
+                body: JSON.stringify({ fileName: 'Bài giảng smoke.pdf', fileSize: pdf.size, fileType: '.pdf', contentType: pdf.type }),
+            }));
+            const put = (headers) => fetch(target.uploadUrl, { method: 'PUT', headers, body: pdf }).then((res) => res.status);
+            const putWithout = await put({ 'content-type': pdf.type });
+            const putWith = await put({ 'content-type': pdf.type, ...token });
+            const link = (await data(await fetch(api + '/upload/file/' + encodeURIComponent(target.fileKey) + '/download-url', { headers: token }))).downloadUrl;
+            const getWithout = await fetch(link).then((res) => res.status);
+            const read = await fetch(link, { cache: 'no-store', headers: { Accept: 'application/pdf, */*', ...token } });
+            const blob = await read.blob();
+            const sameBytes = (await blob.text()) === (await pdf.text());
+            // pdf.js reads the blob: URL with XHR, which the CSP must allow
+            const blobRead = await new Promise((resolve) => {
+                const xhr = new XMLHttpRequest();
+                xhr.onload = () => resolve(xhr.status);
+                xhr.onerror = () => resolve(0);
+                xhr.open('GET', URL.createObjectURL(blob));
+                xhr.send();
+            });
+            return { putWithout, putWith, getWithout, getWith: read.status, sameBytes, blobRead };
+        })().catch((e) => ({ err: String(e) }))`,
+    );
+    record('a PDF uploads and reads back through signed file URLs with the launch token, 401 without', r.putWithout === 401 && r.putWith === 200 && r.getWithout === 401 && r.getWith === 200 && r.sameBytes === true, r);
+    record('the CSP lets pdf.js read the blob: URL of the loaded PDF', r.blobRead === 200, { status: r.blobRead });
 }
 
 // ---- Embeddings in the Local Service (issue #82, ADR 0006): onnxruntime-node in a worker thread of the real utilityProcess ----
