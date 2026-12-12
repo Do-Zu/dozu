@@ -3,9 +3,9 @@
  * in model.ts, the Python-equal tokenization and pooling in encoding.ts, the worker in embedder.worker.ts.
  *
  * Seams for later work:
- * - #83 (pgvector storage and search): store `EMBEDDING_MODEL_KEY` in `embeddings.embedding_model` with each vector.
+ * - #83 (done): each vector is stored with the embedder's `modelKey` and re-embedded in the background when it changes.
  * - #84 (128-token chunks): `localEmbedder.embed` cuts each text at 128 tokens; split pages before calling it.
- * - #85 (Provider embeddings): a second implementation of `embed(texts)` keyed by its own model key.
+ * - #85 (Provider embeddings): a second `TextEmbedder` with its own `modelKey`.
  */
 import logger from '@/utils/logger';
 import { LocalEmbedder } from './localEmbedder';
