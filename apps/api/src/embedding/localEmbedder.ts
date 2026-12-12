@@ -55,7 +55,18 @@ function defaultWorker(): { file: string; execArgv?: string[] } {
     return { file, execArgv: ['--require', require.resolve('ts-node/register/transpile-only')] };
 }
 
-export class LocalEmbedder {
+/**
+ * Something that turns texts into vectors. `modelKey` names the model, its file and runtime: it is stored with every
+ * vector, and only vectors with the same key are compared (ADR 0006). A Provider embedder (#85) brings its own key.
+ */
+export interface TextEmbedder {
+    readonly modelKey: string;
+    embed(texts: string[]): Promise<number[][]>;
+    embedOne(text: string): Promise<number[]>;
+}
+
+export class LocalEmbedder implements TextEmbedder {
+    readonly modelKey = EMBEDDING_MODEL_KEY;
     private worker?: Worker;
     private starting?: Promise<Worker>;
     private readonly pending = new Map<number, Pending>();
@@ -87,7 +98,7 @@ export class LocalEmbedder {
         const state: EmbedderState = this.worker ? 'ready' : this.starting ? 'loading' : 'idle';
         return {
             state,
-            model: EMBEDDING_MODEL_KEY,
+            model: this.modelKey,
             dimensions: EMBEDDING_MODEL.dimensions,
             ...(this.lastError ? { lastError: this.lastError } : {}),
             ...(this.worker && this.workerThreadId !== undefined ? { threadId: this.workerThreadId } : {}),

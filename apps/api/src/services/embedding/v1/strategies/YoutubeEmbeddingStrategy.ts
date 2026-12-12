@@ -83,6 +83,8 @@ class YoutubeEmbeddingService extends BaseEmbeddingStrategy {
             return embeddings.map(({ embedding: vector, start, text }, index) => ({
                 contentType: type,
                 embedding: vector,
+                embeddingModel: this.embedder.modelKey,
+                embeddedText: text,
                 originContent: {
                     content: text,
                     type: EnumContentSegmentType.TEXT,

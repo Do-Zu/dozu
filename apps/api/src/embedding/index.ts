@@ -12,7 +12,7 @@ import { LocalEmbedder } from './localEmbedder';
 
 export { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY, resolveEmbeddingModelDir } from './model';
 export { EmbeddingUnavailable, LocalEmbedder } from './localEmbedder';
-export type { EmbedderStatus } from './localEmbedder';
+export type { EmbedderStatus, TextEmbedder } from './localEmbedder';
 
 /** The Local Service's embedder: the model loads on first use, in a worker thread. */
 export const localEmbedder = new LocalEmbedder({ log: line => logger.info(line) });

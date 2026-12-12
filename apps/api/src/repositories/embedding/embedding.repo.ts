@@ -1,12 +1,28 @@
-import db from '@/libs/drizzleClient.lib';
-import type { InferInsertModel } from 'drizzle-orm';
-import { embeddingsTable, TypeMetaDataChunkEmbed } from '@/models/embedding/embedding.model';
-import { sql, eq, desc } from 'drizzle-orm';
+import db, { usesDesktopDatabase } from '@/libs/drizzleClient.lib';
+import { and, asc, eq, gt, ne, sql, type SQL } from 'drizzle-orm';
+import { embeddingsTable as websiteEmbeddingsTable, TypeMetaDataChunkEmbed } from '@/models/embedding/embedding.model';
+import { embeddingsTable as desktopEmbeddingsTable } from '@/desktop/db/schema/embedding';
 
-export type NewEmbedding = Pick<
-    InferInsertModel<typeof embeddingsTable>,
-    'topicId' | 'embedding' | 'originContent' | 'contentType' | 'metadata' | 'chunkIndex'
->;
+/**
+ * Vectors and their search (ADR 0006, ADR 0008).
+ *
+ * The Desktop App's `embeddings` table also records the model that made each vector and the text it was made from
+ * (src/desktop/db/schema/embedding.ts); the Website's table has neither. Every method works on both: on the Website
+ * `embeddingModel` and `embeddedText` are not stored, search is not limited to a model, and nothing is re-embedded.
+ */
+
+/** One vector to store. `embeddingModel` is the embedder's `modelKey`, `embeddedText` the exact text it embedded. */
+export type NewEmbedding = {
+    topicId: number;
+    embedding: number[];
+    embeddingModel: string;
+    embeddedText: string;
+    originContent: TypeMetaDataChunkEmbed;
+    contentType: string;
+    metadata: unknown;
+    chunkIndex: number;
+};
+
 export interface ReturnColumnEmbedding {
     embeddingId: number;
     topicId: number;
@@ -20,135 +36,143 @@ export interface IReturnItemQuery extends ReturnColumnEmbedding {
     similarity: number;
 }
 
+export interface SimilarEmbedding extends IReturnItemQuery {
+    chunkIndex: number;
+}
+
+/** A stored vector whose model is not the current one, with the text to embed again. */
+export interface StaleEmbedding {
+    embeddingId: number;
+    embeddedText: string;
+}
+
 const DEFAULT_TOP_K = 5;
+
+/**
+ * Rows per INSERT statement. A row binds 8 parameters (PostgreSQL allows 65,535 per statement) and its vector is
+ * ~4 KB of text, so 200 rows keep each statement under 1 MB while a whole PDF still takes few round trips.
+ */
+export const INSERT_BATCH_SIZE = 200;
+
+const vectorLiteral = (vector: number[]): string => JSON.stringify(vector);
+
 class EmbeddingRepo {
     /**
-     * Insert multiple embeddings in batch (more efficient)
+     * Stores the vectors, INSERT_BATCH_SIZE rows per statement, all in one transaction: a source is stored whole or
+     * not at all. Embed before calling this; nothing slow may run inside the transaction (ADR 0008).
      */
     public async insertEmbeddingsBatch(data: NewEmbedding[]): Promise<ReturnColumnEmbedding[]> {
-        const results = await db.insert(embeddingsTable).values(data).returning({
-            embeddingId: embeddingsTable.embeddingId,
-            topicId: embeddingsTable.topicId,
-            contentType: embeddingsTable.contentType,
-            originContent: embeddingsTable.originContent,
-            metadata: embeddingsTable.metadata,
-            createdAt: embeddingsTable.createdAt,
+        if (data.length === 0) return [];
+        const table = this.table();
+        return db.transaction(async tx => {
+            const stored: ReturnColumnEmbedding[] = [];
+            for (let start = 0; start < data.length; start += INSERT_BATCH_SIZE) {
+                const rows = await tx
+                    .insert(table)
+                    // Rows carry embeddingModel and embeddedText; the Website table has no such columns and drizzle
+                    // writes only the columns the table has.
+                    .values(data.slice(start, start + INSERT_BATCH_SIZE) as Array<typeof desktopEmbeddingsTable.$inferInsert>)
+                    .returning({
+                        embeddingId: table.embeddingId,
+                        topicId: table.topicId,
+                        contentType: table.contentType,
+                        originContent: table.originContent,
+                        metadata: table.metadata,
+                        createdAt: table.createdAt,
+                    });
+                stored.push(...rows);
+            }
+            return stored;
         });
-
-        return results;
     }
 
     /**
-     * Insert embedding
-     */
-    public async insertEmbedding({
-        topicId,
-        embedding,
-        originContent,
-        contentType,
-        metadata,
-        chunkIndex,
-    }: NewEmbedding): Promise<typeof embeddingsTable.$inferSelect> {
-        const results = await db
-            .insert(embeddingsTable)
-            .values({
-                topicId,
-                embedding,
-                originContent,
-                contentType,
-                metadata,
-                chunkIndex,
-            })
-            .returning();
-
-        const row = results[0];
-
-        if (!row) {
-            throw new Error('Failed to insert embedding');
-        }
-
-        return row;
-    }
-
-    /**
-     * Find top K similar embeddings using cosine similarity
-     * @param queryEmbedding - The embedding vector to compare against
-     * @param topicId - Filter by topic ID
-     * @param topK - Number of similar results to return
-     * @param contentType - Optional filter by content type
+     * The topK vectors of one topic closest to `queryEmbedding` by cosine distance, closest first. The search is
+     * exact: every vector of the topic is compared (there is no approximate index on the desktop table). On the
+     * desktop only vectors made by `embeddingModel` are compared, as vectors of different models are not comparable;
+     * rows still waiting to be re-embedded are left out until they are.
      */
     public async findSimilarEmbeddings({
         queryEmbedding,
         topicId,
+        embeddingModel,
         topK = DEFAULT_TOP_K,
     }: {
         queryEmbedding: number[];
         topicId: number;
+        embeddingModel: string;
         topK?: number;
-    }): Promise<
-        Array<{
-            embeddingId: number;
-            topicId: number;
-            originContent: unknown;
-            contentType: string;
-            metadata: unknown;
-            chunkIndex: number;
-            similarity: number;
-            createdAt: Date;
-        }>
-    > {
-        const embeddingVector = JSON.stringify(queryEmbedding);
+    }): Promise<SimilarEmbedding[]> {
+        return this.search(queryEmbedding, topK, embeddingModel, topicId);
+    }
 
-        // Base query with similarity calculation
-        let query = db
-            .select({
-                embeddingId: embeddingsTable.embeddingId,
-                topicId: embeddingsTable.topicId,
-                originContent: embeddingsTable.originContent,
-                contentType: embeddingsTable.contentType,
-                metadata: embeddingsTable.metadata,
-                chunkIndex: embeddingsTable.chunkIndex,
-                createdAt: embeddingsTable.createdAt,
-                // Calculate cosine similarity: 1 - cosine_distance
-                similarity: sql<number>`1 - (${embeddingsTable.embedding} <=> ${embeddingVector}::vector)`,
-            })
-            .from(embeddingsTable)
-            .where(eq(embeddingsTable.topicId, topicId));
+    /** Desktop only (the Website records no model): how many vectors were made by another model than `embeddingModel`. */
+    public async countStale(embeddingModel: string): Promise<number> {
+        if (!usesDesktopDatabase()) return 0;
+        const [row] = await db
+            .select({ count: sql<number>`count(*)::int` })
+            .from(desktopEmbeddingsTable)
+            .where(ne(desktopEmbeddingsTable.embeddingModel, embeddingModel));
+        return row?.count ?? 0;
+    }
 
-        const results = await query
-            .orderBy(desc(sql`1 - (${embeddingsTable.embedding} <=> ${embeddingVector}::vector)`))
-            .limit(topK);
-
-        return results;
+    /** Desktop only: up to `limit` vectors made by another model, after `afterId`, in id order. */
+    public async findStale(embeddingModel: string, afterId: number, limit: number): Promise<StaleEmbedding[]> {
+        if (!usesDesktopDatabase()) return [];
+        return db
+            .select({ embeddingId: desktopEmbeddingsTable.embeddingId, embeddedText: desktopEmbeddingsTable.embeddedText })
+            .from(desktopEmbeddingsTable)
+            .where(and(ne(desktopEmbeddingsTable.embeddingModel, embeddingModel), gt(desktopEmbeddingsTable.embeddingId, afterId)))
+            .orderBy(asc(desktopEmbeddingsTable.embeddingId))
+            .limit(limit);
     }
 
     /**
-     * Find similar embeddings across all topics (without topic filter)
+     * Desktop only: replaces the vectors of these rows with ones made by `embeddingModel`, in one transaction. A row
+     * deleted meanwhile (its topic was deleted) is simply not updated.
      */
-    public async findSimilarEmbeddingsGlobal(
-        queryEmbedding: number[],
-        topK: number = DEFAULT_TOP_K
-    ): Promise<IReturnItemQuery[]> {
-        const embeddingVector = JSON.stringify(queryEmbedding);
+    public async replaceVectors(embeddingModel: string, rows: Array<{ embeddingId: number; embedding: number[] }>): Promise<void> {
+        if (!usesDesktopDatabase() || rows.length === 0) return;
+        await db.transaction(async tx => {
+            for (const { embeddingId, embedding } of rows) {
+                await tx
+                    .update(desktopEmbeddingsTable)
+                    .set({ embedding, embeddingModel, updatedAt: new Date() })
+                    .where(eq(desktopEmbeddingsTable.embeddingId, embeddingId));
+            }
+        });
+    }
 
-        let query = db
+    /** The table definition that matches the database in use. */
+    private table(): typeof websiteEmbeddingsTable {
+        // The desktop table has every Website column, so it can be used wherever the Website table is.
+        return usesDesktopDatabase() ? (desktopEmbeddingsTable as unknown as typeof websiteEmbeddingsTable) : websiteEmbeddingsTable;
+    }
+
+    private async search(queryEmbedding: number[], topK: number, embeddingModel: string, topicId: number): Promise<SimilarEmbedding[]> {
+        const table = this.table();
+        const distance = sql<number>`(${table.embedding} <=> ${vectorLiteral(queryEmbedding)}::vector)`;
+        const conditions: SQL[] = [eq(table.topicId, topicId)];
+        if (usesDesktopDatabase()) conditions.push(eq(desktopEmbeddingsTable.embeddingModel, embeddingModel));
+
+        const rows = await db
             .select({
-                embeddingId: embeddingsTable.embeddingId,
-                topicId: embeddingsTable.topicId,
-                originContent: embeddingsTable.originContent,
-                contentType: embeddingsTable.contentType,
-                metadata: embeddingsTable.metadata,
-                chunkIndex: embeddingsTable.chunkIndex,
-                createdAt: embeddingsTable.createdAt,
-                similarity: sql<number>`1 - (${embeddingsTable.embedding} <=> ${embeddingVector}::vector)`,
+                embeddingId: table.embeddingId,
+                topicId: table.topicId,
+                originContent: table.originContent,
+                contentType: table.contentType,
+                metadata: table.metadata,
+                chunkIndex: table.chunkIndex,
+                createdAt: table.createdAt,
+                distance,
             })
-            .from(embeddingsTable);
-
-        const results = await query
-            .orderBy(desc(sql`1 - (${embeddingsTable.embedding} <=> ${embeddingVector}::vector)`))
+            .from(table)
+            .where(and(...conditions))
+            // ties broken by id, so the same query always returns the same rows
+            .orderBy(distance, asc(table.embeddingId))
             .limit(topK);
 
-        return results;
+        return rows.map(({ distance: d, ...row }) => ({ ...row, similarity: 1 - Number(d) }));
     }
 }
 

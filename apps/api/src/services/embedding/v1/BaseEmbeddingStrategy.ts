@@ -2,7 +2,7 @@ import { embeddingRepo, IReturnItemQuery, NewEmbedding } from '@/repositories/em
 import { EmbeddingInput, EmbeddingInputRequest, EmbeddingInputType, EmbeddingResult, IQuerySimilarity } from './embedding.type';
 import { isEmpty } from '@/utils/common';
 import { TypeMetaDataChunkEmbed } from '@/models/embedding';
-import { localEmbedder, LocalEmbedder } from '@/embedding';
+import { localEmbedder, type TextEmbedder } from '@/embedding';
 import logger from '@/utils/logger';
 
 /**
@@ -16,7 +16,7 @@ export interface IEmbeddingStrategy {
 
 /** Texts are embedded in the Local Service itself (ADR 0006); there is no embedding service to call. */
 export abstract class BaseEmbeddingStrategy implements IEmbeddingStrategy {
-    constructor(protected readonly embedder: Pick<LocalEmbedder, 'embed' | 'embedOne'> = localEmbedder) {}
+    constructor(protected readonly embedder: TextEmbedder = localEmbedder) {}
 
     /**
      * Check if this strategy can handle the given input
@@ -38,7 +38,13 @@ export abstract class BaseEmbeddingStrategy implements IEmbeddingStrategy {
 
             const queryEmbedding = await this.embedder.embedOne(query);
 
-            const similarEmbeddings = await embeddingRepo.findSimilarEmbeddings({ queryEmbedding, topicId, topK });
+            // only vectors made by this embedder's model are comparable to the query's
+            const similarEmbeddings = await embeddingRepo.findSimilarEmbeddings({
+                queryEmbedding,
+                topicId,
+                topK,
+                embeddingModel: this.embedder.modelKey,
+            });
 
             const results: IReturnItemQuery[] = similarEmbeddings.map(item => ({
                 embeddingId: item.embeddingId,
