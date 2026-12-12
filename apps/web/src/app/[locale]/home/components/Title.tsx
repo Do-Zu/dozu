@@ -1,9 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
-import { useAuthStorage } from '../../auth/hooks/useAuthStorage';
+import { useAuth } from '@/contexts/auth/AuthContext';
 
 export default function Title() {
-    const { isAuthenticated } = useAuthStorage();
+    const { isAuthenticated } = useAuth();
     const t = useTranslations('home.coreActionCards');
     const tHome = useTranslations('home');
     return (
