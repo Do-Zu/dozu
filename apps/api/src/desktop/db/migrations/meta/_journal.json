@@ -29,6 +29,13 @@
       "when": 1797067450731,
       "tag": "0003_exact_vector_search",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797074502385,
+      "tag": "0004_saved_schedule_sessions",
+      "breakpoints": true
     }
   ]
 }
