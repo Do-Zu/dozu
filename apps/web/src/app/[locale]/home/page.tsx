@@ -4,7 +4,7 @@ import React, { ComponentType, ReactNode, useEffect } from 'react';
 
 import { ROUTES } from '@/utils/constants/routes';
 import { useRouter } from 'next/navigation';
-import { useAuthStorage } from '../auth/hooks/useAuthStorage';
+import { useAuth } from '@/contexts/auth/AuthContext';
 import PersonalTopicLibrary from '../topics/components/ui/PersonalTopicLibrary';
 import CurrentProcessLearning from './components/CurrentProcessLearning';
 import HeroSection from './components/HeroSection';
@@ -34,7 +34,7 @@ const SECTIONS: Section[] = [
 // only for the Learner (and the admin, who is redirected)
 const Home: React.FC = () => {
     const router = useRouter();
-    const { isAuthenticated } = useAuthStorage();
+    const { isAuthenticated } = useAuth();
     const { isAdmin } = useRoleChecker();
 
     // Block admin from accessing home page

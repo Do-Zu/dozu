@@ -7,12 +7,12 @@ import { motion } from 'framer-motion';
 import { Sparkles, Calendar, Library } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
-import { useAuthStorage } from '../../auth/hooks/useAuthStorage';
+import { useAuth } from '@/contexts/auth/AuthContext';
 
 export default function HeroSection() {
     const router = useRouter();
     const t = useTranslations('home.coreActionCards');
-    const { isAuthenticated } = useAuthStorage();
+    const { isAuthenticated } = useAuth();
 
     return (
         <div className={`relative isolate  ${isAuthenticated ? '' : 'flex items-center justify-center'}`}>
