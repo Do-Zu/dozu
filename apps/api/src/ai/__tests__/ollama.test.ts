@@ -74,7 +74,12 @@ describe('Ollama', () => {
             'POST /api/show',
             'POST /api/show',
         ]);
-        expect(runner.requests.filter(r => r.body).map(r => r.body.model).sort()).toEqual(['a', 'b']);
+        expect(
+            runner.requests
+                .filter(r => r.body)
+                .map(r => r.body?.model)
+                .sort()
+        ).toEqual(['a', 'b']);
         expect(runner.requests.every(r => r.headers.authorization === 'Bearer proxy-key')).toBe(true);
     });
 
@@ -98,11 +103,11 @@ describe('Ollama', () => {
         expect(capabilities).toEqual({ structured: 'schema' });
         expect(result.data).toEqual({ title: 'Cells' });
         const sent = runner.requests[0].body;
-        expect(sent.response_format).toMatchObject({
+        expect(sent?.response_format).toMatchObject({
             type: 'json_schema',
             json_schema: { schema: { properties: { title: { type: 'string' } } } },
         });
-        expect(JSON.stringify(sent.messages)).toContain('JSON Schema');
+        expect(JSON.stringify(sent?.messages)).toContain('JSON Schema');
     });
 
     it('asks a cloud model with the prompt alone, since the cloud enforces no schema', async () => {

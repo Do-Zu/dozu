@@ -73,10 +73,10 @@ describe('llama.cpp', () => {
         expect(capabilities).toEqual({ structured: 'schema' });
         expect(result.data).toEqual({ title: 'Cells' });
         const sent = runner.requests[0].body;
-        expect(sent.response_format).toMatchObject({
+        expect(sent?.response_format).toMatchObject({
             type: 'json_schema',
             json_schema: { schema: { properties: { title: { type: 'string' } } } },
         });
-        expect(JSON.stringify(sent.messages)).toContain('JSON Schema');
+        expect(JSON.stringify(sent?.messages)).toContain('JSON Schema');
     });
 });

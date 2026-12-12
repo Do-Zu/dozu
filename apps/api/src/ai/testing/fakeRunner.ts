@@ -5,7 +5,8 @@ export interface RunnerRequest {
     method: string;
     path: string;
     headers: IncomingHttpHeaders;
-    body: any;
+    /** The parsed JSON body. A test reads only these. */
+    body?: { model?: string; messages?: unknown; response_format?: unknown };
 }
 
 /** What a route answers: a JSON body, `[status, body]`, or a function of the request that returns either. */
