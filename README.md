@@ -11,7 +11,7 @@ There are no plans, subscriptions, feature gates or payments. Every feature is u
 
 ## Scope and configuration
 
-- Outgoing email is excluded from this version. Username/password signup and login remain. Email recovery and invitations are unavailable, but manual classroom invite links are retained. See the [email/URL follow-up](planning/email-removal/README.md) for exact behavior and checks.
+- Outgoing email is excluded from this version, so nothing is sent by email. There are no accounts and no classes ([ADR 0001](docs/adr/0001-desktop-is-personal-and-accountless.md)).
 - `BACKEND_BASE_URL` defaults to `http://localhost:3333`, using the configured API port. `BACK_END_URL` is accepted as an alias.
 
 ## Requirements
