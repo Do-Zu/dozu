@@ -1,27 +1,32 @@
-import { BadRequest, ServiceUnavailable } from '@/core/error';
+import { BadRequest } from '@/core/error';
 import { BaseEmbeddingStrategy } from '../BaseEmbeddingStrategy';
 import { NewEmbedding } from '@/repositories/embedding/embedding.repo';
 import { EmbeddingInputType, EmbeddingResult, EnumEmbeddingInput, EmbeddingInputRequest } from '../embedding.type';
 import { compareIgnoreCapitalization, isNilOrEmpty } from '@/utils/common';
 import { localFileStore } from '@/services/uploads/files/localFileStore.service';
+import { extractPdfText } from '@/services/pdf/pdfText.service';
 import { EnumContentSegmentType } from '@/models';
 import { UploadFileResponse as FileMetaDataInput } from '@/services/inputSet/types/inputSet.type';
 import logger from '@/utils/logger';
 
-interface EmbeddingItemRes {
+export interface PdfPageToEmbed {
     pageNumber: number;
+    text: string;
     charCount: number;
-    embedding: number[];
+}
+
+/**
+ * The pages worth embedding, with their text cleaned as the Python service did (`_clean_text`): runs of newlines and
+ * of spaces collapsed, ends trimmed, empty pages left out. One vector per page, cut at 128 tokens (chunking is #84).
+ */
+export function pdfPagesToEmbed(pages: string[]): PdfPageToEmbed[] {
+    return pages.flatMap((raw, index) => {
+        const text = (raw ?? '').replace(/\n+/g, '\n').replace(/ +/g, ' ').trim();
+        return text ? [{ pageNumber: index + 1, text, charCount: [...text].length }] : [];
+    });
 }
 
 class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
-    private API_END_POINT_EMBEDDING;
-
-    constructor() {
-        super();
-        this.API_END_POINT_EMBEDDING = `${this.BASE_API_EMBEDDING_SERVICE_PROVIDER}/pdf/page/embedding`;
-    }
-
     public canHandle(type: EmbeddingInputType): boolean {
         return compareIgnoreCapitalization(type, EnumEmbeddingInput.FILE);
     }
@@ -37,34 +42,27 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
 
         if (isNilOrEmpty(fileKey)) throw new BadRequest('Miss File Key!');
 
-        const fileContent = localFileStore.createDownloadUrl(fileKey);
+        // The file is read from the Learner's data folder and embedded here; nothing leaves the Local Service.
+        const { content } = await localFileStore.read(fileKey);
+        const pdf = await extractPdfText(content);
+        const pages = pdfPagesToEmbed(pdf.pages);
 
-        if (isNilOrEmpty(fileContent)) {
-            throw new ServiceUnavailable(' Input Set Service Unavailable');
-        }
+        if (pages.length === 0) throw new BadRequest('No text content could be extracted from the PDF');
 
-        const { downloadUrl } = fileContent;
-
-        const { data } = await this.sendEventEmbedding({
-            url: this.API_END_POINT_EMBEDDING,
-            payload: {
-                fileUrl: downloadUrl,
-            },
-        });
-
-        const { embeddings, pageCount } = data as { pageCount: number; embeddings: EmbeddingItemRes[] };
+        const vectors = await this.embedder.embed(pages.map(p => p.text));
 
         const listEmbeddingAdapter = this.adapterChunkItemAfterEmbedding({
             topicId,
-            embeddings,
             type,
+            embeddings: pages.map((page, i) => ({ pageNumber: page.pageNumber, charCount: page.charCount, embedding: vectors[i] })),
         });
 
         const storages = await this.storageVectorAfterEmbedding(listEmbeddingAdapter);
 
         return {
             type,
-            pageCount,
+            // as the Python service answered: the number of pages that had text
+            pageCount: pages.length,
             countEmbed: storages.length,
             data: storages,
         };
@@ -77,7 +75,7 @@ class PdfFileEmbeddingService extends BaseEmbeddingStrategy {
     }: {
         topicId: number;
         type: string;
-        embeddings: EmbeddingItemRes[];
+        embeddings: { pageNumber: number; charCount: number; embedding: number[] }[];
     }): NewEmbedding[] {
         try {
             if (!embeddings || embeddings.length === 0) return [];

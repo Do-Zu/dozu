@@ -11,6 +11,8 @@ globalAsyncHandler(router);
 // router.use(middleware function here)
 router.post('/', embeddingController.processEmbedding);
 router.post('/query', embeddingController.queryTopSimilarity);
+router.post('/text', embeddingController.embedText);
+router.get('/status', embeddingController.status);
 
 //important: remember register router
 registerRoute('/v1/embedding', router, {
