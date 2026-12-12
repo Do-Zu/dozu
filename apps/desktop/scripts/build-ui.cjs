@@ -15,7 +15,7 @@ const stats = { patches: {} };
 const count = (k, n = 1) => (stats.patches[k] = (stats.patches[k] || 0) + n);
 
 // Pages that do not ship in the Desktop App (planning/desktop/feature-inventory.md section 2).
-const DROP = ['auth', 'admin', 'payment', 'welcome', 'about', 'blogs', 'tests'];
+const DROP = ['admin', 'payment', 'welcome', 'about', 'blogs', 'tests'];
 
 const walk = (dir, cb) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

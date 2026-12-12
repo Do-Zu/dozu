@@ -106,9 +106,6 @@
     },
     "userMenu": {
         "theme": "Theme",
-        "language": "Language",
-        "logout": "Logout",
-        "logoutFailed": "Logout failed. Try again.",
-        "logoutError": "There was an error logging you out. Please try again later."
+        "language": "Language"
     }
 }

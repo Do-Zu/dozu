@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EventStreamContentType, fetchEventSource } from '@microsoft/fetch-event-source';
 import { launchTokenHeaders } from '@/lib/desktop-target';
-import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
 interface EventSourceOptions<TRes> {
     method: string;
     onOpen?: () => void;
@@ -25,8 +24,6 @@ export function useEventSourceStream<TReq, TRes>(
     url: string | null,
     options: EventSourceOptions<TRes> = { method: 'POST' },
 ) {
-    const { user } = useAuthStorage();
-
     const timeoutIdRef = useRef<NodeJS.Timeout | null>(null);
     const [data, setData] = useState<TRes | null>(null);
     const [status, setStatus] = useState<EventSourceStatus>('idle');
@@ -88,9 +85,6 @@ export function useEventSourceStream<TReq, TRes>(
                 headers: {
                     // eslint-disable-next-line @typescript-eslint/naming-convention
                     'Content-Type': 'application/json',
-                    // The Desktop App has no token; the Local Service answers to the Learner.
-                    // eslint-disable-next-line @typescript-eslint/naming-convention
-                    ...(user?.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {}),
                     // The Desktop App's per-launch token (none in the Website build)
                     ...launchTokenHeaders(),
                 },
@@ -130,7 +124,7 @@ export function useEventSourceStream<TReq, TRes>(
                 },
             });
         },
-        [url, options, user?.accessToken, handleEventMessage],
+        [url, options, handleEventMessage],
     );
 
     useEffect(() => {

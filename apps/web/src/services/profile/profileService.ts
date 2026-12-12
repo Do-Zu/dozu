@@ -1,7 +1,7 @@
 import { ProfileData } from '../../types/profile';
 import { getRequest, postRequest, putRequest, deleteRequest } from '@/api/api';
 import { ApiResponse } from '@/api/type';
-import { IS_DESKTOP_TARGET, launchTokenHeaders } from '@/lib/desktop-target';
+import { launchTokenHeaders } from '@/lib/desktop-target';
 
 export class ProfileService {
   // Helper method to convert relative avatar URL to absolute URL
@@ -88,21 +88,11 @@ export class ProfileService {
     const formData = new FormData();
     formData.append('avatar', file);
 
-    // The Desktop App has no token (the Local Service answers to the Learner); the Website needs one
-    const userString = IS_DESKTOP_TARGET ? null : localStorage.getItem('user');
-    const token = userString ? JSON.parse(userString)?.accessToken : null;
-
-    if (!IS_DESKTOP_TARGET && !token) {
-      throw new Error('No authentication token found');
-    }
-
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
 
       const response = await fetch(`${API_BASE_URL}/api/profile/avatar`, {
         method: 'POST',
         headers: {
-          // eslint-disable-next-line @typescript-eslint/naming-convention
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...launchTokenHeaders(),
           // Don't set Content-Type for FormData, let browser set it with boundary
         },

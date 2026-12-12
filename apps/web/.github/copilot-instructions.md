@@ -14,11 +14,11 @@ Use this guide to work productively in this Next.js 14 + TypeScript monorepo. It
 
 - **Axios client**: Central client in [src/api/axios.ts](src/api/axios.ts#L1-L220) with:
     - `baseURL = ${NEXT_PUBLIC_API_URL}/api` and `withCredentials = true`.
-    - Request headers: `Content-Type` auto-set (except `FormData`), `Authorization: Bearer <token>` from `localStorage`, plus `X-Timestamp`, `X-Timezone` via `getTimestampWithClientOffset()`.
+    - Request headers: `Content-Type` auto-set (except `FormData`), the Desktop App's per-launch token, plus `X-Timestamp`, `X-Timezone` via `getTimestampWithClientOffset()`. There is no `Authorization` header: Dozu has no accounts.
     - Feature gating: For `POST/PUT/PATCH`, inject `featureId`, `planId`, `featureType`, and `url` when the URL matches the current plan’s features (see [src/utils/auth/subscription.ts](src/utils/auth/subscription.ts#L1-L40)).
-    - Error handling: `401` triggers refresh via `RefreshTokenAxiosClient` and retries; `402` opens Upgrade modal; logs `500` and network errors.
+    - Error handling: logs `500`, other API errors and network errors.
 - **Request wrappers**: Always use `getRequest/postRequest/putRequest/patchRequest/deleteRequest` from [src/api/api.ts](src/api/api.ts#L1-L120). These add timezone info via [src/utils/date/apiDateUtils.ts](src/utils/date/apiDateUtils.ts#L1-L120) and return the typed `ApiResponse<T>` defined in [src/api/type.ts](src/api/type.ts#L1-L40).
-- **Example (service)**: See [src/services/auth/auth.service.ts](src/services/auth/auth.service.ts#L1-L80) for the pattern (`BASE_URL` + wrapper methods).
+- **Example (service)**: See [src/services/learner/learner.service.ts](src/services/learner/learner.service.ts) for the pattern.
 
 ## Routing & Localization
 
@@ -28,8 +28,8 @@ Use this guide to work productively in this Next.js 14 + TypeScript monorepo. It
 
 ## Role & Auth Flow
 
-- **Auth context**: [src/contexts/auth/AuthContext.tsx](src/contexts/auth/AuthContext.tsx#L1-L200) exposes `isAuthenticated`, `user`, plan info, notifications, and websocket-driven notifications. It fetches current plan + features and caches in session storage.
-- **Home redirect**: [src/app/[locale]/page.tsx](src/app/%5Blocale%5D/page.tsx#L1-L120) redirects based on role (`admin`, `teacher`, default user) and `ROUTES` constants.
+- **Auth context**: [src/contexts/auth/AuthContext.tsx](src/contexts/auth/AuthContext.tsx) exposes the single Learner as `user` (GET `/api/learner`). There is no sign-in, in the Website or the Desktop App.
+- **Home redirect**: [src/app/[locale]/page.tsx](src/app/%5Blocale%5D/page.tsx) opens `/home`, or `/onboarding` on first run.
 
 ## Build & Run
 

@@ -2,20 +2,15 @@
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { useAuthStorage } from '@/app/[locale]/auth/hooks/useAuthStorage';
-import { defaultLearnerUser, learnerUserType, userFromLearner } from '@/lib/learner';
+import { defaultLearnerUser, userFromLearner } from '@/lib/learner';
 import { getLearner } from '@/services/learner/learner.service';
-import { User, UserType } from '@/types/auth';
-import { getUserType } from '@/utils/auth/redirectService';
+import { User } from '@/types/auth';
 
 interface AuthContextType {
-    user: User | null | undefined;
+    user: User;
     isLoading: boolean;
     isAuthenticated: boolean;
     hasCompletedOnboarding: boolean;
-    userType: UserType;
-    setAuthData: (userData: User) => void;
-    clearAuthData: () => void;
     hasRole: (role: string) => boolean;
     hasPermission: (permission: string) => boolean;
     updateUser: (userData: Partial<User>) => void;
@@ -24,77 +19,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function WebsiteAuthProvider({ children }: { children: ReactNode }) {
-    const [isLoading, setIsLoading] = useState<boolean>(false);
-
-    const { isAuthenticated, user, setAuthData, updateUser, clearAuthData, markOnboardingComplete } = useAuthStorage();
-
-    const checkAuthStatus = useCallback(async () => {
-        try {
-            setIsLoading(true);
-
-            if (!isAuthenticated) {
-                clearAuthData();
-                return;
-            }
-        } catch (error) {
-            console.error('Error checking authentication status:', error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [isAuthenticated]);
-
-    useEffect(() => {
-        checkAuthStatus();
-    }, []);
-
-    const hasRole = useCallback(
-        (role: string): boolean => {
-            return user?.roles.includes(role) ?? false;
-        },
-        [user?.roles],
-    );
-
-    const hasPermission = useCallback(
-        (permission: string): boolean => {
-            return user?.permissions?.includes(permission) ?? false;
-        },
-        [user?.permissions],
-    );
-
-    const contextValue = useMemo(() => {
-        const userType = getUserType(isAuthenticated, user);
-        const isNewUser = userType === 'new_user';
-        const hasCompletedOnboarding = user?.hasCompletedOnboarding ?? false;
-
-        return {
-            user,
-            isLoading,
-            isAuthenticated,
-            isNewUser,
-            hasCompletedOnboarding,
-            userType,
-            setAuthData,
-            clearAuthData,
-            hasRole,
-            hasPermission,
-            updateUser,
-            markOnboardingComplete,
-        };
-    }, [user, isLoading, clearAuthData]);
-
-    return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
-}
-
 /**
- * The Desktop App has no sign-in (ADR 0001): the signed-in user is always the Learner, so every
- * page that asks `useAuth()` finds an authenticated user with the role "user". Nothing is a login
- * state any more, so nothing redirects to a login page. `isLoading` is true only until the Local
- * Service has answered GET /api/learner (at most a few seconds), so first-run onboarding is known.
+ * Dozu has no accounts (ADR 0001): in the Desktop App and the Website alike the user is always the
+ * Learner, so every page that asks `useAuth()` finds an authenticated user with the role "user".
+ * `isLoading` is true only until the Local Service has answered GET /api/learner (at most a few
+ * seconds), so first-run onboarding is known.
  */
-const noop = () => undefined;
-
-function DesktopAuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User>(defaultLearnerUser);
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -135,9 +66,6 @@ function DesktopAuthProvider({ children }: { children: ReactNode }) {
             isLoading,
             isAuthenticated: true,
             hasCompletedOnboarding: user.hasCompletedOnboarding,
-            userType: learnerUserType(user),
-            setAuthData: noop,
-            clearAuthData: noop,
             hasRole: (role: string) => user.roles.includes(role),
             hasPermission: (permission: string) => user.permissions.includes(permission),
             updateUser,
@@ -148,9 +76,6 @@ function DesktopAuthProvider({ children }: { children: ReactNode }) {
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-// Chosen at build time, so the Desktop bundle carries none of the Website's sign-in state.
-export const AuthProvider = process.env.NEXT_PUBLIC_DOZU_TARGET === 'desktop' ? DesktopAuthProvider : WebsiteAuthProvider;
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
