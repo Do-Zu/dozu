@@ -15,7 +15,6 @@ build/
 lib/
 coverage/
 .nyc_output/
-dist-lambda/
 dist-*/
 
 # Environment and local config

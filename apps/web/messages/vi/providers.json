@@ -1,0 +1,111 @@
+{
+    "providers": {
+        "title": "Nhà cung cấp AI",
+        "subtitle": "Kết nối dịch vụ AI mà Dozu dùng để tạo thẻ ghi nhớ, bài kiểm tra và ghi chú. Khóa của bạn được mã hóa và lưu trên máy tính này.",
+        "addConnection": "Thêm nhà cung cấp",
+        "loadError": "Không tải được danh sách nhà cung cấp AI của bạn.",
+        "retry": "Thử lại",
+        "noProviderToast": {
+            "title": "Chưa thiết lập nhà cung cấp AI",
+            "description": "Hãy kết nối một nhà cung cấp để tạo nội dung.",
+            "action": "Thiết lập nhà cung cấp"
+        },
+        "empty": {
+            "title": "Kết nối một nhà cung cấp AI",
+            "description": "Dozu dùng nhà cung cấp AI do bạn chọn. Hãy chọn một nhà cung cấp để bắt đầu.",
+            "apiKeyGroup": "Dùng khóa API",
+            "localGroup": "Dùng mô hình chạy trên máy tính này"
+        },
+        "secretStorageBanner": {
+            "title": "Không thể lưu khóa API trên máy tính này",
+            "description": "Máy tính này không thể mã hóa dữ liệu bí mật, nên chưa thể thêm các nhà cung cấp cần khóa API. Các nhà cung cấp chạy cục bộ như Ollama và LM Studio vẫn dùng được."
+        },
+        "card": {
+            "keyHint": "Khóa {hint}",
+            "noKey": "Không có khóa",
+            "address": "Địa chỉ {address}",
+            "default": "Mặc định",
+            "makeDefault": "Đặt làm mặc định",
+            "needsReentering": "Cần nhập lại",
+            "needsReenteringHelp": "Không còn đọc được khóa đã lưu trên máy tính này. Hãy xóa nhà cung cấp này rồi thêm lại.",
+            "test": "Kiểm tra",
+            "testing": "Đang kiểm tra...",
+            "testOk": "Đã kết nối. {count, plural, =0 {Không tìm thấy mô hình nào.} other {Tìm thấy # mô hình.}}",
+            "testFailed": "Kiểm tra thất bại: {message}",
+            "remove": "Xóa",
+            "defaultFor": "Nhà cung cấp mặc định"
+        },
+        "modelPicker": {
+            "label": "Mô hình",
+            "placeholder": "Chọn một mô hình",
+            "prompt": "Hãy chọn một mô hình để bắt đầu dùng nhà cung cấp này.",
+            "noModelsLocal": "Không tìm thấy mô hình nào. Hãy tải một mô hình trong Ollama/LM Studio trước.",
+            "noModels": "Không tìm thấy mô hình nào của nhà cung cấp này.",
+            "listError": "Không lấy được danh sách mô hình: {message}",
+            "saveFailed": "Không lưu được mô hình: {message}",
+            "saved": "Đang dùng {model}."
+        },
+        "add": {
+            "title": "Thêm nhà cung cấp AI",
+            "chooseDescription": "Chọn nhà cung cấp bạn muốn kết nối.",
+            "formDescription": "Nhập thông tin cho {provider}.",
+            "back": "Quay lại",
+            "cancel": "Hủy",
+            "test": "Kiểm tra kết nối",
+            "testing": "Đang kiểm tra...",
+            "save": "Lưu",
+            "saving": "Đang lưu...",
+            "label": "Tên",
+            "labelPlaceholder": "{provider}",
+            "apiKey": "Khóa API",
+            "apiKeyPlaceholder": "Dán khóa của bạn",
+            "apiKeyPrivacy": "Được mã hóa và lưu trên máy tính này. Khóa sẽ không hiển thị lại.",
+            "baseUrl": "Địa chỉ",
+            "baseUrlHelp": "Địa chỉ của máy chủ, ví dụ http://localhost:11434/v1",
+            "optionalApiKey": "Khóa API (không bắt buộc)",
+            "makeDefault": "Dùng nhà cung cấp này làm mặc định",
+            "modelsFound": "Các mô hình tìm thấy",
+            "moreModels": "và {count} mô hình khác",
+            "saveFailed": "Không lưu được: {message}",
+            "secretStorageUnavailable": "Máy tính này không thể mã hóa dữ liệu bí mật, nên không lưu được khóa API. Hãy dùng nhà cung cấp chạy cục bộ.",
+            "saved": "Đã kết nối {provider}. Hãy chọn một mô hình để bắt đầu dùng."
+        },
+        "remove": {
+            "title": "Xóa {label}?",
+            "description": "Khóa API sẽ bị xóa khỏi máy tính này. Bạn có thể thêm lại nhà cung cấp sau.",
+            "descriptionLocal": "Dozu sẽ ngừng dùng nhà cung cấp này. Bạn có thể thêm lại sau.",
+            "cancel": "Hủy",
+            "confirm": "Xóa",
+            "removing": "Đang xóa...",
+            "failed": "Không xóa được nhà cung cấp: {message}",
+            "removed": "Đã xóa {label}."
+        },
+        "presets": {
+            "openai": {
+                "hint": "Tạo khóa tại platform.openai.com. Chi phí được tính vào tài khoản OpenAI của bạn."
+            },
+            "anthropic": {
+                "hint": "Tạo khóa trong Anthropic Console. Không thể dùng gói đăng ký Claude.ai ở đây."
+            },
+            "google": {
+                "hint": "Tạo khóa trong Google AI Studio.",
+                "freeTierWarning": "Với gói miễn phí của Google, người kiểm duyệt có thể đọc câu lệnh và phản hồi của bạn. Đừng gửi thông tin nhạy cảm, bí mật hoặc cá nhân. Khóa trả phí không có giới hạn này."
+            },
+            "openrouter": {
+                "hint": "Tạo khóa tại openrouter.ai. Chi phí được trừ vào số dư OpenRouter của bạn."
+            },
+            "ollama": {
+                "hint": "Khởi động Ollama rồi tải một mô hình, ví dụ: ollama pull llama3.2"
+            },
+            "lmStudio": {
+                "hint": "Trong LM Studio, hãy tải một mô hình và bật máy chủ cục bộ."
+            },
+            "llamaCpp": {
+                "hint": "Khởi động llama-server với một mô hình trên cổng này."
+            },
+            "openaiCompatible": {
+                "hint": "Bất kỳ máy chủ nào dùng giao diện chat của OpenAI. Bắt buộc có địa chỉ; khóa không bắt buộc."
+            }
+        }
+    }
+}

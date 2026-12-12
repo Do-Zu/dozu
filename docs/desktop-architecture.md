@@ -43,7 +43,7 @@ flowchart TB
             files["Uploads · models (ONNX) · logs · backups"]
         end
 
-        main -- "forks, passes data dir,<br/>token, secrets" --> svc
+        main -- "forks, passes data dir, token<br/>(secrets are asked for over parentPort,<br/>never passed at fork)" --> svc
         renderer -- "fetch / EventSource<br/>http://127.0.0.1:&lt;port&gt;/api" --> api
         api --> pglite
         jobs --> pglite
@@ -72,7 +72,7 @@ flowchart TB
 
 | Part | Responsibility | Decided in |
 | --- | --- | --- |
-| Main process | Starts everything in order, holds the single-instance lock, serves the UI, stores Provider secrets with the OS (`safeStorage`), takes backups | [0008](adr/0008-pglite-is-the-local-database.md), [0009](adr/0009-ui-is-a-static-export-served-by-electron.md), [0003](adr/0003-learner-brings-their-own-provider.md) |
+| Main process | Starts everything in order, holds the single-instance lock, serves the UI, stores Provider secrets with the OS (`safeStorage`), takes backups | [0008](adr/0008-pglite-is-the-local-database.md), [0009](adr/0009-ui-is-a-static-export-served-by-electron.md), [0003](adr/0003-learner-brings-their-own-provider.md), [0010](adr/0010-main-process-holds-provider-secrets.md) |
 | Renderer | The existing Next UI as a static export; no Next server at runtime | [0009](adr/0009-ui-is-a-static-export-served-by-electron.md) |
 | Local Service | All business logic. The **only** process that opens the database | [0008](adr/0008-pglite-is-the-local-database.md) |
 | PGlite | The single database: schema, queue, vectors | [0008](adr/0008-pglite-is-the-local-database.md), [0002](adr/0002-remove-redis.md) |
@@ -175,8 +175,8 @@ sequenceDiagram
     A-->>R: jobId
     R->>A: Open SSE stream for jobId
     Q->>D: Take next job
-    Q->>M: Need the Learner's Provider Connection secret
-    M-->>Q: Decrypted secret (OS-encrypted at rest)
+    Q->>M: Need the Learner's Provider Connection secret (parentPort request)
+    M-->>Q: Decrypted secret (OS-encrypted at rest; kept in Local Service memory only)
     Q->>P: Stream completion
     P-->>Q: Chunks
     Q->>D: Save result / error on the job row
@@ -232,7 +232,7 @@ flowchart TB
     root --> logs["logs/"]
     root --> bak["backups/<br/><i>periodic dumpDataDir</i>"]
     root --> lock["lock file<br/><i>one instance only</i>"]
-    os["OS credential store<br/>(safeStorage)"] -.-> secrets["Provider secrets<br/><i>outside the data dir</i>"]
+    root --> secrets["provider-secrets.json<br/><i>encrypted per entry with safeStorage;<br/>only the main process reads it</i>"]
 ```
 
 | Fact | Detail |
@@ -240,6 +240,7 @@ flowchart TB
 | Durability | PGlite never fsyncs: data survives a killed process, **not** power loss or an OS crash. Periodic backups mitigate this. |
 | Concurrency | Single connection. Do not span a transaction over an LLM call or other long work. |
 | Starting state | Empty database. Nothing is imported from the former production Website. |
+| Provider secrets | In `provider-secrets.json`, never in the database. On Windows they are protected with DPAPI: other Windows users and other machines cannot decrypt them, but **any app running as the same Windows user can**. Copying the data folder to another machine leaves the keys unreadable, so the Learner reconnects. |
 | Directory layout | The folder names above are illustrative; the exact layout is owned by the scaffold and storage-path tasks. |
 
 ---

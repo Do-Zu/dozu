@@ -6,6 +6,9 @@ import type { LanguageModel } from 'ai';
  */
 export type ProviderKind = 'openai' | 'anthropic' | 'google' | 'openrouter' | 'openai-compatible';
 
+/** How a connection proves who the Learner is: a key they typed, nothing (a local runner), or a sign-in (#80, #81). */
+export type ProviderAuthType = 'api-key' | 'none' | 'oauth';
+
 /**
  * How a structured reply is asked for and read back:
  * - `schema`: the Provider enforces a JSON Schema (OpenAI, Anthropic, Gemini, OpenRouter).
@@ -51,15 +54,20 @@ export interface ProviderModel {
     label?: string;
 }
 
-/** A connection and the models the Learner can choose from on it. Never carries the secret. */
+/**
+ * A connection and the models the Learner can choose from on it. Never carries the secret.
+ * When the Provider could not be asked (wrong key, runner not started), `models` is empty and `error` says why, so one
+ * broken connection never hides the others.
+ */
 export interface ConnectionWithModels {
     connectionId: string;
     label: string;
     kind: ProviderKind;
     models: ProviderModel[];
+    error?: string;
 }
 
-/** Where the Learner's connections come from. #79 supplies the stored, OS-encrypted ones. */
+/** Where the Learner's connections come from: the stored ones (#79), whose secrets live in the Desktop App. */
 export interface ProviderResolver {
     /** The model to use: the Learner's selection, or their default when none is given. */
     resolve(selection?: ModelSelection): Promise<ResolvedModel>;

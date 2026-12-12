@@ -2,7 +2,7 @@
 
 Source: ADR 0003 and `research/ai-providers.md`. Issues #79 (settings and secret storage), #80 (ChatGPT), #81 (Copilot).
 
-**Status:** PR #109 (issue #78) builds none of the screens or sign-in below. It builds the engine they plug into: `ProviderConnection`, `createLanguageModel` and the `ProviderResolver` seam. Everything here is #79, #80 and #81.
+**Status:** PR #109 (issue #78) built the engine these flows plug into: `ProviderConnection`, `createLanguageModel` and the `ProviderResolver` seam. #79 adds the Settings > AI Providers page, the connection routes under `/api/ai/connections` and the safeStorage secret store (ADR 0010); the sign-in flows below are #80 and #81.
 
 ## One screen, three ways to connect
 
@@ -83,6 +83,6 @@ sequenceDiagram
 
 ## Open questions
 
-- How the Local Service gets a secret that only the main process can decrypt: pass it per request, or let the main process host the resolver. #79 decides this.
+- ~~How the Local Service gets a secret that only the main process can decrypt.~~ Decided in #79 (ADR 0010): the main process holds and decrypts the secret, the Local Service asks for it over `parentPort` when it needs it and keeps it in memory only. Sign-in kinds will use the same channel: main refreshes the token and answers with a fresh one and its expiry.
 - Sign in with ChatGPT is a preview. Its limits (streaming Responses API only, no system message, no temperature or top_p) need prompt changes in #80.
 - Copilot is an agent runtime, not a plain completion API (#81).

@@ -31,6 +31,13 @@ export const SHUTDOWN_SUPPORTED_MESSAGE = 'dozu:shutdown-supported';
 
 type Sink = (line: string) => void;
 
+/**
+ * Handles a message from a utilityProcess child (anything other than SHUTDOWN_SUPPORTED_MESSAGE). `reply` posts to
+ * that same child. The launcher creates the binding again for every child it forks, so a restarted service never
+ * has its answers sent to the previous, dead one.
+ */
+export type ChildMessageHandler = (message: unknown, reply: (message: unknown) => void) => void | Promise<void>;
+
 export function pipeLines(stream: NodeJS.ReadableStream | null | undefined, sink: Sink) {
     if (!stream) return;
     let buf = '';
@@ -56,6 +63,7 @@ export function utilityProcessLauncher(
     recipe: (ctx: LaunchContext) => ProcessRecipe,
     log: Sink = () => {},
     name = 'local-service',
+    onMessage?: ChildMessageHandler,
 ): Launcher {
     return (ctx): SidecarProcess => {
         const r = recipe(ctx);
@@ -63,8 +71,25 @@ export function utilityProcessLauncher(
         pipeLines(child.stdout, (l) => log(`[${name}] ${l}`));
         pipeLines(child.stderr, (l) => log(`[${name}] ${l}`));
         let supportsShutdown = false;
+        const reply = (message: unknown) => {
+            try {
+                child.postMessage(message);
+            } catch {
+                // the child is gone; its replacement asks again
+            }
+        };
         child.on('message', (message) => {
-            if ((message as { type?: string } | null)?.type === SHUTDOWN_SUPPORTED_MESSAGE) supportsShutdown = true;
+            if ((message as { type?: string } | null)?.type === SHUTDOWN_SUPPORTED_MESSAGE) {
+                supportsShutdown = true;
+                return;
+            }
+            if (!onMessage) return;
+            try {
+                // only the failure is logged, never the message: it may carry a secret
+                void Promise.resolve(onMessage(message, reply)).catch(() => log(`[${name}] message handler failed`));
+            } catch {
+                log(`[${name}] message handler failed`);
+            }
         });
         const requestStop = () => {
             try {

@@ -11,6 +11,7 @@ const SettingSidebar = () => {
     const menuItems = [
         { title: 'Profile', path: ROUTES.PROFILE },
         { title: 'Schedule', path: ROUTES.SETTING_SCHEDULE_SETUP },
+        { title: 'AI Providers', path: ROUTES.SETTING_PROVIDERS },
     ];
 
     const handleClick = (path: string) => {

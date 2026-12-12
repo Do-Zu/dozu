@@ -4,7 +4,7 @@ import type { ProviderConnection, ProviderModel } from './types';
 
 type FetchLike = (
     url: string,
-    init: { headers: Record<string, string> }
+    init: { headers: Record<string, string>; redirect: 'error' }
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 const DEFAULT_URLS = {
@@ -57,7 +57,8 @@ function parseModels(kind: ProviderConnection['kind'], body: unknown): ProviderM
 /**
  * Asks a Provider which models it offers, through the model list its own API publishes (OpenAI, OpenRouter,
  * Anthropic, Gemini, and Ollama, LM Studio or llama.cpp at their local address). Used when a connection is added or
- * tested, so a mistyped key or address shows at once. The key is sent only to that Provider and never put in an error.
+ * tested, so a mistyped key or address shows at once. The key is sent only to that Provider and never put in an error;
+ * `redirect: 'error'` makes a redirect fail instead of carrying the key header to another host.
  */
 export async function listProviderModels(
     connection: ProviderConnection,
@@ -68,7 +69,7 @@ export async function listProviderModels(
 
     let response: Awaited<ReturnType<FetchLike>>;
     try {
-        response = await fetchImpl(url, { headers: headersFor(connection, apiKey) });
+        response = await fetchImpl(url, { headers: headersFor(connection, apiKey), redirect: 'error' });
     } catch {
         throw new ProviderError(`Could not reach the provider at ${new URL(url).origin}`, 502);
     }

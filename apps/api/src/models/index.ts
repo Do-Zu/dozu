@@ -12,8 +12,6 @@ export * from '@/models/embedding';
 
 export * from '@/models/demo.model';
 
-export * from '@/models//llmIntegrate.model';
-
 export * from '@/models/quiz/question.model';
 
 export * from '@/models/quiz/quiz.model';
@@ -102,3 +100,5 @@ export * from '@/models/note/note.model';
 export * from '@/models/feedback/feedback.model';
 
 export * from '@/models/generationJob.model';
+
+export * from '@/models/providerConnection.model';

@@ -1,6 +1,9 @@
 // Scripted end-to-end check, run by `pnpm --filter dozu-desktop smoke`. Not part of normal use.
 import { app } from 'electron';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import type { BrowserWindow } from 'electron';
 import type { LocaleStore } from './settings/locale-store';
@@ -18,6 +21,13 @@ const results: { name: string; pass: boolean; evidence: unknown }[] = [];
 const record = (name: string, pass: boolean, evidence: unknown) => {
     results.push({ name, pass, evidence });
     console.log(`[smoke] ${pass ? 'PASS' : 'FAIL'} ${name} :: ${JSON.stringify(evidence)}`);
+};
+
+const skipped: { name: string; reason: string }[] = [];
+// A check that could not run on this machine. Reported, but neither a pass nor a failure.
+const skip = (name: string, reason: string) => {
+    skipped.push({ name, reason });
+    console.log(`[smoke] SKIP ${name} :: ${reason}`);
 };
 
 async function waitFor<T>(fn: () => T | Promise<T>, ms = 20000): Promise<T | undefined> {
@@ -45,8 +55,8 @@ export async function runSmoke(ctx: Ctx) {
     }
     const failed = results.filter((r) => !r.pass).length;
     const port = ctx.getSupervisor()?.info().port ?? 0;
-    if (process.env.DOZU_SMOKE_OUT) fs.writeFileSync(process.env.DOZU_SMOKE_OUT, JSON.stringify({ scenario, port, results }, null, 2));
-    console.log(`[smoke] ${scenario}: ${results.length - failed}/${results.length} passed`);
+    if (process.env.DOZU_SMOKE_OUT) fs.writeFileSync(process.env.DOZU_SMOKE_OUT, JSON.stringify({ scenario, port, results, skipped }, null, 2));
+    console.log(`[smoke] ${scenario}: ${results.length - failed}/${results.length} passed${skipped.length ? `, ${skipped.length} skipped` : ''}`);
     // a real quit, so before-quit stops the Local Service; smoke.cjs then checks the port is closed
     app.once('will-quit', () => app.exit(failed ? 1 : 0));
     app.quit();
@@ -127,6 +137,8 @@ async function normal(ctx: Ctx) {
     record('locale-less / redirects to the stored locale', wc.getURL().startsWith('app://dozu/vi'), { url: wc.getURL() });
     ctx.localeStore.set('en');
 
+    await providerSecretsBeforeRestart(ctx);
+
     // crash and restart
     const oldPid = sup.pid;
     if (oldPid) process.kill(oldPid);
@@ -134,4 +146,229 @@ async function normal(ctx: Ctx) {
     record('Local Service is restarted after it crashes (same port)', !!back && sup.info().port === info.port, { oldPid, newPid: sup.pid, info: sup.info() });
     const after = await js<boolean>(`fetch(window.dozu.apiBase + '/health', { headers: { 'x-dozu-launch-token': window.dozu.launchToken } }).then(r => r.ok).catch(() => false)`);
     record('renderer still reaches the restarted service on the old address', after === true, { after });
+
+    await providerSecretsAfterRestart(ctx);
+}
+
+// ---- Provider Connection secrets (issue #79, ADR 0010), against the real safeStorage and the real Local Service ----
+
+interface ProviderSmokeState {
+    server: http.Server;
+    key: string;
+    baseUrl: string;
+    connectionId?: string;
+    /** Requests the fake Provider answered with 200 because the right key arrived. */
+    authorized: number;
+    rejected: number;
+    secretsFile: string;
+}
+let provider: ProviderSmokeState | undefined;
+const PS = 'provider secrets:';
+
+const hasBytes = (haystack: Buffer, needles: Buffer[]) => needles.some((n) => haystack.includes(n));
+const keyNeedles = (key: string) => [Buffer.from(key, 'utf8'), Buffer.from(key, 'utf16le')];
+
+/** Looks for `key` in every file under `dir`. Files over `maxBytes` are skipped and listed; unreadable ones too. */
+function scanForKey(dir: string, key: string, maxBytes = 512 * 1024 * 1024) {
+    const needles = keyNeedles(key);
+    const found: string[] = [];
+    const skippedFiles: string[] = [];
+    let files = 0;
+    let bytes = 0;
+    const walk = (d: string) => {
+        let entries: fs.Dirent[];
+        try {
+            entries = fs.readdirSync(d, { withFileTypes: true });
+        } catch {
+            return;
+        }
+        for (const e of entries) {
+            const p = path.join(d, e.name);
+            if (e.isDirectory()) walk(p);
+            else if (e.isFile()) {
+                try {
+                    if (fs.statSync(p).size > maxBytes) {
+                        skippedFiles.push(`${path.relative(dir, p)} (too large)`);
+                        continue;
+                    }
+                    const buf = fs.readFileSync(p);
+                    files++;
+                    bytes += buf.length;
+                    if (hasBytes(buf, needles)) found.push(path.relative(dir, p));
+                } catch (err) {
+                    skippedFiles.push(`${path.relative(dir, p)} (${(err as NodeJS.ErrnoException).code ?? 'unreadable'})`);
+                }
+            }
+        }
+    };
+    walk(dir);
+    return { found, files, bytes, skippedFiles };
+}
+
+/** A tiny OpenAI-compatible server: GET /v1/models answers only when the Authorization header carries the test key. */
+function startFakeProvider(key: string): Promise<ProviderSmokeState> {
+    return new Promise((resolve, reject) => {
+        const state = { key, authorized: 0, rejected: 0 } as ProviderSmokeState;
+        state.server = http.createServer((req, res) => {
+            const url = (req.url ?? '').split('?')[0];
+            if (req.method === 'GET' && url === '/v1/models') {
+                if (req.headers.authorization === `Bearer ${key}`) {
+                    state.authorized++;
+                    res.writeHead(200, { 'content-type': 'application/json' });
+                    res.end(JSON.stringify({ object: 'list', data: [{ id: 'smoke-model', object: 'model' }] }));
+                } else {
+                    state.rejected++;
+                    res.writeHead(401, { 'content-type': 'application/json' });
+                    res.end(JSON.stringify({ error: { message: 'bad key' } }));
+                }
+                return;
+            }
+            res.writeHead(404);
+            res.end();
+        });
+        state.server.once('error', reject);
+        state.server.listen(0, '127.0.0.1', () => {
+            state.baseUrl = `http://127.0.0.1:${(state.server.address() as AddressInfo).port}/v1`;
+            resolve(state);
+        });
+    });
+}
+
+const closeServer = (server: http.Server) =>
+    new Promise<void>((r) => {
+        server.close(() => r());
+        server.closeAllConnections();
+    });
+
+interface ApiAnswer {
+    status: number;
+    text: string;
+    json: any;
+}
+/** One call to the Local Service with the launch token, made from the main process. */
+async function callApi(ctx: Ctx, method: string, route: string, body?: unknown): Promise<ApiAnswer> {
+    const sup = ctx.getSupervisor()!;
+    const r = await fetch(`${sup.info().baseUrl}${route}`, {
+        method,
+        headers: { 'x-dozu-launch-token': sup.launchToken, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(30000),
+    });
+    const text = await r.text();
+    let json: any;
+    try {
+        json = JSON.parse(text);
+    } catch {
+        json = undefined;
+    }
+    return { status: r.status, text, json };
+}
+
+const readSecretsFile = (file: string): { raw: Buffer; json: any } | undefined => {
+    try {
+        const raw = fs.readFileSync(file);
+        let json: any;
+        try {
+            json = JSON.parse(raw.toString('utf8'));
+        } catch {
+            json = undefined;
+        }
+        return { raw, json };
+    } catch {
+        return undefined;
+    }
+};
+
+async function providerSecretsBeforeRestart(ctx: Ctx) {
+    try {
+        const key = `sk-smoke-${crypto.randomBytes(16).toString('hex')}`;
+        provider = await startFakeProvider(key);
+        const p = provider;
+        p.secretsFile = path.join(ctx.dataDir, 'provider-secrets.json');
+
+        const added = await callApi(ctx, 'POST', '/api/ai/connections', { kind: 'openai-compatible', label: 'Smoke provider', baseUrl: p.baseUrl, apiKey: key });
+        if (added.status === 503 && added.text.includes('SECRET_STORAGE_UNAVAILABLE')) {
+            skip(`${PS} add, encrypt, restart and remove an API-key connection`, 'safeStorage cannot encrypt on this machine (503 SECRET_STORAGE_UNAVAILABLE); nothing was stored');
+            await closeServer(p.server);
+            provider = undefined;
+            return;
+        }
+        const connectionId: string | undefined = added.json?.data?.connection?.id;
+        p.connectionId = connectionId;
+        record(`${PS} POST /api/ai/connections with a key answers 201 and a connection id`, added.status === 201 && !!connectionId, { status: added.status, id: connectionId, providerCallsWithKey: p.authorized });
+        if (!connectionId) return;
+        record(`${PS} the add response does not contain the key`, !added.text.includes(key), { bytes: added.text.length });
+
+        const file = readSecretsFile(p.secretsFile);
+        const entry = file?.json?.entries?.[connectionId];
+        record(
+            `${PS} provider-secrets.json exists, is version 1 and holds an encrypted entry, not the key`,
+            !!file && file.json?.version === 1 && typeof entry?.cipher === 'string' && entry.cipher.length > 0 && !hasBytes(file.raw, keyNeedles(key)),
+            { exists: !!file, version: file?.json?.version, entryIds: Object.keys(file?.json?.entries ?? {}), cipherLength: entry?.cipher?.length, hint: entry?.hint, bytes: file?.raw.length },
+        );
+
+        const db = scanForKey(path.join(ctx.dataDir, 'database'), key);
+        const logs = scanForKey(path.join(ctx.dataDir, 'logs'), key);
+        record(`${PS} the key is absent from every file in <data dir>/database and <data dir>/logs`, db.found.length === 0 && logs.found.length === 0, {
+            database: { files: db.files, bytes: db.bytes, found: db.found, skipped: db.skippedFiles },
+            logs: { files: logs.files, bytes: logs.bytes, found: logs.found, skipped: logs.skippedFiles },
+        });
+
+        const list = await callApi(ctx, 'GET', '/api/ai/connections');
+        const view = (list.json?.data?.connections as any[] | undefined)?.find((c) => c.id === connectionId);
+        record(`${PS} GET /api/ai/connections shows keyHint, status ok and isDefault, without the key`, list.status === 200 && view?.keyHint === `…${key.slice(-4)}` && view?.status === 'ok' && view?.isDefault === true && !list.text.includes(key), {
+            status: list.status,
+            keyHint: view?.keyHint,
+            connStatus: view?.status,
+            isDefault: view?.isDefault,
+            secretStorage: list.json?.data?.secretStorage,
+        });
+
+        const sel = await callApi(ctx, 'PUT', '/api/ai/selection', { connectionId, modelId: 'smoke-model' });
+        record(`${PS} PUT /api/ai/selection accepts the connection and model`, sel.status === 200 && !sel.text.includes(key), { status: sel.status });
+
+        const models = await callApi(ctx, 'GET', '/api/ai/models');
+        const entryModels = (models.json?.data?.connections as any[] | undefined)?.find((c) => c.connectionId === connectionId);
+        record(`${PS} GET /api/ai/models lists smoke-model for the connection, so the service got the key back from main`, models.status === 200 && !!entryModels?.models?.some((m: any) => m.id === 'smoke-model') && !models.text.includes(key), {
+            status: models.status,
+            models: entryModels?.models,
+            error: entryModels?.error,
+            providerCallsWithKey: p.authorized,
+        });
+    } catch (e) {
+        record(`${PS} before the restart`, false, String((e as Error).stack ?? e));
+    }
+}
+
+async function providerSecretsAfterRestart(ctx: Ctx) {
+    const p = provider;
+    if (!p) return; // skipped (no safeStorage), or the first part already failed and reported
+    try {
+        const id = p.connectionId;
+        if (!id) return;
+        const before = p.authorized;
+        const models = await callApi(ctx, 'GET', '/api/ai/models');
+        const entryModels = (models.json?.data?.connections as any[] | undefined)?.find((c) => c.connectionId === id);
+        record(
+            `${PS} after the Local Service restarted, /api/ai/models still lists smoke-model (the new process got the key from main)`,
+            models.status === 200 && !!entryModels?.models?.some((m: any) => m.id === 'smoke-model') && p.authorized > before && !models.text.includes(p.key),
+            { status: models.status, models: entryModels?.models, error: entryModels?.error, newProviderCallsWithKey: p.authorized - before },
+        );
+
+        const del = await callApi(ctx, 'DELETE', `/api/ai/connections/${id}`);
+        const file = readSecretsFile(p.secretsFile);
+        const stillThere = Object.prototype.hasOwnProperty.call(file?.json?.entries ?? {}, id);
+        const list = await callApi(ctx, 'GET', '/api/ai/connections');
+        const left = (list.json?.data?.connections as any[] | undefined)?.some((c) => c.id === id);
+        record(`${PS} DELETE removes the connection and its entry from provider-secrets.json`, del.status === 200 && !!file && !stillThere && left === false && !hasBytes(file.raw, keyNeedles(p.key)), {
+            deleteStatus: del.status,
+            fileEntryIds: Object.keys(file?.json?.entries ?? {}),
+            connectionStillListed: left,
+        });
+    } catch (e) {
+        record(`${PS} after the restart`, false, String((e as Error).stack ?? e));
+    } finally {
+        await closeServer(p.server).catch(() => undefined);
+        provider = undefined;
+    }
 }

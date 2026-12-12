@@ -6,8 +6,8 @@ import path from 'node:path';
 
 /**
  * The Local Service serves one Learner on loopback and is protected by the per-launch token, so it throttles
- * nobody: no express-rate-limit anywhere, and a burst from the Desktop App never gets a 429. (Provider-side quota
- * handling, rateLimitManager, is a different thing and stays.)
+ * nobody: no express-rate-limit anywhere, and a burst from the Desktop App never gets a 429. Nor does it count the
+ * Learner's AI requests against a quota of its own: the Provider they connected sets the limits.
  */
 jest.setTimeout(60_000);
 

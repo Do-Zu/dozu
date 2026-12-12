@@ -15,6 +15,7 @@ export const ROUTES = Object.freeze({
     FLASHCARDS_LEARNING: (topicId: string | number) => `/flashcards/learning/${topicId}`,
     QUIZ_DASBOARD: (topicId: string | number) => `/quiz/${topicId}/quiz-type`,
     SETTING_SCHEDULE_SETUP: '/setting/schedule-setup',
+    SETTING_PROVIDERS: '/setting/providers',
     UNAUTHORIZED: '/unauthorized',
     SCHEDULE: '/schedule',
     LIBRARY: '/library',
@@ -35,39 +36,6 @@ export const ROUTES = Object.freeze({
 
     ADMIN: '/admin',
     ADMIN_STATISTICS: '/admin/stats',
-
-    // LLM Models
-    LLM_MODELS: '/admin/llm-models',
-    LLM_MODELS_LIST: (query?: string) => (query ? `/admin/llm-models?${query}` : '/admin/llm-models'),
-    LLM_MODELS_CREATE: '/admin/llm-models',
-    LLM_MODELS_UPDATE: (id: string | number) => `/admin/llm-models/${id}`,
-    LLM_MODELS_DELETE: (id: string | number) => `/admin/llm-models/${id}`,
-    LLM_MODELS_TOGGLE_AVAILABILITY: (id: string | number) => `/admin/llm-models/${id}/toggle-availability`,
-
-    // LLM Providers
-    LLM_PROVIDERS: '/admin/llm-providers',
-    LLM_PROVIDERS_LIST: (query?: string) => (query ? `/admin/llm-providers?${query}` : '/admin/llm-providers'),
-    LLM_PROVIDERS_LIST_ALL: '/admin/llm-providers?limit=100',
-    LLM_PROVIDERS_CREATE: '/admin/llm-providers',
-    LLM_PROVIDERS_UPDATE: (id: string | number) => `/admin/llm-providers/${id}`,
-    LLM_PROVIDERS_DELETE: (id: string | number) => `/admin/llm-providers/${id}`,
-    LLM_PROVIDERS_TOGGLE_AVAILABILITY: (id: string | number) => `/admin/llm-providers/${id}/toggle-availability`,
-
-    // LLM API Keys
-    LLM_API_KEYS: '/admin/llm-api-keys',
-    LLM_API_KEYS_LIST: (query?: string) => (query ? `/admin/llm-api-keys?${query}` : '/admin/llm-api-keys'),
-    LLM_API_KEYS_CREATE: '/admin/llm-api-keys',
-    LLM_API_KEYS_UPDATE: (id: string | number) => `/admin/llm-api-keys/${id}`,
-    LLM_API_KEYS_DELETE: (id: string | number) => `/admin/llm-api-keys/${id}`,
-    LLM_API_KEYS_TOGGLE_STATUS: (id: string | number) => `/admin/llm-api-keys/${id}/toggle-status`,
-
-    // LLM API Key-Model Relations
-    LLM_API_KEY_MODELS: '/admin/llm-api-key-models',
-    LLM_API_KEY_MODELS_LIST: (query?: string) =>
-        query ? `/admin/llm-api-key-models?${query}` : '/admin/llm-api-key-models',
-    LLM_API_KEY_MODELS_CREATE: '/admin/llm-api-key-models',
-    LLM_API_KEY_MODELS_UPDATE: (id: string | number) => `/admin/llm-api-key-models/${id}`,
-    LLM_API_KEY_MODELS_DELETE: (id: string | number) => `/admin/llm-api-key-models/${id}`,
 
     // Feedback Dashboard
     ADMIN_FEEDBACK: '/admin/feedback',

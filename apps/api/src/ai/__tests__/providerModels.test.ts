@@ -29,7 +29,7 @@ describe('listProviderModels', () => {
         );
 
         expect(models).toEqual([{ id: 'llama3' }, { id: 'qwen2.5' }]);
-        expect(fetch).toHaveBeenCalledWith('http://localhost:11434/v1/models', { headers: {} });
+        expect(fetch).toHaveBeenCalledWith('http://localhost:11434/v1/models', { headers: {}, redirect: 'error' });
     });
 
     it('sends the key as a bearer token to OpenAI and OpenRouter', async () => {
@@ -40,9 +40,11 @@ describe('listProviderModels', () => {
 
         expect(fetch).toHaveBeenNthCalledWith(1, 'https://api.openai.com/v1/models', {
             headers: { Authorization: 'Bearer sk-test' },
+            redirect: 'error',
         });
         expect(fetch).toHaveBeenNthCalledWith(2, 'https://openrouter.ai/api/v1/models', {
             headers: { Authorization: 'Bearer sk-test' },
+            redirect: 'error',
         });
     });
 
@@ -54,6 +56,7 @@ describe('listProviderModels', () => {
         expect(models).toEqual([{ id: 'claude-x', label: 'Claude X' }]);
         expect(fetch).toHaveBeenCalledWith('https://api.anthropic.com/v1/models', {
             headers: { 'x-api-key': 'sk-test', 'anthropic-version': '2023-06-01' },
+            redirect: 'error',
         });
     });
 
@@ -70,6 +73,7 @@ describe('listProviderModels', () => {
         expect(models).toEqual([{ id: 'gemini-x', label: 'Gemini X' }]);
         expect(fetch).toHaveBeenCalledWith('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
             headers: { 'x-goog-api-key': 'sk-test' },
+            redirect: 'error',
         });
     });
 
@@ -78,7 +82,10 @@ describe('listProviderModels', () => {
 
         await listProviderModels(connection({ apiKey: async () => 'fresh-token' }), fetch);
 
-        expect(fetch.mock.calls[0][1]).toEqual({ headers: { Authorization: 'Bearer fresh-token' } });
+        expect(fetch.mock.calls[0][1]).toEqual({
+            headers: { Authorization: 'Bearer fresh-token' },
+            redirect: 'error',
+        });
     });
 
     it('fails with the HTTP status when the provider refuses, and never repeats the key', async () => {
@@ -90,6 +97,23 @@ describe('listProviderModels', () => {
             statusCode: 502,
         });
         await expect(listProviderModels(connection({}), fetch)).rejects.not.toThrow(/sk-test/);
+    });
+
+    it('never follows a redirect, so a key header cannot be carried to another host', async () => {
+        const fetch = fetchReturning({ data: [] });
+
+        await listProviderModels(connection({}), fetch);
+
+        expect(fetch.mock.calls[0][1]).toMatchObject({ redirect: 'error' });
+    });
+
+    it('reports a refused redirect as the provider being unreachable, without the key', async () => {
+        const fetch = jest.fn().mockRejectedValue(new TypeError('fetch failed: unexpected redirect sk-test'));
+
+        const failure = listProviderModels(connection({}), fetch);
+
+        await expect(failure).rejects.toMatchObject({ name: 'ProviderError', statusCode: 502 });
+        await expect(failure).rejects.not.toThrow(/sk-test/);
     });
 
     it('needs an address for an OpenAI-compatible connection', async () => {

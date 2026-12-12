@@ -1,10 +1,12 @@
-import { app, BrowserWindow, ipcMain, net, protocol, session, shell, utilityProcess } from 'electron';
+import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, session, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { platformFor } from './platform';
 import { APP_ORIGIN, contentSecurityPolicy, createAppResolver, parseByteRange } from './protocol/app-protocol';
+import { handleSecretRequest } from './secrets/secret-channel';
+import { createSecretVault, SecretVault } from './secrets/secret-vault';
 import { localServiceSpec, resolveLocalServiceEntry } from './service/local-service';
 import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
@@ -57,6 +59,7 @@ let supervisor: SidecarSupervisor | null = null;
 let win: BrowserWindow | null = null;
 let quitting = false;
 let localeStore: LocaleStore;
+let secretVault: SecretVault; // built once the app is ready; only this process decrypts Provider secrets (ADR 0010)
 
 app.on('second-instance', () => {
     if (win) {
@@ -169,6 +172,11 @@ async function startLocalService(): Promise<void> {
             dataDir,
             log,
             extraOrigins: devUiUrl ? [new URL(devUiUrl).origin] : [],
+            // the Local Service asks for Provider secrets here (never in its env or arguments); nothing reaches the renderer
+            onMessage: async (message, reply) => {
+                const answer = await handleSecretRequest(secretVault, message);
+                if (answer) reply(answer);
+            },
         }),
         { log, ...(smoke && process.env.DOZU_SMOKE_FAST ? { readyTimeoutMs: 8000, backoffMs: [100], maxStartAttempts: 2 } : {}) },
     );
@@ -252,6 +260,7 @@ ipcMain.on('dozu:retry', (e) => {
 if (gotLock) {
     void app.whenReady().then(async () => {
         localeStore = new LocaleStore(dataDir, LOCALES, DEFAULT_LOCALE);
+        secretVault = createSecretVault({ safeStorage, file: path.join(dataDir, 'provider-secrets.json') });
         log(`Dozu starting; data dir ${dataDir}; platform ${platform.id}`);
         registerAppProtocol(() => supervisor?.info().baseUrl ?? '');
         // only the UI may use the camera/microphone (recording a material); nothing else is granted

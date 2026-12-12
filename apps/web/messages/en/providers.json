@@ -1,0 +1,111 @@
+{
+    "providers": {
+        "title": "AI Providers",
+        "subtitle": "Connect the AI service Dozu uses to make flashcards, quizzes and notes. Your keys are stored encrypted on this computer.",
+        "addConnection": "Add a provider",
+        "loadError": "Could not load your AI providers.",
+        "retry": "Try again",
+        "noProviderToast": {
+            "title": "No AI provider is set up",
+            "description": "Connect a provider to generate content.",
+            "action": "Set up a provider"
+        },
+        "empty": {
+            "title": "Connect an AI provider",
+            "description": "Dozu uses the AI provider you choose. Pick one to get started.",
+            "apiKeyGroup": "Use an API key",
+            "localGroup": "Use a model on this computer"
+        },
+        "secretStorageBanner": {
+            "title": "API keys cannot be stored on this computer",
+            "description": "This computer cannot encrypt secrets, so providers that need an API key cannot be added. Local providers such as Ollama and LM Studio still work."
+        },
+        "card": {
+            "keyHint": "Key {hint}",
+            "noKey": "No key",
+            "address": "Address {address}",
+            "default": "Default",
+            "makeDefault": "Use as default",
+            "needsReentering": "Needs re-entering",
+            "needsReenteringHelp": "The saved key can no longer be read on this computer. Remove this provider and add it again.",
+            "test": "Test",
+            "testing": "Testing...",
+            "testOk": "Connected. {count, plural, =0 {No models found.} one {# model found.} other {# models found.}}",
+            "testFailed": "Test failed: {message}",
+            "remove": "Remove",
+            "defaultFor": "Default provider"
+        },
+        "modelPicker": {
+            "label": "Model",
+            "placeholder": "Choose a model",
+            "prompt": "Choose a model to start using this provider.",
+            "noModelsLocal": "No models found. Pull a model in Ollama/LM Studio first.",
+            "noModels": "No models found for this provider.",
+            "listError": "Could not list the models: {message}",
+            "saveFailed": "Could not save the model: {message}",
+            "saved": "Now using {model}."
+        },
+        "add": {
+            "title": "Add an AI provider",
+            "chooseDescription": "Choose the provider you want to connect.",
+            "formDescription": "Enter the details for {provider}.",
+            "back": "Back",
+            "cancel": "Cancel",
+            "test": "Test connection",
+            "testing": "Testing...",
+            "save": "Save",
+            "saving": "Saving...",
+            "label": "Name",
+            "labelPlaceholder": "{provider}",
+            "apiKey": "API key",
+            "apiKeyPlaceholder": "Paste your key",
+            "apiKeyPrivacy": "Stored encrypted on this computer. It is never shown again.",
+            "baseUrl": "Address",
+            "baseUrlHelp": "The address of the server, for example http://localhost:11434/v1",
+            "optionalApiKey": "API key (optional)",
+            "makeDefault": "Use this provider by default",
+            "modelsFound": "Models found",
+            "moreModels": "and {count} more",
+            "saveFailed": "Could not save: {message}",
+            "secretStorageUnavailable": "This computer cannot encrypt secrets, so an API key cannot be saved. Use a local provider instead.",
+            "saved": "{provider} is connected. Choose a model to start using it."
+        },
+        "remove": {
+            "title": "Remove {label}?",
+            "description": "The API key is deleted from this computer. You can add the provider again later.",
+            "descriptionLocal": "Dozu will stop using this provider. You can add it again later.",
+            "cancel": "Cancel",
+            "confirm": "Remove",
+            "removing": "Removing...",
+            "failed": "Could not remove the provider: {message}",
+            "removed": "{label} was removed."
+        },
+        "presets": {
+            "openai": {
+                "hint": "Create a key at platform.openai.com. Usage is billed to your OpenAI account."
+            },
+            "anthropic": {
+                "hint": "Create a key in the Anthropic Console. A Claude.ai subscription cannot be used here."
+            },
+            "google": {
+                "hint": "Create a key in Google AI Studio.",
+                "freeTierWarning": "On Google's free tier, human reviewers may read your prompts and replies. Do not send sensitive, confidential or personal information. A paid key does not have this limit."
+            },
+            "openrouter": {
+                "hint": "Create a key at openrouter.ai. Usage is billed to your OpenRouter credits."
+            },
+            "ollama": {
+                "hint": "Start Ollama, then pull a model, for example: ollama pull llama3.2"
+            },
+            "lmStudio": {
+                "hint": "In LM Studio, load a model and start the local server."
+            },
+            "llamaCpp": {
+                "hint": "Start llama-server with a model on this port."
+            },
+            "openaiCompatible": {
+                "hint": "Any server that speaks the OpenAI chat API. An address is required; a key is optional."
+            }
+        }
+    }
+}
