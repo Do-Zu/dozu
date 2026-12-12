@@ -30,11 +30,8 @@ Run these from the repository root in Windows PowerShell, macOS or Linux:
 
 ```text
 pnpm install --frozen-lockfile --ignore-scripts
-pnpm verify:toolchain
-pnpm verify:workspace
 pnpm dev
 pnpm build
-pnpm package
 ```
 
 - `dev:web` and `dev:api` run each application on its own.
@@ -43,11 +40,11 @@ pnpm package
 
 ## Packaging and running
 
-- `package` builds both JavaScript applications and creates the standalone website at `apps/web/.package`. It does not produce a desktop installer or a self-contained API runtime.
-- `package:web` selects the website.
-- `start:web` launches that artifact with a default `localhost` bind.
+- `build` compiles the website and the API. It does not produce a desktop installer or a self-contained API runtime.
+- `start:web` serves the built website with `next start`.
+- The website's Docker image (`docker build -f apps/web/Dockerfile .`) is the only build that makes Next's standalone server (`NEXT_STANDALONE=1`).
 - `start:api` starts the compiled API output using the workspace dependencies.
-- Supply `PORT` and `HOSTNAME` for the website, and the required API configuration, through your shell or supervisor.
+- Supply `PORT` for the website, and the required API configuration, through your shell or supervisor.
 
 ### Desktop data directory
 

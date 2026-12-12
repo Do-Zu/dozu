@@ -5,7 +5,9 @@ const isDesktopTarget = process.env.DOZU_TARGET === 'desktop';
 
 /** @type {import('next').NextConfig} */
 const websiteConfig = {
-    output: 'standalone',
+    // Only the Docker image asks for the standalone server. On Windows its output links back into node_modules, and
+    // Next 14 empties .next by following links, so the next build or dev run would delete the installed packages.
+    output: process.env.NEXT_STANDALONE === '1' ? 'standalone' : undefined,
     experimental: { outputFileTracingRoot: require('path').resolve(__dirname, '../..') },
     reactStrictMode: false,
     env: {},
