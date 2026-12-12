@@ -10,12 +10,11 @@ import {
     type ParentPortLike,
     type SecretStore,
 } from './secretStore';
+import { PROVIDERS } from './providers';
 import { createStoredProviderResolver } from './storedProviderResolver';
-import type { ProviderKind } from './types';
 
-const PROVIDER_KINDS: readonly ProviderKind[] = ['openai', 'anthropic', 'google', 'openrouter', 'openai-compatible'];
-
-const isProviderKind = (value: string): value is ProviderKind => (PROVIDER_KINDS as readonly string[]).includes(value);
+/** What a developer can point the Website build at: everything that needs no sign-in. */
+const DEV_KINDS = PROVIDERS.filter(provider => provider.auth !== 'oauth').map(provider => provider.kind);
 
 export interface InstalledProviderResolver {
     /** `stored`: the Learner's connections. `dev-env`: one connection from DOZU_DEV_AI_*. `none`: the default stays. */
@@ -52,9 +51,9 @@ export function installProviderResolver({
     const kind = env.DOZU_DEV_AI_KIND;
     if (kind) {
         const model = env.DOZU_DEV_AI_MODEL;
-        if (!isProviderKind(kind) || !model) {
+        if (!DEV_KINDS.includes(kind) || !model) {
             logger.warn(
-                `AI providers: DOZU_DEV_AI_KIND needs one of ${PROVIDER_KINDS.join(', ')} and DOZU_DEV_AI_MODEL; ignoring it`
+                `AI providers: DOZU_DEV_AI_KIND needs one of ${DEV_KINDS.join(', ')} and DOZU_DEV_AI_MODEL; ignoring it`
             );
             return { mode: 'none' };
         }

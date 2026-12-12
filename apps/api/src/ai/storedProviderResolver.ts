@@ -98,7 +98,7 @@ export function createStoredProviderResolver({
             const connection = toConnection(row, secrets);
             return {
                 model: await createLanguageModel(connection, modelId),
-                capabilities: defaultCapabilities(connection),
+                capabilities: defaultCapabilities(connection, modelId),
                 selection: { connectionId: row.id, modelId },
             };
         },
