@@ -43,7 +43,7 @@
             "reviewKnowledge": "Review your knowledge.",
             "noFlashcardsAvailable": "No Flashcards Available",
             "noFlashcardsToStudy": "No Flashcards to Study",
-            "noFlashcardsAvailableBody": "There are no flashcards available for learning at the moment. Please check back later or contact your teacher.",
+            "noFlashcardsAvailableBody": "There are no flashcards available for learning at the moment. Add flashcards to a topic, then come back to study them.",
             "noFlashcardsToStudyBody": "You don't have any flashcards scheduled for review right now. Come back later when new cards are available.",
             "sessionSummaryTitle": "Session Summary",
             "cardsReviewedLabel": "Cards Reviewed:",
