@@ -1,11 +1,13 @@
-import React, { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, ChevronDown, ChevronUp, Copy, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Copy, LocateFixed, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ITranscriptSegment } from '../../../../types';
 import transcriptUtils from '../../../../utils/transcript.utils';
+import { useTopicWorkspace } from '../../../../context/TopicWorkspaceContext';
+import useFollowTranscript from '../../../../hooks/media/useFollowTranscript';
 
 interface Props {
     transcript: ITranscriptSegment[];
@@ -38,6 +40,7 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
     const t = useTranslations('transcript');
     const rootRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
     const [query, setQuery] = useState('');
     const [step, setStep] = useState(0);
     const [copied, setCopied] = useState(false);
@@ -51,16 +54,28 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
     // `step` counts presses of next and previous, so it wraps around in both directions.
     const current = total ? ((step % total) + total) % total : 0;
 
+    useImperativeHandle(ref, () => listRef.current as HTMLDivElement);
+    const { getCurrentPosition, selectingContentText } = useTopicWorkspace();
+    const follow = useFollowTranscript({
+        panelRef: listRef,
+        transcript,
+        getCurrentTime: getCurrentPosition,
+        isMenuOpen: !!selectingContentText,
+    });
+    const { stopAutoScroll } = follow;
+
     // Scrolls the list alone: scrollIntoView would also move the panels around it.
     useEffect(() => {
         const mark = rootRef.current?.querySelector('mark[data-active]');
         const list = mark?.closest('[data-transcript-list]');
         if (!mark || !list) return;
+        // following playback would pull the Learner away from the match they went to
+        stopAutoScroll();
         const markBox = mark.getBoundingClientRect();
         const listBox = list.getBoundingClientRect();
         if (markBox.top >= listBox.top && markBox.bottom <= listBox.bottom) return;
         list.scrollTop += markBox.top - listBox.top - list.clientHeight / 2;
-    }, [query, current]);
+    }, [query, step, stopAutoScroll]);
 
     useEffect(() => {
         if (!copied) return;
@@ -76,7 +91,8 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
     }
 
     function move(by: number) {
-        setStep(current + by);
+        // every press moves `step`, so that with a single match it still goes back to it
+        setStep((previous) => previous + by);
     }
 
     function onSearchKeyDown(event: React.KeyboardEvent) {
@@ -154,6 +170,17 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
                     <ChevronDown />
                 </Button>
                 <Button
+                    variant={follow.autoScroll ? 'secondary' : 'ghost'}
+                    size="icon-sm"
+                    className="rounded-md"
+                    onClick={follow.toggleAutoScroll}
+                    aria-pressed={follow.autoScroll}
+                    aria-label={t('autoScroll')}
+                    title={t('autoScroll')}
+                >
+                    <LocateFixed />
+                </Button>
+                <Button
                     variant="ghost"
                     size="icon-sm"
                     className="rounded-md"
@@ -165,7 +192,7 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
                 </Button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto py-1" ref={ref} data-transcript-list>
+            <div className="min-h-0 flex-1 overflow-y-auto py-1" ref={listRef} data-transcript-list>
                 {transcript.map((segment, index) => {
                     const activeIndex = current - matchesBefore;
                     matchesBefore += matches[index].length;
@@ -173,7 +200,8 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
                         <div
                             key={index}
                             data-start-time={segment.startTime}
-                            className="cursor-pointer rounded-lg px-3 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            aria-current={index === follow.currentIndex || undefined}
+                            className="cursor-pointer rounded-lg px-3 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current]:bg-primary/15"
                             role="button"
                             tabIndex={0}
                             onClick={() => onSegmentClick(segment.startTime)}
