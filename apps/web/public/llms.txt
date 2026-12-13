@@ -15,7 +15,6 @@ With Dozu, students and professionals can combine flashcards, interactive lesson
 ## Learning Methodologies in Dozu
 
 - **Flashcards & Spaced Repetition** – Scientifically proven method for better retention.  
-- **Class-Based Learning** – Structured lessons and modular course design.  
 - **Progress-Based Learning** – Content adapts as your knowledge grows.  
 - **Interactive Multimedia** – Videos, quizzes, and engaging exercises.  
 - **Schedule Management** – Organize study time efficiently with built-in reminders.  

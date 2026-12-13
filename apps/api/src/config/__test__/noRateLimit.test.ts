@@ -11,9 +11,6 @@ import path from 'node:path';
  */
 jest.setTimeout(60_000);
 
-// nanoid ships as ESM only, which Jest cannot load; some route modules import it and nothing here calls it.
-jest.mock('nanoid', () => ({ nanoid: () => 'id', customAlphabet: () => () => 'id' }));
-
 jest.mock('@/utils/logger', () => ({
     __esModule: true,
     default: { info: jest.fn(), error: jest.fn(), warn: jest.fn(), debug: jest.fn() },

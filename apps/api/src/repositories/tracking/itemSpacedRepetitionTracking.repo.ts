@@ -36,22 +36,6 @@ class ItemSpacedRepetitionTrackingRepo {
             .delete(itemSpacedRepetitionTrackingTable)
             .where(eq(itemSpacedRepetitionTrackingTable.topicId, topicId));
     }
-
-    public async deleteTrackingRecordsByTopicsAndUser(
-        { topicIds, userId }: { topicIds: number[]; userId: number },
-        tx?: Transaction
-    ) {
-        if (topicIds.length === 0) return;
-        const executor = tx ?? db;
-        await executor
-            .delete(itemSpacedRepetitionTrackingTable)
-            .where(
-                and(
-                    inArray(itemSpacedRepetitionTrackingTable.topicId, topicIds),
-                    eq(itemSpacedRepetitionTrackingTable.userId, userId)
-                )
-            );
-    }
 }
 
 export default new ItemSpacedRepetitionTrackingRepo();
