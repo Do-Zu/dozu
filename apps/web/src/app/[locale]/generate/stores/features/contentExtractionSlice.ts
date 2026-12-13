@@ -1,10 +1,11 @@
 import axios from 'axios';
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { EXTRACTION_TAB, ExtractionTab, ResourceContentType, RESOURCE_CONTENT_TYPE } from '../../constants/resource';
-import { STATUS_CODE } from '@/utils/constants/http';
 import { safeDestructure } from '@/utils';
+import { transcriptErrorMessage } from '../../../home/components/actions/helper/helper';
+import { resourceService } from '../../../home/components/actions/services/contentCreation.service';
+import { IYoutubeCaptionSegment } from '../../../home/components/actions/types/resource.type';
 
-export const BASE_API_YOUTUBE = '/api/youtube/transcript?videoId=';
 export const BASE_API_EXTRACT_WEBSITE = '/api/website-content';
 
 interface IEmbedVideoInfo {
@@ -16,14 +17,14 @@ interface IEmbedVideoInfo {
 }
 export interface VideoInfo {
     title: string;
-    thumbnailUrl: string;
-    videoId: string;
-    duration: number;
-    embed: IEmbedVideoInfo;
+    thumbnailUrl?: string;
+    videoId?: string;
+    duration?: number;
+    embed?: IEmbedVideoInfo;
 }
 
-export interface TranscriptSegment {
-    text: string;
+/** A caption line as the Local Service returns it; saving a video needs these fields as well. */
+export interface TranscriptSegment extends IYoutubeCaptionSegment {
     startTime: number;
     duration: number;
 }
@@ -76,28 +77,22 @@ export const extractYouTubeTranscript = createAsyncThunk(
     'contentExtraction/extractYouTubeTranscript',
     async (videoId: string, { rejectWithValue }) => {
         try {
-            const { data, status } = await axios.get(`${BASE_API_YOUTUBE}${videoId}`);
-
-            if (status !== STATUS_CODE.OK) {
-                throw new Error(data.error || 'Failed to fetch transcript');
-            }
-
-            const { transcript, transcriptSegments, metadata: rawMetadata } = data;
-            const metadata = rawMetadata ?? {};
+            // the same Local Service route, and the same mapping, as the home page's Paste dialog
+            const video = await resourceService.handleGetInfoVideo({
+                pastedUrl: `https://www.youtube.com/watch?v=${videoId}`,
+            });
 
             return {
-                transcript,
-                transcriptSegments: transcriptSegments || [],
-                metadata: {
-                    ...metadata,
-                    videoId,
-                },
+                transcript: video.content ?? '',
+                transcriptSegments: video.segments.map((segment) => ({
+                    ...segment,
+                    startTime: segment.startSecond,
+                    duration: segment.duration ?? 0,
+                })),
+                metadata: video.videoInfo,
             };
-        } catch (err: Error | any) {
-            return rejectWithValue(
-                err.message ||
-                    'Failed to fetch transcript. This video might not have captions available or might be private.',
-            );
+        } catch (error) {
+            return rejectWithValue(transcriptErrorMessage(error));
         }
     },
 );
@@ -166,10 +161,10 @@ const contentExtractionSlice = createSlice({
             })
             .addCase(extractYouTubeTranscript.fulfilled, (state, action) => {
                 state.isLoading = false;
-                state.extractedContent = action.payload?.transcript;
+                state.extractedContent = action.payload.transcript;
                 state.videoInfo = action.payload.metadata;
                 state.contentType = RESOURCE_CONTENT_TYPE.YOUTUBE;
-                state.transcriptSegments = action.payload.transcriptSegments || [];
+                state.transcriptSegments = action.payload.transcriptSegments;
             })
             .addCase(extractYouTubeTranscript.rejected, (state, action) => {
                 state.isLoading = false;

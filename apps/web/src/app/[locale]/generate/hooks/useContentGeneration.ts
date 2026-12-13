@@ -45,6 +45,7 @@ export const useContentGeneration = ({ sseData, sseStatus }: UseContentGeneratio
         inputUrl,
         contentType: contentTypeResourceImport,
         videoInfo,
+        transcriptSegments,
     } = useCardImportSelector((state) => safeDestructure(state.contentExtraction));
 
     const { importMethod, files: filesImport } = safeDestructure(useCardImportSelector((state) => state.importDialog));
@@ -152,6 +153,7 @@ export const useContentGeneration = ({ sseData, sseStatus }: UseContentGeneratio
                     const youtubePayload: YoutubeResourcePayload = {
                         url: inputUrl,
                         videoInfo,
+                        segments: transcriptSegments,
                         lengthContent: extractedContent.length,
                         content: extractedContent || null,
                         wordCount: countWords(extractedContent),
