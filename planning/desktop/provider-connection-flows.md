@@ -54,9 +54,10 @@ sequenceDiagram
     M->>P: Exchange code + verifier for tokens
     P-->>M: Access and refresh token
     M->>M: Encrypt tokens with safeStorage, store the blob
-    M-->>UI: Connected (no secret crosses to the renderer)
-    UI->>S: GET /api/ai/models
-    S-->>UI: Models for this connection
+    M-->>UI: Signed in: an id for the stored tokens (no secret crosses to the renderer)
+    UI->>S: POST /api/ai/connections with that id
+    S->>M: Ask for the access token
+    S-->>UI: The new connection and its models
 ```
 
 GitHub Copilot is the same shape but through a GitHub OAuth App; whether it uses a loopback callback or the device flow is still open (research, open question 3).

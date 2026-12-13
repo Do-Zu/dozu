@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { findPreset } from '@/constants/providerPresets';
 import { toast } from '@/hooks/use-toast';
 import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView, ProviderModel } from '@/types/ai/providerConnection';
@@ -27,7 +28,7 @@ const ModelPicker = ({ connection, modelsState, onSelectModel }: ModelPickerProp
         selectedModel && !models.some((model) => model.id === selectedModel)
             ? [{ id: selectedModel }, ...models]
             : models;
-    const isLocalRunner = connection.kind === 'openai-compatible';
+    const isLocalRunner = findPreset(connection.kind)?.authMode === 'local';
     const isUnavailable = connection.status === 'secret_missing';
 
     const handleChange = async (modelId: string) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import type { ProviderPreset } from '@/constants/providerPresets';
 import { toast } from '@/hooks/use-toast';
 import type { ProviderActionResult } from '@/hooks/ai/useProviderConnections';
+import { getDozuBridge } from '@/lib/desktop-target';
 import type {
     ConnectionTestResult,
     ConnectionView,
@@ -30,10 +31,12 @@ import {
     isConnectionFormComplete,
     type ConnectionFormValues,
 } from '@/utils/ai/buildConnectionPayload';
+import { signInAndSave } from '@/utils/ai/signInAndSave';
 import ApiKeyForm from './ApiKeyForm';
 import ConnectionTestResultMessage from './ConnectionTestResultMessage';
 import LocalAddressForm from './LocalAddressForm';
 import ProviderPresetPicker from './ProviderPresetPicker';
+import SignInForm from './SignInForm';
 
 interface AddConnectionDialogProps {
     isOpen: boolean;
@@ -55,7 +58,7 @@ const startForm = (preset: ProviderPreset, hasConnections: boolean): ConnectionF
 });
 
 /**
- * Step 1 picks a Provider, step 2 asks for its key or address. The body is mounted only while the dialog is open,
+ * Step 1 picks a Provider, step 2 asks for its key or address, or signs in. The body is mounted only while the dialog is open,
  * so everything the Learner typed (the key included) is dropped when the dialog closes, is cancelled or has saved.
  */
 const AddConnectionDialog = ({ isOpen, onOpenChange, ...bodyProps }: AddConnectionDialogProps) => {
@@ -92,6 +95,10 @@ const AddConnectionDialogBody = ({
     const [isSaving, setIsSaving] = useState<boolean>(false);
 
     const isBusy = isTesting || isSaving;
+    const isSignIn = preset?.authMode === 'sign-in';
+
+    // Closing the dialog while the browser is open stops the sign-in. Does nothing when none is running.
+    useEffect(() => () => void getDozuBridge()?.signIn?.cancel(), []);
 
     const changeForm = (changes: Partial<ConnectionFormValues>) => {
         setForm((current) => ({ ...current, ...changes }));
@@ -121,6 +128,29 @@ const AddConnectionDialogBody = ({
         setSaveError(null);
         setTestResult(await onTest(buildTestPayload(preset, form)));
         setIsTesting(false);
+    };
+
+    const handleSignIn = async () => {
+        const bridge = getDozuBridge()?.signIn;
+        if (!preset || !bridge) return;
+        setIsSaving(true);
+        setSaveError(null);
+        const outcome = await signInAndSave(bridge, preset, form, onSave);
+        setIsSaving(false);
+
+        if (outcome.ok) {
+            toast({ description: t('add.saved', { provider: outcome.connection.label }) });
+            onClose();
+            return;
+        }
+
+        if (outcome.step === 'save') setSaveError(t('add.saveFailed', { message: outcome.message }));
+        else if (outcome.error === 'unavailable') setSaveError(t('add.signInUnavailable'));
+        else if (outcome.error !== 'cancelled') {
+            setSaveError(
+                outcome.message ? t('add.signInFailedWith', { message: outcome.message }) : t('add.signInFailed'),
+            );
+        }
     };
 
     const handleSave = async () => {
@@ -163,7 +193,7 @@ const AddConnectionDialogBody = ({
             className="space-y-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (isComplete && !isBusy) void handleSave();
+                if (isComplete && !isBusy) void (isSignIn ? handleSignIn() : handleSave());
             }}
         >
             <DialogHeader>
@@ -182,7 +212,9 @@ const AddConnectionDialogBody = ({
                 />
             </div>
 
-            {preset.authMode === 'api-key' ? (
+            {isSignIn ? (
+                <SignInForm preset={preset} isSigningIn={isSaving} />
+            ) : preset.authMode === 'api-key' ? (
                 <ApiKeyForm
                     preset={preset}
                     apiKey={form.apiKey}
@@ -224,19 +256,31 @@ const AddConnectionDialogBody = ({
                     {t('add.back')}
                 </Button>
                 <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                    <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-                        {t('add.cancel')}
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => void handleTest()}
-                        disabled={!isComplete || isBusy}
-                    >
-                        {isTesting ? t('add.testing') : t('add.test')}
-                    </Button>
+                    {isSignIn && isSaving ? (
+                        <Button type="button" variant="outline" onClick={() => void getDozuBridge()?.signIn?.cancel()}>
+                            {t('add.cancelSignIn')}
+                        </Button>
+                    ) : (
+                        <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+                            {t('add.cancel')}
+                        </Button>
+                    )}
+                    {!isSignIn && (
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => void handleTest()}
+                            disabled={!isComplete || isBusy}
+                        >
+                            {isTesting ? t('add.testing') : t('add.test')}
+                        </Button>
+                    )}
                     <Button type="submit" disabled={!isComplete || isBusy}>
-                        {isSaving ? t('add.saving') : t('add.save')}
+                        {isSignIn
+                            ? t('add.signIn', { provider: preset.displayName })
+                            : isSaving
+                              ? t('add.saving')
+                              : t('add.save')}
                     </Button>
                 </div>
             </DialogFooter>

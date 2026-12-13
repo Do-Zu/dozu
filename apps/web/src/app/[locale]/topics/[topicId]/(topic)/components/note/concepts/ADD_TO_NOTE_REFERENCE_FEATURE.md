@@ -127,7 +127,7 @@ Adapters:
 
 | Adapter                | `getCurrentTime()` implementation                                 |
 | ---------------------- | ----------------------------------------------------------------- |
-| `YoutubePlayerAdapter` | `return this.player.getCurrentTime() \|\| 0`                      |
+| `YoutubeEmbedPlayer`   | the last `currentTime` the embedded player reported          |
 | `VideoPlayerAdapter`   | `return this.playerRef.current?.currentTime \|\| 0`               |
 | `AudioPlayerAdapter`   | `return this.audioRef.current?.audio.current?.currentTime \|\| 0` |
 
@@ -376,7 +376,7 @@ Stored HTML fragment:
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `context/TopicWorkspaceContext.tsx`                          | Added `selectionContentTimestampRef`, `setSelectionContentTimestamp`; updated `getContentReference()` to prefer DOM timestamp; exposed both in context value |
 | `media/core/MediaPlayerController.ts`                        | Added `getCurrentTime(): number` to interface                                                                                                                |
-| `media/core/youtube/YoutubePlayerAdapter.ts`                 | Implemented `getCurrentTime()` via `this.player.getCurrentTime()`                                                                                            |
+| `media/core/youtube/YoutubeEmbedPlayer.ts`                   | `getCurrentTime()` returns the time the embed last reported                                                                                                  |
 | `media/core/video/VideoPlayerAdapter.ts`                     | Implemented `getCurrentTime()` via `this.playerRef.current?.currentTime`                                                                                     |
 | `media/core/audio/AudioPlayerAdapter.ts`                     | Implemented `getCurrentTime()` via `this.audioRef.current?.audio.current?.currentTime`                                                                       |
 | `hooks/media/useMediaPlayer.tsx`                             | Exposed `controllerRef` in return value                                                                                                                      |

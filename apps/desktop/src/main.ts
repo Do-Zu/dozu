@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, session, shell, utilityProcess } from 'electron';
+import { app, BrowserWindow, clipboard, ipcMain, net, protocol, safeStorage, session, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -6,7 +6,12 @@ import { pathToFileURL } from 'node:url';
 import { platformFor } from './platform';
 import { APP_ORIGIN, contentSecurityPolicy, createAppResolver, parseByteRange } from './protocol/app-protocol';
 import { handleSecretRequest } from './secrets/secret-channel';
-import { createSecretVault, SecretVault } from './secrets/secret-vault';
+import { createSecretVault } from './secrets/secret-vault';
+import { resolveCopilotRuntimePath } from './service/copilot-runtime';
+import { SIGN_IN_PROVIDERS } from './signin';
+import { createSignInController } from './signin/signin-controller';
+import { registerSignInIpc } from './signin/signin-ipc';
+import { createSignInVault, SignInVault } from './signin/signin-vault';
 import { localServiceSpec, resolveEmbeddingModelDir, resolveLocalServiceEntry } from './service/local-service';
 import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
@@ -14,6 +19,7 @@ import { SidecarInfo, SidecarStoppedError } from './supervisor/types';
 import { errorPage, startingPage } from './window/error-page';
 import { launchConfigFor } from './window/launch-config';
 import { isAllowedNavigation } from './window/navigation';
+import { withAppReferer, YOUTUBE_EMBED_URLS } from './window/youtube-referer';
 
 const LOCALES = ['en', 'vi'] as const;
 const DEFAULT_LOCALE = 'en';
@@ -59,7 +65,7 @@ let supervisor: SidecarSupervisor | null = null;
 let win: BrowserWindow | null = null;
 let quitting = false;
 let localeStore: LocaleStore;
-let secretVault: SecretVault; // built once the app is ready; only this process decrypts Provider secrets (ADR 0010)
+let secretVault: SignInVault; // built once the app is ready; only this process decrypts Provider secrets (ADR 0010)
 
 app.on('second-instance', () => {
     if (win) {
@@ -172,6 +178,7 @@ async function startLocalService(): Promise<void> {
             dataDir,
             log,
             embeddingModelDir: resolveEmbeddingModelDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }),
+            copilotRuntimePath: resolveCopilotRuntimePath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }),
             extraOrigins: devUiUrl ? [new URL(devUiUrl).origin] : [],
             // the Local Service asks for Provider secrets here (never in its env or arguments); nothing reaches the renderer
             onMessage: async (message, reply) => {
@@ -261,12 +268,28 @@ ipcMain.on('dozu:retry', (e) => {
 if (gotLock) {
     void app.whenReady().then(async () => {
         localeStore = new LocaleStore(dataDir, LOCALES, DEFAULT_LOCALE);
-        secretVault = createSecretVault({ safeStorage, file: path.join(dataDir, 'provider-secrets.json') });
+        secretVault = createSignInVault({
+            vault: createSecretVault({ safeStorage, file: path.join(dataDir, 'provider-secrets.json') }),
+            providers: SIGN_IN_PROVIDERS,
+            dataDir,
+        });
+        registerSignInIpc({
+            ipcMain,
+            controller: createSignInController({ vault: secretVault, providers: SIGN_IN_PROVIDERS, dataDir }),
+            openExternal: (url) => shell.openExternal(url),
+            writeClipboard: (text) => clipboard.writeText(text),
+            devUiUrl,
+        });
         log(`Dozu starting; data dir ${dataDir}; platform ${platform.id}`);
         registerAppProtocol(() => supervisor?.info().baseUrl ?? '');
-        // only the UI may use the camera/microphone (recording a material); nothing else is granted
+        // only the UI may use the camera/microphone (recording a material) and write to the clipboard
+        // (copy buttons; reading it is not granted); nothing else is granted
+        const uiPermissions = ['media', 'clipboard-sanitized-write'];
         session.defaultSession.setPermissionRequestHandler((wc, permission, cb) =>
-            cb(permission === 'media' && wc.getURL().startsWith(APP_ORIGIN + '/')),
+            cb(uiPermissions.includes(permission) && wc.getURL().startsWith(APP_ORIGIN + '/')),
+        );
+        session.defaultSession.webRequest.onBeforeSendHeaders({ urls: YOUTUBE_EMBED_URLS }, (details, callback) =>
+            callback({ requestHeaders: withAppReferer(details.requestHeaders) }),
         );
         showStatus(startingPage());
         await startLocalService();

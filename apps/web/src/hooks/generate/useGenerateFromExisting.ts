@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import usePost from '@/hooks/usePost';
 import { useEventSource } from '@/hooks/useEventSource';
-import { compressContent } from '@/utils/compress';
 import { toast } from '@/hooks/use-toast';
 import { ApiResponsePubGenContent, ISseData } from '@/types/generate';
 import { URL_API_GENERATE } from '@/utils/constants/generate';
@@ -53,9 +52,8 @@ export function useGenerateFromExisting() {
 
     const regenerate = async (contentString: string, type: TargetType) => {
         setTargetType(type);
-        const compressed = compressContent(contentString);
         await execute({
-            content: compressed,
+            content: contentString,
             method: 'text',
             type,
         });

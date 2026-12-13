@@ -43,8 +43,9 @@ export const buildConnectionPayload = (preset: ProviderPreset, form: ConnectionF
     return payload;
 };
 
-/** Hosted Providers need a key; local runners need an address. Anything else is optional. */
+/** Hosted Providers need a key; local runners need an address; signing in needs neither. */
 export const isConnectionFormComplete = (preset: ProviderPreset, form: ConnectionFormValues): boolean => {
+    if (preset.authMode === 'sign-in') return true;
     if (preset.authMode === 'api-key') return form.apiKey.trim().length > 0;
     return form.baseUrl.trim().length > 0;
 };

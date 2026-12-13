@@ -40,7 +40,7 @@ class ContentCreationService {
         });
 
         if (isEmpty(transcript)) {
-            transcript = segments.map((segment) => segment.text).join('');
+            transcript = segments.map((segment) => segment.text).join(' ');
         }
 
         const youtubePayload: YoutubeResourcePayload = {

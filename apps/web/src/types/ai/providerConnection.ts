@@ -1,5 +1,5 @@
-/** The kinds of Provider the Local Service can connect to (GET/POST /api/ai/connections). */
-export type ProviderKind = 'openai' | 'anthropic' | 'google' | 'openrouter' | 'openai-compatible';
+/** A kind of Provider the Local Service defines (apps/api/src/ai/providers). */
+export type ProviderKind = string;
 
 export type ProviderAuthType = 'api-key' | 'none' | 'oauth';
 
@@ -22,6 +22,7 @@ export interface ConnectionView {
 export interface ProviderModel {
     id: string;
     label?: string;
+    contextWindow?: number;
 }
 
 export interface SecretStorageStatus {
@@ -54,6 +55,8 @@ export interface TestConnectionPayload {
 export interface CreateConnectionPayload extends TestConnectionPayload {
     label: string;
     makeDefault?: boolean;
+    /** For a sign-in Provider: what the Desktop App's sign-in returned. */
+    signInId?: string;
 }
 
 /** Body of PATCH /api/ai/connections/:id. Changing baseUrl needs apiKey in the same call if the connection uses one. */

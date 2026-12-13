@@ -10,6 +10,7 @@
         "build:main": "tsc -p tsconfig.json",
         "build:ui": "node scripts/build-ui.cjs",
         "start": "electron .",
+        "stage:copilot": "node scripts/stage-copilot-runtime.cjs",
         "smoke": "node scripts/smoke.cjs",
         "smoke:db": "node scripts/db-ownership-smoke.cjs",
         "typecheck": "tsc -p tsconfig.json --noEmit",

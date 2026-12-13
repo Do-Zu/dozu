@@ -22,5 +22,14 @@
             "pageNumberTitle": "Page number",
             "pageInvalid": "Page invalid"
         }
+    },
+    "transcript": {
+        "invalid": "Invalid transcript, please try again.",
+        "search": "Search transcript",
+        "previousMatch": "Previous match",
+        "nextMatch": "Next match",
+        "copy": "Copy transcript",
+        "copied": "Copied",
+        "copyFailed": "Could not copy the transcript."
     }
 }

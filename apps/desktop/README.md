@@ -80,6 +80,16 @@ Without a login, any local process or web page could call the Local Service, so:
 - **Rule for new code:** anything that reaches the Local Service must send the header. Embedding an API URL in
   `<img>`, `<iframe>`, `<audio>` or `window.open` cannot, so fetch the bytes with the header and use a blob URL.
 
+## YouTube
+
+- **Captions** come from YouTube itself, fetched by the Local Service (`apps/api/src/services/youtube`) through
+  `youtubei.js`. It uses YouTube's undocumented player API, so a change on YouTube's side can break it; no key or
+  third-party service is involved. It needs a connection.
+- **Playback** is a plain `<iframe>` controlled by `postMessage` (`YoutubeEmbedPlayer` in `apps/web`). YouTube's
+  IFrame script is deliberately not loaded: it would run next to the launch token, and the CSP refuses it.
+- **Referer:** YouTube answers "Error 153" to an embed without one, and a page at `app://dozu` sends none, so main
+  adds the app's own to embed requests (`src/window/youtube-referer.ts`).
+
 ## One owner of the database folder, and backups (ADR 0008)
 
 PGlite has no locking and never fsyncs, so three layers protect the data folder:
