@@ -78,6 +78,20 @@ describe('the embedded YouTube player', () => {
         vi.useRealTimers();
     });
 
+    it('keeps asking a player that takes long to load', () => {
+        vi.useFakeTimers();
+        const { player, sent } = make();
+
+        const stop = player.listen();
+        vi.advanceTimersByTime(60_000);
+        const sofar = sent.length;
+        vi.advanceTimersByTime(1000);
+
+        expect(sent.length).toBeGreaterThan(sofar);
+        stop();
+        vi.useRealTimers();
+    });
+
     it('stops asking when the player goes away', () => {
         vi.useFakeTimers();
         const { player, sent } = make();

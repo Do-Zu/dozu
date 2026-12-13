@@ -2,7 +2,6 @@ import MediaPlayerController from '../MediaPlayerController';
 
 const YOUTUBE_ORIGIN = 'https://www.youtube.com';
 const ASK_EVERY_MS = 250;
-const ASK_AT_MOST = 40;
 
 export const youtubeEmbedUrl = (videoId: string, pageOrigin: string): string =>
     `${YOUTUBE_ORIGIN}/embed/${encodeURIComponent(videoId)}?${new URLSearchParams({ enablejsapi: '1', origin: pageOrigin })}`;
@@ -36,9 +35,8 @@ export class YoutubeEmbedPlayer implements MediaPlayerController {
      */
     listen(): () => void {
         this.answered = false;
-        let asked = 0;
         const timer = setInterval(() => {
-            if (this.answered || asked++ >= ASK_AT_MOST) {
+            if (this.answered) {
                 clearInterval(timer);
                 return;
             }
