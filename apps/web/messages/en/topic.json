@@ -28,6 +28,7 @@
         "search": "Search transcript",
         "previousMatch": "Previous match",
         "nextMatch": "Next match",
+        "autoScroll": "Auto-scroll",
         "copy": "Copy transcript",
         "copied": "Copied",
         "copyFailed": "Could not copy the transcript."
