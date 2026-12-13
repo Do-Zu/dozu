@@ -10,11 +10,11 @@ import { useTranslations } from 'next-intl';
 import usePost from '@/hooks/usePost';
 import flashcardService from '@/services/flashcard/flashcard.service';
 import toastHelper from '@/utils/toast.helper';
-import { useGenerateFromExisting } from '@/app/[locale]/generate/hooks/useGenerateFromExisting';
+import { useGenerateFromExisting } from '@/hooks/generate/useGenerateFromExisting';
 import { buildContentFromFlashcardsForQuiz } from '@/app/[locale]/question/utils/buildGenPayload';
-import ContentGenerationPreview from '@/app/[locale]/generate/components/ContentGenerationPreview';
-import { useContentGeneration } from '@/app/[locale]/generate/hooks/useContentGeneration';
-import { CONTENT_TYPE_GENERATE } from '@/app/[locale]/generate/types';
+import ContentGenerationPreview from '@/components/generative/ContentGenerationPreview';
+import { useContentGeneration } from '@/hooks/generate/useContentGeneration';
+import { CONTENT_TYPE_GENERATE } from '@/types/generate';
 import { handleConvertToQuestionsSubmitted } from '@/app/[locale]/question/utils/handleConvertToQuestionsSubmitted';
 import { postRequest } from '@/api/api';
 import {
@@ -298,11 +298,9 @@ export default function FlashcardsEdit({
         return (
             <div className="min-h-screen bg-muted px-16 py-7">
                 <ContentGenerationPreview
-                    shouldCreateTopic={false}
                     sseData={sseData}
                     dataGenerated={dataGenerated}
                     setDataGenerated={setDataGenerated}
-                    onSave={handleSaveGeneratedToThisTopic}
                 />
                 <div className="mt-4 flex gap-3">
                     <Button onClick={handleSaveGeneratedToThisTopic} disabled={!canSaveGenerated}>

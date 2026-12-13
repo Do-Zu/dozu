@@ -8,13 +8,6 @@ export interface StreakProgressResult {
     message: string;
 }
 
-export interface LearningStreakData {
-    currentStreak: number;
-    longestStreak: number;
-    lastStudyDate: Date | null;
-    streakActive: boolean;
-}
-
 export const useStreakProgress = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -95,29 +88,10 @@ export const useStreakProgress = () => {
         }
     }, []);
 
-    /**
-     * Get user's learning streak based on progress
-     */
-    const getUserLearningStreak = useCallback(async (userId: string): Promise<LearningStreakData> => {
-        try {
-            setLoading(true);
-            setError(null);
-            const result = await streakProgressService.getUserLearningStreak(userId);
-            return result;
-        } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'Failed to get learning streak';
-            setError(errorMessage);
-            throw err;
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
     return {
         trackLearningActivity,
         trackFlashcardSession,
         trackQuizCompletion,
-        getUserLearningStreak,
         loading,
         error
     };
@@ -143,14 +117,3 @@ export const useQuizStreakTracking = () => {
         error
     };
 };
-
-export const useLearningStreak = () => {
-    const { getUserLearningStreak, loading, error } = useStreakProgress();
-    
-    return {
-        getUserLearningStreak,
-        loading,
-        error
-    };
-};
-

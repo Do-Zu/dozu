@@ -1,6 +1,5 @@
 {
   "EmailAvailability": {
-    "unavailable": "Phiên bản này không hỗ trợ gửi email.",
-    "inviteUnavailable": "Không hỗ trợ gửi lời mời qua email. Hãy chia sẻ liên kết trong thẻ Liên kết mời."
+    "unavailable": "Phiên bản này không hỗ trợ gửi email."
   }
 }

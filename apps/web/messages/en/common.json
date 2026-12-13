@@ -85,8 +85,7 @@
             "createdAt": "Created at",
             "updatedAt": "Updated at",
             "title": "Title",
-            "content": "Content",
-            "noContent": "No content yet"
+            "content": "Content"
         },
         "status": {
             "loading": "Loading...",

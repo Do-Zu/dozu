@@ -9,10 +9,6 @@
             "library": {
                 "title": "Manage Library",
                 "description": "Organize your learning materials, flashcards, and study content."
-            },
-            "generate": {
-                "title": "Generate Content",
-                "description": "Generate content with AI, schedule deep practice, and track spaced repetition progress — all in one unified workspace."
             }
         },
         "currentProcessLearning": {

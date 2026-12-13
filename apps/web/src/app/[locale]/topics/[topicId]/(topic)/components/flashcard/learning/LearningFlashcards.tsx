@@ -8,7 +8,7 @@ import { QuizCard, useQuizMilestones } from '@/app/[locale]/flashcards/learning/
 import { useUserTrackingContext } from '@/contexts/tracking/UserTrackingContext';
 import useFetch from '@/hooks/useFetch';
 import flashcardService, { IFlashcardReviewByAnkiPayload } from '@/services/flashcard/flashcard.service';
-import { useGenerateFromExisting } from '@/app/[locale]/generate/hooks/useGenerateFromExisting';
+import { useGenerateFromExisting } from '@/hooks/generate/useGenerateFromExisting';
 import usePost from '@/hooks/usePost';
 import toastHelper from '@/utils/toast.helper';
 import { isAfter } from 'date-fns';

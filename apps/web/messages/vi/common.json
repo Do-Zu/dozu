@@ -86,8 +86,7 @@
             "createdAt": "Ngày tạo",
             "updatedAt": "Ngày cập nhật",
             "title": "Tiêu đề",
-            "content": "Nội dung",
-            "noContent": "Chưa có nội dung"
+            "content": "Nội dung"
         },
         "status": {
             "loading": "Đang tải...",

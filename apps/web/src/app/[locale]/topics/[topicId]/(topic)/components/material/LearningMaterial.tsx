@@ -58,11 +58,11 @@ export default function LearningMaterial() {
             return (
                 <DataStatus
                     variant="empty"
-                    title="This topic does not have any document. Create a new topic with topic generation feature."
+                    title="This topic does not have any document. Create a new topic from a PDF or a YouTube link on the home page."
                     action={{
-                        label: 'Generate',
+                        label: 'Go to home',
                         onClick() {
-                            router.push(ROUTES.GENERATE);
+                            router.push(ROUTES.HOME);
                         },
                     }}
                 />

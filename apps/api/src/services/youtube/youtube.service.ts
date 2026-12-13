@@ -1,6 +1,6 @@
 import { IYoutubeCaptionSegment, IYoutubeServiceInput, IYoutubeServiceOutput } from '../../types/youtube/youtube.type';
 import transcriptService from '../transcript/transcript.service';
-import { youtubeTacIqService } from './youtube.taciq.service';
+import { youtubeCaptionService } from './youtubeCaption.service';
 
 
 
@@ -10,7 +10,7 @@ interface IYoutubeService {
 
 class YoutubeService implements IYoutubeService {
     public async getTranscript(input: IYoutubeServiceInput): Promise<IYoutubeServiceOutput> {
-        return await youtubeTacIqService.getTranscriptSegment(input);
+        return await youtubeCaptionService.getTranscript(input);
     }
 
     public generateBalanceSegment({

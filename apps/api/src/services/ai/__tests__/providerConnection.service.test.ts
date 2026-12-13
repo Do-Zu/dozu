@@ -11,6 +11,17 @@ jest.mock('@/utils/logger', () => ({
     default: { info: jest.fn(), error: jest.fn(), warn: jest.fn(), debug: jest.fn() },
 }));
 
+// A sign-in Provider stand-in, so these rules are tested without any real one.
+jest.mock('@/ai/providers/chatgpt', () => ({
+    chatgpt: {
+        kind: 'chatgpt',
+        auth: 'oauth',
+        createModel: async () => ({}),
+        listModels: async ({ apiKey }: { apiKey?: string }) => [{ id: `seen-${apiKey}` }],
+        capabilities: () => ({ structured: 'prompt' }),
+    },
+}));
+
 const KEY = 'sk-SECRET-VALUE-1234';
 
 interface Harness {
@@ -21,6 +32,7 @@ interface Harness {
     service: ReturnType<typeof createProviderConnectionService>;
     storage: { available: boolean; reachable: boolean; failPut: boolean; failDelete: boolean };
     failInsert: { error?: Error };
+    failGet: { error?: Error };
     /** Answers the next model-list requests. A function gets the url. */
     answer: (handler: (url: string) => { status: number; body?: unknown } | Error) => void;
 }
@@ -34,6 +46,7 @@ function makeHarness({ withStore = true }: { withStore?: boolean } = {}): Harnes
     const fetched: Harness['fetched'] = [];
     const storage = { available: true, reachable: true, failPut: false, failDelete: false };
     const failInsert: Harness['failInsert'] = {};
+    const failGet: Harness['failGet'] = {};
     let handler: (url: string) => { status: number; body?: unknown } | Error = () => ({ status: 200, body: okModels });
 
     const clearDefault = (except: string) => rows.forEach(row => row.id !== except && (row.isDefault = false));
@@ -95,6 +108,7 @@ function makeHarness({ withStore = true }: { withStore?: boolean } = {}): Harnes
             return { available: storage.available, backend: 'dpapi' };
         },
         get: async id => {
+            if (failGet.error) throw failGet.error;
             const value = secrets.get(id);
             if (value === undefined) throw new SecretStoreError('No secret is stored for this connection', 'missing');
             return { value };
@@ -135,6 +149,7 @@ function makeHarness({ withStore = true }: { withStore?: boolean } = {}): Harnes
         service,
         storage,
         failInsert,
+        failGet,
         answer: next => {
             handler = next;
         },
@@ -828,5 +843,99 @@ describe('no secret ever leaks', () => {
         expect(everything).not.toContain(KEY);
         expect(everything).not.toContain(NEW_KEY);
         expect(everything).not.toContain('sk-SECRET');
+    });
+});
+
+describe('sign-in connections', () => {
+    const signInId = '11111111-1111-4111-8111-111111111111';
+    const signedIn = () => {
+        const h = makeHarness();
+        h.secrets.set(signInId, 'access-token');
+        return h;
+    };
+    const addSignIn = (h: Harness, extra: Record<string, unknown> = {}) =>
+        h.service.add({ kind: 'chatgpt', label: 'My plan', signInId, ...extra });
+
+    it('saves a row under the sign-in id, asking the Provider with the token the Desktop App holds', async () => {
+        const h = signedIn();
+
+        const result = await addSignIn(h);
+
+        expect(result.models).toEqual([{ id: 'seen-access-token' }]);
+        expect(result.connection).toMatchObject({
+            id: signInId,
+            kind: 'chatgpt',
+            authType: 'oauth',
+            keyHint: null,
+            status: 'ok',
+            isDefault: true,
+        });
+        expect(h.calls).toEqual(['insert']);
+    });
+
+    it('refuses an address or a key: a token goes only where the Provider definition says', async () => {
+        const h = signedIn();
+
+        await rejects(addSignIn(h, { baseUrl: 'https://elsewhere.example.com' }), { statusCode: 400 });
+        await rejects(addSignIn(h, { apiKey: KEY }), { statusCode: 400 });
+        expect(h.rows).toEqual([]);
+    });
+
+    it('refuses a sign-in that the Desktop App does not have, or that already has a connection', async () => {
+        const h = makeHarness();
+        await rejects(addSignIn(h), { statusCode: 400, errorCode: 'invalid_input' });
+        await rejects(addSignIn(h, { signInId: 'not-a-uuid' }), { statusCode: 400 });
+
+        const again = signedIn();
+        await addSignIn(again);
+        await rejects(addSignIn(again), { statusCode: 400 });
+        expect(again.rows).toHaveLength(1);
+    });
+
+    it('cannot be tested before signing in, and cannot be given a key or address later', async () => {
+        const h = signedIn();
+        const draft = await h.service.testDraft({ kind: 'chatgpt' });
+        expect(draft).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+
+        await addSignIn(h);
+        await rejects(h.service.update(signInId, { apiKey: KEY }), { statusCode: 400 });
+        await rejects(h.service.update(signInId, { baseUrl: 'https://elsewhere.example.com' }), { statusCode: 400 });
+        await expect(h.service.update(signInId, { label: 'Renamed' })).resolves.toMatchObject({
+            connection: { label: 'Renamed' },
+        });
+    });
+
+    it('tests a saved sign-in with its token, and says to sign in again when the token is gone', async () => {
+        const h = signedIn();
+        await addSignIn(h);
+        await expect(h.service.testStored(signInId)).resolves.toEqual({ ok: true, models: [{ id: 'seen-access-token' }] });
+
+        h.secrets.delete(signInId);
+
+        await expect(h.service.testStored(signInId)).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'secret_missing', message: expect.stringContaining('Sign in') },
+        });
+        await expect(h.service.list()).resolves.toMatchObject({ connections: [{ status: 'secret_missing' }] });
+    });
+
+    it('does not ask to sign in again when the token only could not be refreshed just now', async () => {
+        const h = signedIn();
+        await addSignIn(h);
+        h.failGet.error = new SecretStoreError('unavailable', 'unavailable');
+
+        await expect(h.service.testStored(signInId)).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'provider_unreachable' },
+        });
+    });
+
+    it('removes the token with the connection', async () => {
+        const h = signedIn();
+        await addSignIn(h);
+
+        await h.service.remove(signInId);
+
+        expect(h.secrets.has(signInId)).toBe(false);
     });
 });

@@ -1,11 +1,10 @@
-import { ContentType } from '@/app/[locale]/generate/components/ContentGenerationPreview';
+import { ContentType } from '@/types/generate';
 
 export const ROUTES = Object.freeze({
     LANDING: '/',
     HOME: '/home',
     WELCOME: '/welcome',
     ONBOARDING: '/onboarding',
-    GENERATE: '/generate',
     FLASHCARD: '/flashcard',
     FLASHCARD_CREATE: '/flashcard/create',
     FLASHCARDS_EDIT: (topicId: string | number) => `/flashcards/edit/${topicId}`,

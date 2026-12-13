@@ -1,6 +1,5 @@
 {
   "EmailAvailability": {
-    "unavailable": "Email sending is unavailable in this version.",
-    "inviteUnavailable": "Email invitations are unavailable. Share an invite link from the Invite Link tab instead."
+    "unavailable": "Email sending is unavailable in this version."
   }
 }

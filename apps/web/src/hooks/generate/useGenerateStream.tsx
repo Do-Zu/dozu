@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useEventSourceStream } from '../useEventSourceStream';
-import { BASE_URL_STREAMING_CHUNK_CONTENT_GENERATE } from '@/app/[locale]/generate/utils/constant';
+import { BASE_URL_STREAMING_CHUNK_CONTENT_GENERATE } from '@/utils/constants/generate';
 import { toast } from '../use-toast';
 import { IGenerateRequest, ValidateGeneratedDataFn } from './type';
 import { isNilOrEmpty, safeDestructure, safeJsonParse } from '@/utils';

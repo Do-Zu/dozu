@@ -10,10 +10,6 @@
             "library": {
                 "title": "Quản Lý Thư Viện",
                 "description": "Sắp xếp tài liệu học tập, thẻ ghi nhớ và nội dung nghiên cứu của bạn."
-            },
-            "generate": {
-                "title": "Tạo Nội Dung",
-                "description": "Tạo nội dung bằng AI, tự động lên lịch thực hành và theo dõi tiến trình lặp lại theo khoảng cách — tất cả trong một không gian làm việc thống nhất."
             }
         },
         "currentProcessLearning": {

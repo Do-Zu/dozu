@@ -29,8 +29,10 @@ export interface VaultEntryInfo {
 
 export interface SecretVault {
     status(): Promise<VaultStatus>;
-    put(id: string, value: string): Promise<VaultResult>;
-    get(id: string): Promise<VaultResult<{ value: string }>>;
+    /** `hint` replaces the last-characters display hint, for values that are not a typed key. */
+    put(id: string, value: string, hint?: string): Promise<VaultResult>;
+    /** `expiresAt` (epoch ms) is set for sign-in tokens that expire (see signin/signin-vault.ts). */
+    get(id: string): Promise<VaultResult<{ value: string; expiresAt?: number }>>;
     delete(id: string): Promise<VaultResult>;
     /** Ids and display hints. Never values. */
     describe(): Promise<VaultEntryInfo[]>;
@@ -126,7 +128,7 @@ export function createSecretVault(o: SecretVaultOptions): SecretVault {
     return {
         status: async () => currentStatus(),
 
-        put: (id, value) =>
+        put: (id, value, hint) =>
             serial(async (): Promise<VaultResult> => {
                 if (!isValidSecretId(id) || typeof value !== 'string' || value.length === 0) return { ok: false, error: 'invalid' };
                 if (!currentStatus().available) return { ok: false, error: 'unavailable' };
@@ -145,7 +147,7 @@ export function createSecretVault(o: SecretVaultOptions): SecretVault {
                     // keep whatever is in there for a human; never overwrite it
                     await fs.promises.rename(file, `${file}.damaged-${now()}`);
                 }
-                await save({ ...entries, [id]: { cipher, hint: secretHint(value) } });
+                await save({ ...entries, [id]: { cipher, hint: hint ?? secretHint(value) } });
                 return { ok: true };
             }),
 

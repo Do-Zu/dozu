@@ -1,10 +1,9 @@
 import { Request, Response } from 'express';
 import pointsService from '@/services/gamification/points.service';
-import streakService from '@/services/gamification/streak.service';
 import { progressService } from '@/services/progress/progress.service';
 import topicRepo from '@/repositories/topic.repo';
 import { SuccessResponse } from '@/core/success';
-import { BadRequest, DatabaseError, Forbidden } from '@/core/error';
+import { BadRequest, DatabaseError } from '@/core/error';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { ContentType, ProgressStatus } from '@/types/progress/progress.type';
 
@@ -25,71 +24,6 @@ export class PointsController {
         throw new DatabaseError(error.message);
       } else {
         throw new DatabaseError('Failed to get user points');
-      }
-    }
-  };
-
-  // GET /api/gamification/points/user/:userId - The Learner's own stats
-  getUserGamificationStats = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const currentUserId = getUserIdFromRequest(req);
-      const userId = parseInt(req.params.userId);
-      if (isNaN(userId)) {
-        throw new BadRequest('Invalid user ID');
-      }
-
-      // The Learner can only view their own stats
-      const isViewingOwnStats = currentUserId === userId;
-      if (!isViewingOwnStats) {
-        throw new Forbidden('You can only view your own gamification stats');
-      }
-
-      // Get points summary (includes available & lifetime)
-      const summary = await pointsService.getPointSummary(userId);
-      
-      // The Learner's streak (kept on the users row)
-      let streak = await streakService.getUserStreak(userId);
-      
-      // If streak is 0, try to recalculate from progress
-      // This ensures streak is calculated from existing progress data
-      if (streak && streak.currentStreak === 0) {
-        try {
-          // Try to update streak from progress (this will calculate streak from progress history)
-          // This is a "silent" update - it won't award points if streak was already calculated
-          await streakService.updateUserStreak(userId);
-          // Fetch updated streak
-          streak = await streakService.getUserStreak(userId) || streak;
-        } catch (error) {
-          // If update fails (e.g., no progress data), just use the initialized streak
-          console.error('Failed to recalculate streak from progress:', error);
-        }
-      }
-      
-      // Calculate learning statistics from point transactions
-      const learningStats = await pointsService.calculateLearningStatistics(userId);
-      
-      // Combine into gamification stats format
-      const gamificationStats = {
-        totalPoints: summary.totalPoints || 0,
-        currentStreak: streak?.currentStreak || 0,
-        longestStreak: streak?.longestStreak || 0,
-        level: Math.floor((summary.lifetimePoints || 0) / 200) + 1, // Simple level calculation
-        experiencePoints: (summary.lifetimePoints || 0) % 200,
-        nextLevelExperience: 200,
-        achievements: [], // TODO: Add achievements when implemented
-        weeklyActivity: [0, 0, 0, 0, 0, 0, 0], // TODO: Get real weekly activity
-        totalLessonsCompleted: learningStats.totalLessonsCompleted,
-        totalQuizzesCompleted: learningStats.totalQuizzesCompleted,
-        totalFlashcardsCompleted: learningStats.totalFlashcardsCompleted,
-        averageScore: learningStats.averageScore
-      };
-      
-      SuccessResponse.ok(res, { gamificationStats }, 'User gamification stats retrieved successfully');
-    } catch (error) {
-      if (error instanceof Error) {
-        throw new DatabaseError(error.message);
-      } else {
-        throw new DatabaseError('Failed to get user gamification stats');
       }
     }
   };

@@ -1,12 +1,12 @@
 import type { LanguageModel } from 'ai';
 
 /**
- * The ways Dozu can reach a Provider (ADR 0003). Ollama, LM Studio and llama.cpp are `openai-compatible`
- * connections with a local address. Sign-in kinds (ChatGPT, GitHub Copilot) are added by #80 and #81.
+ * The `kind` of a Provider, as its definition in ./providers names it (ADR 0003). A string rather than a union, so
+ * adding a Provider edits no shared type; `providerFor` refuses a kind nothing defines.
  */
-export type ProviderKind = 'openai' | 'anthropic' | 'google' | 'openrouter' | 'openai-compatible';
+export type ProviderKind = string;
 
-/** How a connection proves who the Learner is: a key they typed, nothing (a local runner), or a sign-in (#80, #81). */
+/** How a connection proves who the Learner is: a key they typed, nothing (a local runner), or a sign-in. */
 export type ProviderAuthType = 'api-key' | 'none' | 'oauth';
 
 /**
@@ -52,6 +52,8 @@ export interface ResolvedModel {
 export interface ProviderModel {
     id: string;
     label?: string;
+    /** Tokens of prompt and reply the model can take, when the Provider says. */
+    contextWindow?: number;
 }
 
 /**
