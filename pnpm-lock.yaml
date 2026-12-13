@@ -540,9 +540,6 @@ importers:
       ogl:
         specifier: 1.0.11
         version: 1.0.11
-      pako:
-        specifier: 2.1.0
-        version: 2.1.0
       papaparse:
         specifier: 5.5.3
         version: 5.5.3
@@ -646,9 +643,6 @@ importers:
       '@types/node':
         specifier: 20.19.1
         version: 20.19.1
-      '@types/pako':
-        specifier: 2.0.3
-        version: 2.0.3
       '@types/papaparse':
         specifier: 5.3.16
         version: 5.3.16
