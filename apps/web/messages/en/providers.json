@@ -14,7 +14,8 @@
             "title": "Connect an AI provider",
             "description": "Dozu uses the AI provider you choose. Pick one to get started.",
             "apiKeyGroup": "Use an API key",
-            "localGroup": "Use a model on this computer"
+            "localGroup": "Use a model on this computer",
+            "signInGroup": "Sign in with your account"
         },
         "secretStorageBanner": {
             "title": "API keys cannot be stored on this computer",
@@ -33,7 +34,11 @@
             "testOk": "Connected. {count, plural, =0 {No models found.} one {# model found.} other {# models found.}}",
             "testFailed": "Test failed: {message}",
             "remove": "Remove",
-            "defaultFor": "Default provider"
+            "defaultFor": "Default provider",
+            "signedIn": "Signed in",
+            "signInAgain": "Sign in again",
+            "signInAgainHelp": "Dozu is no longer signed in here. Remove this provider and add it again.",
+            "manageUsage": "Manage usage"
         },
         "modelPicker": {
             "label": "Model",
@@ -68,7 +73,14 @@
             "moreModels": "and {count} more",
             "saveFailed": "Could not save: {message}",
             "secretStorageUnavailable": "This computer cannot encrypt secrets, so an API key cannot be saved. Use a local provider instead.",
-            "saved": "{provider} is connected. Choose a model to start using it."
+            "saved": "{provider} is connected. Choose a model to start using it.",
+            "signIn": "Continue with {provider}",
+            "signingIn": "Waiting for you in your browser...",
+            "cancelSignIn": "Cancel sign-in",
+            "deviceCode": "Enter this code on the page that opened. It has been copied for you.",
+            "signInFailed": "Sign-in did not finish. Try again.",
+            "signInFailedWith": "Sign-in did not finish: {message}",
+            "signInUnavailable": "This computer cannot store a sign-in securely."
         },
         "remove": {
             "title": "Remove {label}?",
@@ -78,7 +90,8 @@
             "confirm": "Remove",
             "removing": "Removing...",
             "failed": "Could not remove the provider: {message}",
-            "removed": "{label} was removed."
+            "removed": "{label} was removed.",
+            "descriptionSignIn": "Dozu signs out of this provider on this computer. You can add it again later."
         },
         "presets": {
             "openai": {
@@ -105,6 +118,12 @@
             },
             "openaiCompatible": {
                 "hint": "Any server that speaks the OpenAI chat API. An address is required; a key is optional."
+            },
+            "chatgpt": {
+                "hint": "Sign in with your ChatGPT account. Usage counts against your ChatGPT plan."
+            },
+            "copilot": {
+                "hint": "Sign in with GitHub. Usage counts against your Copilot plan."
             }
         }
     }
