@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { ProviderPreset } from '@/constants/providerPresets';
 import { getDozuBridge } from '@/lib/desktop-target';
 
@@ -20,6 +21,11 @@ const SignInForm = ({ preset, isSigningIn }: SignInFormProps) => {
     return (
         <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{t(preset.docsHintKey)}</p>
+            {preset.warningKey && (
+                <Alert>
+                    <AlertDescription>{t(preset.warningKey)}</AlertDescription>
+                </Alert>
+            )}
             {isSigningIn && (
                 <div role="status" className="space-y-2 text-sm">
                     <p className="text-muted-foreground">{t('add.signingIn')}</p>

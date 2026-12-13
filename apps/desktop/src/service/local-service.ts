@@ -32,6 +32,8 @@ export interface LocalServiceOptions {
     log: (line: string) => void;
     /** The embedding model folder (resolveEmbeddingModelDir); unset, the service uses its development folder. */
     embeddingModelDir?: string;
+    /** The Copilot runtime program (resolveCopilotRuntimePath); unset, the SDK finds its own. */
+    copilotRuntimePath?: string;
     /** Extra CORS origins, e.g. a Next dev server in `dev` mode. */
     extraOrigins?: string[];
     baseEnv?: NodeJS.ProcessEnv;
@@ -40,7 +42,7 @@ export interface LocalServiceOptions {
 }
 
 /** Environment the Local Service is started with. Pure, so it is tested. */
-export function localServiceEnv(ctx: LaunchContext, o: Pick<LocalServiceOptions, 'dataDir' | 'extraOrigins' | 'baseEnv' | 'embeddingModelDir'>): Record<string, string> {
+export function localServiceEnv(ctx: LaunchContext, o: Pick<LocalServiceOptions, 'dataDir' | 'extraOrigins' | 'baseEnv' | 'embeddingModelDir' | 'copilotRuntimePath'>): Record<string, string> {
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(o.baseEnv ?? process.env)) if (typeof v === 'string') env[k] = v;
     return {
@@ -53,6 +55,7 @@ export function localServiceEnv(ctx: LaunchContext, o: Pick<LocalServiceOptions,
         DOZU_LAUNCH_TOKEN: ctx.token,
         ALLOWED_ORIGINS: (o.extraOrigins ?? []).join(','),
         ...(o.embeddingModelDir ? { DOZU_EMBEDDING_MODEL_DIR: o.embeddingModelDir } : {}),
+        ...(o.copilotRuntimePath ? { DOZU_COPILOT_RUNTIME_PATH: o.copilotRuntimePath } : {}),
     };
 }
 

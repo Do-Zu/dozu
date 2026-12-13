@@ -7,6 +7,7 @@ import { platformFor } from './platform';
 import { APP_ORIGIN, contentSecurityPolicy, createAppResolver, parseByteRange } from './protocol/app-protocol';
 import { handleSecretRequest } from './secrets/secret-channel';
 import { createSecretVault } from './secrets/secret-vault';
+import { resolveCopilotRuntimePath } from './service/copilot-runtime';
 import { SIGN_IN_PROVIDERS } from './signin';
 import { createSignInController } from './signin/signin-controller';
 import { registerSignInIpc } from './signin/signin-ipc';
@@ -176,6 +177,7 @@ async function startLocalService(): Promise<void> {
             dataDir,
             log,
             embeddingModelDir: resolveEmbeddingModelDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }),
+            copilotRuntimePath: resolveCopilotRuntimePath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }),
             extraOrigins: devUiUrl ? [new URL(devUiUrl).origin] : [],
             // the Local Service asks for Provider secrets here (never in its env or arguments); nothing reaches the renderer
             onMessage: async (message, reply) => {

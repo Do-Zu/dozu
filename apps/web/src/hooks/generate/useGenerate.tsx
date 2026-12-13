@@ -4,7 +4,6 @@ import usePost from '../usePost';
 import { useEventSource } from '../useEventSource';
 import { ApiResponsePubGenContent, ISseData } from '@/app/[locale]/generate';
 import { BASE_URL_STREAM_GENERATE, URL_API_GENERATE } from '@/app/[locale]/generate/utils/constant';
-import { compressContent } from '@/app/[locale]/generate/helper/compress';
 import { toast } from '../use-toast';
 import { safeDestructure } from '@/utils';
 import { IGenerateRequest, ValidateGeneratedDataFn } from './type';
@@ -21,7 +20,7 @@ export interface UsePostOptions<TReq, TRes> {
  * Custom hook for handling content generation with Server-Sent Events (SSE) streaming.
  *
  * This hook manages the complete lifecycle of content generation:
- * - Compresses and sends content to the generation API
+ * - Sends content to the generation API as plain text
  * - Receives a job ID and establishes an SSE connection
  * - Monitors the generation progress via SSE
  * - Handles success/error states and displays toast notifications
@@ -75,10 +74,8 @@ export default function useGenerate<TRes = unknown>(options?: UsePostOptions<IGe
     );
 
     const executeGenerate = async ({ content, method, type, options }: IGenerateRequest) => {
-        const compressedContent = compressContent(content);
-
         await execute({
-            content: compressedContent,
+            content,
             method: method,
             type: type,
             options,

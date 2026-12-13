@@ -15,7 +15,6 @@ import Import from './import/Import';
 import ContentGenerationPreview from './ContentGenerationPreview';
 import GeneratingSkeleton from '@/components/generative/GeneratingSkeleton';
 import LoadingPage from '@/app/loading';
-import { compressContent } from '../helper/compress';
 import { useContentGeneration } from '../hooks/useContentGeneration';
 import { useCardImportDispatch, useCardImportSelector } from '../hooks/useReduxStore';
 import { ApiResponsePubGenContent, ISseData } from '../types';
@@ -81,10 +80,8 @@ const CardImport: React.FC<CardImportProps> = ({ onComplete = () => {} }) => {
             if (activeTab === EXTRACTION_TAB.TEXT) content = textContent;
         }
 
-        const compressedContent = compressContent(content);
-
         await execute({
-            content: compressedContent,
+            content,
             method: importMethod,
             type: selectedMethod,
         });
