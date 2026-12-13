@@ -63,7 +63,7 @@ class TranscriptUtils {
 
     private fold(text: string): string {
         // Vietnamese "đ" is a letter of its own, so decomposing does not turn it into "d".
-        return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd');
+        return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
     }
 }
 
