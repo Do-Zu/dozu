@@ -1,12 +1,12 @@
 'use client';
 
 import React, { Dispatch, SetStateAction, useState } from 'react';
-import FlashcardEditor, { IFlashcardWithServer } from '../../flashcards/components/FlashcardEditor';
-import { GeneratedContent, TypeDataGenerated } from './ContentGenerationPreview';
-import QuestionEditor from '../../question/components/QuestionEditor';
-import { IQuestion } from '../../question/types/question.type';
-import { CONTENT_TYPE_GENERATE } from '../types';
-import GenerateMindmapCard from '../../mindmap/components/GenerateMindmapCard';
+import FlashcardEditor, { IFlashcardWithServer } from '@/app/[locale]/flashcards/components/FlashcardEditor';
+import { GeneratedContent, TypeDataGenerated } from '@/components/generative/ContentGenerationPreview';
+import QuestionEditor from '@/app/[locale]/question/components/QuestionEditor';
+import { IQuestion } from '@/app/[locale]/question/types/question.type';
+import { CONTENT_TYPE_GENERATE } from '@/types/generate';
+import GenerateMindmapCard from '@/app/[locale]/mindmap/components/GenerateMindmapCard';
 
 interface ContentRenderProps {
     content: GeneratedContent;

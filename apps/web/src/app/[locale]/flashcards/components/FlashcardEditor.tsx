@@ -14,7 +14,7 @@ import {
     IFlashcardUpdateInput,
     IImageSaveInput,
 } from '../types/flashcard.type';
-import { IFlashcardsFromSSE, IGenerateFlashcardItem } from '../../generate/types';
+import { IFlashcardsFromSSE, IGenerateFlashcardItem } from '@/types/generate';
 import BackButton from './BackButton';
 import { toast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
@@ -27,11 +27,11 @@ import FlashcardImportModal from '../../topics/[topicId]/(topic)/components/flas
 import { IFlashcardPreview } from '../../topics/[topicId]/(topic)/components/flashcard/import/FlashcardPreview';
 import ImagesPreviewModal, { IUnspashImage } from './ImagesPreview';
 import { IFlashcard as IFlashcardType } from '../types/flashcard.type';
-import { useGenerateFromExisting } from '@/app/[locale]/generate/hooks/useGenerateFromExisting';
+import { useGenerateFromExisting } from '@/hooks/generate/useGenerateFromExisting';
 import { buildContentFromFlashcardsForQuiz } from '@/app/[locale]/question/utils/buildGenPayload';
-import ContentGenerationPreview from '@/app/[locale]/generate/components/ContentGenerationPreview';
-import { useContentGeneration } from '@/app/[locale]/generate/hooks/useContentGeneration';
-import { CONTENT_TYPE_GENERATE } from '@/app/[locale]/generate/types';
+import ContentGenerationPreview from '@/components/generative/ContentGenerationPreview';
+import { useContentGeneration } from '@/hooks/generate/useContentGeneration';
+import { CONTENT_TYPE_GENERATE } from '@/types/generate';
 import { handleConvertToQuestionsSubmitted } from '@/app/[locale]/question/utils/handleConvertToQuestionsSubmitted';
 import { postRequest } from '@/api/api';
 
@@ -548,11 +548,9 @@ const FlashcardEditor = ({
         return (
             <div className="px-[4rem] py-7 bg-muted min-h-screen">
                 <ContentGenerationPreview
-                    shouldCreateTopic={false}
                     sseData={sseData}
                     dataGenerated={dataGenerated}
                     setDataGenerated={setDataGenerated}
-                    onSave={handleSaveGeneratedToThisTopic}
                 />
                 <div className="mt-4 flex gap-3">
                     <Button onClick={handleSaveGeneratedToThisTopic} disabled={!canSaveGenerated}>

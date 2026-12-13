@@ -19,10 +19,10 @@ import { useMindMapContext } from '../context/MindMapContext';
 import LoadingPage from '@/app/loading';
 import flashcardService from '@/services/flashcard/flashcard.service';
 
-import ContentGenerationPreview from '../../generate/components/ContentGenerationPreview';
+import ContentGenerationPreview from '@/components/generative/ContentGenerationPreview';
 import GeneratingSkeleton from '@/components/generative/GeneratingSkeleton';
 
-import { useContentGeneration } from '../../generate/hooks/useContentGeneration';
+import { useContentGeneration } from '@/hooks/generate/useContentGeneration';
 
 import { IFlashcardWithServer } from '../../flashcards/components/FlashcardEditor';
 import {
@@ -193,7 +193,6 @@ export default function page() {
             description: 'Flashcards saved successfully',
             variant: 'default',
         });
-        //NOTE: Can reuse function handleOnClickSave
     };
 
     if (dataGenerated) {
@@ -203,8 +202,6 @@ export default function page() {
                     sseData={sseData}
                     dataGenerated={dataGenerated}
                     setDataGenerated={setDataGenerated}
-                    shouldCreateTopic={false}
-                    onSave={handleSaveContentGenerated}
                 />
                 <Button className="fixed bottom-5 right-64 z-50 w-32" onClick={handleSaveContentGenerated}>
                     Save

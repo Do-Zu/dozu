@@ -1,88 +1,14 @@
 {
     "generate": {
         "cardImport": {
-            "titles": {
-                "step1": "Import Learning Content",
-                "step2": "Suggested Learning Methods"
-            },
-            "buttons": {
-                "back": "Back",
-                "continue": "Continue",
-                "createContent": "Create Learning Content"
-            },
             "toasts": {
                 "timeout": "The generation process timed out. Please try again with a smaller file.",
-                "error": "Server  Busy. Please try again.",
-                "success": "Your content has been successfully generated."
+                "error": "Server  Busy. Please try again."
             }
         },
         "fileTab": {
-            "ui": {
-                "dragDrop": {
-                    "title": "Drag & drop a file here",
-                    "subtitle": "or click to browse your files",
-                    "supported": "Supports PDF files"
-                }
-            },
-            "loading": {
-                "uploading": {
-                    "title": "Uploading your content...",
-                    "description": "Please wait while we upload the content"
-                },
-                "processing": {
-                    "title": "Processing your content...",
-                    "description": "Please wait while we extract the content"
-                }
-            },
-            "toasts": {
-                "uploadFailed": "Failed to upload content. Please try again."
-            },
             "validations": {
                 "fileRejected": "File rejected. Only {types} files up to {size}MB are allowed."
-            }
-        },
-        "textUrlTab": {
-            "tabs": {
-                "url": "URL Content",
-                "text": "Text"
-            },
-            "input": {
-                "urlPlaceholder": "Enter a YouTube URL (e.g., https://youtube.com/watch?v=...)",
-                "textPlaceholder": "Paste or type your content here..."
-            },
-            "buttons": {
-                "extract": "Extract Content",
-                "extracting": "Extracting...",
-                "viewDetails": "View Full Details"
-            },
-            "messages": {
-                "tip": "Tip: You can paste text from any source, including websites, documents, or notes.",
-                "ytExtracted": "YouTube transcript extracted successfully"
-            },
-            "headings": {
-                "youtubeTranscript": "YouTube Transcript:",
-                "extractedContent": "Extracted Content:"
-            },
-            "toasts": {
-                "extractionError": "Extraction Error",
-                "unsupportedUrl": "Only YouTube links are supported. To use a web page, paste its text in the Text tab."
-            }
-        },
-        "selectMethod": {
-            "header": {
-                "title": "Content Analysis",
-                "description": "We've analyzed your content and identified the following learning methods that would work best:"
-            },
-            "methods": {
-                "flashcard": "Flashcard",
-                "quiz": "Quiz",
-                "mindmap": "Mind Map"
-            },
-            "descriptions": {
-                "flashcards": "Perfect for memorization and quick review",
-                "quiz": "Great for testing your knowledge",
-                "mindmap": "Visual organization to connect ideas and concepts",
-                "default": "Ideal for detailed study and reference"
             }
         },
         "generatingSkeleton": {

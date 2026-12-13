@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import usePost from '@/hooks/usePost';
 import { useEventSource } from '@/hooks/useEventSource';
 import { toast } from '@/hooks/use-toast';
-import { ApiResponsePubGenContent, ISseData } from '@/app/[locale]/generate/types';
-import { URL_API_GENERATE } from '@/app/[locale]/generate/utils/constant';
+import { ApiResponsePubGenContent, ISseData } from '@/types/generate';
+import { URL_API_GENERATE } from '@/utils/constants/generate';
 
 type TargetType = 'flashcard' | 'quiz';
 

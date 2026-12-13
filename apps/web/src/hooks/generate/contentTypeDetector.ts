@@ -1,5 +1,4 @@
-import { ContentType } from '../components/ContentGenerationPreview';
-import { CONTENT_TYPE_GENERATE, ISseData } from '../types';
+import { CONTENT_TYPE_GENERATE, ContentType, ISseData } from '@/types/generate';
 
 /**
  * Determines the content type based on SSE data structure
@@ -49,27 +48,4 @@ export const detectContentType = (sseData: ISseData | null): ContentType | null 
 
     // Default to flashcard if unable to determine
     return null;
-};
-
-/**
- * Validates if the content type is supported
- */
-export const isSupportedContentType = (type: string): type is ContentType => {
-    return (Object.values(CONTENT_TYPE_GENERATE) as string[]).includes(type);
-};
-
-/**
- * Gets display name for content type
- */
-export const getContentTypeDisplayName = (type: ContentType | null): string => {
-    switch (type) {
-        case 'flashcard':
-            return 'Flashcard';
-        case 'quiz':
-            return 'Quiz';
-        case 'mindmap':
-            return 'Mind Map';
-        default:
-            return 'Content';
-    }
 };
