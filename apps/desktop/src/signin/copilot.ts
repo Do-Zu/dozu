@@ -5,10 +5,10 @@ import { SignInError, SignInExpiredError, type SignInProvider, type SignInTokens
  * github.com and Dozu waits for the answer.
  *
  * The client id is public. It belongs to the GitHub app (with device flow enabled) that the Learner is asked to
- * authorise; a fork or a developer uses its own through DOZU_GITHUB_CLIENT_ID. While there is none, Dozu does not
- * offer Copilot.
+ * authorise; a fork or a developer uses its own through DOZU_GITHUB_CLIENT_ID. Without one, Dozu does not offer
+ * Copilot.
  */
-export const DOZU_GITHUB_CLIENT_ID = '';
+export const DOZU_GITHUB_CLIENT_ID = 'Ov23liQQ63GZHomKnS9I';
 
 const DEVICE_CODE_URL = 'https://github.com/login/device/code';
 const TOKEN_URL = 'https://github.com/login/oauth/access_token';
