@@ -84,16 +84,6 @@ export function getTimestampWithClientOffset(date: Date = new Date()): IFormatDa
 }
 
 /**
- * Converts a Date object to an ISO 8601 UTC string (e.g., "2025-05-16T10:30:00.123Z").
- *
- * @param date - Date object to convert (defaults to current time)
- * @returns ISO 8601 string in UTC
- */
-export function getISOTime(date: Date = new Date()): string {
-  return date.toISOString();
-}
-
-/**
  * Converts a local Date object to the equivalent UTC Date object.
  * The internal timestamp (milliseconds since epoch) remains unchanged.
  * In JavaScript, all Date objects are technically UTC internally.

@@ -19,17 +19,11 @@ export async function getMessages(locale: string) {
         ...(await import(`../../messages/${locale}/emailAvailability.json`)).default,
         ...(await import(`../../messages/${locale}/home.json`)).default,
         ...(await import(`../../messages/${locale}/packages.json`)).default,
-        ...(await import(`../../messages/${locale}/login.json`)).default,
-        ...(await import(`../../messages/${locale}/registerPage.json`)).default,
-        ...(await import(`../../messages/${locale}/auth/forgotPasswordPage.json`)).default,
-        ...(await import(`../../messages/${locale}/auth/changePasswordEmailSentPage.json`)).default,
-        ...(await import(`../../messages/${locale}/auth/changePasswordPage.json`)).default,
         ...(await import(`../../messages/${locale}/mindmap/deleteMindmapButton.json`)).default,
         ...(await import(`../../messages/${locale}/mindmap/exportToCSVButton.json`)).default,
         ...(await import(`../../messages/${locale}/mindmap/downloadMindmapButton.json`)).default,
         ...(await import(`../../messages/${locale}/mindmap/importButton.json`)).default,
         ...(await import(`../../messages/${locale}/mindmap/roadmapButton.json`)).default,
-        ...(await import(`../../messages/${locale}/verifyEmailPage.json`)).default,
         ...(await import(`../../messages/${locale}/welcome.json`)).default,
         ...(await import(`../../messages/${locale}/topic.json`)).default,
         ...(await import(`../../messages/${locale}/flashcard.json`)).default,
@@ -60,7 +54,6 @@ export async function getMessages(locale: string) {
         // messages = {
         //   ...messages,
         //   ...(await import(`../../messages/${locale}/blog.json`)).default,
-        //   ...(await import(`../../messages/${locale}/auth.json`)).default,
         // };
     } catch (error) {
         console.error(`Error loading messages for locale ${locale}:`, error);

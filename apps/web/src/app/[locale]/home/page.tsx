@@ -1,10 +1,9 @@
 'use client';
 
-import React, { ComponentType, ReactNode, useEffect } from 'react';
+import React, { ComponentType, useEffect } from 'react';
 
 import { ROUTES } from '@/utils/constants/routes';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/auth/AuthContext';
 import PersonalTopicLibrary from '../topics/components/ui/PersonalTopicLibrary';
 import CurrentProcessLearning from './components/CurrentProcessLearning';
 import HeroSection from './components/HeroSection';
@@ -12,29 +11,25 @@ import Actions from './components/actions/Actions';
 import LoadingPage from '@/app/loading';
 import { useRoleChecker } from '@/hooks/useRoleChecker';
 import { BackgroundGradient } from '@/components/common/BackgroundGradient';
-import GuestLibraryPlaceholder from './components/GuestLibraryPlaceholder';
 import Title from './components/Title';
 
 type Section = {
     key: string;
-    isAuth: boolean;
     Comp: ComponentType;
-    ReplaceComp?: ReactNode;
 };
 
 const SECTIONS: Section[] = [
-    { key: 'bg', isAuth: false, Comp: BackgroundGradient },
-    { key: 'title', isAuth: false, Comp: Title },
-    { key: 'hero', isAuth: false, Comp: HeroSection },
-    { key: 'actions', isAuth: true, Comp: Actions },
-    { key: 'current', isAuth: true, Comp: CurrentProcessLearning },
-    { key: 'library', isAuth: true, Comp: PersonalTopicLibrary, ReplaceComp: <GuestLibraryPlaceholder /> },
+    { key: 'bg', Comp: BackgroundGradient },
+    { key: 'title', Comp: Title },
+    { key: 'hero', Comp: HeroSection },
+    { key: 'actions', Comp: Actions },
+    { key: 'current', Comp: CurrentProcessLearning },
+    { key: 'library', Comp: PersonalTopicLibrary },
 ];
 
 // only for the Learner (and the admin, who is redirected)
 const Home: React.FC = () => {
     const router = useRouter();
-    const { isAuthenticated } = useAuth();
     const { isAdmin } = useRoleChecker();
 
     // Block admin from accessing home page
@@ -52,10 +47,8 @@ const Home: React.FC = () => {
 
     return (
         <div className="relative flex flex-col h-full w-full">
-            {SECTIONS.map(({ key, isAuth, Comp, ReplaceComp }) => (
-                <React.Fragment key={key}>
-                    {isAuth && !isAuthenticated ? (ReplaceComp ?? null) : <Comp />}
-                </React.Fragment>
+            {SECTIONS.map(({ key, Comp }) => (
+                <Comp key={key} />
             ))}
         </div>
     );

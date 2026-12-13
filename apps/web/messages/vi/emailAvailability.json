@@ -1,7 +1,5 @@
 {
   "EmailAvailability": {
-    "unavailable": "Phiên bản này không hỗ trợ gửi email.",
-    "recoveryUnavailable": "Không hỗ trợ khôi phục mật khẩu qua email. Nếu đang đăng nhập, bạn có thể đổi mật khẩu trong phần cài đặt tài khoản.",
-    "login": "Quay lại đăng nhập"
+    "unavailable": "Phiên bản này không hỗ trợ gửi email."
   }
 }

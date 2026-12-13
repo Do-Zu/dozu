@@ -12,27 +12,20 @@ import {
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, ChevronDown, Check, Loader2 } from 'lucide-react';
+import { ChevronDown, Check, Loader2 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
-import usePost from '@/hooks/usePost';
-import { toast } from '@/hooks/use-toast';
-import LoadingPage from '@/app/loading';
 import { useRouter } from 'next/navigation';
-import { useAppDispatch } from '@/stores/hooks';
-import { logout } from '@/stores/features/auth/authSlice';
 import { ROUTES } from '@/utils/constants/routes';
 import { cn } from '@/lib/utils';
-import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
 import { useLanguageSwitcher } from '@/hooks/useLanguageSwitcher';
 import { THEMES } from '@/utils/constants/themes';
 import { useTranslations } from 'next-intl';
 
 export function UserMenu() {
     const t = useTranslations('userMenu');
-    const dispatch = useAppDispatch();
     const router = useRouter();
-    const { user, isAuthenticated, clearAuthData } = useAuth();
+    const { user } = useAuth();
     const { setTheme, theme } = useTheme();
     const [mounted, setMounted] = useState(false);
     const [showThemeOptions, setShowThemeOptions] = useState(false);
@@ -41,32 +34,6 @@ export function UserMenu() {
     const displayName = user?.fullName || user?.username || 'User';
 
     useEffect(() => setMounted(true), []);
-
-    const { execute, loading } = usePost<any, any>('/auth/logout', 'POST', {
-        onError: () => toast({ description: t('logoutFailed') }),
-        onSuccess: () => {
-            clearAuthData();
-        },
-    });
-
-    const handleLogout = async () => {
-        try {
-            await execute({});
-            clearAuthData();
-            dispatch(logout());
-            router.replace(ROUTES.LOGIN);
-        } catch (error) {
-            toast({
-                description: t('logoutError'),
-            });
-        }
-    };
-
-    if (loading) return <LoadingPage isOverlay={true} />;
-
-    if (!isAuthenticated || !user) {
-        return null;
-    }
 
     // Get user initials for avatar fallback
     const getInitials = () => {
@@ -197,18 +164,6 @@ export function UserMenu() {
                                 </DropdownMenuItem>
                             );
                         })}
-                    {!IS_DESKTOP_TARGET && (
-                        <>
-                            <DropdownMenuItem
-                                onClick={handleLogout}
-                                className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400"
-                            >
-                                <LogOut className="mr-2 h-4 w-4" />
-                                {t('logout')}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                        </>
-                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

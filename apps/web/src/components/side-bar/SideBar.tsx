@@ -20,9 +20,6 @@ import { AuthGuard } from '../permission/AuthGuard';
 import { ROUTES } from '@/utils/constants/routes';
 import { useAuth } from '@/contexts/auth/AuthContext';
 
-import ThemeToggle from '@/components/toolbar/ThemeToggle';
-import LanguageSwitcher from '@/components/toolbar/LanguageSwitcher';
-import AuthButton from '@/components/toolbar/AuthButton';
 import { UserMenu } from '../toolbar/UserMenu';
 import TreeView from '@/app/[locale]/home/components/package/TreeView';
 import { ScrollArea } from '../ui/scroll-area';
@@ -70,7 +67,7 @@ const secondaryItems = [
 
 export function AppSidebar() {
     const pathname = usePathname();
-    const { hasRole, isAuthenticated } = useAuth();
+    const { hasRole } = useAuth();
     const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
 
     const { isDisplayPackages } = safeDestructure(getConfigLayoutPackageForSidebar(pathname));
@@ -185,13 +182,7 @@ export function AppSidebar() {
             <SidebarGroup>
                 <SidebarGroupLabel></SidebarGroupLabel>
                 <SidebarGroupContent className="flex flex-col gap-4 ">
-                    {!isAuthenticated && (
-                        <div className="flex flex-col gap-4 group-data-[collapsible=icon]:hidden">
-                            <ThemeToggle />
-                            <LanguageSwitcher />
-                        </div>
-                    )}
-                    {isAuthenticated ? <UserMenu /> : <AuthButton />}
+                    <UserMenu />
                 </SidebarGroupContent>
             </SidebarGroup>
 
