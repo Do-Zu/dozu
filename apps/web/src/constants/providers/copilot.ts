@@ -7,4 +7,6 @@ export const copilot: ProviderPreset = {
     defaultBaseUrl: null,
     authMode: 'sign-in',
     docsHintKey: 'presets.copilot.hint',
+    warningKey: 'presets.copilot.warning',
+    manageUsageUrl: 'https://github.com/settings/copilot',
 };

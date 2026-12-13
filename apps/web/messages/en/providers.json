@@ -123,7 +123,8 @@
                 "hint": "Sign in with your ChatGPT account. Usage counts against your ChatGPT plan."
             },
             "copilot": {
-                "hint": "Sign in with GitHub. Usage counts against your Copilot plan."
+                "hint": "Sign in with GitHub. Usage counts against your Copilot plan.",
+                "warning": "What you generate with Copilot is sent to GitHub. On a personal plan GitHub may use it to train models unless you turn that off in your GitHub Copilot settings."
             }
         }
     }

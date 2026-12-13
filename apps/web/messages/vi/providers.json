@@ -123,7 +123,8 @@
                 "hint": "Đăng nhập bằng tài khoản ChatGPT. Mức sử dụng được tính vào gói ChatGPT của bạn."
             },
             "copilot": {
-                "hint": "Đăng nhập bằng GitHub. Mức sử dụng được tính vào gói Copilot của bạn."
+                "hint": "Đăng nhập bằng GitHub. Mức sử dụng được tính vào gói Copilot của bạn.",
+                "warning": "Nội dung bạn tạo bằng Copilot được gửi tới GitHub. Với gói cá nhân, GitHub có thể dùng nội dung đó để huấn luyện mô hình, trừ khi bạn tắt tùy chọn này trong cài đặt GitHub Copilot."
             }
         }
     }

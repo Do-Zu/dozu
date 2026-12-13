@@ -46,9 +46,9 @@ describe('provider presets', () => {
         expect(SIGN_IN_PRESETS.map((preset) => preset.id)).toEqual(['chatgpt', 'copilot']);
     });
 
-    it('warns about the free tier only for Google Gemini', () => {
+    it('warns where the Provider may train on what is sent', () => {
         const warned = PROVIDER_PRESETS.filter((preset) => preset.warningKey).map((preset) => preset.id);
-        expect(warned).toEqual(['google']);
+        expect(warned).toEqual(['copilot', 'google']);
     });
 
     it('has text in every language for every key a preset names', () => {
