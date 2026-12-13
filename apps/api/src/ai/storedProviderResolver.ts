@@ -24,6 +24,9 @@ function secretFailure(error: unknown, label: string): unknown {
     if (error.code === 'unavailable') {
         return new ServiceUnavailable(`The key for ${label} cannot be read right now: ${error.message}`);
     }
+    if (error.code === 'signin_expired') {
+        return new Conflict(`Sign in to ${label} again: remove it in Settings and add it once more`);
+    }
     return new Conflict(`Reconnect ${label}: its key can no longer be read`);
 }
 
@@ -33,7 +36,7 @@ function toConnection(row: ProviderConnectionRow, secrets: SecretStore): Provide
         kind: row.kind,
         baseUrl: row.baseUrl ?? undefined,
         apiKey:
-            row.authType === 'api-key'
+            row.authType !== 'none'
                 ? () =>
                       secrets
                           .get(row.id)
@@ -98,7 +101,7 @@ export function createStoredProviderResolver({
             const connection = toConnection(row, secrets);
             return {
                 model: await createLanguageModel(connection, modelId),
-                capabilities: defaultCapabilities(connection),
+                capabilities: defaultCapabilities(connection, modelId),
                 selection: { connectionId: row.id, modelId },
             };
         },

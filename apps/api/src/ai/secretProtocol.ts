@@ -9,7 +9,7 @@ export const SECRET_REPLY_MESSAGE = 'dozu:secret-reply';
 export type SecretOperation = 'status' | 'put' | 'get' | 'delete' | 'describe';
 
 /** Why main could not do what was asked. `unavailable`: the OS cannot encrypt. `missing`: no secret under that id. */
-export type SecretError = 'unavailable' | 'missing' | 'undecryptable' | 'invalid';
+export type SecretError = 'unavailable' | 'missing' | 'undecryptable' | 'invalid' | 'signin_expired';
 
 /** Service -> main. */
 export interface SecretRequest {

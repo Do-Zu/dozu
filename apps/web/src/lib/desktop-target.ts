@@ -2,7 +2,22 @@
 // (apps/web/next.config.js exposes it as NEXT_PUBLIC_DOZU_TARGET); the Website build is unchanged.
 export const IS_DESKTOP_TARGET = process.env.NEXT_PUBLIC_DOZU_TARGET === 'desktop';
 
-type DozuBridge = { apiBase?: string; launchToken?: string };
+export type SignInFailure = 'unknown' | 'busy' | 'cancelled' | 'unavailable' | 'failed';
+
+export type SignInReply =
+    | { ok: true; signInId: string; account?: string }
+    | { ok: false; error: SignInFailure; message?: string };
+
+/** Provider sign-in, which only the Desktop App can do (apps/desktop/src/signin). No reply holds a token. */
+export interface DozuSignIn {
+    kinds(): Promise<string[]>;
+    start(kind: string): Promise<SignInReply>;
+    cancel(): Promise<void>;
+    discard(signInId: string): Promise<void>;
+    onCode(listener: (code: { userCode: string; verificationUrl: string }) => void): () => void;
+}
+
+type DozuBridge = { apiBase?: string; launchToken?: string; signIn?: DozuSignIn };
 
 /** Set by the Desktop App's preload: where the Local Service listens, chosen at launch. */
 export const getDozuBridge = (): DozuBridge | undefined =>
