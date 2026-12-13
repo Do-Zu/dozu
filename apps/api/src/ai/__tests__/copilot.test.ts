@@ -136,7 +136,7 @@ describe('the Copilot model', () => {
         fake.client.createSession.mockRejectedValueOnce(new Error('Client not connected'));
 
         await expect(generateText({ model: model(fake.runtime), prompt: 'go', maxRetries: 0 })).rejects.toThrow(
-            /could not complete/
+            /stopped unexpectedly/
         );
         expect(fake.reset).toHaveBeenCalled();
     });
@@ -209,6 +209,25 @@ describe('the Copilot model list', () => {
         expect(fake.client.rpc.models.list).toHaveBeenCalledWith({ gitHubToken: TOKEN });
         expect(error.providerStatus).toBe(401);
         expect(error.message).not.toContain(TOKEN);
+    });
+});
+
+describe('a runtime that has died', () => {
+    it('is started again after listing models finds it gone', async () => {
+        const fake = fakeRuntime();
+        // the SDK's `rpc` getter throws, it does not reject
+        Object.defineProperty(fake.client, 'rpc', {
+            get: () => {
+                throw new Error('Client is not connected. Call start() first.');
+            },
+        });
+
+        const error = await createCopilotProvider(fake.runtime)
+            .listModels(INPUT, jest.fn())
+            .catch(e => e);
+
+        expect(error).toBeInstanceOf(ProviderError);
+        expect(fake.reset).toHaveBeenCalled();
     });
 });
 

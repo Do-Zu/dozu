@@ -68,7 +68,10 @@ const RUNTIME_GONE = /not connected|connection (is )?(closed|disposed)|exited|EP
 
 function failure(runtime: CopilotRuntime, token: string, error: unknown): ProviderError {
     const detail = messageOf(error);
-    if (RUNTIME_GONE.test(detail)) runtime.reset();
+    if (RUNTIME_GONE.test(detail)) {
+        runtime.reset();
+        return new ProviderError('GitHub Copilot stopped unexpectedly. Try again.', 502);
+    }
     return copilotError(token, detail);
 }
 
@@ -331,9 +334,13 @@ export function createCopilotProvider(runtime: CopilotRuntime): ProviderDefiniti
         async listModels(input): Promise<ProviderModel[]> {
             const token = tokenOf(input);
             const { client } = await connect(runtime, token);
-            const { models } = await client.rpc.models.list({ gitHubToken: token }).catch(error => {
+            // `client.rpc` itself throws once the runtime is gone, so a `.catch` on the call would not see it
+            let models;
+            try {
+                ({ models } = await client.rpc.models.list({ gitHubToken: token }));
+            } catch (error) {
                 throw failure(runtime, token, error);
-            });
+            }
             const listed = models
                 .filter(model => model.policy?.state !== 'disabled')
                 .map(model => {
