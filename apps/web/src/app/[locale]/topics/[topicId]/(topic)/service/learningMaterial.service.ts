@@ -1,7 +1,7 @@
 import { getRequest } from '@/api/api';
 import { IResponseFileFromInputSet } from '@/app/[locale]/mindmap/types/context.types';
 import { EnumLearningMaterial, IInputSetResponse, ITranscriptSegment } from '../types/learningMaterial.type';
-import { RESOURCE_CONTENT_TYPE } from '@/app/[locale]/generate/constants/resource';
+import { RESOURCE_CONTENT_TYPE } from '@/utils/constants/resource';
 import { fetchStoredFile } from '@/lib/stored-file';
 
 export type ILearningMaterial =

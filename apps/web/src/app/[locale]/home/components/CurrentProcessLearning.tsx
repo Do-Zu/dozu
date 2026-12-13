@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/hooks/use-toast';
 import { ROUTES } from '@/utils/constants/routes';
-import { METHOD_LEARNING } from '../../generate/constants/resource';
+import { METHOD_LEARNING } from '@/utils/constants/resource';
 import { isNilOrEmpty, truncate } from '@/utils';
 
 interface CurrentLearning {

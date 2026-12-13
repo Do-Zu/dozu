@@ -39,7 +39,8 @@ export async function handleSecretRequest(vault: SecretVault, message: unknown):
             case 'get': {
                 if (id === undefined) return fail(requestId, 'invalid');
                 const r = await vault.get(id);
-                return r.ok ? done(requestId, { value: r.value }) : fail(requestId, r.error);
+                if (!r.ok) return fail(requestId, r.error);
+                return done(requestId, r.expiresAt === undefined ? { value: r.value } : { value: r.value, expiresAt: r.expiresAt });
             }
             case 'delete': {
                 if (id === undefined) return fail(requestId, 'invalid');

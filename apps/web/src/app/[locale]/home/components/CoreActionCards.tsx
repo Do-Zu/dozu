@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar, Library, Sparkles, LucideIcon } from 'lucide-react';
+import { Calendar, Library, LucideIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ROUTES } from '@/utils/constants/routes';
@@ -21,10 +21,6 @@ const CoreActionCards: React.FC<CoreActionCardsProps> = () => {
     const router = useRouter();
 
     const t = useTranslations('home.coreActionCards');
-
-    const handleRedirectGenerate = () => {
-        router.push(ROUTES.GENERATE);
-    };
 
     const handleRedirectSchedule = () => {
         router.push(ROUTES.SCHEDULE);
@@ -50,19 +46,12 @@ const CoreActionCards: React.FC<CoreActionCardsProps> = () => {
                 icon: Library,
                 onClick: handleRedirectLibrary,
             },
-            {
-                id: 'generate',
-                title: t('generate.title'),
-                description: t('generate.description'),
-                icon: Sparkles,
-                onClick: handleRedirectGenerate,
-            },
         ],
         [t],
     );
 
     return (
-        <div className="max-w-[60%] mx-auto my-4 grid grid-cols-1 md:grid-cols-3 gap-10">
+        <div className="max-w-[60%] mx-auto my-4 grid grid-cols-1 md:grid-cols-2 gap-10">
             {actionCards.map((card) => {
                 const IconComponent = card.icon;
                 return (

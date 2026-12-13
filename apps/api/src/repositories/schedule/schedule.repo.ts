@@ -1,9 +1,9 @@
 // import logger from '@/utils/logger';
 
 import db from '@/libs/drizzleClient.lib';
-import { and, eq, gte, lt } from 'drizzle-orm';
-import { itemSpacedRepetitionTrackingTable, topicsTable } from '@/models';
-import { ItemTrackingWithTopic } from '@/services/schedule/types/schedule.index';
+import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { itemSpacedRepetitionTrackingTable, schedulesTable, topicsTable } from '@/models';
+import { ItemTrackingWithTopic, IScheduleSession } from '@/services/schedule/types/schedule.index';
 
 /**
  * Repository for Schedule data access operations
@@ -54,6 +54,63 @@ class ScheduleRepository {
             );
 
         return result;
+    }
+
+    /** The Learner's saved sessions that start in [from, until), with their topic's current name and description. */
+    async getSavedSessions(userId: number, from: Date, until: Date) {
+        return db
+            .select({
+                topicId: schedulesTable.topicId,
+                type: schedulesTable.type,
+                priority: schedulesTable.priority,
+                amountItem: schedulesTable.amountItem,
+                startTime: schedulesTable.startTime,
+                endTime: schedulesTable.endTime,
+                title: topicsTable.name,
+                description: topicsTable.description,
+            })
+            .from(schedulesTable)
+            .innerJoin(topicsTable, eq(schedulesTable.topicId, topicsTable.topicId))
+            .where(
+                and(
+                    eq(topicsTable.userId, userId),
+                    gte(schedulesTable.startTime, from),
+                    lt(schedulesTable.startTime, until)
+                )
+            )
+            .orderBy(asc(schedulesTable.startTime), asc(schedulesTable.id));
+    }
+
+    /**
+     * Makes `sessions` the Learner's saved sessions of [from, until). A session of a topic that is not theirs (deleted
+     * since the client loaded the week) is left out.
+     */
+    async replaceSavedSessions(userId: number, from: Date, until: Date, sessions: IScheduleSession[]): Promise<void> {
+        await db.transaction(async tx => {
+            const topics = await tx
+                .select({ topicId: topicsTable.topicId })
+                .from(topicsTable)
+                .where(eq(topicsTable.userId, userId));
+            const topicIds = topics.map(topic => topic.topicId);
+
+            if (topicIds.length === 0) return;
+
+            await tx
+                .delete(schedulesTable)
+                .where(
+                    and(
+                        inArray(schedulesTable.topicId, topicIds),
+                        gte(schedulesTable.startTime, from),
+                        lt(schedulesTable.startTime, until)
+                    )
+                );
+
+            const rows = sessions.filter(session => topicIds.includes(session.topicId));
+
+            if (rows.length > 0) {
+                await tx.insert(schedulesTable).values(rows);
+            }
+        });
     }
 }
 

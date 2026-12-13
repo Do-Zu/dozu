@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroupItem } from '@/components/ui/radio-group';
-import { getKindDisplayName } from '@/constants/providerPresets';
+import { findPreset, getKindDisplayName } from '@/constants/providerPresets';
 import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionTestResult, ConnectionView } from '@/types/ai/providerConnection';
 import ConnectionTestResultMessage from './ConnectionTestResultMessage';
@@ -29,6 +29,8 @@ const ConnectionCard = ({ connection, modelsState, onSelectModel, onTest, onRemo
     const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
 
     const needsReentering = connection.status === 'secret_missing';
+    const isSignIn = connection.authType === 'oauth';
+    const manageUsageUrl = findPreset(connection.kind)?.manageUsageUrl;
     // A connection becomes the default together with a model (PUT /api/ai/selection), so a model must exist first.
     const canBeDefault = !needsReentering && connection.selectedModel !== null;
     const radioId = `default-connection-${connection.id}`;
@@ -57,7 +59,11 @@ const ConnectionCard = ({ connection, modelsState, onSelectModel, onTest, onRemo
                                 {connection.label}
                             </Label>
                             {connection.isDefault && <Badge>{t('card.default')}</Badge>}
-                            {needsReentering && <Badge variant="destructive">{t('card.needsReentering')}</Badge>}
+                            {needsReentering && (
+                                <Badge variant="destructive">
+                                    {isSignIn ? t('card.signInAgain') : t('card.needsReentering')}
+                                </Badge>
+                            )}
                         </CardTitle>
                         <p className="text-sm text-muted-foreground">
                             {getKindDisplayName(connection.kind)}
@@ -65,9 +71,21 @@ const ConnectionCard = ({ connection, modelsState, onSelectModel, onTest, onRemo
                                 ? ` · ${t('card.keyHint', { hint: connection.keyHint })}`
                                 : connection.authType === 'none'
                                   ? ` · ${t('card.noKey')}`
-                                  : ''}
+                                  : isSignIn && !needsReentering
+                                    ? ` · ${t('card.signedIn')}`
+                                    : ''}
                             {connection.baseUrl ? ` · ${t('card.address', { address: connection.baseUrl })}` : ''}
                         </p>
+                        {manageUsageUrl && (
+                            <a
+                                href={manageUsageUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-sm text-muted-foreground underline"
+                            >
+                                {t('card.manageUsage')}
+                            </a>
+                        )}
                     </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -89,7 +107,7 @@ const ConnectionCard = ({ connection, modelsState, onSelectModel, onTest, onRemo
             <CardContent className="space-y-3">
                 {needsReentering && (
                     <p role="alert" className="text-sm text-destructive">
-                        {t('card.needsReenteringHelp')}
+                        {isSignIn ? t('card.signInAgainHelp') : t('card.needsReenteringHelp')}
                     </p>
                 )}
                 <ModelPicker connection={connection} modelsState={modelsState} onSelectModel={onSelectModel} />

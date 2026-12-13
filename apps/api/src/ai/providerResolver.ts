@@ -35,7 +35,7 @@ export function createStaticProviderResolver(connection: ProviderConnection, mod
             const chosen = selection?.modelId ?? modelId;
             return {
                 model: await createLanguageModel(connection, chosen),
-                capabilities: defaultCapabilities(connection),
+                capabilities: defaultCapabilities(connection, chosen),
                 selection: { connectionId: connection.id, modelId: chosen },
             };
         },

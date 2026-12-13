@@ -4,7 +4,7 @@ PGlite (ADR 0008), opened in-process by `openDesktopDatabase()` and run before t
 
 ## Table accounting: 46 tables, 33 kept, 13 left out on purpose
 
-Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql` and `0002_provider_connections.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
+Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql` and `0002_provider_connections.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings` and `0004_saved_schedule_sessions.sql` changes `schedules`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
 
 | Left out (13) | Why |
 |---|---|
@@ -32,6 +32,10 @@ The Desktop App and the Website run on this same Local Service and database, so 
 Generation runs as a background job on pg-boss, which keeps its jobs, retries and outputs in its own `pgboss` schema of this same database (created by pg-boss on first start, not by these migrations). `generation_jobs` (migration `0001`) is what the web client reads: job state, result, or the reason it failed. The queue sits behind `libs/queue`'s `JobQueue`; `startDesktopDatabase` attaches it and the job store once the database is open.
 
 A job still running when the Local Service starts was cut off by the previous process (this process is the only owner of the data folder). It is resumed after the retry delay while attempts remain, otherwise marked failed with "The Local Service stopped while this job was running". The LLM call is never inside a transaction (ADR 0008).
+
+## Saved schedule weeks
+
+The schedule is generated from what is due and the Learner's free time. When they save a week they arranged, every session of it becomes a row of `schedules` (`type`, `priority` and `amount_item` added by migration `0004`), replacing what was saved for that week before. `POST /schedule/generate` returns those rows where they were put, with the topic's current name, and adds only what the generator places for a topic and kind of study the saved week does not have. A deleted topic takes its sessions with it. The Website has the same columns in its `schedules` model.
 
 ## Vectors
 

@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { ProviderError } from '@/ai/errors';
 import { parseModelSelection } from '@/ai/modelSelection';
 import { listProviderModels } from '@/ai/providerModels';
-import { getSecretStore, type SecretStore } from '@/ai/secretStore';
+import { findProvider, type ProviderDefinition } from '@/ai/providers';
+import { getSecretStore, SecretStoreError, type SecretStore } from '@/ai/secretStore';
 import type { ProviderAuthType, ProviderKind, ProviderModel } from '@/ai/types';
 import { BadRequest, CodedError, NotFoundError } from '@/core/error';
 import { providerConnectionRepo } from '@/repositories/ai/providerConnection.repo';
@@ -23,7 +24,7 @@ export interface ConnectionView {
     authType: ProviderAuthType;
     /** The last characters of the stored key, for display. */
     keyHint: string | null;
-    /** `secret_missing`: an API-key connection whose key is not in the secret store (restored profile, other computer). */
+    /** `secret_missing`: the key or sign-in is not in the secret store (restored profile, other computer). */
     status: 'ok' | 'secret_missing';
     isDefault: boolean;
     selectedModel: string | null;
@@ -60,6 +61,8 @@ export interface ConnectionInput {
     baseUrl?: string | null;
     apiKey?: string | null;
     makeDefault?: boolean | null;
+    /** For a sign-in Provider: the id the Desktop App stored the tokens under. It becomes the connection id. */
+    signInId?: string | null;
 }
 
 type FetchImpl = Parameters<typeof listProviderModels>[1];
@@ -72,8 +75,6 @@ export interface ProviderConnectionServiceDeps {
     fetchImpl?: FetchImpl;
 }
 
-const HOSTED_KINDS: readonly ProviderKind[] = ['openai', 'anthropic', 'google', 'openrouter'];
-const ALL_KINDS: readonly ProviderKind[] = [...HOSTED_KINDS, 'openai-compatible'];
 const LABEL_MAX = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -83,6 +84,8 @@ const STORAGE_UNAVAILABLE_MESSAGE =
 type Checked<T> = { ok: true; value: T } | { ok: false; message: string };
 
 interface Draft {
+    /** Set for a saved connection. */
+    id?: string;
     kind: ProviderKind;
     baseUrl?: string;
     apiKey?: string;
@@ -91,8 +94,6 @@ interface Draft {
 type Probe =
     | { ok: true; models: ProviderModel[]; baseUrl?: string }
     | { ok: false; error: ConnectionTestFailure; providerStatus?: number };
-
-const isKind = (value: unknown): value is ProviderKind => ALL_KINDS.includes(value as ProviderKind);
 
 /** Blank means "not sent": a form field the Learner left empty. */
 const clean = (value: string | null | undefined): string | undefined => value?.trim() || undefined;
@@ -138,8 +139,10 @@ function keyTransportProblem(baseUrl: string | undefined, apiKey: string | undef
 
 /** The one place the rules of "kind, address, key" live. Used by test and by add. */
 function checkDraft(input: ConnectionInput): Checked<Draft> {
-    const kind = input.kind;
-    if (!isKind(kind)) return { ok: false, message: 'Choose which kind of provider this is.' };
+    const provider = findProvider(input.kind);
+    if (!provider) return { ok: false, message: 'Choose which kind of provider this is.' };
+    if (provider.auth === 'oauth') return { ok: false, message: 'Sign in to add this provider.' };
+    const { kind } = provider;
 
     const apiKey = clean(input.apiKey);
     const rawUrl = clean(input.baseUrl);
@@ -150,10 +153,10 @@ function checkDraft(input: ConnectionInput): Checked<Draft> {
         baseUrl = checked.value;
     }
 
-    if (kind === 'openai-compatible' && !baseUrl) {
+    if (provider.requiresAddress && !baseUrl) {
         return { ok: false, message: 'Enter the address of the provider, for example http://localhost:11434.' };
     }
-    if (HOSTED_KINDS.includes(kind) && !apiKey) {
+    if (provider.auth === 'api-key' && !apiKey) {
         return { ok: false, message: 'Enter an API key for this provider.' };
     }
     const refused = keyTransportProblem(baseUrl, apiKey);
@@ -175,11 +178,15 @@ const hasNoPath = (baseUrl: string): boolean => new URL(baseUrl).pathname === '/
 /** What the Learner can do about a failed model list. Built from the status and the address only, never the key. */
 function describeFailure(error: unknown, kind: ProviderKind, baseUrl: string | undefined): ConnectionTestFailure & { providerStatus?: number } {
     const status = error instanceof ProviderError ? error.providerStatus : undefined;
+    const provider = findProvider(kind);
 
     if (status === 401 || status === 403) {
         return {
             code: 'provider_rejected_key',
-            message: 'The provider rejected this key. Check that you copied it completely.',
+            message:
+                provider?.auth === 'oauth'
+                    ? 'The provider did not accept this sign-in. Sign in again.'
+                    : 'The provider rejected this key. Check that you copied it completely.',
             providerStatus: status,
         };
     }
@@ -199,7 +206,7 @@ function describeFailure(error: unknown, kind: ProviderKind, baseUrl: string | u
         };
     }
     // A 404, or an answer that is not a model list, on an address we only know by its URL: not the server we expect.
-    if (kind === 'openai-compatible' && (status === 404 || !(error instanceof ProviderError))) {
+    if (provider?.requiresAddress && (status === 404 || !(error instanceof ProviderError))) {
         return {
             code: 'not_openai_compatible',
             message:
@@ -246,6 +253,7 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
 
     const toView = (row: ProviderConnectionRow, hints: Map<string, string> | undefined): ConnectionView => {
         const hint = row.authType === 'api-key' ? hints?.get(row.id) : undefined;
+        const secretMissing = row.authType !== 'none' && !(hints?.has(row.id) ?? false);
         return {
             id: row.id,
             kind: row.kind,
@@ -253,15 +261,15 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
             baseUrl: row.baseUrl,
             authType: row.authType,
             keyHint: hint ?? null,
-            status: row.authType === 'api-key' && hint === undefined ? 'secret_missing' : 'ok',
+            status: secretMissing ? 'secret_missing' : 'ok',
             isDefault: row.isDefault,
             selectedModel: row.selectedModel,
         };
     };
 
-    /** A view for one row, asking the store for its hint only when the row has a key. */
+    /** A view for one row, asking the store only when the row has a key or a sign-in. */
     const viewOf = async (row: ProviderConnectionRow): Promise<ConnectionView> => {
-        if (row.authType !== 'api-key') return toView(row, undefined);
+        if (row.authType === 'none') return toView(row, undefined);
         const { store } = await storageOf();
         return toView(row, await hintsOf(store));
     };
@@ -273,7 +281,7 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
     };
 
     const tryAddress = (draft: Draft, baseUrl: string | undefined): Promise<Probe> =>
-        listProviderModels({ id: 'draft', kind: draft.kind, baseUrl, apiKey: draft.apiKey }, fetchImpl).then(
+        listProviderModels({ id: draft.id ?? 'draft', kind: draft.kind, baseUrl, apiKey: draft.apiKey }, fetchImpl).then(
             (models): Probe => ({ ok: true, models, baseUrl }),
             (error: unknown): Probe => {
                 const { providerStatus, ...failure } = describeFailure(error, draft.kind, baseUrl);
@@ -287,14 +295,15 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
      */
     const probe = async (draft: Draft): Promise<Probe> => {
         const first = await tryAddress(draft, draft.baseUrl);
+        const fallbackPath = findProvider(draft.kind)?.fallbackPath;
         const canRetry =
             !first.ok &&
             first.providerStatus === 404 &&
-            draft.kind === 'openai-compatible' &&
+            fallbackPath !== undefined &&
             draft.baseUrl !== undefined &&
             hasNoPath(draft.baseUrl);
         if (!canRetry || !draft.baseUrl) return first;
-        return tryAddress(draft, `${draft.baseUrl}/v1`);
+        return tryAddress(draft, `${draft.baseUrl}${fallbackPath}`);
     };
 
     const toResult = (probed: Probe): ConnectionTestResult =>
@@ -316,6 +325,54 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
             );
         });
 
+    /** Saves a row and, for the first connection or on request, makes it the default. */
+    const saveRow = async (
+        values: { id: string; kind: ProviderKind; label: string; baseUrl: string | null; authType: ProviderAuthType },
+        makeDefault: boolean,
+        store: SecretStore | undefined
+    ): Promise<ProviderConnectionRow> => {
+        const isFirst = (await repo.list()).length === 0;
+        const inserted = await repo.insert({ ...values, isDefault: isFirst }).catch(async (error: unknown) => {
+            if (store && values.authType !== 'none') {
+                await store
+                    .delete(values.id)
+                    .catch(() => logger.warn('A connection could not be saved and its key could not be removed', { connectionId: values.id }));
+            }
+            throw error;
+        });
+        return makeDefault && !inserted.isDefault ? ((await repo.setDefault(values.id)) ?? inserted) : inserted;
+    };
+
+    /** The Desktop App signed in and holds the tokens under `signInId`; check them and save the connection. */
+    const addSignedIn = async (
+        input: ConnectionInput,
+        provider: ProviderDefinition
+    ): Promise<{ connection: ConnectionView; models: ProviderModel[] }> => {
+        if (clean(input.apiKey) || clean(input.baseUrl)) {
+            throw invalidInput('A sign-in provider takes no key or address.');
+        }
+        const label = checkLabel(input.label);
+        if (!label.ok) throw invalidInput(label.message);
+
+        const { store } = await storageOf();
+        if (!store) throw storageUnavailable();
+
+        const id = clean(input.signInId);
+        const token =
+            id && UUID.test(id) && !(await repo.getById(id))
+                ? await store.get(id).then(secret => secret.value, () => undefined)
+                : undefined;
+        if (!id || token === undefined) throw invalidInput('This sign-in was not found. Sign in again.');
+
+        const probed = await requireProbe({ id, kind: provider.kind, apiKey: token });
+        const row = await saveRow(
+            { id, kind: provider.kind, label: label.value, baseUrl: null, authType: 'oauth' },
+            input.makeDefault === true,
+            store
+        );
+        return { connection: await viewOf(row), models: probed.models };
+    };
+
     return {
         /** Every connection with its status, and whether keys can be stored here. Never fails because storage is down. */
         async list(): Promise<{ connections: ConnectionView[]; secretStorage: SecretStorageView }> {
@@ -334,28 +391,53 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
             return toResult(await probe(checked.value));
         },
 
-        /** Tests a saved connection with its saved address and key. */
+        /** Tests a saved connection with its saved address and key or sign-in. */
         async testStored(id: string): Promise<ConnectionTestResult> {
             const row = await findRow(id);
             let apiKey: string | undefined;
-            if (row.authType === 'api-key') {
+            if (row.authType !== 'none') {
                 const store = await secretsOf();
-                apiKey = store ? await store.get(row.id).then(secret => secret.value, () => undefined) : undefined;
+                let failure: unknown;
+                apiKey = store
+                    ? await store.get(row.id).then(
+                          secret => secret.value,
+                          (error: unknown) => {
+                              failure = error;
+                              return undefined;
+                          }
+                      )
+                    : undefined;
+                // A sign-in whose token is due cannot be refreshed offline; that is not a lost sign-in.
+                if (row.authType === 'oauth' && failure instanceof SecretStoreError && failure.code === 'unavailable') {
+                    return {
+                        ok: false,
+                        error: {
+                            code: 'provider_unreachable',
+                            message: 'The sign-in could not be renewed. Check your internet connection and try again.',
+                        },
+                    };
+                }
                 if (apiKey === undefined) {
                     return {
                         ok: false,
                         error: {
                             code: 'secret_missing',
-                            message: 'The key for this connection cannot be read on this computer. Edit the connection and enter the key again.',
+                            message:
+                                row.authType === 'oauth'
+                                    ? 'Dozu is no longer signed in for this connection. Sign in again: remove it and add it once more.'
+                                    : 'The key for this connection cannot be read on this computer. Edit the connection and enter the key again.',
                         },
                     };
                 }
             }
-            return toResult(await probe({ kind: row.kind, baseUrl: row.baseUrl ?? undefined, apiKey }));
+            return toResult(await probe({ id: row.id, kind: row.kind, baseUrl: row.baseUrl ?? undefined, apiKey }));
         },
 
         /** Validates, tests, stores the key, then saves the row. A row that cannot be saved takes its key back out. */
         async add(input: ConnectionInput): Promise<{ connection: ConnectionView; models: ProviderModel[] }> {
+            const provider = findProvider(input.kind);
+            if (provider?.auth === 'oauth') return addSignedIn(input, provider);
+
             const draft = checkDraft(input);
             if (!draft.ok) throw invalidInput(draft.message);
             const label = checkLabel(input.label);
@@ -370,26 +452,11 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
             const id = randomUUID();
             if (apiKey && store) await putSecret(store, id, apiKey);
 
-            const isFirst = (await repo.list()).length === 0;
-            const inserted = await repo
-                .insert({
-                    id,
-                    kind,
-                    label: label.value,
-                    baseUrl: probed.baseUrl ?? null,
-                    authType: apiKey ? 'api-key' : 'none',
-                    isDefault: isFirst,
-                })
-                .catch(async (error: unknown) => {
-                    if (store && apiKey) {
-                        await store
-                            .delete(id)
-                            .catch(() => logger.warn('A connection could not be saved and its key could not be removed', { connectionId: id }));
-                    }
-                    throw error;
-                });
-
-            const row = input.makeDefault && !inserted.isDefault ? ((await repo.setDefault(id)) ?? inserted) : inserted;
+            const row = await saveRow(
+                { id, kind, label: label.value, baseUrl: probed.baseUrl ?? null, authType: apiKey ? 'api-key' : 'none' },
+                input.makeDefault === true,
+                store
+            );
             return { connection: await viewOf(row), models: probed.models };
         },
 
@@ -410,6 +477,9 @@ export function createProviderConnectionService({ repo, getSecrets, fetchImpl }:
             const apiKey = clean(input.apiKey);
             let baseUrl: string | undefined;
             const rawUrl = clean(input.baseUrl);
+            if (row.authType === 'oauth' && (apiKey || rawUrl)) {
+                throw invalidInput('A sign-in provider takes no key or address.');
+            }
             if (rawUrl) {
                 const checked = checkBaseUrl(rawUrl);
                 if (!checked.ok) throw invalidInput(checked.message);

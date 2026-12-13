@@ -1,5 +1,5 @@
 import { IQuestion, IQuestionBasic } from '../../question/types/question.type';
-import { IQuestionsFromSSERaw, IGenerateQuestionItemRaw } from '../../generate/types';
+import { IQuestionsFromSSERaw, IGenerateQuestionItemRaw } from '@/types/generate';
 
 const initialQuestionsCount = 3;
 

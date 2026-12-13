@@ -29,7 +29,7 @@ describe('secret protocol: the Local Service copy equals the Desktop App copy', 
 
     it('uses the same error names', () => {
         const errors = union(desktop, 'SecretError');
-        expect(errors).toEqual(['invalid', 'missing', 'unavailable', 'undecryptable']);
+        expect(errors).toEqual(['invalid', 'missing', 'signin_expired', 'unavailable', 'undecryptable']);
         expect(union(service, 'SecretError')).toEqual(errors);
     });
 

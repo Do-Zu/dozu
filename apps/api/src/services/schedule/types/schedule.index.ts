@@ -49,6 +49,16 @@ export interface IItemScheduleGenerated {
     amountItem: number;
 }
 
+/** A study session as it is saved: which topic, what kind, and when. */
+export interface IScheduleSession {
+    topicId: number;
+    type: string;
+    priority: number;
+    amountItem: number;
+    startTime: Date;
+    endTime: Date;
+}
+
 export interface IScheduleStatistics {
     totalItems: number;
     scheduledItems: number;

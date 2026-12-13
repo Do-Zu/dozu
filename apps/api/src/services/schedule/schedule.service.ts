@@ -13,7 +13,9 @@ import {
 import { SchedulePriorityQueue } from '@/utils/queue/schedule.queue';
 import { BadRequest } from '@/core/error';
 import { cache as defaultCache, type Cache } from '@/libs/cache/memoryCache';
-import { addDays, addMinutes, differenceInDays, differenceInMinutes, isValid, parse, parseISO } from 'date-fns';
+import { addDays, addMinutes, differenceInDays, differenceInMinutes, format, isValid, parse, parseISO } from 'date-fns';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
+import { scheduleUpdatesSchema } from '@/dtos/schedule/schedule.dto';
 import { isEmpty } from '@/utils/common';
 
 const DEFINE_DEFAULT_FREE_TIME: FreeTimeSlotDays = {
@@ -55,6 +57,26 @@ const DEFINE_DEFAULT_FREE_TIME: FreeTimeSlotDays = {
 };
 
 const USER_PREFERRED_SESSION_LEARNING = 'morning';
+
+/** The calendar day (yyyy-MM-dd) a client means: a bare day as it is, an instant as the day it is in `timezone`. */
+const toCalendarDay = (value: Date | string, timezone: string): string =>
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : getDateFormattedWithTimeZone(value, timezone);
+
+/** The window of the client's days fromDate..toDate, inclusive: as days and as the instants they begin and end at. */
+const toWindow = (fromDate: Date | string, toDate: Date | string, timezone: string) => {
+    const fromDay = toCalendarDay(fromDate, timezone);
+    const untilDay = format(addDays(parseISO(toCalendarDay(toDate, timezone)), 1), 'yyyy-MM-dd');
+
+    return {
+        fromDay,
+        untilDay,
+        from: fromZonedTime(`${fromDay}T00:00:00`, timezone),
+        until: fromZonedTime(`${untilDay}T00:00:00`, timezone),
+    };
+};
+
+/** A topic is placed once per kind of study: what a saved week already places is not generated into it again. */
+const sessionKey = ({ topicId, type }: { topicId: number; type: string }) => `${topicId}:${type}`;
 
 /**
  * Service class for Schedule functionality
@@ -117,7 +139,9 @@ export class ScheduleService {
     }
 
     /**
-     * Gets recommended study sessions for the user.
+     * Gets recommended study sessions for the user. Sessions the user has saved in the window are kept where they put
+     * them (read from the database every time); the generator only adds topics the saved week does not place.
+     * `waitingTopics` and `statistics` describe what the generator did, not the saved sessions.
      */
     public async generateRecommendSchedule(body: {
         userId: number;
@@ -127,8 +151,23 @@ export class ScheduleService {
     }) {
         const { userId, fromDate, toDate, timezone } = body;
 
-        const fromDateString = getDateFormattedWithTimeZone(fromDate, timezone);
-        const toDateString = getDateFormattedWithTimeZone(addDays(parseISO(toDate), 1), timezone);
+        const { fromDay: fromDateString, untilDay: toDateString, from, until } = toWindow(fromDate, toDate, timezone);
+
+        const saved = await scheduleRepo.getSavedSessions(userId, from, until);
+
+        const generated = await this.getGeneratedSchedule({ userId, fromDateString, toDateString, timezone });
+
+        return isEmpty(saved) ? generated : this.withSavedSessions(generated, saved, timezone);
+    }
+
+    /** The generator's schedule for the window, memoised: it is regenerable and never holds what the user edited. */
+    private async getGeneratedSchedule(body: {
+        userId: number;
+        fromDateString: string;
+        toDateString: string;
+        timezone: string;
+    }) {
+        const { userId, fromDateString, toDateString, timezone } = body;
 
         const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
 
@@ -152,13 +191,37 @@ export class ScheduleService {
         return data;
     }
 
+    private withSavedSessions(
+        generated: Awaited<ReturnType<ScheduleService['generateSchedule']>>,
+        saved: Awaited<ReturnType<typeof scheduleRepo.getSavedSessions>>,
+        timezone: string
+    ) {
+        const placed = new Set(saved.map(sessionKey));
+        const isNotPlaced = (item: IItemScheduleGenerated) => !placed.has(sessionKey(item));
+
+        // Local times of the client's timezone without an offset, as the generator sends them.
+        const local = (date: Date) => formatInTimeZone(date, timezone, "yyyy-MM-dd'T'HH:mm:ss");
+
+        const sessions: IItemScheduleGenerated[] = [
+            ...saved.map(session => ({ ...session, startTime: local(session.startTime), endTime: local(session.endTime) })),
+            ...Object.values<IItemScheduleGenerated[]>(generated.schedules).flat().filter(isNotPlaced),
+        ].sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+        const schedules: Record<string, IItemScheduleGenerated[]> = {};
+        for (const session of sessions) {
+            (schedules[session.startTime.slice(0, 10)] ??= []).push(session);
+        }
+
+        return { ...generated, schedules, waitingTopics: generated.waitingTopics.filter(isNotPlaced) };
+    }
+
     /**
-     * Updates a session schedule.
+     * Saves a week as the user arranged it, replacing what was saved for it before.
      * @param userId - The ID of the user
      * @param fromDate - The start date of the schedule
      * @param toDate - The end date of the schedule
      * @param timezone - The timezone of the user
-     * @param updates - The batch list updates to apply to the session schedule
+     * @param updates - Every session of the week: `{ schedules: { [day]: session[] } }`
      */
     public async updateSessionSchedule({
         userId,
@@ -171,17 +234,22 @@ export class ScheduleService {
         fromDate: Date | string;
         toDate: Date | string;
         timezone: string;
-        updates: Partial<IItemScheduleGenerated>[];
+        updates: unknown;
     }) {
-        const fromDateString = getDateFormattedWithTimeZone(fromDate, timezone);
-        const toDateString = getDateFormattedWithTimeZone(toDate, timezone);
+        const parsed = scheduleUpdatesSchema.safeParse(updates);
 
-        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
+        if (!parsed.success) {
+            throw new BadRequest(`Invalid schedule updates: ${parsed.error.issues[0].message}`);
+        }
 
-        //Store in mem-cache
-        this.cache.set(KEY_MEMCACHE_SCHEDULE_PERSONAL, updates, this.TTL_SCHEDULE * 1000);
+        const { from, until } = toWindow(fromDate, toDate, timezone);
+        const sessions = Object.values(parsed.data.schedules).flat();
 
-        //TODO: Must update on DB
+        if (sessions.some(session => session.startTime < from || session.startTime >= until)) {
+            throw new BadRequest('Every session must start between fromDate and toDate');
+        }
+
+        await scheduleRepo.replaceSavedSessions(userId, from, until, sessions);
 
         return updates;
     }

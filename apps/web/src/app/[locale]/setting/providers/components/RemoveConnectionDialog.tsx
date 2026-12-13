@@ -55,7 +55,11 @@ const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnect
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t('remove.title', { label: connection?.label ?? '' })}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {connection?.authType === 'api-key' ? t('remove.description') : t('remove.descriptionLocal')}
+                        {connection?.authType === 'oauth'
+                            ? t('remove.descriptionSignIn')
+                            : connection?.authType === 'api-key'
+                              ? t('remove.description')
+                              : t('remove.descriptionLocal')}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 {errorMessage && (

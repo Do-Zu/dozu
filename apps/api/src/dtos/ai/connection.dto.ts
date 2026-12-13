@@ -19,6 +19,7 @@ export const addConnectionSchema = z.object({
     baseUrl: text,
     apiKey: text,
     makeDefault: z.boolean().nullish(),
+    signInId: text,
 });
 
 /** `kind` is not accepted: what a connection is cannot change. */

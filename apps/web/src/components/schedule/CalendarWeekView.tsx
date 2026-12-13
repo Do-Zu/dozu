@@ -1,12 +1,11 @@
 import { useMemo, useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { addDays, isToday, setHours, startOfWeek, format as formatDate, format } from 'date-fns';
+import { addDays, isToday, setHours, startOfWeek, format } from 'date-fns';
 
 import { useCalendar, CalendarEvent } from '../ui/full-calendar';
 import DayEventsContainer from './DayEventsContainer';
 import EventGroup from './EventGroup';
 import TimeTable from './TimeTable';
-import SaveBar from './SaveBar';
 import {
     DndContext,
     DragOverlay,
@@ -19,18 +18,10 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 import EventCard from './EventCard';
-import { IItemScheduleGenerated, IBatchUpdateRequest } from '@/types/schedule';
-import { useTranslations } from 'next-intl';
-import { postRequest } from '@/api/api';
-import { toast } from '@/hooks/use-toast';
 
 const CalendarWeekView = () => {
-    const { view, date, locale, events } = useCalendar();
-    const [localEvents, setLocalEvents] = useState<CalendarEvent[]>(events);
-    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+    const { view, date, locale, events, setEvents } = useCalendar();
     const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
-    const [isSaving, setIsSaving] = useState(false);
-    const t = useTranslations('schedule');
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -39,12 +30,6 @@ const CalendarWeekView = () => {
             },
         }),
     );
-
-    // Update local events when calendar events change
-    useMemo(() => {
-        setLocalEvents(events);
-        setHasUnsavedChanges(false);
-    }, [events]);
 
     const weekDates = useMemo(() => {
         const start = startOfWeek(date, { weekStartsOn: 1 });
@@ -71,12 +56,12 @@ const CalendarWeekView = () => {
     const handleDragStart = useCallback(
         (event: DragStartEvent) => {
             const { active } = event;
-            const activeEvent = localEvents.find((e) => e.id === active.id);
+            const activeEvent = events.find((e) => e.id === active.id);
             if (activeEvent) {
                 setActiveEvent(activeEvent);
             }
         },
-        [localEvents],
+        [events],
     );
 
     const handleDragEnd = useCallback(
@@ -86,7 +71,7 @@ const CalendarWeekView = () => {
 
             if (!over) return;
 
-            const activeEvent = localEvents.find((e) => e.id === active.id);
+            const activeEvent = events.find((e) => e.id === active.id);
             if (!activeEvent) return;
 
             // Handle drop on time slot
@@ -101,81 +86,27 @@ const CalendarWeekView = () => {
                     end: newEndTime,
                 };
 
-                setLocalEvents((prev) => prev.map((e) => (e.id === active.id ? updatedEvent : e)));
-                setHasUnsavedChanges(true);
+                setEvents(events.map((e) => (e.id === active.id ? updatedEvent : e)));
                 return;
             }
 
             // Handle reordering within the same container
-            const activeIndex = localEvents.findIndex((e) => e.id === active.id);
-            const overIndex = localEvents.findIndex((e) => e.id === over.id);
+            const activeIndex = events.findIndex((e) => e.id === active.id);
+            const overIndex = events.findIndex((e) => e.id === over.id);
 
-            if (activeIndex !== overIndex) {
-                setLocalEvents((prev) => arrayMove(prev, activeIndex, overIndex));
-                setHasUnsavedChanges(true);
+            if (activeIndex !== -1 && overIndex !== -1 && activeIndex !== overIndex) {
+                setEvents(arrayMove(events, activeIndex, overIndex));
             }
         },
-        [localEvents],
+        [events, setEvents],
     );
 
-    const handleEventChange = useCallback((updatedEvent: CalendarEvent) => {
-        setLocalEvents((prev) => prev.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
-        setHasUnsavedChanges(true);
-    }, []);
-
-    const handleSaveChanges = useCallback(async () => {
-        setIsSaving(true);
-        try {
-            // Group events by date for the API
-            const schedulesByDate: Record<string, IItemScheduleGenerated[]> = {};
-
-            localEvents.forEach((event) => {
-                const dateKey = formatDate(event.start, 'yyyy-MM-dd');
-
-                if (!schedulesByDate[dateKey]) {
-                    schedulesByDate[dateKey] = [];
-                }
-
-                schedulesByDate[dateKey].push({
-                    topicId: event.topicId || 0,
-                    priority: event.priority || 0,
-                    startTime: event.start,
-                    endTime: event.end,
-                    title: event.title,
-                    description: event.description || null,
-                    type: event.type || 'default',
-                    amountItem: event.amountItem || 1,
-                });
-            });
-
-            const fromDate = startOfWeek(date, { weekStartsOn: 1 });
-            const toDate = addDays(fromDate, 6);
-
-            const batchUpdateData: IBatchUpdateRequest = {
-                fromDate,
-                toDate,
-                updates: {
-                    schedules: schedulesByDate,
-                },
-            };
-
-            await postRequest('/schedule/batch/session', batchUpdateData);
-
-            setHasUnsavedChanges(false);
-            // Optionally refresh the calendar data
-        } catch {
-            toast({
-                description: t('saveBar.errorSaveMessage'),
-            });
-        } finally {
-            setIsSaving(false);
-        }
-    }, [localEvents, date]);
-
-    const handleCancelChanges = useCallback(() => {
-        setLocalEvents(events);
-        setHasUnsavedChanges(false);
-    }, [events]);
+    const handleEventChange = useCallback(
+        (updatedEvent: CalendarEvent) => {
+            setEvents(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+        },
+        [events, setEvents],
+    );
 
     if (view !== 'week') return null;
 
@@ -226,10 +157,10 @@ const CalendarWeekView = () => {
                                         key={hours[0].toString()}
                                     >
                                         {hours.map((hour) => (
-                                            <EventGroup key={hour.toString()} hour={hour} events={localEvents} />
+                                            <EventGroup key={hour.toString()} hour={hour} events={events} />
                                         ))}
                                         <DayEventsContainer
-                                            events={localEvents}
+                                            events={events}
                                             dayDate={dayDate}
                                             onEventChange={handleEventChange}
                                         />
@@ -249,12 +180,6 @@ const CalendarWeekView = () => {
                 </DragOverlay>
             </DndContext>
 
-            <SaveBar
-                isVisible={hasUnsavedChanges}
-                onSave={handleSaveChanges}
-                onCancel={handleCancelChanges}
-                isLoading={isSaving}
-            />
         </>
     );
 };

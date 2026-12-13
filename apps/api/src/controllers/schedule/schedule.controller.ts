@@ -66,6 +66,10 @@ class ScheduleController {
             throw new BadRequest('Updates element are required');
         }
 
+        if (!fromDate || !toDate) {
+            throw new BadRequest('fromDate and toDate are required');
+        }
+
         const data = await scheduleService.updateSessionSchedule({
             userId: userId,
             fromDate,

@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { GenerateProvider, useGenerateContext } from '../../context/GenerateContext';
 import { Loader2 } from 'lucide-react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
-import { ImportMethod } from '@/app/[locale]/generate/constants/resource';
+import { ImportMethod } from '@/utils/constants/resource';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { CustomizeProperties } from '@/app/[locale]/topics/[topicId]/(topic)/components/generate/CustomizeProperties';

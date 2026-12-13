@@ -22,5 +22,15 @@
             "pageNumberTitle": "Số trang",
             "pageInvalid": "Trang không hợp lệ"
         }
+    },
+    "transcript": {
+        "invalid": "Bản chép lời không hợp lệ, vui lòng thử lại.",
+        "search": "Tìm trong bản chép lời",
+        "previousMatch": "Kết quả trước",
+        "nextMatch": "Kết quả sau",
+        "autoScroll": "Tự động cuộn",
+        "copy": "Sao chép bản chép lời",
+        "copied": "Đã sao chép",
+        "copyFailed": "Không thể sao chép bản chép lời."
     }
 }
