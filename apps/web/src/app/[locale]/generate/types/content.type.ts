@@ -3,6 +3,7 @@ import { TranscriptSegment, VideoInfo } from '../stores/features/contentExtracti
 export type YoutubeResourcePayload = {
     url: string;
     videoInfo: VideoInfo | null;
+    segments: TranscriptSegment[];
     content: string | null;
     lengthContent: number;
     wordCount: number;

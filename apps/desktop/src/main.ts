@@ -19,6 +19,7 @@ import { SidecarInfo, SidecarStoppedError } from './supervisor/types';
 import { errorPage, startingPage } from './window/error-page';
 import { launchConfigFor } from './window/launch-config';
 import { isAllowedNavigation } from './window/navigation';
+import { withAppReferer, YOUTUBE_EMBED_URLS } from './window/youtube-referer';
 
 const LOCALES = ['en', 'vi'] as const;
 const DEFAULT_LOCALE = 'en';
@@ -281,9 +282,14 @@ if (gotLock) {
         });
         log(`Dozu starting; data dir ${dataDir}; platform ${platform.id}`);
         registerAppProtocol(() => supervisor?.info().baseUrl ?? '');
-        // only the UI may use the camera/microphone (recording a material); nothing else is granted
+        // only the UI may use the camera/microphone (recording a material) and write to the clipboard
+        // (copy buttons; reading it is not granted); nothing else is granted
+        const uiPermissions = ['media', 'clipboard-sanitized-write'];
         session.defaultSession.setPermissionRequestHandler((wc, permission, cb) =>
-            cb(permission === 'media' && wc.getURL().startsWith(APP_ORIGIN + '/')),
+            cb(uiPermissions.includes(permission) && wc.getURL().startsWith(APP_ORIGIN + '/')),
+        );
+        session.defaultSession.webRequest.onBeforeSendHeaders({ urls: YOUTUBE_EMBED_URLS }, (details, callback) =>
+            callback({ requestHeaders: withAppReferer(details.requestHeaders) }),
         );
         showStatus(startingPage());
         await startLocalService();

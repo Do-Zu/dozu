@@ -10,7 +10,7 @@ import { Modal } from '@/components/modal/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isEmpty, safeDestructure } from '@/utils';
-import { isYouTubeUrl, validateUrl } from './helper/helper';
+import { isYouTubeUrl, transcriptErrorMessage, validateUrl } from './helper/helper';
 import LoadingOverlay from '@/components/loading/LoadingOverLay';
 import { YoutubeResourcePayload } from './types/resource.type';
 import { IMPORT_METHOD, RESOURCE_CONTENT_TYPE, ResourceContentType } from './constants/resource';
@@ -98,13 +98,11 @@ export const PasteLinkModal: React.FC = () => {
                     payloadMetaData: video,
                 });
             },
-            onError: () => {
+            onError: (error) => {
                 setProcessingType(null);
-                const message =
-                    'Failed to fetch transcript. This video might not have captions available or might be private.';
 
-                toast.error(message, {
-                    duration: 2000,
+                toast.error(transcriptErrorMessage(error), {
+                    duration: 4000,
                 });
             },
             onBefore: () => {

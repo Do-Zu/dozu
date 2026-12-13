@@ -7,7 +7,7 @@ import topicService, { ICreateTopicPayload } from '@/services/topic/topic.servic
 import { IQuestion } from '@/app/[locale]/question/types/question.type';
 import flashcardService from '@/services/flashcard/flashcard.service';
 import { RESOURCE_CONTENT_TYPE } from '../constants/resource';
-import { VideoInfo } from '../stores/features/contentExtractionSlice';
+import { TranscriptSegment, VideoInfo } from '../stores/features/contentExtractionSlice';
 import { UploadFileResponse } from '@/components/generative/types';
 import { toNumber } from '@/utils';
 
@@ -29,6 +29,7 @@ const INPUT_SET_RESOURCES_ENDPOINT = '/input-set/resources';
 type YoutubeResourceMetadata = {
     url: string;
     videoInfo: VideoInfo | null;
+    segments: TranscriptSegment[];
     content: string | null;
     lengthContent: number;
     wordCount: number;
