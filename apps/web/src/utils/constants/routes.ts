@@ -1,4 +1,4 @@
-import { ContentType } from '@/app/[locale]/generate/components/ContentGenerationPreview';
+import { ContentType } from '@/types/generate';
 
 export const ROUTES = Object.freeze({
     LANDING: '/',
@@ -7,7 +7,6 @@ export const ROUTES = Object.freeze({
     REGISTER: '/auth/register',
     WELCOME: '/welcome',
     ONBOARDING: '/onboarding',
-    GENERATE: '/generate',
     FLASHCARD: '/flashcard',
     FLASHCARD_CREATE: '/flashcard/create',
     FLASHCARDS_EDIT: (topicId: string | number) => `/flashcards/edit/${topicId}`,
@@ -57,7 +56,6 @@ export const ROUTES = Object.freeze({
 export const AUTH_ROUTES = [ROUTES.LOGIN, ROUTES.REGISTER] as const;
 export const GUEST_ROUTES = [ROUTES.WELCOME] as const;
 export const PROTECTED_ROUTES = [
-    ROUTES.GENERATE,
     ROUTES.SCHEDULE,
     ROUTES.FLASHCARD,
     ROUTES.FLASHCARD_CREATE,
@@ -81,7 +79,6 @@ export const ROUTE_CONFIG = {
     [ROUTES.REGISTER]: ROUTE_ACCESS.GUEST_ONLY,
     [ROUTES.WELCOME]: ROUTE_ACCESS.GUEST_ONLY,
     [ROUTES.ONBOARDING]: ROUTE_ACCESS.AUTHENTICATED,
-    [ROUTES.GENERATE]: ROUTE_ACCESS.ONBOARDED,
     [ROUTES.FLASHCARD]: ROUTE_ACCESS.ONBOARDED,
     [ROUTES.FLASHCARD_CREATE]: ROUTE_ACCESS.ONBOARDED,
     [ROUTES.SCHEDULE]: ROUTE_ACCESS.ONBOARDED,

@@ -1,6 +1,6 @@
 import { ROUTES } from '@/utils/constants/routes';
 import { useRouter } from 'next/navigation';
-import { ContentType } from '@/app/[locale]/generate/components/ContentGenerationPreview';
+import { ContentType } from '@/types/generate';
 
 export default function useNavigation() {
     const router = useRouter();

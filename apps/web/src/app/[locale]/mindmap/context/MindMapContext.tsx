@@ -10,8 +10,8 @@ import { AppNode, AppEdge, CustomNodeData, CustomEdge, NodeStat } from '../../..
 import useReaderFile from '@/hooks/useReaderFile';
 import { EventSourceStatus, useEventSource } from '@/hooks/useEventSource';
 import usePost from '@/hooks/usePost';
-import { ApiResponsePubGenContent, ISseData } from '../../generate';
-import { URL_API_GENERATE } from '../../generate/utils/constant';
+import { ApiResponsePubGenContent, ISseData } from '@/types/generate';
+import { URL_API_GENERATE } from '@/utils/constants/generate';
 import topicService from '@/services/topic/topic.service';
 import { IResponseFileFromInputSet } from '../types/context.types';
 import { getRequest } from '@/api/api';

@@ -11,7 +11,7 @@ import { IQuestion } from '@/app/[locale]/question/types/question.type';
 import { handleConvertToQuestionsSubmitted } from '@/app/[locale]/question/utils/handleConvertToQuestionsSubmitted';
 import { ROUTES } from '@/utils/constants/routes';
 import QuestionCard from '../components/QuestionCard';
-import { CONTENT_TYPE_GENERATE } from '@/app/[locale]/generate/types';
+import { CONTENT_TYPE_GENERATE } from '@/types/generate';
 import { useOptionalQuizWorkspace } from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/context/QuizWorkspaceContext';
 import QuestionImportModal from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/import/QuestionImportModal';
 import { IQuestionPreview } from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/import/QuestionPreview';

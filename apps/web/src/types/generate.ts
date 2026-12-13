@@ -48,3 +48,5 @@ export const CONTENT_TYPE_GENERATE = Object.freeze({
     MULTIPLE_CHOICE: 'multiple_choice',
     SUMMARY: 'summary',
 });
+
+export type ContentType = 'flashcard' | 'quiz' | 'mindmap';
