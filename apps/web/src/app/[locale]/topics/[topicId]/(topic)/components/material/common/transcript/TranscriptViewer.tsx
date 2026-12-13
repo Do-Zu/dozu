@@ -54,17 +54,6 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
     // `step` counts presses of next and previous, so it wraps around in both directions.
     const current = total ? ((step % total) + total) % total : 0;
 
-    // Scrolls the list alone: scrollIntoView would also move the panels around it.
-    useEffect(() => {
-        const mark = rootRef.current?.querySelector('mark[data-active]');
-        const list = mark?.closest('[data-transcript-list]');
-        if (!mark || !list) return;
-        const markBox = mark.getBoundingClientRect();
-        const listBox = list.getBoundingClientRect();
-        if (markBox.top >= listBox.top && markBox.bottom <= listBox.bottom) return;
-        list.scrollTop += markBox.top - listBox.top - list.clientHeight / 2;
-    }, [query, current]);
-
     useImperativeHandle(ref, () => listRef.current as HTMLDivElement);
     const { getCurrentPosition, selectingContentText } = useTopicWorkspace();
     const follow = useFollowTranscript({
@@ -73,6 +62,20 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
         getCurrentTime: getCurrentPosition,
         isMenuOpen: !!selectingContentText,
     });
+    const { stopAutoScroll } = follow;
+
+    // Scrolls the list alone: scrollIntoView would also move the panels around it.
+    useEffect(() => {
+        const mark = rootRef.current?.querySelector('mark[data-active]');
+        const list = mark?.closest('[data-transcript-list]');
+        if (!mark || !list) return;
+        // following playback would pull the Learner away from the match they went to
+        stopAutoScroll();
+        const markBox = mark.getBoundingClientRect();
+        const listBox = list.getBoundingClientRect();
+        if (markBox.top >= listBox.top && markBox.bottom <= listBox.bottom) return;
+        list.scrollTop += markBox.top - listBox.top - list.clientHeight / 2;
+    }, [query, step, stopAutoScroll]);
 
     useEffect(() => {
         if (!copied) return;
@@ -88,7 +91,8 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
     }
 
     function move(by: number) {
-        setStep(current + by);
+        // every press moves `step`, so that with a single match it still goes back to it
+        setStep((previous) => previous + by);
     }
 
     function onSearchKeyDown(event: React.KeyboardEvent) {

@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useRef, useState } from 'react';
+import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { TranscriptFollower } from '../../media/core/transcript/TranscriptFollower';
 import { ITranscriptSegment } from '../../types';
 
@@ -37,10 +37,13 @@ export default function useFollowTranscript({ panelRef, transcript, getCurrentTi
         return follower.start();
     }, [panelRef, transcript]);
 
+    const stopAutoScroll = useCallback(() => followerRef.current?.setAutoScroll(false), []);
+
     return {
         currentIndex,
         autoScroll,
         toggleAutoScroll: () => followerRef.current?.setAutoScroll(!autoScroll),
+        stopAutoScroll,
     };
 }
 
