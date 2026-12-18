@@ -13,7 +13,8 @@ import { isNil } from '@/utils';
 import { METHOD_LEARNING } from '@/utils/constants/method';
 import { Button } from '@/components/ui/button';
 import { useUpdateNoteAsync } from '../../hooks/useNote';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, RotateCw, Save, Square } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import useGenerateStream from '@/hooks/generate/useGenerateStream';
 import { useNoteReferences } from '../../hooks/useNoteReferences';
 
@@ -67,25 +68,26 @@ export default function NoteTab() {
 
     const { contentTextOrigin } = useTopicWorkspace();
 
-    const { isGenerating, execute, reset } = useGenerateStream({
-        onChunk(chunk) {
-            const data = 'data' in chunk ? chunk.data : null;
-            if (data && typeof data === 'string') {
-                setGeneratedSummary((prev) => prev + data);
-            }
+    const tStream = useTranslations('generate.stream');
+
+    // The summary is HTML text, not JSON: the hook hands it over as it is, and `onChunk` gives the text so far.
+    const { isGenerating, status, execute, stop, retry } = useGenerateStream<string>({
+        onChunk(_delta, text) {
+            setGeneratedSummary(text);
         },
         onSuccess() {
             toastHelper.showSuccessMessage('Generate short summary successfully');
         },
-        onError() {
-            toastHelper.showErrorMessage('Failed to generate a short summary for your topic, please try again.');
-        },
     });
 
     const onGenerateClick = async () => {
-        reset();
         setGeneratedSummary('');
-        await execute({ content: contentTextOrigin.current, method: 'POST', type: METHOD_LEARNING.SHORT_SUMMARY });
+        await execute({ content: contentTextOrigin.current, type: METHOD_LEARNING.SHORT_SUMMARY });
+    };
+
+    const onRetryClick = async () => {
+        setGeneratedSummary('');
+        await retry();
     };
 
     if (fetchedNoteError) {
@@ -104,10 +106,16 @@ export default function NoteTab() {
                     </div>
 
                     {isGenerating ? (
-                        <Loader2 className="size-5 animate-spin" />
+                        <>
+                            <Loader2 className="size-5 animate-spin" />
+                            <Button variant="outline" className="rounded-lg" onClick={stop}>
+                                <Square className="mr-2 size-4" />
+                                {tStream('stop')}
+                            </Button>
+                        </>
                     ) : (
-                        <Button className="rounded-lg" onClick={onGenerateClick} disabled={isGenerating}>
-                            Generate
+                        <Button className="rounded-lg" onClick={onGenerateClick}>
+                            {status === 'error' || status === 'stopped' ? tStream('retry') : 'Generate'}
                         </Button>
                     )}
                 </div>
@@ -117,15 +125,29 @@ export default function NoteTab() {
                 <div className="flex h-full flex-col gap-4">
                     <div className="flex items-center justify-between">
                         <div className="text-xl font-bold">Summary Preview</div>
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => onAddSummaryToNote(generatedSummary)}
-                            hidden={isGenerating}
-                            disabled={updateNoteLoading}
-                        >
-                            {updateNoteLoading ? <Loader2 className="size-5 animate-spin" /> : <Save />}
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            {isGenerating && (
+                                <Button variant="outline" onClick={stop}>
+                                    <Square className="mr-2 size-4" />
+                                    {tStream('stop')}
+                                </Button>
+                            )}
+                            {(status === 'error' || status === 'stopped') && (
+                                <Button variant="outline" onClick={onRetryClick}>
+                                    <RotateCw className="mr-2 size-4" />
+                                    {tStream('retry')}
+                                </Button>
+                            )}
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => onAddSummaryToNote(generatedSummary)}
+                                hidden={isGenerating}
+                                disabled={updateNoteLoading}
+                            >
+                                {updateNoteLoading ? <Loader2 className="size-5 animate-spin" /> : <Save />}
+                            </Button>
+                        </div>
                     </div>
                     <RichTextEditor
                         key="generated_summary"
