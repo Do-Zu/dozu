@@ -1,5 +1,7 @@
 import { ReactNode, useState, cloneElement, isValidElement } from 'react';
-import useGenerateStream, { ISseDataStream } from '../../hooks/generate/useGenerateStream';
+import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import useGenerateStream from '../../hooks/generate/useGenerateStream';
 
 interface IGenerateStreaming {
     trigger: ReactNode;
@@ -8,7 +10,6 @@ interface IGenerateStreaming {
     previewStreamingComponent?: ReactNode | ((data: any) => ReactNode);
     content: string;
     type: string;
-    method?: string;
     onSuccess?: (data: any) => void;
     onError?: (error: any) => void;
 }
@@ -20,22 +21,14 @@ const GenerateStreaming = ({
     previewStreamingComponent,
     content,
     type,
-    method = 'POST',
     onSuccess,
     onError,
 }: IGenerateStreaming) => {
-    const [streamData, setStreamData] = useState<string>('');
     const [isCompleted, setIsCompleted] = useState(false);
 
-    const { execute, isGenerating, reset } = useGenerateStream({
-        onChunk: (chunk: ISseDataStream) => {
-            if (chunk && typeof chunk === 'object' && 'data' in chunk) {
-                const data = (chunk as any).data;
-                if (typeof data === 'string') {
-                    setStreamData((prev) => prev + data);
-                }
-            }
-        },
+    const tStream = useTranslations('generate.stream');
+
+    const { execute, isGenerating, text: streamData, reset, stop } = useGenerateStream({
         onSuccess: (data) => {
             setIsCompleted(true);
             if (onSuccess) onSuccess(data);
@@ -46,10 +39,9 @@ const GenerateStreaming = ({
     });
 
     const handleClick = () => {
-        setStreamData('');
         setIsCompleted(false);
         reset();
-        execute({ content, method, type });
+        execute({ content, type });
     };
 
     const renderContent = (component: ReactNode | ((data: any) => ReactNode), data: any) => {
@@ -73,11 +65,14 @@ const GenerateStreaming = ({
 
     if (isGenerating) {
         return (
-            <>
+            <div className="flex w-full flex-col items-center gap-3">
                 {previewStreamingComponent
                     ? renderContent(previewStreamingComponent, streamData)
                     : renderDefaultContent(streamData, true)}
-            </>
+                <Button variant="outline" onClick={stop}>
+                    {tStream('stop')}
+                </Button>
+            </div>
         );
     }
 

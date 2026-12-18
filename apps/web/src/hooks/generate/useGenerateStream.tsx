@@ -1,103 +1,109 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { useEventSourceStream } from '../useEventSourceStream';
-import { BASE_URL_STREAMING_CHUNK_CONTENT_GENERATE } from '@/utils/constants/generate';
-import { toast } from '../use-toast';
-import { IGenerateRequest, ValidateGeneratedDataFn } from './type';
-import { isNilOrEmpty, safeDestructure, safeJsonParse } from '@/utils';
-import toastHelper from '@/utils/toast.helper';
-import { useNoProviderNotice } from './useNoProviderNotice';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { IS_DESKTOP_TARGET, launchTokenHeaders } from '@/lib/desktop-target';
+import { URL_GENERATE_STREAM } from '@/utils/constants/generate';
+import {
+    createGenerateStream,
+    GenerateStream,
+    GenerateStreamCallbacks,
+    GenerateStreamError,
+    GenerateStreamRequest,
+} from './generateStream';
+import { useGenerateErrorNotice } from './useGenerateErrorNotice';
 
-export interface ISseDataStream {
-    data: unknown;
+export type { GenerateStreamError, GenerateStreamRequest, GenerateStreamStatus } from './generateStream';
+
+export interface UseGenerateStreamOptions<TRes> extends GenerateStreamCallbacks<TRes> {
+    /** Show a toast that explains a failure (the default). Pass false when the screen explains it itself. */
+    notifyOnError?: boolean;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export interface UsePostOptions<TReq, TRes> {
-    onSuccess?: (data: TRes) => void;
-    onError?: (error?: unknown) => void;
-    onChunk?: (data: ISseDataStream) => void;
-    validateGeneratedData?: ValidateGeneratedDataFn<TRes>;
-}
+/** The Local Service's address. The Desktop build replaces the `process.env` expression with the launch address. */
+const STREAM_URL = `${process.env.NEXT_PUBLIC_API_STREAM_SSE_URL}/api${URL_GENERATE_STREAM}`;
 
 /**
- * Custom hook for handling content generation with Server-Sent Events (SSE) streaming.
+ * Generates content over `POST /generate/v4/stream` and streams it into the screen. One hook for every generate screen.
  *
- * This hook manages the complete lifecycle of content generation:
+ *     const { execute, stop, retry, isGenerating, text, items, data, error } = useGenerateStream<Flashcard[]>({
+ *         onSuccess: (cards) => ...,
+ *     });
+ *     await execute({ content, type: 'flashcard', options });
  *
+ * - `execute(request)` sends ONE request and resolves when that generation has ended, however it ended. A running
+ *   generation is replaced. `request` is `{ content, type, options }`: `type` is `flashcard`, `quiz`, `mindmap`,
+ *   `short_summary` or `multi_node_flashcard`; `options` goes to the server as it is (`commonGenerateOptions`,
+ *   `nodesData`, `mindmapGenerateOptions`, `model`).
+ * - There is NEVER an automatic retry: the Provider bills each call. After a failure `retry()` sends the last request
+ *   again, once, when the Learner asks. `stop()` ends a running generation and keeps what has arrived.
+ * - `status`: idle | connecting | streaming | completed | stopped | error. `isGenerating` is connecting or streaming.
+ * - `text` is every piece received so far (kept after a stop or a failure); `items` are the complete items of an
+ *   array reply so far; `data` is the whole reply parsed, only once completed: an array or object for JSON types,
+ *   the HTML text for `short_summary`. Code fences around JSON are removed.
+ * - `error` is `{ message, code }` after a failure: `no_provider`, `signin_required`, `usage_limit`,
+ *   `context_too_long`, `invalid_output`, `provider_error` (from the server) or `request_failed`, `connection_lost`
+ *   (from the client). Branch on `code`. A toast explains the failure unless `notifyOnError` is false.
+ * - Callbacks: `onSuccess(data)`, `onError(error)` (not on a stop), `onChunk(delta, text)`, `onStop()`, and
+ *   `validateGeneratedData(data)` to check or convert the reply (a refusal becomes an `invalid_output` error).
+ * - The request ends when the screen unmounts, and the browser warns before the page is closed or reloaded while
+ *   generating. A generation lost by leaving the page is not resumed.
  */
-export default function useGenerateStream<TRes = unknown>(options?: UsePostOptions<IGenerateRequest, TRes>) {
-    const t = useTranslations('generate.cardImport');
-    const notifyIfNoProvider = useNoProviderNotice();
-    const [chunkData, setChunkData] = useState<TRes | null>(null);
-    const [finalData, setFinalData] = useState<string>('');
-    const [error, setError] = useState<unknown>(null);
-    const {
-        execute,
-        data: sseData,
-        status: sseStatus,
-    } = useEventSourceStream<IGenerateRequest, ISseDataStream>(BASE_URL_STREAMING_CHUNK_CONTENT_GENERATE, {
-        method: 'POST',
-        onMessage: (data) => {
-            const chunkText = typeof data?.data === 'string' ? data.data : '';
+export default function useGenerateStream<TRes = unknown, TItem = TRes extends (infer U)[] ? U : unknown>(
+    options?: UseGenerateStreamOptions<TRes>,
+) {
+    const notify = useGenerateErrorNotice();
 
-            if (chunkText) {
-                setFinalData((prev) => prev + chunkText);
-            }
-
-            if (options?.onChunk) {
-                options.onChunk(data);
-            }
-        },
+    // Callbacks are read when they are needed, so a re-render never restarts or loses a generation.
+    const latest = useRef({ options, notify });
+    useEffect(() => {
+        latest.current = { options, notify };
     });
 
-    const executeGenerate = async (payload: IGenerateRequest) => {
-        setFinalData('');
-        await execute({ ...payload });
-    };
+    const streamRef = useRef<GenerateStream<TRes, TItem> | null>(null);
+    if (!streamRef.current) {
+        streamRef.current = createGenerateStream<TRes, TItem>({
+            url: STREAM_URL,
+            headers: launchTokenHeaders,
+            callbacks: () => {
+                const { options: current, notify: notifyError } = latest.current;
+                return {
+                    ...current,
+                    onError(error: GenerateStreamError) {
+                        if (current?.notifyOnError !== false) notifyError(error);
+                        current?.onError?.(error);
+                    },
+                };
+            },
+        });
+    }
+    const stream = streamRef.current;
 
-    const isGenerating: boolean = useMemo(() => {
-        return sseStatus === 'connecting';
-    }, [sseStatus]);
+    const state = useSyncExternalStore(stream.subscribe, stream.getState, stream.getState);
+    const isGenerating = state.status === 'connecting' || state.status === 'streaming';
 
-    const reset = useCallback(() => {
-        setChunkData(null);
-        setFinalData('');
-    }, []);
+    useEffect(() => () => stream.dispose(), [stream]);
 
+    // Closing or reloading the page loses the generation: ask first. Not in the Desktop App: Electron closes the
+    // window only if the page does not cancel `beforeunload`, and the app has no dialog for it.
     useEffect(() => {
-        if (sseStatus === 'timeout' || sseStatus === 'error') {
-            const sseErrorMessage = (sseData as { message?: unknown } | null)?.message;
-            if (!(sseStatus === 'error' && notifyIfNoProvider(sseErrorMessage))) {
-                toast({
-                    description: sseStatus === 'timeout' ? t('toasts.timeout') : t('toasts.error'),
-                });
-            }
-
-            if (sseStatus === 'error' && options && options.onError) {
-                options.onError();
-                setError(sseData);
-            }
-        } else if (sseData && sseStatus === 'completed') {
-            const { onSuccess } = safeDestructure(options);
-
-            const parsed = safeJsonParse<TRes>(finalData);
-
-            if (isNilOrEmpty(parsed)) {
-                options?.onError?.(new Error('Try again'));
-                toastHelper.showLog('Failed to parse response when stream generate');
-            } else {
-                onSuccess?.(parsed!);
-            }
-        }
-    }, [sseData, sseStatus]);
+        if (!isGenerating || IS_DESKTOP_TARGET) return;
+        const warn = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', warn);
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [isGenerating]);
 
     return {
+        execute: (request: GenerateStreamRequest) => stream.execute(request),
+        stop: stream.stop,
+        retry: stream.retry,
+        /** Back to idle: forgets the reply and the error. */
+        reset: stream.reset,
+        status: state.status,
         isGenerating,
-        execute: executeGenerate,
-        reset,
-        chunkData,
-        finalData,
-        error,
+        text: state.text,
+        data: state.data,
+        items: state.items,
+        error: state.error,
     };
 }
