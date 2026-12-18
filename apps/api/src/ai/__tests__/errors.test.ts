@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { AppError } from '@/core/error';
 import { BadRequest, Conflict, ServiceUnavailable } from '@/core/error';
 import { ProviderError, StructuredOutputError, streamErrorCodeOf, withStreamErrorCode } from '../errors';
