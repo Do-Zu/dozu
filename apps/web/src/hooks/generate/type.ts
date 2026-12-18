@@ -1,4 +1,5 @@
 import { NodesData } from '@/app/[locale]/topics/[topicId]/(topic)/types/generate.type';
+import { IMindmapGenerateOptions } from '@/types/mindmap/mindmap.type';
 
 export interface ICommonGenerateOptions {
     numberOfItem: number;
@@ -7,9 +8,18 @@ export interface ICommonGenerateOptions {
     listType: string[];
 }
 
+/** The Provider connection and model the Learner chose for one request; leave out to use their default. */
+export interface IGenerateModelChoice {
+    connectionId: string;
+    modelId: string;
+}
+
+/** What `POST /generate/v4/stream` reads from `options`. Each part is read by the types that use it. */
 export interface IGenerateOptions {
+    model?: IGenerateModelChoice;
     commonGenerateOptions?: ICommonGenerateOptions;
     nodesData?: NodesData;
+    mindmapGenerateOptions?: IMindmapGenerateOptions;
 }
 
 export interface IGenerateRequest {
