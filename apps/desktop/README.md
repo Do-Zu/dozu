@@ -119,6 +119,17 @@ does it kill. It waits only for a service that announced support (`dozu:shutdown
 and a quit during start-up leaves the process to `stop()` instead of killing it. `apps/api/src/index.ts` registers the
 handler and closes its HTTP server; when it opens the desktop database it must close that there too.
 
+## Leaving the page while a generation streams
+
+A v4 generation is not kept, so the web page (`useGenerateStream`) cancels `beforeunload` while one streams. Electron
+then blocks the unload silently unless Main answers `will-prevent-unload`: `window/leave-guard.ts` shows a native
+`dialog.showMessageBoxSync` (Stay is the default and Esc; text in the stored locale) and "Leave" calls
+`event.preventDefault()`, which lets the window close. With nothing generating the page has no handler, so close, reload
+and the error page's Quit are never asked. A quit (`app.quit()`, File > Exit) closes the window **first** and only then
+stops the Local Service (`before-quit` in `main.ts`), so "Stay" cancels the quit while the service is still running.
+The dialog is synchronous and blocks Main while open; the stream goes renderer to Local Service directly, so it keeps
+running.
+
 ## Provider secrets (ADR 0010)
 
 API keys for Providers (and later sign-in tokens) are encrypted with Electron `safeStorage` and kept in
