@@ -3,14 +3,14 @@
 import { Textarea } from '@/components/ui/textarea';
 import React, { ChangeEvent, Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 
-import { Edit, FileSearch, ImagePlus, Import, Plus, RefreshCw, Save, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { Edit, FileSearch, ImagePlus, Import, Plus, RefreshCw, Save, Sparkles, Square, Trash2, Undo2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
 import usePost from '@/hooks/usePost';
 import flashcardService from '@/services/flashcard/flashcard.service';
 import toastHelper from '@/utils/toast.helper';
-import { useGenerateFromExisting } from '@/hooks/generate/useGenerateFromExisting';
+import { useRegenerateFromExisting } from '@/hooks/generate/useRegenerateFromExisting';
 import { buildContentFromFlashcardsForQuiz } from '@/app/[locale]/question/utils/buildGenPayload';
 import ContentGenerationPreview from '@/components/generative/ContentGenerationPreview';
 import { useContentGeneration } from '@/hooks/generate/useContentGeneration';
@@ -93,10 +93,11 @@ export default function FlashcardsEdit({
     const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
     const [isAddImageModalOpen, setIsAddImageModalOpen] = useState<boolean>(false); // add image modal
     const [selectingFlashcard, setSelectingFlashcard] = useState<ILocalFlashcard | null>();
-    const { regenerate, previewOpen, setPreviewOpen, sseData, sseStatus, loading } = useGenerateFromExisting();
+    const tStream = useTranslations('generate.stream');
+    const { previewOpen, setPreviewOpen, generated, status, isGenerating, stop } = useRegenerateFromExisting();
     const { contentType, dataGenerated, setDataGenerated, isContentReady } = useContentGeneration({
-        sseData,
-        sseStatus,
+        sseData: generated,
+        sseStatus: status,
     });
 
     const { topic } = useRequireTopic();
@@ -298,7 +299,7 @@ export default function FlashcardsEdit({
         return (
             <div className="min-h-screen bg-muted px-16 py-7">
                 <ContentGenerationPreview
-                    sseData={sseData}
+                    sseData={generated}
                     dataGenerated={dataGenerated}
                     setDataGenerated={setDataGenerated}
                 />
@@ -540,11 +541,15 @@ export default function FlashcardsEdit({
                 />
             ) : null}
 
-            {loading && (
+            {isGenerating && (
                 <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/30 backdrop-blur-sm">
                     <div className="flex flex-col items-center rounded-xl bg-white px-6 py-5 shadow-lg">
                         <div className="mb-3 size-6 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
                         <p className="font-medium text-gray-800">Generating quiz...</p>
+                        <Button variant="outline" className="mt-3" onClick={stop}>
+                            <Square className="mr-2 size-4" />
+                            {tStream('stop')}
+                        </Button>
                     </div>
                 </div>
             )}
