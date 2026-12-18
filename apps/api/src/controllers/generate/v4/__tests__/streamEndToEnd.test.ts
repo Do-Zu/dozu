@@ -29,9 +29,11 @@ let app: http.Server;
 let appPort: number;
 let runnerRequests: Array<{ body: Record<string, unknown>; closed: Promise<void> }> = [];
 let runnerScript: (res: http.ServerResponse) => void;
+let runnerFailsWith: number | undefined;
 
 beforeEach(async () => {
     runnerRequests = [];
+    runnerFailsWith = undefined;
     runner = http.createServer((req, res) => {
         let raw = '';
         req.on('data', part => (raw += part));
@@ -40,6 +42,11 @@ beforeEach(async () => {
                 body: JSON.parse(raw),
                 closed: new Promise<void>(resolve => res.on('close', () => resolve())),
             });
+            if (runnerFailsWith) {
+                res.writeHead(runnerFailsWith, { 'content-type': 'application/json' });
+                res.end(JSON.stringify({ error: { message: `fake ${runnerFailsWith}` } }));
+                return;
+            }
             res.writeHead(200, { 'content-type': 'text/event-stream' });
             runnerScript(res);
         });
@@ -114,6 +121,19 @@ describe('POST /generate/v4/stream against a local runner', () => {
         const packets = packetsOf(await (await post({ content: 'c', type: 'flashcard' })).text());
 
         expect(packets.pop()).toMatchObject({ status: 'error', message: expect.stringContaining('flashcards format') });
+    });
+
+    // The Provider may be billed per request, so a failure is shown once and never re-run by itself.
+    it.each([
+        [429, 'usage_limit'],
+        [500, 'provider_error'],
+    ])('asks the Provider once when it answers %i, then reports %s', async (status, code) => {
+        runnerFailsWith = status;
+
+        const packets = packetsOf(await (await post({ content: 'c', type: 'flashcard' })).text());
+
+        expect(packets.pop()).toMatchObject({ status: 'error', code });
+        expect(runnerRequests).toHaveLength(1);
     });
 
     it('answers a bad request with a 400 and never calls the runner', async () => {
