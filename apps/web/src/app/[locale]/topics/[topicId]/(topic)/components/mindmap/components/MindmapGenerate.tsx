@@ -7,12 +7,15 @@ import { IColorTheme, IMindmapGenerateOptions, IMindmapType } from '@/types/mind
 import { DEFAULT_THEME } from '../../../constants/mindmap/colorTheme.constant';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 import toastHelper from '@/utils/toast.helper';
+import { IGeneratedMindmapReply, validateMindmapReply } from '@/app/[locale]/mindmap/utils/validateMindmapReply';
 interface Props {
     onHandleBeforeGenerate?: () => void;
-    onSuccess?: (data: any) => void;
+    onSuccess?: (data: IGeneratedMindmapReply) => void;
+    /** Called when the attempt ends, however it ended (completed, stopped or failed). */
+    onFinally?: () => void;
 }
 
-export default function MindmapGenerate({ onHandleBeforeGenerate, onSuccess }: Props) {
+export default function MindmapGenerate({ onHandleBeforeGenerate, onSuccess, onFinally }: Props) {
     const [open, setOpen] = useState<boolean>(false);
     const [type, setType] = useState<IMindmapType>('abstract');
     const [colorTheme, setColorTheme] = useState<IColorTheme>(DEFAULT_THEME);
@@ -39,10 +42,12 @@ export default function MindmapGenerate({ onHandleBeforeGenerate, onSuccess }: P
     }
 
     return (
-        <Generate
+        <Generate<IGeneratedMindmapReply>
             type="mindmap"
             onHandleBeforeGenerate={onHandleBeforeGenerate}
+            validateGeneratedData={validateMindmapReply}
             onSuccess={onSuccess}
+            onFinally={onFinally}
             trigger={(startGenerate) => (
                 <div className="flex flex-row gap-2 items-center py-4">
                     <CustomizedGenerateOptions
