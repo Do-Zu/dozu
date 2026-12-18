@@ -46,6 +46,9 @@ export function createStreamGenerationService(llm: LlmClient = llmClient) {
                 ...samplingFor(options),
                 abortSignal,
                 selection,
+                // The Provider may bill every request (API key, ChatGPT or Copilot plan): a failure is shown once and
+                // the Learner decides whether to run it again. The AI SDK would otherwise ask up to 3 times.
+                maxRetries: 0,
             });
         },
     };
