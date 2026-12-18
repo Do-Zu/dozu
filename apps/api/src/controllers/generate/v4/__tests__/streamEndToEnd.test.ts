@@ -132,7 +132,11 @@ describe('POST /generate/v4/stream against a local runner', () => {
 
         const packets = packetsOf(await (await post({ content: 'c', type: 'flashcard' })).text());
 
-        expect(packets.pop()).toMatchObject({ status: 'error', code });
+        const last = packets.pop();
+        expect(last).toMatchObject({ status: 'error', code });
+        expect(last.message).toContain(`fake ${status}`);
+        // Only a failure that may be a broken connection tells the Learner to check it; a rate limit does not.
+        expect(last.message.includes('Check your connection')).toBe(code === 'provider_error');
         expect(runnerRequests).toHaveLength(1);
     });
 

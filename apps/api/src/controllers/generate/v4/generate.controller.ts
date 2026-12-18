@@ -4,6 +4,8 @@ import { streamErrorCodeOf } from '@/ai';
 import { STATUS_GEN } from '@/services/generative/utils/constant';
 import logger from '@/utils/logger';
 
+const CHECK_CONNECTION_HINT = 'Check your connection to the provider in Settings, then try again.';
+
 const send = (res: Response, packet: Record<string, unknown>) => res.write(`data: ${JSON.stringify(packet)}\n\n`);
 
 /**
@@ -55,10 +57,13 @@ export const streamGeneration = async (req: Request, res: Response) => {
         if (!clientGone.signal.aborted) send(res, { status: STATUS_GEN.completed });
     } catch (error) {
         if (!clientGone.signal.aborted) {
+            const code = streamErrorCodeOf(error);
+            const message = error instanceof Error ? error.message : String(error);
             send(res, {
                 status: STATUS_GEN.error,
-                message: error instanceof Error ? error.message : String(error),
-                code: streamErrorCodeOf(error),
+                // The call is not retried, so the Learner is told where to look before running it again.
+                message: code === 'provider_error' ? `${message} ${CHECK_CONNECTION_HINT}` : message,
+                code,
             });
         }
     } finally {

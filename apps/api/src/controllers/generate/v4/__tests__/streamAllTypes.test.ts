@@ -329,7 +329,7 @@ describe('v4 stream: every failure is an error packet with a stable code', () =>
         const packets = await run({ content: 'c', type: 'flashcard' });
 
         expect(packets.slice(0, 2)).toEqual([{ status: 'connected' }, { status: 'connected', data: '[{"q":' }]);
-        expect(packets.at(-1)).toEqual({ status: 'error', message: error.message, code });
+        expect(packets.at(-1)).toEqual({ status: 'error', message: expect.stringContaining(error.message), code });
     });
 
     it('a reply in the wrong format is invalid_output, with the model’s reply already streamed', async () => {
