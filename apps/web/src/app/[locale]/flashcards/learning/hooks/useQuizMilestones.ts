@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { handleConvertToQuestionsEdited } from '@/app/[locale]/question/utils/handleConvertToQuestionsEdited';
-import { IQuestionsFromSSERaw } from '@/types/generate';
+import { IQuestionsFromSSERaw, ISseData } from '@/types/generate';
+import type { GenerateStreamStatus } from '@/hooks/generate/useGenerateStream';
+import { hasGenerationEnded } from '@/hooks/generate/regenerateFromExisting';
 import { writeLocalQuiz } from '@/app/[locale]/quiz/utils/localQuiz.storage';
 import { buildPayloadFromLearnedFlashcards } from '@/app/[locale]/question/utils/buildGenPayload';
 
@@ -31,10 +33,14 @@ type PendingAction = 'half' | 'onlySecond' | 'catchUpAll' | 'backlog' | null;
 
 type UseQuizMilestonesParams = {
   topicId: string;
+  /** Starts the generation; resolves when it has ended, however it ended. */
   regenerate: (payload: any, type: 'quiz') => Promise<void>;
-  sseData: any;
-  sseStatus: string;
-  loading: boolean;
+  /** The reply once the generation has completed, `null` otherwise. */
+  generated: ISseData | null;
+  /** Status of the generation stream. */
+  status: GenerateStreamStatus;
+  /** True while the stream is connecting or streaming. */
+  isStreaming: boolean;
   chunkRatio?: number;
 };
 
@@ -104,9 +110,9 @@ const buildPayloadFromQuizCards = (topicId: string, cards: QuizCard[]) => {
 export function useQuizMilestones({
   topicId,
   regenerate,
-  sseData,
-  sseStatus,
-  loading,
+  generated,
+  status,
+  isStreaming,
   chunkRatio = 0.5,
 }: UseQuizMilestonesParams) {
   const router = useRouter();
@@ -163,7 +169,7 @@ export function useQuizMilestones({
   }, [baselineTotal, chunkRatio]);
 
   const percentLabel = promptVariant === 'half' ? Math.round(chunkRatio * 100) : 100;
-  const isGenerating = pendingChunk !== null && (loading || sseStatus === 'open');
+  const isGenerating = pendingChunk !== null && isStreaming;
 
   // Baseline order (lock)
   const [baselineOrder, setBaselineOrder] = useState<QuizCard[]>([]);
@@ -415,11 +421,9 @@ export function useQuizMilestones({
   useEffect(() => {
     if (pendingChunk === null) return;
 
-    const raw = (sseData as any)?.data?.data as IQuestionsFromSSERaw | undefined;
-    const payloadStatus = (sseData as any)?.data?.status ?? (sseData as any)?.status;
-    const terminal = new Set(['completed', 'closed', 'error', 'failed']);
-    const done = terminal.has(sseStatus) || terminal.has(payloadStatus);
-    if (!done) return;
+    const raw = generated?.data?.data as IQuestionsFromSSERaw | undefined;
+    // A failed or stopped generation ends the wait too: there are no questions, so a reserved backlog is released.
+    if (!hasGenerationEnded(status)) return;
 
     const hasQuestions = Array.isArray(raw) && raw.length > 0;
 
@@ -475,8 +479,8 @@ export function useQuizMilestones({
     setPendingChunk(null);
     router.push(`/quiz/local?topicId=${topicId}&chunk=${chunk}`);
   }, [
-    sseStatus,
-    sseData,
+    status,
+    generated,
     pendingChunk,
     pendingAction,
     topicId,
