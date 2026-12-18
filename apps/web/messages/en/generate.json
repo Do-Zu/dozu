@@ -6,6 +6,26 @@
                 "error": "Server  Busy. Please try again."
             }
         },
+        "stream": {
+            "stop": "Stop",
+            "useItems": "Use these items",
+            "dismiss": "Dismiss",
+            "retry": "Try again",
+            "generating": "Generating...",
+            "stoppedKept": "You stopped the generation.",
+            "errorTitle": "Generation failed",
+            "errors": {
+                "signin_required": "Sign in to your AI provider again",
+                "usage_limit": "Your AI provider's limit was reached",
+                "context_too_long": "The content is too long for this model",
+                "invalid_output": "The AI answered in an unexpected format",
+                "provider_error": "The AI provider could not answer",
+                "request_failed": "The request was refused",
+                "connection_lost": "The connection was lost"
+            },
+            "keptItems": "{count, plural, one {# item was generated before it stopped.} other {# items were generated before it stopped.}}",
+            "signinAction": "Open AI providers"
+        },
         "fileTab": {
             "validations": {
                 "fileRejected": "File rejected. Only {types} files up to {size}MB are allowed."

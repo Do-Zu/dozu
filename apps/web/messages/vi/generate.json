@@ -6,6 +6,26 @@
                 "error": "Server đang bận. Vui lòng thử lại."
             }
         },
+        "stream": {
+            "stop": "Dừng",
+            "useItems": "Dùng các mục này",
+            "dismiss": "Bỏ qua",
+            "retry": "Thử lại",
+            "generating": "Đang tạo...",
+            "stoppedKept": "Bạn đã dừng việc tạo nội dung.",
+            "errorTitle": "Tạo nội dung thất bại",
+            "errors": {
+                "signin_required": "Hãy đăng nhập lại nhà cung cấp AI của bạn",
+                "usage_limit": "Đã đạt giới hạn sử dụng của nhà cung cấp AI",
+                "context_too_long": "Nội dung quá dài so với mô hình này",
+                "invalid_output": "AI trả lời sai định dạng",
+                "provider_error": "Nhà cung cấp AI không thể trả lời",
+                "request_failed": "Yêu cầu bị từ chối",
+                "connection_lost": "Mất kết nối"
+            },
+            "keptItems": "{count, plural, other {Đã tạo được # mục trước khi dừng.}}",
+            "signinAction": "Mở nhà cung cấp AI"
+        },
         "fileTab": {
             "validations": {
                 "fileRejected": "Tệp bị từ chối. Chỉ cho phép các tệp {types} dung lượng tối đa {size}MB."
