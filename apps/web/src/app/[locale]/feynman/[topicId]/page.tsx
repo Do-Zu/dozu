@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import useGenerate from '@/hooks/generate/useGenerate';
+import useGenerateStream from '@/hooks/generate/useGenerateStream';
 import useFetch from '@/hooks/useFetch';
 import flashcardService from '@/services/flashcard/flashcard.service';
 import LoadingPage from '@/app/loading';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Square } from 'lucide-react';
+import DataStatus from '@/components/errors/DataStatus';
 import { Button } from '@/components/ui/button';
 import { FeynmanEditor } from '@/components/feynman/FeynmanEditor';
 import { ActionBar } from '@/components/feynman/ActionBar';
@@ -16,7 +17,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { isNilOrEmpty, isNullOrEmpty, toNumber } from '@/utils';
 import { FeynmanReviewDialog } from '@/components/feynman/ReviewedDialog';
 import { IFeynmanResponseQuestion, IFeynmanReviewedResponse } from '@/components/feynman/types';
-import { TYPE_GENERATE, maxLengthExplain, minWordLength } from '@/components/feynman/config';
+import { maxLengthExplain, minWordLength } from '@/components/feynman/config';
+import { buildQuestionRequest, buildReviewRequest } from '@/components/feynman/feynmanRequests';
+import { validateFeynmanQuestion, validateFeynmanReview } from '@/components/feynman/validateFeynman';
 import { useFeynmanService } from './hooks/useFeynmanService';
 import History from '@/components/feynman/History';
 import LeftMissionPanel from '@/components/feynman/LeftMissionPanel';
@@ -26,6 +29,7 @@ import { withAuth } from '@/hoc/withAuth';
 const FeynmanPage = () => {
     const tCommon = useTranslations('common');
     const tFeynman = useTranslations('feynman');
+    const tStream = useTranslations('generate.stream');
 
     const searchParams = useSearchParams();
     const params = useParams();
@@ -37,6 +41,7 @@ const FeynmanPage = () => {
     const [highlightedWords, setHighlightedWords] = useState<string[]>([]);
     // const [ai, setAI] = useState<FeynmanAIResponse>({ questions: [], hints: [] });
     const [review, setReview] = useState<IFeynmanReviewedResponse>();
+    const [questions, setQuestions] = useState<IFeynmanResponseQuestion | null>(null);
     const [expanded, setExpanded] = useState(false);
     const [step, setStep] = useState<1 | 2>(1);
     const [history, setHistory] = useState<{ content: string; ts: number }[]>([]);
@@ -66,30 +71,32 @@ const FeynmanPage = () => {
         },
     });
 
-    const {
-        execute: executeGetQuestion,
-        isRegisterGenerate: isRegisterFetchQuestion,
-        dataGenerated: dataFeynmanQuestion,
-        isGenerating: isGeneratingQuestion,
-        apiPostContentError: errorGenerateQuestion,
-        setDataGenerated,
-    } = useGenerate<IFeynmanResponseQuestion>({
-        onSuccess: (questions) => handleStorageQuestion(questions),
+    // One stream per kind of reply. The reply is kept in this screen's state when the stream completes, so a later
+    // render, a stop of the other stream or an error never takes the question away.
+    const questionStream = useGenerateStream<IFeynmanResponseQuestion>({
+        validateGeneratedData: validateFeynmanQuestion,
+        onSuccess: (generated) => {
+            setQuestions(generated);
+            void handleStorageQuestion(generated);
+        },
     });
+    const { isGenerating: isGeneratingQuestion } = questionStream;
 
-    const {
-        execute: executeReview,
-        isRegisterGenerate: isRegisterReview,
-        dataGenerated: dataFeynmanReviewed,
-        isGenerating: isGeneratingReview,
-        apiPostContentError: errorReview,
-    } = useGenerate<IFeynmanReviewedResponse>();
+    const reviewStream = useGenerateStream<IFeynmanReviewedResponse>({
+        validateGeneratedData: validateFeynmanReview,
+        onSuccess: (generated) => {
+            setReview(generated);
+            setStep(2);
+            setOpenReview(true);
+        },
+    });
+    const { isGenerating: isGeneratingReview } = reviewStream;
 
     const htmlRefOlder = useRef(html);
 
     const textRef = useRef(text);
     const htmlRef = useRef(html);
-    const questionsRef = useRef(dataFeynmanQuestion);
+    const questionsRef = useRef(questions);
     const reviewRef = useRef(review);
     const highlightedWordsRef = useRef<string[]>(highlightedWords);
     const stepRef = useRef(step);
@@ -103,8 +110,8 @@ const FeynmanPage = () => {
         htmlRef.current = html;
     }, [html]);
     useEffect(() => {
-        questionsRef.current = dataFeynmanQuestion;
-    }, [dataFeynmanQuestion]);
+        questionsRef.current = questions;
+    }, [questions]);
     useEffect(() => {
         reviewRef.current = review;
     }, [review]);
@@ -165,39 +172,11 @@ const FeynmanPage = () => {
     };
 
     const handleGenerateQuestion = async () => {
-        await executeGetQuestion({
-            content: handleParseDataOriginToString(getKeysByMethod()),
-            method: 'text',
-            type: TYPE_GENERATE.QUESTION,
-        });
-    };
-
-    const handleParseReview = () => {
-        const hints = dataFeynmanQuestion?.hints;
-        const gaps = dataFeynmanQuestion?.detectedGaps?.map((gap) => `${gap.word}: ${gap.suggestion}`);
-        const questions = dataFeynmanQuestion?.questions.map((q) => q.content.trim());
-
-        return [
-            'Questions',
-            questions?.join('\n'),
-            '',
-            'Hints',
-            hints?.join('\n'),
-            '',
-            'Detected Gaps',
-            gaps?.join('\n'),
-            '',
-            'User Explanation',
-            text,
-        ].join('\n');
+        await questionStream.execute(buildQuestionRequest(handleParseDataOriginToString(getKeysByMethod())));
     };
 
     const handleSubmitEssay = async () => {
-        await executeReview({
-            content: handleParseReview(),
-            method: 'text',
-            type: TYPE_GENERATE.REVIEW,
-        });
+        await reviewStream.execute(buildReviewRequest(questions, text));
     };
 
     const handleGetOriginContentFlashcard = async () => {
@@ -234,7 +213,7 @@ const FeynmanPage = () => {
         if (!data) return;
 
         if (data.questions && data.questions.questions.length > 0) {
-            setDataGenerated({
+            setQuestions({
                 ...data.questions,
             });
         }
@@ -263,11 +242,11 @@ const FeynmanPage = () => {
             explanationHtml: html,
             explanationText: text,
             review: review,
-            questions: dataFeynmanQuestion,
+            questions: questions ?? undefined,
             highlightedWords,
             step,
         });
-    }, [topicId, method, html, text, review, highlightedWords, step]);
+    }, [topicId, method, html, text, review, questions, highlightedWords, step]);
 
     const saveLatestSessionOnUnmount = async () => {
         const m = methodRef.current;
@@ -316,14 +295,6 @@ const FeynmanPage = () => {
     };
 
     useEffect(() => {
-        if (!isRegisterReview && dataFeynmanReviewed && !errorReview) {
-            setReview(dataFeynmanReviewed);
-            setStep(2);
-            setOpenReview(true);
-        }
-    }, [isRegisterReview, dataFeynmanReviewed]);
-
-    useEffect(() => {
         void handleFetchFeynmanSession();
     }, [topicId, method]);
 
@@ -334,54 +305,76 @@ const FeynmanPage = () => {
     }, []);
 
     const isDisableGetQuestionButton = useMemo(() => {
-        return isGeneratingQuestion || isGeneratingReview || !!dataFeynmanQuestion || !originContent;
-    }, [isGeneratingQuestion, isGeneratingReview, dataFeynmanQuestion, originContent]);
+        return isGeneratingQuestion || isGeneratingReview || !!questions || !originContent;
+    }, [isGeneratingQuestion, isGeneratingReview, questions, originContent]);
 
     const isDisableSubmitReviewButton = useMemo(() => {
-        return !dataFeynmanQuestion || isGeneratingQuestion || isGeneratingReview || isNullOrEmpty(text);
-    }, [isGeneratingQuestion, isGeneratingReview, text]);
+        return !questions || isGeneratingQuestion || isGeneratingReview || isNullOrEmpty(text);
+    }, [questions, isGeneratingQuestion, isGeneratingReview, text]);
 
     const isLoadingPage = useMemo(() => {
         return (
             (isFetchDataOriginMethod && !errorFetchDataOriginMethod) ||
-            (isRegisterFetchQuestion && !errorGenerateQuestion) ||
-            (isRegisterReview && !errorReview) ||
             (get.loading && !get.error) ||
             (update.loading && !update.error)
         );
-    }, [isFetchDataOriginMethod, isRegisterFetchQuestion, isRegisterReview, get.loading, update.loading]);
+    }, [isFetchDataOriginMethod, errorFetchDataOriginMethod, get.loading, get.error, update.loading, update.error]);
+
+    const renderGenerating = (onStop: () => void) => (
+        <Card className="rounded-2xl p-4 space-y-4">
+            <div className="flex items-center gap-3">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <p className="text-sm text-muted-foreground">{tFeynman('loadingGenerate')}</p>
+            </div>
+            <div className="space-y-2">
+                <Skeleton className="h-4 w-5/6" />
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-4 w-4/5" />
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+                <Skeleton className="h-7 w-20 rounded-full" />
+                <Skeleton className="h-7 w-24 rounded-full" />
+                <Skeleton className="h-7 w-16 rounded-full" />
+                <Skeleton className="h-7 w-28 rounded-full" />
+            </div>
+            <Button variant="outline" className="rounded-2xl" onClick={onStop}>
+                <Square className="mr-2 size-4" />
+                {tStream('stop')}
+            </Button>
+        </Card>
+    );
+
+    // A failed generation says why and offers one "Try again", sent only when the Learner clicks it.
+    const renderFailure = (stream: typeof questionStream) =>
+        stream.status === 'error' ? (
+            <DataStatus
+                variant="error"
+                centered={false}
+                title={tStream('errorTitle')}
+                description={stream.error?.message}
+                action={{ label: tStream('retry'), onClick: () => void stream.retry() }}
+            />
+        ) : stream.status === 'stopped' ? (
+            <p className="text-sm text-muted-foreground">{tFeynman('stopped')}</p>
+        ) : null;
 
     const renderLeftSide = () => {
-        if (isGeneratingQuestion || isRegisterReview || isGeneratingReview)
-            return (
-                <Card className="rounded-2xl p-4 space-y-4">
-                    <div className="flex items-center gap-3">
-                        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                        <p className="text-sm text-muted-foreground">{tFeynman('loadingGenerate')}</p>
-                    </div>
-                    <div className="space-y-2">
-                        <Skeleton className="h-4 w-5/6" />
-                        <Skeleton className="h-4 w-2/3" />
-                        <Skeleton className="h-4 w-4/5" />
-                    </div>
-                    <div className="flex flex-wrap gap-2 pt-2">
-                        <Skeleton className="h-7 w-20 rounded-full" />
-                        <Skeleton className="h-7 w-24 rounded-full" />
-                        <Skeleton className="h-7 w-16 rounded-full" />
-                        <Skeleton className="h-7 w-28 rounded-full" />
-                    </div>
-                </Card>
-            );
+        if (isGeneratingQuestion) return renderGenerating(questionStream.stop);
+        if (isGeneratingReview) return renderGenerating(reviewStream.stop);
 
         return (
-            <LeftMissionPanel
-                questions={dataFeynmanQuestion?.questions || []}
-                hints={dataFeynmanQuestion?.hints || []}
-                detectedGaps={dataFeynmanQuestion?.detectedGaps}
-                expanded={expanded}
-                onToggle={() => setExpanded((s) => !s)}
-                onUseAnalogy={(hint) => setText((t) => `${t}\n\nAnalogy: ${hint}`)}
-            />
+            <div className="space-y-4">
+                {!questions && renderFailure(questionStream)}
+                {renderFailure(reviewStream)}
+                <LeftMissionPanel
+                    questions={questions?.questions || []}
+                    hints={questions?.hints || []}
+                    detectedGaps={questions?.detectedGaps}
+                    expanded={expanded}
+                    onToggle={() => setExpanded((s) => !s)}
+                    onUseAnalogy={(hint) => setText((t) => `${t}\n\nAnalogy: ${hint}`)}
+                />
+            </div>
         );
     };
 

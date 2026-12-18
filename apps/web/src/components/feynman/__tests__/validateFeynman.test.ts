@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { validateFeynmanQuestion, validateFeynmanReview } from '../validateFeynman';
 
+/** A reply as the model may send it: any JSON, not the type the screen wants. */
+const question = (reply: unknown) => validateFeynmanQuestion(reply as never);
+
 describe('validateFeynmanQuestion', () => {
     it('keeps the questions, hints and detected gaps of a good reply', () => {
         const reply = {
@@ -9,23 +12,23 @@ describe('validateFeynmanQuestion', () => {
             detectedGaps: [{ word: 'chloroplast', suggestion: 'Say where it happens' }],
         };
 
-        expect(validateFeynmanQuestion(reply)).toEqual({ ok: true, data: reply });
+        expect(question(reply)).toEqual({ ok: true, data: reply });
     });
 
     it('fills in hints and gaps that are missing, so the panel never reads undefined', () => {
-        const result = validateFeynmanQuestion({ questions: [{ content: 'Why?' }] });
+        const result = question({ questions: [{ content: 'Why?' }] });
 
         expect(result).toEqual({ ok: true, data: { questions: [{ content: 'Why?' }], hints: [], detectedGaps: [] } });
     });
 
     it('accepts questions given as plain strings', () => {
-        const result = validateFeynmanQuestion({ questions: ['Why?'], hints: [], detectedGaps: [] });
+        const result = question({ questions: ['Why?'], hints: [], detectedGaps: [] });
 
         expect(result).toMatchObject({ ok: true, data: { questions: [{ content: 'Why?' }] } });
     });
 
     it('drops blank questions and malformed gaps', () => {
-        const result = validateFeynmanQuestion({
+        const result = question({
             questions: [{ content: '  ' }, { content: 'Real one' }, { nope: 1 }],
             hints: ['', 'A hint', 3],
             detectedGaps: [{ word: 'x' }, { word: 'y', suggestion: 'z' }],
@@ -40,7 +43,7 @@ describe('validateFeynmanQuestion', () => {
     it.each([[{}], [{ questions: [] }], [{ questions: [{ content: '' }] }], [[]], ['text'], [null]])(
         'rejects %j as an invalid reply',
         (reply) => {
-            expect(validateFeynmanQuestion(reply as never).ok).toBe(false);
+            expect(question(reply).ok).toBe(false);
         },
     );
 });
