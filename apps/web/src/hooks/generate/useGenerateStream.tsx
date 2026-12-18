@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { IS_DESKTOP_TARGET, launchTokenHeaders } from '@/lib/desktop-target';
+import { launchTokenHeaders } from '@/lib/desktop-target';
 import { URL_GENERATE_STREAM } from '@/utils/constants/generate';
 import {
     createGenerateStream,
@@ -81,10 +81,10 @@ export default function useGenerateStream<TRes = unknown, TItem = TRes extends (
 
     useEffect(() => () => stream.dispose(), [stream]);
 
-    // Closing or reloading the page loses the generation: ask first. Not in the Desktop App: Electron closes the
-    // window only if the page does not cancel `beforeunload`, and the app has no dialog for it.
+    // Closing or reloading the page loses the generation: ask first. In the browser this is the browser's own prompt;
+    // in the Desktop App the Main process answers `will-prevent-unload` with a native dialog (stay or leave).
     useEffect(() => {
-        if (!isGenerating || IS_DESKTOP_TARGET) return;
+        if (!isGenerating) return;
         const warn = (event: BeforeUnloadEvent) => {
             event.preventDefault();
             event.returnValue = '';
