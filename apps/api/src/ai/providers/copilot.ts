@@ -1,6 +1,6 @@
 import type { LanguageModel } from 'ai';
 import { BadRequest } from '@/core/error';
-import { ProviderError } from '../errors';
+import { ProviderError, withStreamErrorCode } from '../errors';
 import type { ProviderModel } from '../types';
 import { createCopilotRuntime, type CopilotRuntime, type RunningCopilot } from './copilotRuntime';
 import type { ModelInput, ProviderDefinition } from './definition';
@@ -76,7 +76,7 @@ function failure(runtime: CopilotRuntime, token: string, error: unknown): Provid
 }
 
 function tokenOf({ apiKey }: ModelInput): string {
-    if (!apiKey) throw new BadRequest('Sign in to GitHub Copilot again');
+    if (!apiKey) throw withStreamErrorCode(new BadRequest('Sign in to GitHub Copilot again'), 'signin_required');
     return apiKey;
 }
 

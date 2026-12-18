@@ -1,4 +1,5 @@
 /* eslint-disable no-undef */
+import { streamErrorCodeOf } from '../errors';
 import { createEmptyProviderResolver, createStaticProviderResolver } from '../providerResolver';
 
 describe('EmptyProviderResolver (what runs until installProviderResolver sets the stored connections)', () => {
@@ -13,6 +14,21 @@ describe('EmptyProviderResolver (what runs until installProviderResolver sets th
         await expect(resolver.resolve({ connectionId: 'c1', modelId: 'm' })).rejects.toThrow(
             'No AI provider is set up yet'
         );
+    });
+});
+
+describe('provider resolvers: failures carry a stream error code', () => {
+    it('no_provider when nothing is set up, or the selected connection is unknown', async () => {
+        const empty = await createEmptyProviderResolver().resolve().catch(streamErrorCodeOf);
+        const unknown = await createStaticProviderResolver(
+            { id: 'dev', kind: 'openai-compatible', baseUrl: 'http://127.0.0.1:1/v1' },
+            'm1'
+        )
+            .resolve({ connectionId: 'ghost', modelId: 'm' })
+            .catch(streamErrorCodeOf);
+
+        expect(empty).toBe('no_provider');
+        expect(unknown).toBe('no_provider');
     });
 });
 
