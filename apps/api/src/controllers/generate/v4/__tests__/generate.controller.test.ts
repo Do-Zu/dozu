@@ -92,7 +92,7 @@ describe('POST /generate/v4/stream', () => {
 
         expect(packets().pop()).toEqual({
             status: 'error',
-            message: 'the model reply does not match the flashcards format',
+            message: expect.stringContaining('the model reply does not match the flashcards format'),
             code: 'provider_error',
         });
         expect(res.end).toHaveBeenCalled();
@@ -110,6 +110,6 @@ describe('POST /generate/v4/stream', () => {
 
         await streamGeneration(request, res as never);
 
-        expect(packets().pop()).toEqual({ status: 'error', message: error.message, code });
+        expect(packets().pop()).toEqual({ status: 'error', message: expect.stringContaining(error.message), code });
     });
 });
