@@ -24,9 +24,6 @@ export function useSetMindmapLayout() {
         onEdgesChange,
         isSaving,
         saveMindmap,
-        sseData,
-        sseStatus,
-        isProcessingRegisterGenerate,
     } = useMindMapContext();
     const onLayout = useCallback(
         ({ direction, useInitialNodes = false }: { direction: string; useInitialNodes?: boolean }) => {
