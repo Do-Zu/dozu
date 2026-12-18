@@ -77,7 +77,7 @@ describe('generation contract seen by the web client', () => {
         });
     });
 
-    it('pushes the result to a connected SSE client as { ...data, type, statusCode }', async () => {
+    it('pushes the result to a connected SSE client as { data, type, statusCode }', async () => {
         sse.isClientConnected.mockReturnValue(true);
         local.generateContentLocally.mockImplementation(async (payload: any) => ({
             jobId: payload.jobId,
@@ -89,7 +89,7 @@ describe('generation contract seen by the web client', () => {
         await waitFor(() => sse.sendEvent.mock.calls.length > 0);
         expect(sse.sendEvent).toHaveBeenCalledWith(
             registered.jobId,
-            { cards: [{ q: 'b' }], type: 'FLASH_CARD', statusCode: 200 },
+            { data: { cards: [{ q: 'b' }] }, type: 'FLASH_CARD', statusCode: 200 },
             false
         );
     });
@@ -134,7 +134,7 @@ describe('generation contract seen by the web client', () => {
         expect(delivered).toBe(true);
         expect(sse.sendEvent).toHaveBeenCalledWith(
             registered.jobId,
-            { 0: { q: 'c' }, type: 'FLASH_CARD', statusCode: 200 },
+            { data: [{ q: 'c' }], type: 'FLASH_CARD', statusCode: 200 },
             false
         );
     });

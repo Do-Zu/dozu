@@ -6,6 +6,9 @@ export interface EventSourceLike {
     onopen: ((event: Event) => void) | null;
     onerror: ((event: Event) => void) | null;
     onmessage: ((event: MessageEvent) => void) | null;
+    /** Listens to frames that carry an `event:` name (`complete`, ...). Unnamed frames go to `onmessage`. */
+    addEventListener(type: string, listener: (event: MessageEvent) => void): void;
+    removeEventListener(type: string, listener: (event: MessageEvent) => void): void;
     close(): void;
 }
 
@@ -18,7 +21,19 @@ export function openEventSource(url: string, options: { withCredentials?: boolea
     if (!IS_DESKTOP_TARGET) return new EventSource(url, { withCredentials: options.withCredentials || false });
 
     const controller = new AbortController();
-    const source: EventSourceLike = { onopen: null, onerror: null, onmessage: null, close: () => controller.abort() };
+    const listeners = new Map<string, Set<(event: MessageEvent) => void>>();
+    const source: EventSourceLike = {
+        onopen: null,
+        onerror: null,
+        onmessage: null,
+        addEventListener(type, listener) {
+            const set = listeners.get(type) ?? new Set();
+            set.add(listener);
+            listeners.set(type, set);
+        },
+        removeEventListener: (type, listener) => void listeners.get(type)?.delete(listener),
+        close: () => controller.abort(),
+    };
     fetchEventSource(url, {
         headers: launchTokenHeaders(),
         signal: controller.signal,
@@ -28,7 +43,12 @@ export function openEventSource(url: string, options: { withCredentials?: boolea
             source.onopen?.(new Event('open'));
         },
         onmessage(message) {
-            source.onmessage?.(new MessageEvent('message', { data: message.data }));
+            // As in a native EventSource: a frame with an `event:` name goes to the listeners of that name and never to
+            // onmessage (the API ends every job with `event: complete` and only the job id, which must not replace the result).
+            const type = message.event || 'message';
+            const event = new MessageEvent(type, { data: message.data });
+            if (type === 'message') source.onmessage?.(event);
+            listeners.get(type)?.forEach((listener) => listener(event));
         },
         onerror(error) {
             source.onerror?.(new Event('error'));
