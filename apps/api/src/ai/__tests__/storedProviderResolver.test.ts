@@ -1,6 +1,7 @@
 /* eslint-disable no-undef */
 import { BadRequest, Conflict, ServiceUnavailable } from '@/core/error';
 import type { ProviderConnectionRepo, ProviderConnectionRow } from '@/repositories/ai/providerConnection.repo';
+import { streamErrorCodeOf } from '../errors';
 import { createStoredProviderResolver } from '../storedProviderResolver';
 import { SecretStoreError, type SecretStore } from '../secretStore';
 import type { ProviderConnection } from '../types';
@@ -291,5 +292,44 @@ describe('createStoredProviderResolver.listModels', () => {
         await resolver.listModels();
 
         expect(listModelsOf).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('createStoredProviderResolver: failures carry a stream error code', () => {
+    const codeOf = (promise: Promise<unknown>) => promise.then(() => undefined, streamErrorCodeOf);
+
+    it('no_provider when there is no connection, no default, no model, or the chosen connection is gone', async () => {
+        const none = createStoredProviderResolver({ repo: repoOf([]), secrets: secretsOf() });
+        const noDefault = createStoredProviderResolver({ repo: repoOf([row({})]), secrets: secretsOf() });
+        const noModel = createStoredProviderResolver({
+            repo: repoOf([row({ isDefault: true, selectedModel: null })]),
+            secrets: secretsOf(),
+        });
+
+        expect(await codeOf(none.resolve())).toBe('no_provider');
+        expect(await codeOf(noDefault.resolve())).toBe('no_provider');
+        expect(await codeOf(noModel.resolve())).toBe('no_provider');
+        expect(await codeOf(noDefault.resolve({ connectionId: 'ghost', modelId: 'm' }))).toBe('no_provider');
+    });
+
+    it.each(['signin_expired', 'missing', 'undecryptable'] as const)(
+        'signin_required when the secret is %s',
+        async secretError => {
+            const secrets = secretsOf(async () => {
+                throw new SecretStoreError('x', secretError);
+            });
+            const resolver = createStoredProviderResolver({ repo: repoOf([row({ isDefault: true })]), secrets });
+
+            expect(await codeOf(resolver.resolve())).toBe('signin_required');
+        }
+    );
+
+    it('provider_error when secret storage is unavailable', async () => {
+        const secrets = secretsOf(async () => {
+            throw new SecretStoreError('x', 'unavailable');
+        });
+        const resolver = createStoredProviderResolver({ repo: repoOf([row({ isDefault: true })]), secrets });
+
+        expect(await codeOf(resolver.resolve())).toBe('provider_error');
     });
 });

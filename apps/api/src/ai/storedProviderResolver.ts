@@ -1,5 +1,6 @@
 import { BadRequest, Conflict, ServiceUnavailable } from '@/core/error';
 import type { ProviderConnectionRepo, ProviderConnectionRow } from '@/repositories/ai/providerConnection.repo';
+import { withStreamErrorCode } from './errors';
 import { createLanguageModel, defaultCapabilities } from './languageModel';
 import { listProviderModels } from './providerModels';
 import { SecretStoreError, type SecretStore } from './secretStore';
@@ -25,9 +26,12 @@ function secretFailure(error: unknown, label: string): unknown {
         return new ServiceUnavailable(`The key for ${label} cannot be read right now: ${error.message}`);
     }
     if (error.code === 'signin_expired') {
-        return new Conflict(`Sign in to ${label} again: remove it in Settings and add it once more`);
+        return withStreamErrorCode(
+            new Conflict(`Sign in to ${label} again: remove it in Settings and add it once more`),
+            'signin_required'
+        );
     }
-    return new Conflict(`Reconnect ${label}: its key can no longer be read`);
+    return withStreamErrorCode(new Conflict(`Reconnect ${label}: its key can no longer be read`), 'signin_required');
 }
 
 function toConnection(row: ProviderConnectionRow, secrets: SecretStore): ProviderConnection {
@@ -83,19 +87,21 @@ export function createStoredProviderResolver({
 
         async resolve(selection?: ModelSelection): Promise<ResolvedModel> {
             const rows = await repo.list();
-            if (rows.length === 0) throw new ServiceUnavailable('No AI provider is set up yet');
+            if (rows.length === 0) throw withStreamErrorCode(new ServiceUnavailable('No AI provider is set up yet'), 'no_provider');
 
             let row: ProviderConnectionRow | undefined;
             let modelId: string | null;
             if (selection) {
                 row = rows.find(candidate => candidate.id === selection.connectionId);
-                if (!row) throw new BadRequest(`Unknown connection "${selection.connectionId}"`);
+                if (!row) {
+                    throw withStreamErrorCode(new BadRequest(`Unknown connection "${selection.connectionId}"`), 'no_provider');
+                }
                 modelId = selection.modelId;
             } else {
                 row = rows.find(candidate => candidate.isDefault);
-                if (!row) throw new Conflict('Choose a default AI provider in Settings');
+                if (!row) throw withStreamErrorCode(new Conflict('Choose a default AI provider in Settings'), 'no_provider');
                 modelId = row.selectedModel;
-                if (!modelId) throw new Conflict(`Choose a model for ${row.label} in Settings`);
+                if (!modelId) throw withStreamErrorCode(new Conflict(`Choose a model for ${row.label} in Settings`), 'no_provider');
             }
 
             const connection = toConnection(row, secrets);

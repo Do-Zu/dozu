@@ -4,6 +4,7 @@ jest.mock('@/services/generative/v4/streamGeneration.service', () => ({ streamGe
 
 import { streamGeneration } from '../generate.controller';
 import { BadRequest } from '@/core/error';
+import { ProviderError, StructuredOutputError } from '@/ai/errors';
 
 function fakeResponse() {
     const written: string[] = [];
@@ -92,7 +93,23 @@ describe('POST /generate/v4/stream', () => {
         expect(packets().pop()).toEqual({
             status: 'error',
             message: 'the model reply does not match the flashcards format',
+            code: 'provider_error',
         });
         expect(res.end).toHaveBeenCalled();
+    });
+
+    it.each([
+        [new ProviderError('Rate limit reached', 429), 'usage_limit'],
+        [new StructuredOutputError('bad shape', '', []), 'invalid_output'],
+    ])('puts the stable code of the failure in the error packet (%#)', async (error, code) => {
+        service.start.mockImplementation(async function* () {
+            yield 'a';
+            throw error;
+        });
+        const { res, packets } = fakeResponse();
+
+        await streamGeneration(request, res as never);
+
+        expect(packets().pop()).toEqual({ status: 'error', message: error.message, code });
     });
 });
