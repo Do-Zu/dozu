@@ -30,8 +30,28 @@ first; then `node apps/desktop/node_modules/electron/install.js` once, because s
 | `pnpm --filter dozu-desktop smoke:db` | launches the real app on one data folder: second launch, quit, hard kill, damaged database (needs only `tsc`) |
 | `npx turbo run build --filter=dozu-desktop` | the same through turbo; builds `api-services` first |
 | `npx turbo run dev --filter=dozu-desktop` | dev through turbo |
+| `pnpm --filter dozu-desktop package` | unsigned Windows x64 app in `.package/out/win-unpacked` (build first) |
+| `pnpm --filter dozu-desktop smoke:packaged` | runs the smoke scenario in that packaged `Dozu.exe` |
 
 For live UI editing run `pnpm dev:web` and start the desktop dev with `DOZU_UI_URL=http://localhost:3000`.
+
+## Packaging
+
+`package` needs the build (`apps/api/dist`, `dist/`, `ui/`) and a full `pnpm install`. It fetches the embedding
+model if it is missing, stages the Local Service and the Copilot runtime, and runs `electron-builder`
+(`electron-builder.yml`). Beside `app.asar`, in `resources/`:
+
+| | |
+|---|---|
+| `api/` | the built Local Service with its production dependencies, at the lockfile's versions (`scripts/stage-api.cjs`); only the Windows x64 native binaries |
+| `models/` | the embedding model, since a packaged app fetches nothing at runtime |
+| `copilot/` | the Copilot runtime and its licence (ADR 0011) |
+
+The result is an unpacked folder with the default Electron icon, unsigned. Still to do in #87: the installer
+(NSIS), install, uninstall and upgrade, the Visual C++ runtime (#86), an icon and a version number.
+
+CI (`.github/workflows/desktop-windows.yml`) does the same on `windows-latest` and keeps the folder as a
+workflow artifact for 14 days.
 
 ## The supervisor
 
@@ -163,7 +183,7 @@ The Local Service embeds text itself with `onnxruntime-node` in a worker thread 
 Desktop App starts no Python and no second process for it. Main only tells the service where the model files are:
 
 - **Packaged:** `DOZU_EMBEDDING_MODEL_DIR=<resources>/models/paraphrase-multilingual-MiniLM-L12-v2`
-  (`resolveEmbeddingModelDir` in `src/service/local-service.ts`). Putting the files there is packaging work (#86).
+  (`resolveEmbeddingModelDir` in `src/service/local-service.ts`). `package` puts the files there (see Packaging).
 - **Development:** not set, so the service uses `apps/api/models/…`; fill it once with
   `pnpm --filter api-services model:fetch`.
 - `DOZU_EMBEDDING_MODEL_DIR` in the environment overrides both.
