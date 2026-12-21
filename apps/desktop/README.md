@@ -30,8 +30,8 @@ first; then `node apps/desktop/node_modules/electron/install.js` once, because s
 | `pnpm --filter dozu-desktop smoke:db` | launches the real app on one data folder: second launch, quit, hard kill, damaged database (needs only `tsc`) |
 | `npx turbo run build --filter=dozu-desktop` | the same through turbo; builds `api-services` first |
 | `npx turbo run dev --filter=dozu-desktop` | dev through turbo |
-| `pnpm --filter dozu-desktop package` | unsigned Windows x64 app in `.package/out/win-unpacked` (build first) |
-| `pnpm --filter dozu-desktop smoke:packaged` | runs the smoke scenario in that packaged `Dozu.exe` |
+| `pnpm --filter dozu-desktop package` | unsigned Windows x64 installer `.package/out/Dozu-Setup-<version>.exe`, and the app it installs in `.package/out/win-unpacked` (build first) |
+| `pnpm --filter dozu-desktop smoke:packaged [folder]` | runs the smoke scenario in a packaged `Dozu.exe` (default: `win-unpacked`) |
 
 For live UI editing run `pnpm dev:web` and start the desktop dev with `DOZU_UI_URL=http://localhost:3000`.
 
@@ -47,11 +47,17 @@ model if it is missing, stages the Local Service and the Copilot runtime, and ru
 | `models/` | the embedding model, since a packaged app fetches nothing at runtime |
 | `copilot/` | the Copilot runtime and its licence (ADR 0011) |
 
-The result is an unpacked folder with the default Electron icon, unsigned. Still to do in #87: the installer
-(NSIS), install, uninstall and upgrade, the Visual C++ runtime (#86), an icon and a version number.
+The result is an NSIS installer (per user, no administrator rights, uninstalling keeps the Learner's data) with the
+default Electron icon, unsigned. Still to do in #87: upgrade over an installed version, the Visual C++ runtime (#86),
+an icon, and a choice at uninstall between keeping and deleting the Learner's data.
 
-CI (`.github/workflows/desktop-windows.yml`) does the same on `windows-latest` and keeps the folder as a
-workflow artifact for 14 days.
+CI (`.github/workflows/desktop-windows.yml`) is run by hand (Actions > Desktop App (Windows) > Run workflow). It
+packages on `windows-latest`, installs the installer silently, starts the installed app through the smoke scenario,
+uninstalls it, and then creates the tag `v<version>` and a GitHub release holding the installer. The version is typed
+in or defaults to `0.1.<run number>`; the release is a pre-release unless switched off, and "Publish a release" can be
+switched off to build and check only. Typecheck, test and lint run beside the build and are reported in the release
+notes, they do not stop a release. There is no code signing (#91), no auto-update and no secret: the release uses the
+run's own token.
 
 ## The supervisor
 
