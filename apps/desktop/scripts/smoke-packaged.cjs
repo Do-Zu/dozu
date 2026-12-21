@@ -1,13 +1,15 @@
-// Launches the packaged Dozu.exe through the app's own smoke scenario (src/smoke.ts): the UI loads, the Local
-// Service starts and restarts, and the bundled model embeds text. The build output is left as it was.
-//   node scripts/smoke-packaged.cjs      (needs `pnpm --filter dozu-desktop package`)
+// Launches a packaged Dozu.exe through the app's own smoke scenario (src/smoke.ts): the UI loads, the Local
+// Service starts and restarts, and the bundled model embeds text. The app folder is left as it was.
+//   node scripts/smoke-packaged.cjs [app folder]
+// Without a folder it uses .package/out/win-unpacked (from `pnpm --filter dozu-desktop package`); CI passes the
+// folder the installer put the app in.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const here = path.resolve(__dirname, '..');
-const unpacked = path.join(here, '.package', 'out', 'win-unpacked');
+const unpacked = path.resolve(process.argv[2] ?? path.join(here, '.package', 'out', 'win-unpacked'));
 const exe = path.join(unpacked, 'Dozu.exe');
 if (!fs.existsSync(exe)) {
     console.error(`${exe} is missing. Run: pnpm --filter dozu-desktop package`);

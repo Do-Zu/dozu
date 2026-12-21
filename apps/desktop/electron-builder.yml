@@ -1,4 +1,5 @@
-# Unsigned, unpacked Windows x64 build (run with `pnpm --filter dozu-desktop package`). The installer is #87.
+# Unsigned Windows x64 build (run with `pnpm --filter dozu-desktop package`): an NSIS installer, and the unpacked app
+# it is made from in .package/out/win-unpacked.
 appId: io.github.do-zu.dozu
 productName: Dozu
 directories:
@@ -23,4 +24,12 @@ extraResources:
 npmRebuild: false
 publish: null
 win:
-  target: dir
+  target: nsis
+nsis:
+  artifactName: Dozu-Setup-${version}.${ext}
+  # installs for the current user, so it needs no administrator rights
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  # uninstalling keeps the Learner's data folder
+  deleteAppDataOnUninstall: false
