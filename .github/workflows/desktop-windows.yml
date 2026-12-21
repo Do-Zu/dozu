@@ -1,18 +1,25 @@
 name: Desktop App (Windows)
 
+# Run by hand (Actions > Desktop App (Windows) > Run workflow). Every run builds the installer and publishes it as a
+# GitHub release with a new version tag, unless "Publish a release" is switched off.
 on:
-  pull_request:
-    branches: [dev]
-  push:
-    branches: [dev]
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without the v, for example 0.2.0. Empty: 0.1.<run number>'
+        type: string
+        required: false
+      release:
+        description: Publish a release (tag and installer). Off: build and check only
+        type: boolean
+        default: true
+      prerelease:
+        description: Mark the release as a pre-release (the installer is unsigned)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   HUSKY: '0'
@@ -21,9 +28,10 @@ env:
   CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
 jobs:
-  # Separate from `package`, so that a failing check does not hide whether the app still builds.
+  # The checks run beside the build, so a failing check does not hide whether the app still builds.
+  # Their result goes into the release notes.
   checks:
-    name: Typecheck, test, lint
+    name: Typecheck and test
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -51,15 +59,48 @@ jobs:
       - name: Test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm test
+
+  lint:
+    name: Lint
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
       - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm lint
 
   package:
     name: Build and package
     runs-on: windows-latest
     timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
+      - name: Choose the version
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $version = if ($env:INPUT_VERSION) { $env:INPUT_VERSION.Trim().TrimStart('v') } else { "0.1.${{ github.run_number }}" }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "'$version' is not a version like 1.2.3 or 1.2.3-beta.1" }
+          if ('${{ inputs.release }}' -eq 'true') {
+            gh api "repos/${{ github.repository }}/git/ref/tags/v$version" --silent 2>$null
+            if ($LASTEXITCODE -eq 0) { throw "The tag v$version already exists. Choose another version." }
+            $global:LASTEXITCODE = 0
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "Version $version" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -76,15 +117,63 @@ jobs:
           key: embedding-model-${{ hashFiles('apps/api/scripts/fetch-embedding-model.cjs') }}
       - name: Build the API, the web export and the Electron app
         run: pnpm exec turbo run build --filter=dozu-desktop
-      - name: Package (unsigned, unpacked)
+      # this checkout is thrown away, so the version of the app and of the installer's file name is set here
+      - name: Set the app version
+        working-directory: apps/desktop
+        run: npm pkg set version=${{ steps.version.outputs.version }}
+      - name: Package (unsigned installer)
         run: pnpm --filter dozu-desktop package
-      - name: Start the packaged app
-        run: pnpm --filter dozu-desktop smoke:packaged
-        timeout-minutes: 8
+      - name: Install, start the installed app, uninstall
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem apps/desktop/.package/out/Dozu-Setup-*.exe).FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'dozu-installed'
+          Start-Process $installer -ArgumentList '/S', "/D=$dir" -Wait
+          if (-not (Test-Path (Join-Path $dir 'Dozu.exe'))) { throw "The installer did not put Dozu.exe in $dir" }
+          node apps/desktop/scripts/smoke-packaged.cjs $dir
+          if ($LASTEXITCODE -ne 0) { throw 'The installed app failed its smoke check' }
+          Start-Process (Join-Path $dir 'Uninstall Dozu.exe') -ArgumentList '/S', "_?=$dir" -Wait
+          if (Test-Path (Join-Path $dir 'Dozu.exe')) { throw 'The uninstaller left Dozu.exe behind' }
+        timeout-minutes: 12
       - uses: actions/upload-artifact@v7
         with:
-          name: dozu-windows-x64-${{ github.sha }}
-          path: apps/desktop/.package/out/win-unpacked
+          name: dozu-installer-${{ steps.version.outputs.version }}
+          path: apps/desktop/.package/out/Dozu-Setup-${{ steps.version.outputs.version }}.exe
           if-no-files-found: error
-          include-hidden-files: true
+          compression-level: 0
           retention-days: 14
+
+  release:
+    name: Publish the release
+    needs: [checks, lint, package]
+    # the checks are reported in the notes, they do not stop a release someone started by hand
+    if: ${{ !cancelled() && inputs.release && needs.package.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dozu-installer-${{ needs.package.outputs.version }}
+          path: installer
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.package.outputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          CHECKS: ${{ needs.checks.result }}
+          LINT: ${{ needs.lint.result }}
+        run: |
+          cat > notes.md <<EOF
+          Windows x64 installer built from ${GITHUB_SHA} by [run ${GITHUB_RUN_NUMBER}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
+
+          - **Unsigned.** Windows SmartScreen will warn: choose "More info", then "Run anyway".
+          - The installer and the installed app were started on a Windows runner; they were not tried on a clean Windows 10 or 11 machine.
+          - Typecheck and tests: ${CHECKS}. Lint: ${LINT}.
+          - Your data stays in your user folder when you uninstall.
+          EOF
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "v${VERSION}" "installer/Dozu-Setup-${VERSION}.exe" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Dozu ${VERSION}" --notes-file notes.md --generate-notes "${flags[@]}"
