@@ -14,7 +14,7 @@ on:
         type: string
         required: false
       release:
-        description: Publish a release (tag and installer). Off: build and check only
+        description: 'Publish a release (tag and installer). Off: build and check only'
         type: boolean
         default: true
       prerelease:
