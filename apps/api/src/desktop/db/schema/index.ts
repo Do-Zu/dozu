@@ -34,3 +34,4 @@ export * from '@/models/topic/userTopicSetting.model';
 export * from '@/models/note/note.model';
 export * from './generationJob';
 export * from './providerConnection';
+export * from '@/models/chat/lessonChat.model';

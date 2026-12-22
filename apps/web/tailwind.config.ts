@@ -82,6 +82,10 @@ const config: Config = {
                     soft: 'hsl(var(--warning-soft))',
                     'soft-foreground': 'hsl(var(--warning-soft-foreground))',
                 },
+                info: {
+                    soft: 'hsl(var(--info-soft))',
+                    'soft-foreground': 'hsl(var(--info-soft-foreground))',
+                },
                 muted: {
                     DEFAULT: 'hsl(var(--muted))',
                     foreground: 'hsl(var(--muted-foreground))',

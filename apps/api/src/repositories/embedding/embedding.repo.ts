@@ -38,6 +38,8 @@ export interface IReturnItemQuery extends ReturnColumnEmbedding {
 
 export interface SimilarEmbedding extends IReturnItemQuery {
     chunkIndex: number;
+    /** The passage that matched. Asked for with `withText`; the Website table does not keep it. */
+    embeddedText?: string;
 }
 
 /** A stored vector whose model is not the current one, with the text to embed again. */
@@ -112,13 +114,15 @@ class EmbeddingRepo {
         topicId,
         embeddingModel,
         topK = DEFAULT_TOP_K,
+        withText = false,
     }: {
         queryEmbedding: number[];
         topicId: number;
         embeddingModel: string;
         topK?: number;
+        withText?: boolean;
     }): Promise<SimilarEmbedding[]> {
-        return this.search(queryEmbedding, topK, embeddingModel, topicId);
+        return this.search(queryEmbedding, topK, embeddingModel, topicId, withText);
     }
 
     /** Desktop only (the Website records no model): how many vectors were made by another model than `embeddingModel`. */
@@ -178,7 +182,13 @@ class EmbeddingRepo {
         return usesDesktopDatabase() ? (desktopEmbeddingsTable as unknown as typeof websiteEmbeddingsTable) : websiteEmbeddingsTable;
     }
 
-    private async search(queryEmbedding: number[], topK: number, embeddingModel: string, topicId: number): Promise<SimilarEmbedding[]> {
+    private async search(
+        queryEmbedding: number[],
+        topK: number,
+        embeddingModel: string,
+        topicId: number,
+        withText: boolean
+    ): Promise<SimilarEmbedding[]> {
         const table = this.table();
         const distance = sql<number>`(${table.embedding} <=> ${vectorLiteral(queryEmbedding)}::vector)`;
         const conditions: SQL[] = [eq(table.topicId, topicId)];
@@ -195,6 +205,7 @@ class EmbeddingRepo {
                 metadata: table.metadata,
                 chunkIndex: table.chunkIndex,
                 createdAt: table.createdAt,
+                ...(withText && usesDesktopDatabase() ? { embeddedText: desktopEmbeddingsTable.embeddedText } : {}),
                 distance: distance.as('distance'),
                 rank: sql<number>`row_number() over (partition by ${table.contentType}, ${place} order by ${distance}, ${table.embeddingId})`.as('rank'),
             })
