@@ -1,5 +1,5 @@
 import { questionRepo } from '@/repositories/question/question.repo';
-import { QuestionBatchPayload } from '@/dtos/question/ question.dto';
+import { QuestionBatchPayload } from '@/dtos/question/question.dto';
 
 class QuestionService {
     async handleGetAllQuestionsForTopic(topicId: number) {

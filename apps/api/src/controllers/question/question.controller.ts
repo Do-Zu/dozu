@@ -4,7 +4,7 @@ import { SuccessResponse } from '@/core/success';
 import { questionService } from '@/services/question/question.service';
 import { questionHealthService } from '@/services/question/questionHealth.service';
 import topicService from '@/services/topic/topic.service';
-import { QuestionBatchPayload } from '@/dtos/question/ question.dto';
+import { QuestionBatchPayload } from '@/dtos/question/question.dto';
 import logger from '@/utils/logger';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 

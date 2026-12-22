@@ -1,7 +1,7 @@
 import db from '@/libs/drizzleClient.lib';
 import { questionsTable } from '@/models/quiz/question.model';
 import { eq, and, inArray } from 'drizzle-orm';
-import { QuestionBatchPayload } from '@/dtos/question/ question.dto';
+import { QuestionBatchPayload } from '@/dtos/question/question.dto';
 import { IFlashcardStatus, itemSpacedRepetitionTrackingTable } from '@/models';
 
 export type IQuestionBasic = {
