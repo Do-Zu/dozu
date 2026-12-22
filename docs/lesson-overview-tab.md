@@ -54,10 +54,22 @@ Replaces the four Flashcard Stats blocks.
 - No AI provider connected: Today works as normal and the chat area offers "Connect provider".
 - Replies in the language of the question.
 
+### Choosing the model
+
+Added after the first design, approved 2026-12-22. Canvas frame "6. Model picker".
+
+- A chip at the left inside the chat box shows the provider and the model that answers. A narrow panel shows the model only.
+- It opens one searchable list, grouped by connected provider, with a link to add or manage providers. A provider whose list cannot be read shows the reason.
+- The choice is the app-wide one: chat, flashcards, quizzes and mind maps use it, and Settings shows it.
+- Models that cannot chat (embedding, speech, image and the like) are left out, in Settings too. This is judged by the model's name.
+- A provider connected with no model chosen shows "Choose a model", and nothing can be sent until one is.
+- Locked while a reply is streaming. "Try again" uses the model chosen then.
+- Not shown where no provider is saved (the Website test build). Replies carry no model label.
+
 ## Look
 
 - Colour shows status only: grey not started or optional, amber to do today, green done, red overdue. Every status also has a text label or icon.
-- Buttons on the Overview have 16px corners (rounded-2xl), Start buttons included.
+- Buttons on the Overview use the shared Button's 24px corners (rounded-3xl), Start buttons included. The chat box matches.
 - The app has no success or warning tokens yet; add them, with light and dark values. The canvas shows light only.
 - Desktop only (the lesson screen has no mobile layout). Strings in English and Vietnamese.
 

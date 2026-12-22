@@ -130,6 +130,7 @@ stateDiagram-v2
 - A failed reply saves nothing, neither the question nor the part that arrived.
 - Nothing is retried automatically, here or on the server, because the Provider may bill every request.
 - With no Provider set up, the question box is replaced by **Connect provider**.
+- With one saved, a chip at the left of the box picks the model. It saves through `PUT /ai/selection`, the same app-wide choice Settings makes, so the chat request itself names no model.
 - Switching tabs does not stop a reply: the store sits above the tabs.
 
 ## 5. From reply text to clickable places
@@ -152,6 +153,7 @@ The lesson title, the chosen excerpts, the position, up to 8 earlier messages an
 | --- | --- |
 | Screen | `apps/web/src/app/[locale]/topics/[topicId]/(topic)/components/chat/` |
 | Chat state and streaming | `.../(topic)/utils/lessonChat.store.ts` |
+| Choosing the model | `.../(topic)/utils/chatModel.store.ts`, `components/chat/ChatModelPicker.tsx` |
 | Reply parsing | `.../(topic)/utils/chatMarkdown.utils.ts` |
 | Routes and events | `apps/api/src/routes/chat/`, `apps/api/src/controllers/chat/` |
 | Order of work, saving | `apps/api/src/services/chat/lessonChat.service.ts` |
