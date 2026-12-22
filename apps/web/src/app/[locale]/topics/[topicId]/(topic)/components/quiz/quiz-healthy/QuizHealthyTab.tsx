@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import QuestionHealthCard from './QuestionHealthCard';
 import { sortByHealthAsc, buildHealthPrompt } from './health.utils';
 import { QuestionHealthDTO } from '../types/questionHealth.type';
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button';
 const FILTERS: Array<'all' | 'critical' | 'weak' | 'healthy'> = ['all', 'critical', 'weak', 'healthy'];
 
 export default function QuizHealthyTab() {
+    const t = useTranslations('quiz.health');
     const { topicId, topic } = useTopicWorkspace();
 
     const [items, setItems] = useState<QuestionHealthDTO[]>([]);
@@ -50,7 +52,7 @@ export default function QuizHealthyTab() {
         await navigator.clipboard.writeText(text);
 
         toast({
-            description: 'Question health report copied. Paste into your LLMs .',
+            description: t('copied'),
         });
     };
 
@@ -61,17 +63,15 @@ export default function QuizHealthyTab() {
             {/* HEADER */}
             <div className="flex items-start justify-between gap-4">
                 <div>
-                    <h2 className="text-lg font-semibold">Question Health</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Analyze learning stability and spaced-repetition performance
-                    </p>
+                    <h2 className="text-lg font-semibold">{t('title')}</h2>
+                    <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
                 </div>
 
                 <Button
                     onClick={handleCopyHealthReport}
                     className="flex items-center gap-2 border px-3 py-2 text-sm transition "
                 >
-                    Copy for AI
+                    {t('copyForAi')}
                 </Button>
             </div>
 
@@ -84,7 +84,7 @@ export default function QuizHealthyTab() {
                             filter === f ? 'bg-primary text-white' : 'bg-background  text-slate-800 hover:bg-muted'
                         }`}
                     >
-                        {f}
+                        {f === 'all' ? t('filters.all') : t(`levels.${f}`)}
                     </Button>
                 ))}
             </div>
@@ -96,9 +96,7 @@ export default function QuizHealthyTab() {
                 ))}
 
                 {filteredItems.length === 0 && (
-                    <div className="py-10 text-center text-sm text-muted-foreground">
-                        No questions match this filter.
-                    </div>
+                    <div className="py-10 text-center text-sm text-muted-foreground">{t('empty')}</div>
                 )}
             </div>
         </div>

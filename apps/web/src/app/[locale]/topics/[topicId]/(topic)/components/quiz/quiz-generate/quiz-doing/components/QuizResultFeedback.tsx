@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import Reference from '../../../../reference/Reference';
 import { Badge } from '@/components/ui/badge';
 import { toNumber } from '@/utils/helper';
+import { useTranslations } from 'next-intl';
 
 const RESULT_STATUS = {
     WRONG: 'wrong',
@@ -23,7 +24,7 @@ type ResultStyle = {
 
 type BadgeContent = {
     icon: React.ComponentType<{ className?: string }>;
-    label: string;
+    labelKey: 'correct' | 'close' | 'incorrect';
 };
 
 function getResultStyle(resultStatus: ResultStatus): ResultStyle {
@@ -56,12 +57,12 @@ function getResultStyle(resultStatus: ResultStatus): ResultStyle {
 function getBadgeContent(resultStatus: ResultStatus): BadgeContent {
     switch (resultStatus) {
         case RESULT_STATUS.CORRECT:
-            return { icon: CheckCircle2, label: 'Exactly!' };
+            return { icon: CheckCircle2, labelKey: 'correct' };
         case RESULT_STATUS.CLOSE:
-            return { icon: InfoIcon, label: 'Close.' };
+            return { icon: InfoIcon, labelKey: 'close' };
         case RESULT_STATUS.WRONG:
         default:
-            return { icon: XCircle, label: 'Incorrect.' };
+            return { icon: XCircle, labelKey: 'incorrect' };
     }
 }
 
@@ -99,6 +100,7 @@ export default function QuizResultFeedback({
     maxScore,
     questionText,
 }: QuizResultFeedbackProps) {
+    const t = useTranslations('quiz.doing.feedback');
     const resultStatus = getResultStatus(score, isCorrect);
 
     const currentStyle = getResultStyle(resultStatus);
@@ -121,14 +123,14 @@ export default function QuizResultFeedback({
             <CardHeader className="flex flex-row items-center gap-2 space-y-0 border-b border-border/5 px-4 py-3">
                 <Badge variant="outline" className={cn('flex items-center gap-1.5 px-3 py-1', currentStyle?.badge)}>
                     <Icon className="size-4" />
-                    <span>{badgeContent?.label}</span>
+                    <span>{t(badgeContent.labelKey)}</span>
                 </Badge>
             </CardHeader>
 
             <CardContent className="space-y-4 p-4 text-sm">
                 {shouldShowScore && (
                     <div className="flex items-center gap-2">
-                        <p className={cn('font-medium', currentStyle?.textMuted)}>Score:</p>
+                        <p className={cn('font-medium', currentStyle?.textMuted)}>{t('score')}</p>
                         <p className={cn('font-medium', currentStyle?.textMain)}>
                             {score} / {maxScore}
                         </p>
@@ -138,7 +140,7 @@ export default function QuizResultFeedback({
                 {shouldShowSuggestedAnswer && (
                     <div className="grid gap-1">
                         <p className={cn('font-medium', currentStyle?.textMuted)}>
-                            {isFreeResponse || isFillInBlank ? 'Suggested answer' : 'Correct answer'}
+                            {isFreeResponse || isFillInBlank ? t('suggestedAnswer') : t('correctAnswer')}
                         </p>
                         <div className="rounded-2xl border border-border/50 bg-background/50 p-3">
                             <p className="whitespace-pre-wrap font-medium text-foreground">{correctAnswerText}</p>
@@ -148,7 +150,7 @@ export default function QuizResultFeedback({
 
                 {explanation && (
                     <div className="border-t border-border/50 pt-2">
-                        <p className={cn('font-medium mb-2', currentStyle?.textMain)}>Explanation</p>
+                        <p className={cn('font-medium mb-2', currentStyle?.textMain)}>{t('explanation')}</p>
                         <p className={cn('leading-relaxed', currentStyle?.textMuted)}>{explanation}</p>
                     </div>
                 )}

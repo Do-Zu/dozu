@@ -1,14 +1,8 @@
 'use client';
 
-import {
-    Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    BarElement,
-    Tooltip,
-    Legend,
-} from 'chart.js';
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
+import { useTranslations } from 'next-intl';
 import { IQuizStatistics } from '../../../hooks/useQuizWorkspace';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
@@ -18,11 +12,13 @@ interface Props {
 }
 
 export default function QuizStatisticsChart({ statistics }: Props) {
+    const t = useTranslations('quiz.generate.statistics');
+
     const data = {
-        labels: ['Total Quizzes', 'Average Score (%)', 'Perfect Scores', 'Avg Questions/Quiz'],
+        labels: [t('totalQuizzes'), t('averageScore'), t('perfectScores'), t('avgQuestions')],
         datasets: [
             {
-                label: 'Quiz Statistics',
+                label: t('dataset'),
                 data: statistics
                     ? [
                           statistics.totalQuizzes,

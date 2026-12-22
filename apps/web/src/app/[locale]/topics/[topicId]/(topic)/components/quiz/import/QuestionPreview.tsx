@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 
 export interface IQuestionPreview {
@@ -9,14 +10,16 @@ export interface IQuestionPreview {
 }
 
 export default function QuestionPreview({ questions }: { questions: IQuestionPreview[] }) {
+    const t = useTranslations('quiz.import');
+
     return (
         <Table>
             <TableHeader>
                 <TableRow>
                     <TableHead className="w-[5%]">#</TableHead>
-                    <TableHead className="w-[30%]">Question</TableHead>
-                    <TableHead className="w-[50%]">Choices</TableHead>
-                    <TableHead className="w-[10%]">Correct</TableHead>
+                    <TableHead className="w-[30%]">{t('question')}</TableHead>
+                    <TableHead className="w-[50%]">{t('choices')}</TableHead>
+                    <TableHead className="w-[10%]">{t('correct')}</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

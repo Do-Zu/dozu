@@ -3,20 +3,13 @@
 import { Button } from '@/components/ui/button';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useTranslations } from 'next-intl';
 import type { QuizRecommendType, QuizRecommendationDTO } from './hooks/useQuizRecommendation';
 
 interface Props {
     recommendation: QuizRecommendationDTO;
     onStart: (type: QuizRecommendType) => void;
 }
-
-const LABEL_MAP: Record<QuizRecommendType, string> = {
-    new: 'New',
-    learning: 'Learning',
-    review: 'Review',
-    weak: 'Weak',
-    wrong: 'Wrong',
-};
 
 const COLOR_MAP: Record<QuizRecommendType, string> = {
     new: 'from-purple-500 to-indigo-500',
@@ -27,6 +20,7 @@ const COLOR_MAP: Record<QuizRecommendType, string> = {
 };
 
 export default function RecommendationCard({ recommendation, onStart }: Props) {
+    const t = useTranslations('quiz');
     const type = recommendation.recommendedType;
     const count = recommendation.counts?.[type] ?? 0;
 
@@ -58,18 +52,18 @@ export default function RecommendationCard({ recommendation, onStart }: Props) {
                     <div className="mb-2 flex items-center gap-3">
                         <div className="flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                             <Sparkles size={14} />
-                            Recommended
+                            {t('generate.recommendation.badge')}
                         </div>
                     </div>
 
                     {/* title */}
                     <div className="text-lg font-semibold leading-tight">
-                        {LABEL_MAP[type]} Quiz is best for you now
+                        {t('generate.recommendation.title', { type: t(`types.${type}`) })}
                     </div>
 
                     {/* meta */}
                     <div className="mt-1 text-sm text-muted-foreground">
-                        {count} questions · Personalized by your progress
+                        {t('generate.recommendation.meta', { count })}
                     </div>
 
                     {/* reason */}
@@ -78,7 +72,7 @@ export default function RecommendationCard({ recommendation, onStart }: Props) {
                     {/* CTA */}
                     <motion.div className="mt-5 inline-block" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
                         <Button className="gap-2" onClick={() => onStart(type)}>
-                            Start now
+                            {t('generate.recommendation.start')}
                             <ArrowRight size={16} />
                         </Button>
                     </motion.div>

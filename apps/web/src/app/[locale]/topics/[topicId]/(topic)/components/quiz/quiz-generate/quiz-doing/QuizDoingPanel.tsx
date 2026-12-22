@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useQuizWorkspace } from '../../context/QuizWorkspaceContext';
 import QuizHeaderProgress from './QuizHeaderProgress';
 import QuizQuestionIndividual from './QuizQuestionIndividual';
@@ -10,6 +11,7 @@ import { quizService } from '@/app/[locale]/quiz/services/quiz.service';
 import { toast } from '@/hooks/use-toast';
 
 export default function QuizDoingPanel() {
+    const t = useTranslations('quiz.doing');
     const [showExitDialog, setShowExitDialog] = useState(false);
 
     const [animDirection, setAnimDirection] = useState<'left' | 'right' | null>(null);
@@ -36,8 +38,8 @@ export default function QuizDoingPanel() {
 
         if (q?.isCorrect === true && (q.confidence === undefined || q.confidence === null)) {
             toast({
-                title: 'Select your confidence',
-                description: 'Because you answered correctly, please choose how confident you are before continuing.',
+                title: t('confidenceRequired.title'),
+                description: t('confidenceRequired.description'),
             });
             return false;
         }
@@ -72,13 +74,13 @@ export default function QuizDoingPanel() {
             setSelectedQuizResultId(Number.isNaN(parsedQuizResultId) ? null : parsedQuizResultId);
 
             toast({
-                title: 'Quiz Completed',
-                description: 'Your quiz has been submitted.',
+                title: t('completed.title'),
+                description: t('completed.description'),
             });
         } catch (err) {
             toast({
-                title: 'Submission Failed',
-                description: 'Please try again.',
+                title: t('submitFailed.title'),
+                description: t('submitFailed.description'),
                 variant: 'destructive',
             });
         }
@@ -92,7 +94,7 @@ export default function QuizDoingPanel() {
                     onClick={() => setShowExitDialog(true)}
                     className="text-sm text-muted-foreground hover:text-red-500 transition"
                 >
-                    Exit quiz ✕
+                    {t('exit')}
                 </button>
             </div>
 

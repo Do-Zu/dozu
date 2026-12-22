@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import usePost from '@/hooks/usePost';
 import { useTopicWorkspace } from '../../../../context/TopicWorkspaceContext';
 import { useQuizWorkspace } from '../../context/QuizWorkspaceContext';
@@ -24,6 +25,8 @@ interface QuizQuestionIndividualProps {
 }
 
 export default function QuizQuestionIndividual({ question, index }: QuizQuestionIndividualProps) {
+    const t = useTranslations('quiz.doing.question');
+    const tDoing = useTranslations('quiz.doing');
     const { learningMaterial } = useTopicWorkspace();
     const { doingQuestions, setDoingQuestions } = useQuizWorkspace();
     const { execute: executeCheckAnswer, loading: isChecking } = usePost<ICompareAnswerRequest, ICompareAnswerResponse>(
@@ -107,7 +110,7 @@ export default function QuizQuestionIndividual({ question, index }: QuizQuestion
 
         if (!data) {
             toast({
-                description: 'Mark report fail',
+                description: t('markFailed'),
             });
         }
 
@@ -137,7 +140,7 @@ export default function QuizQuestionIndividual({ question, index }: QuizQuestion
                     {!showHint ? (
                         <Button variant="outline" onClick={() => setShowHint(true)} className="gap-2">
                             <CornerDownRight className="size-4" />
-                            Give me a hint
+                            {t('hint')}
                         </Button>
                     ) : (
                         <div className="rounded-3xl border border-border/50 bg-muted/50 p-4 animate-in fade-in slide-in-from-top-2">
@@ -204,7 +207,7 @@ export default function QuizQuestionIndividual({ question, index }: QuizQuestion
                         onChange={(e) => setFreeText(e.target.value)}
                         className="w-full rounded-lg border bg-background p-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                         rows={4}
-                        placeholder="Enter your answer..."
+                        placeholder={t('answerPlaceholder')}
                     />
 
                     {!isAnswered && (
@@ -214,7 +217,7 @@ export default function QuizQuestionIndividual({ question, index }: QuizQuestion
                             disabled={isNilOrEmpty(freeText.trim()) || isChecking}
                             onClick={handleSubmitFreeText}
                         >
-                            {isChecking ? 'Evaluating...' : 'Submit'}
+                            {isChecking ? t('evaluating') : tDoing('submit')}
                             {isChecking && <Loader2 className="mr-2 size-4 animate-spin" />}
                         </Button>
                     )}
@@ -234,7 +237,7 @@ export default function QuizQuestionIndividual({ question, index }: QuizQuestion
                         }
                         onChange={(e) => setFreeText(e.target.value)}
                         className="w-full rounded-lg border bg-background p-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                        placeholder="Type the missing word..."
+                        placeholder={t('blankPlaceholder')}
                     />
 
                     {!isAnswered && (
@@ -244,7 +247,7 @@ export default function QuizQuestionIndividual({ question, index }: QuizQuestion
                             disabled={isNilOrEmpty(freeText.trim()) || isChecking}
                             onClick={handleSubmitFreeText}
                         >
-                            {isChecking ? 'Evaluating...' : 'Submit'}
+                            {isChecking ? t('evaluating') : tDoing('submit')}
                             {isChecking && <Loader2 className="mr-2 size-4 animate-spin" />}
                         </Button>
                     )}

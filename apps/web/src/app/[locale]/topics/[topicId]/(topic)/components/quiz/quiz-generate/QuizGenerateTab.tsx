@@ -39,6 +39,8 @@ interface ApiResponse<T> {
 export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerateByAI?: boolean }) {
     const { tab, topicId, topic, pendingQuizStart, setPendingQuizStart } = useTopicWorkspace();
     const tQuizStart = useTranslations('lessonOverview.quizStart');
+    const t = useTranslations('quiz.generate');
+    const tTypes = useTranslations('quiz.types');
     const [typeCounts, setTypeCounts] = useState<Partial<Record<QuizType, number>>>({});
     const [disabledMap, setDisabledMap] = useState<Partial<Record<QuizType, boolean>>>({});
     const [checkingTypes, setCheckingTypes] = useState(false);
@@ -178,7 +180,9 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
                 const quizId = (res?.data as { quizId?: string })?.quizId;
                 if (!quizId) throw new Error('Quiz creation failed');
 
-                setDoingQuestions(questions.map((q: Record<string, unknown>) => ({ ...q, quizId, selectedAnswer: null })));
+                setDoingQuestions(
+                    questions.map((q: Record<string, unknown>) => ({ ...q, quizId, selectedAnswer: null })),
+                );
                 setDoingMode(true);
             } catch (err) {
                 console.error(err);
@@ -188,7 +192,16 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
             }
         };
         void startDueQuiz();
-    }, [pendingQuizStart, tab, topicId, setPendingQuizStart, setLoadingOverlay, setDoingQuestions, setDoingMode, tQuizStart]);
+    }, [
+        pendingQuizStart,
+        tab,
+        topicId,
+        setPendingQuizStart,
+        setLoadingOverlay,
+        setDoingQuestions,
+        setDoingMode,
+        tQuizStart,
+    ]);
 
     // select quiz type
     const handleSelectQuizType = async (type: string) => {
@@ -197,15 +210,16 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
 
             if (!Array.isArray(data) || data.length === 0) {
                 toast({
-                    title: 'Cannot create quiz',
+                    title: t('cannotCreate.title'),
                     description: (
                         <span className="text-sm">
-                            No questions available.{'  '}
+                            {t('cannotCreate.noQuestions')}
+                            {'  '}
                             <span
                                 onClick={() => setShowOnboarding(true)}
                                 className="underline cursor-pointer font-medium"
                             >
-                                View quiz guide
+                                {t('cannotCreate.viewGuide')}
                             </span>
                             .
                         </span>
@@ -213,15 +227,6 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
                 });
                 return;
             }
-
-            const labelMap: Record<string, string> = {
-                initial: 'Initial',
-                new: 'New',
-                learning: 'Learning',
-                review: 'Review',
-                wrong: 'Wrong',
-                weak: 'Weak',
-            };
 
             const now = new Date();
             const ts = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
@@ -231,8 +236,8 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
                 '0',
             )}`;
 
-            setDefaultName(`${labelMap[type] || type} Quiz - ${ts}`);
-            setDefaultDescription(`Auto-generated (${data.length} questions).`);
+            setDefaultName(t('defaultName', { type: tTypes.has(type) ? tTypes(type) : type, time: ts }));
+            setDefaultDescription(t('defaultDescription', { count: data.length }));
             setSelectedType(type as QuizType);
             setIsCreateModalOpen(true);
         } catch (err) {
@@ -288,12 +293,12 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
             setIsCreateModalOpen(false);
 
             toast({
-                title: 'Quiz Started',
-                description: 'Good luck!',
+                title: t('started.title'),
+                description: t('started.description'),
             });
         } catch (err) {
             toast({
-                title: 'Failed to create quiz',
+                title: t('createFailed'),
                 description: `${err}`,
                 variant: 'destructive',
             });
@@ -341,15 +346,17 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
             {loadingOverlay && (
                 <div className="absolute inset-0 bg-black/40 z-50 flex flex-col items-center justify-center text-white">
                     <div className="animate-spin h-10 w-10 border-4 border-t-transparent border-white rounded-full mb-3" />
-                    <span className="text-lg font-semibold">Creating your quiz...</span>
+                    <span className="text-lg font-semibold">{t('creating')}</span>
                 </div>
             )}
 
             <header className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold">{topic?.name ? `Quiz for "${topic.name}"` : 'Quiz'}</h2>
+                <h2 className="text-xl font-semibold">
+                    {topic?.name ? t('title', { name: topic.name }) : t('titleFallback')}
+                </h2>
 
                 <Button variant="outline" onClick={() => setShowOnboarding(true)}>
-                    Quiz Guide
+                    {t('guide')}
                 </Button>
             </header>
 
@@ -358,11 +365,8 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
             {showOnlyGenerator ? (
                 <div className="mt-4 rounded-xl border bg-muted p-4">
                     <div className="flex flex-col gap-1 mb-3">
-                        <h3 className="text-base font-semibold">No questions in this topic yet</h3>
-                        <p className="text-sm text-muted-foreground">
-                            Use AI to generate a set of quiz questions from this topic&apos;s content, then review them
-                            in the editor and save to database.
-                        </p>
+                        <h3 className="text-base font-semibold">{t('empty.title')}</h3>
+                        <p className="text-sm text-muted-foreground">{t('empty.description')}</p>
                     </div>
 
                     {canGenerateByAI && (
@@ -371,7 +375,7 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
                             onSuccess={(generated) => {
                                 if (!Array.isArray(generated) || generated.length === 0) {
                                     toast({
-                                        description: 'No questions generated from AI.',
+                                        description: t('noneGenerated'),
                                         variant: 'destructive',
                                     });
                                     return;

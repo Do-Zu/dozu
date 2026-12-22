@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,9 @@ const CreateQuizModal = ({
     defaultDescription = '',
     setGlobalLoading,
 }: CreateQuizModalProps) => {
+    const t = useTranslations('quiz.generate.create');
+    const tTypes = useTranslations('quiz.types');
+    const tCommon = useTranslations('common');
     const [name, setName] = useState(defaultName);
     const [description, setDescription] = useState(defaultDescription);
     const [limitInput, setLimitInput] = useState('');
@@ -78,18 +82,20 @@ const CreateQuizModal = ({
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Create Quiz — Type: {quizType}</DialogTitle>
+                    <DialogTitle>
+                        {t('title', { type: tTypes.has(quizType) ? tTypes(quizType).toLowerCase() : quizType })}
+                    </DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Quiz name" />
+                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('namePlaceholder')} />
                     {quizType === 'initial' && (
                         <div className="space-y-3 rounded-lg border p-4 bg-muted/30">
-                            <div className="text-sm font-medium">Initial quiz options</div>
+                            <div className="text-sm font-medium">{t('initialOptions')}</div>
 
                             {/* limit */}
                             <div className="space-y-1">
-                                <label className="text-sm text-muted-foreground">Number of questions</label>
+                                <label className="text-sm text-muted-foreground">{t('questionCount')}</label>
 
                                 <Input
                                     type="text"
@@ -97,7 +103,9 @@ const CreateQuizModal = ({
                                     pattern="[0-9]*"
                                     value={limitInput}
                                     placeholder={
-                                        maxQuestions ? `Max ${maxQuestions} questions` : 'Enter number of questions'
+                                        maxQuestions
+                                            ? t('maxPlaceholder', { max: maxQuestions })
+                                            : t('countPlaceholder')
                                     }
                                     onChange={(e) => setLimitInput(e.target.value)}
                                 />
@@ -105,8 +113,8 @@ const CreateQuizModal = ({
                                 {isLimitInvalid && (
                                     <p className="text-sm text-red-500">
                                         {Number.isNaN(parsedLimit)
-                                            ? 'Please enter a valid number'
-                                            : `Limit must be between 1 and ${maxQuestions}`}
+                                            ? t('invalidNumber')
+                                            : t('limitRange', { max: maxQuestions ?? '' })}
                                     </p>
                                 )}
                             </div>
@@ -120,7 +128,7 @@ const CreateQuizModal = ({
                                     onChange={(e) => setShuffle(e.target.checked)}
                                 />
                                 <label htmlFor="shuffle" className="text-sm text-muted-foreground cursor-pointer">
-                                    Shuffle questions
+                                    {t('shuffle')}
                                 </label>
                             </div>
                         </div>
@@ -129,13 +137,13 @@ const CreateQuizModal = ({
                     <Textarea
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Description"
+                        placeholder={tCommon('labels.description')}
                     />
                 </div>
 
                 <DialogFooter className="mt-4">
                     <Button onClick={handleSubmit} disabled={!name.trim() || isLimitInvalid}>
-                        Save Quiz
+                        {t('save')}
                     </Button>
                 </DialogFooter>
             </DialogContent>
