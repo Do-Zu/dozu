@@ -96,11 +96,6 @@
                 "back": "Mặt sau"
             }
         },
-        "tabs": {
-            "browse": "Xem thẻ",
-            "settings": "Cài đặt",
-            "games": "Trò chơi"
-        },
         "browse": {
             "allCount": "Tất cả ({count})",
             "markCount": "Đã đánh dấu ({count})",

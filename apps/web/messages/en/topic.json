@@ -7,6 +7,28 @@
         "deleteConfirmation": "Are you sure to delete topic {name}? All data in this topic will be deleted.",
         "settings": "Settings",
         "addPackage": "Add Package",
+        "workspace": {
+            "tabs": {
+                "overview": "Overview",
+                "mindmap": "Mindmap",
+                "flashcards": "Flashcards",
+                "quiz": "Quiz",
+                "note": "Note"
+            },
+            "flashcardTabs": {
+                "browse": "Browse",
+                "learning": "Learning",
+                "edit": "Edit",
+                "settings": "Settings",
+                "games": "Games"
+            },
+            "quizTabs": {
+                "generate": "Generate Quiz",
+                "history": "History",
+                "edit": "Edit Questions",
+                "healthy": "Health"
+            }
+        },
         "reference": {
             "trigger": "View references",
             "more": "More",

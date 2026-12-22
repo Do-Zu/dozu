@@ -96,11 +96,6 @@
                 "back": "Back"
             }
         },
-        "tabs": {
-            "browse": "Browse",
-            "settings": "Settings",
-            "games": "Games"
-        },
         "browse": {
             "allCount": "All ({count})",
             "markCount": "Mark ({count})",

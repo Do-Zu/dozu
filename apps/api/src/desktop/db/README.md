@@ -2,9 +2,9 @@
 
 PGlite (ADR 0008), opened in-process by `openDesktopDatabase()` and run before the Local Service listens (`startDesktopDatabase()` in `src/index.ts`, desktop mode only). Generate migrations with `pnpm db:generate:desktop`.
 
-## Table accounting: 46 tables, 33 kept, 13 left out on purpose
+## Table accounting: 47 tables, 34 kept, 13 left out on purpose
 
-Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql` and `0002_provider_connections.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings` and `0004_saved_schedule_sessions.sql` changes `schedules`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
+Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql`, `0002_provider_connections.sql` and `0005_lesson_chat.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings` and `0004_saved_schedule_sessions.sql` changes `schedules`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
 
 | Left out (13) | Why |
 |---|---|
@@ -36,6 +36,10 @@ A job still running when the Local Service starts was cut off by the previous pr
 ## Saved schedule weeks
 
 The schedule is generated from what is due and the Learner's free time. When they save a week they arranged, every session of it becomes a row of `schedules` (`type`, `priority` and `amount_item` added by migration `0004`), replacing what was saved for that week before. `POST /schedule/generate` returns those rows where they were put, with the topic's current name, and adds only what the generator places for a topic and kind of study the saved week does not have. A deleted topic takes its sessions with it. The Website has the same columns in its `schedules` model.
+
+## Lesson chat
+
+`lesson_chat_messages` (migration `0005`) holds the one saved conversation of each lesson: a row per message, `user` or `assistant`, in id order. A question and its reply are inserted together once the reply has arrived (or with what had arrived when the Learner stopped it); a failed reply saves neither. Deleting a topic deletes its conversation.
 
 ## Vectors
 

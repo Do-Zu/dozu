@@ -16,8 +16,10 @@ import { METHOD_LEARNING } from '@/utils/constants/method';
 import useLessonToday from '../../hooks/useLessonToday';
 import { TodayTaskKind } from '../../utils/lessonToday.utils';
 import { Skeleton } from '@/components/ui/skeleton';
-import TodayPanel from './TodayPanel';
+import TodayPanel, { TodayStrip } from './TodayPanel';
 import ProgressBar from './ProgressBar';
+import LessonChat from '../chat/LessonChat';
+import { useLessonChat } from '../../context/LessonChatContext';
 
 export default function TopicOverview() {
     const tCommon = useTranslations('common');
@@ -28,6 +30,12 @@ export default function TopicOverview() {
     const { topic, setTopic } = useRequireTopic();
     const { setTab, setFlashcardTab, setPendingQuizStart } = useTopicWorkspace();
     const { state: lessonToday, reload: reloadLessonToday } = useLessonToday();
+
+    // Once a conversation starts, Today folds to one line so that the chat has the room.
+    const { state: chat } = useLessonChat();
+    const inConversation = chat.messages.length > 0 || chat.pending !== null;
+    const [isTodayExpanded, setIsTodayExpanded] = useState<boolean>(false);
+    const isTodayCollapsed = inConversation && !isTodayExpanded;
 
     const validateTopic = useValidateTopic();
     const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
@@ -80,7 +88,7 @@ export default function TopicOverview() {
     }
 
     return (
-        <div className="container mx-auto max-w-4xl space-y-5 py-8">
+        <div className="container mx-auto flex min-h-full max-w-4xl flex-col gap-5 pt-8">
             {/* --- HEADER --- */}
             <div>
                 <div className="flex items-start justify-between gap-4">
@@ -88,7 +96,7 @@ export default function TopicOverview() {
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="-mt-3 size-11 shrink-0 rounded-2xl"
+                        className="-mt-3 size-11 shrink-0"
                         onClick={handleUpdateModalOpen}
                     >
                         <SquarePen className="size-[18px] text-muted-foreground" />
@@ -113,13 +121,17 @@ export default function TopicOverview() {
             {lessonToday.status === 'error' && (
                 <div className="flex flex-wrap items-center gap-3 rounded-xl border p-4" role="alert">
                     <span className="text-sm text-muted-foreground">{tOverview('today.loadError')}</span>
-                    <Button variant="outline" className="h-11 rounded-2xl px-5" onClick={reloadLessonToday}>
+                    <Button variant="outline" className="h-11 px-5" onClick={reloadLessonToday}>
                         {tOverview('today.retry')}
                     </Button>
                 </div>
             )}
 
-            {lessonToday.status === 'ready' && (
+            {lessonToday.status === 'ready' && isTodayCollapsed && (
+                <TodayStrip today={lessonToday.today} onStart={handleStart} onExpand={() => setIsTodayExpanded(true)} />
+            )}
+
+            {lessonToday.status === 'ready' && !isTodayCollapsed && (
                 <>
                     <TodayPanel
                         today={lessonToday.today}
@@ -127,10 +139,14 @@ export default function TopicOverview() {
                         onStart={handleStart}
                         onGenerateFlashcards={handleGenerateFlashcards}
                         onTakeQuiz={handleTakeQuiz}
+                        onCollapse={inConversation ? () => setIsTodayExpanded(false) : undefined}
                     />
                     <ProgressBar progress={lessonToday.progress} lastQuiz={lessonToday.lastQuiz} />
                 </>
             )}
+
+            {/* --- CHAT --- */}
+            <LessonChat />
         </div>
     );
 }

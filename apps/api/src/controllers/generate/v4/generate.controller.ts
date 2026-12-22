@@ -1,12 +1,8 @@
 import { Request, Response } from 'express';
 import { streamGenerationService } from '@/services/generative/v4/streamGeneration.service';
-import { streamErrorCodeOf } from '@/ai';
 import { STATUS_GEN } from '@/services/generative/utils/constant';
 import logger from '@/utils/logger';
-
-const CHECK_CONNECTION_HINT = 'Check your connection to the provider in Settings, then try again.';
-
-const send = (res: Response, packet: Record<string, unknown>) => res.write(`data: ${JSON.stringify(packet)}\n\n`);
+import { errorPacket, sendPacket } from '@/utils/sse/streamPackets';
 
 /**
  * POST /generate/v4/stream. Body: `{ content, type, options? }`. A bad request (no content, unknown type, too many
@@ -42,7 +38,7 @@ export const streamGeneration = async (req: Request, res: Response) => {
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
     });
-    send(res, { status: STATUS_GEN.connected });
+    sendPacket(res, { status: STATUS_GEN.connected });
 
     res.on('close', () => {
         clientGone.abort();
@@ -52,20 +48,11 @@ export const streamGeneration = async (req: Request, res: Response) => {
     try {
         for await (const delta of stream) {
             if (clientGone.signal.aborted) return;
-            send(res, { status: STATUS_GEN.connected, data: delta });
+            sendPacket(res, { status: STATUS_GEN.connected, data: delta });
         }
-        if (!clientGone.signal.aborted) send(res, { status: STATUS_GEN.completed });
+        if (!clientGone.signal.aborted) sendPacket(res, { status: STATUS_GEN.completed });
     } catch (error) {
-        if (!clientGone.signal.aborted) {
-            const code = streamErrorCodeOf(error);
-            const message = error instanceof Error ? error.message : String(error);
-            send(res, {
-                status: STATUS_GEN.error,
-                // The call is not retried, so the Learner is told where to look before running it again.
-                message: code === 'provider_error' ? `${message} ${CHECK_CONNECTION_HINT}` : message,
-                code,
-            });
-        }
+        if (!clientGone.signal.aborted) sendPacket(res, errorPacket(error));
     } finally {
         res.end();
     }
