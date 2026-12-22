@@ -3,10 +3,6 @@ name: Desktop App (Windows)
 # Run by hand (Actions > Desktop App (Windows) > Run workflow). Every run builds the installer and publishes it as a
 # GitHub release with a new version tag, unless "Publish a release" is switched off.
 on:
-  # TEMPORARY, removed before merge: a workflow can only be run by hand once it is on dev. On a pull request there are no
-  # inputs, so no release is made.
-  pull_request:
-    branches: [dev]
   workflow_dispatch:
     inputs:
       version:
