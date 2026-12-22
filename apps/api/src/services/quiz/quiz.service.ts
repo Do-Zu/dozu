@@ -29,6 +29,8 @@ class QuizService {
             }
             case 'review':
                 return quizRepo.getReviewQuiz(topicId, userId);
+            case 'due':
+                return quizRepo.getDueQuiz(topicId, userId);
             case 'weak':
                 return quizRepo.getWeakQuiz(topicId, userId);
             case 'new':

@@ -43,6 +43,28 @@ class QuizRepo {
             );
     }
 
+    /**
+     * Every question the learner has answered before whose next review is now or earlier, whatever its status
+     * (learning, review or relearning). The Overview "Today" panel counts these, so this is what Start serves.
+     */
+    async getDueQuiz(topicId: number, userId: number) {
+        return db
+            .select(questionSelect)
+            .from(questionsTable)
+            .innerJoin(
+                itemSpacedRepetitionTrackingTable,
+                eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId)
+            )
+            .where(
+                and(
+                    eq(questionsTable.topicId, topicId),
+                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
+                    eq(itemSpacedRepetitionTrackingTable.type, 'question'),
+                    lte(itemSpacedRepetitionTrackingTable.nextReview, new Date().toISOString())
+                )
+            );
+    }
+
     async getWeakQuiz(topicId: number, userId: number, threshold = '2.0') {
         return db
             .select(questionSelect)
