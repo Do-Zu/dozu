@@ -15,10 +15,19 @@ interface Props {
     loading?: boolean;
 }
 
-export function DeleteTopicModal({ isOpen, setIsOpen, topic, handleDeleteClick, loading }: Props) {
-    if (!topic) {
-        return null;
-    }
+export function DeleteTopicModal(props: Props) {
+    // the hooks live in a component of their own, so that none of them comes after an early return
+    if (!props.topic) return null;
+    return <DeleteTopicModalContent {...props} topic={props.topic} />;
+}
+
+function DeleteTopicModalContent({
+    isOpen,
+    setIsOpen,
+    topic,
+    handleDeleteClick,
+    loading,
+}: Props & { topic: NonNullable<Props['topic']> }) {
     const tCommon = useTranslations('common');
     const tTopic = useTranslations('topic');
     const { topicId, name } = topic;
