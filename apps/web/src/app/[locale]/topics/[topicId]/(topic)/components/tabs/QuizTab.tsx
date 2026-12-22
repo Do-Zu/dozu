@@ -1,8 +1,9 @@
 'use client';
 
 import { LayoutGrid, History as HistoryIcon, Edit as EditIcon, HeartPulse } from 'lucide-react';
-import { Tabs, TabsList } from '@/components/ui/tabs';
-import { FitTabTrigger } from '../ui/FitTabTrigger';
+import { Tabs } from '@/components/ui/tabs';
+import { useTranslations } from 'next-intl';
+import { FitTabsList, FitTabTrigger } from '../ui/FitTabs';
 import { useMemo, useEffect } from 'react';
 
 import { QuizWorkspaceProvider, useQuizWorkspace } from '../quiz/context/QuizWorkspaceContext';
@@ -21,6 +22,7 @@ function QuizTabContent() {
     const availableQuizTabs: QuizMode[] = useMemo(() => ['generate', 'history', 'edit', 'healthy'], []);
 
     const { quizMode, setQuizMode, doingMode } = useQuizWorkspace();
+    const t = useTranslations('topic.workspace.quizTabs');
 
     useEffect(() => {
         if (!availableQuizTabs.includes(quizMode)) {
@@ -48,11 +50,11 @@ function QuizTabContent() {
                 onValueChange={handleModeChange}
                 className="mb-4 flex w-full justify-center [container-type:inline-size]"
             >
-                <TabsList className="flex w-full rounded-2xl p-1 [container-type:inline-size] [@container(min-width:760px)]:w-[70%]">
+                <FitTabsList className="w-full rounded-2xl p-1 [@container(min-width:760px)]:w-[70%]">
                     {availableQuizTabs.includes('generate') && (
                         <FitTabTrigger
                             value="generate"
-                            label="Generate Quiz"
+                            label={t('generate')}
                             icon={<LayoutGrid className="size-4" />}
                             active={quizMode === 'generate'}
                         />
@@ -61,7 +63,7 @@ function QuizTabContent() {
                     {availableQuizTabs.includes('history') && (
                         <FitTabTrigger
                             value="history"
-                            label="History"
+                            label={t('history')}
                             icon={<HistoryIcon className="size-4" />}
                             active={quizMode === 'history'}
                         />
@@ -70,7 +72,7 @@ function QuizTabContent() {
                     {availableQuizTabs.includes('edit') && (
                         <FitTabTrigger
                             value="edit"
-                            label="Edit Questions"
+                            label={t('edit')}
                             icon={<EditIcon className="size-4" />}
                             active={quizMode === 'edit'}
                         />
@@ -79,12 +81,12 @@ function QuizTabContent() {
                     {availableQuizTabs.includes('healthy') && (
                         <FitTabTrigger
                             value="healthy"
-                            label="Health"
+                            label={t('healthy')}
                             icon={<HeartPulse className="size-4" />}
                             active={quizMode === 'healthy'}
                         />
                     )}
-                </TabsList>
+                </FitTabsList>
             </Tabs>
 
             {/* CONTENT */}

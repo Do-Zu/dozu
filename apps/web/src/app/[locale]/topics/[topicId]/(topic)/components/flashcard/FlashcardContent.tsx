@@ -4,11 +4,11 @@ import { Edit, Gamepad2, GraduationCap, LayoutGrid, Settings } from 'lucide-reac
 import { useMemo } from 'react';
 import LearningFlashcards from './learning/LearningFlashcards';
 import { UserTrackingProvider } from '@/contexts/tracking/UserTrackingContext';
-import flashcardUtils from '../../utils/flashcard.utils';
 import FlashcardSettings from './settings/FlashcardSettings';
 import TopicFlashcardsEdit from './edit/TopicFlashcardsEdit';
-import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
-import { FitTabTrigger } from '../ui/FitTabTrigger';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { useTranslations } from 'next-intl';
+import { FitTabsList, FitTabTrigger } from '../ui/FitTabs';
 import GamesContent from '../games/GamesContent';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import TopicFlashcardsBrowse from './browse/TopicFlashcardsBrowse';
@@ -37,6 +37,7 @@ export default function FlashcardContent() {
     ];
 
     const { flashcardTab, setFlashcardTab } = useTopicWorkspace();
+    const t = useTranslations('topic.workspace.flashcardTabs');
 
     function handleModeSelect(mode: string) {
         if (!availableFlashcardTabs.includes(mode as FlashcardTab)) return;
@@ -47,17 +48,17 @@ export default function FlashcardContent() {
         <div className="flex size-full flex-col">
             <Tabs value={flashcardTab} onValueChange={handleModeSelect} className="flex size-full flex-col">
                 <div className="flex justify-center [container-type:inline-size]">
-                    <TabsList className="flex w-full rounded-2xl p-1 [container-type:inline-size] [@container(min-width:760px)]:w-[70%]">
+                    <FitTabsList className="w-full rounded-2xl p-1 [@container(min-width:760px)]:w-[70%]">
                         {availableFlashcardTabs.map((item) => (
                             <FitTabTrigger
                                 key={item}
                                 value={item}
-                                label={flashcardUtils.getDisplayModeName(item)}
+                                label={t(item)}
                                 icon={itemIcons.find((e) => e.item === item)?.icon}
                                 active={flashcardTab === item}
                             />
                         ))}
-                    </TabsList>
+                    </FitTabsList>
                 </div>
 
                 <div className="min-h-0 flex-1">

@@ -4,7 +4,8 @@ import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Maximize, Minimize } from 'lucide-react';
-import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { useTranslations } from 'next-intl';
 import { TopicWorkspaceTabValue } from '../../types';
 import LearningMaterial from '../material/LearningMaterial';
 import { ITopic } from '@/app/[locale]/topics/types/topic.type';
@@ -14,7 +15,7 @@ import topicService from '@/services/topic/topic.service';
 import { isEmpty } from '@/utils';
 import flashcardUtils from '../../utils/flashcard.utils';
 import { ActiveDot } from '../ui/ActiveDot';
-import { FitTabTrigger } from '../ui/FitTabTrigger';
+import { FitTabsList, FitTabTrigger } from '../ui/FitTabs';
 import {
     clearHiddenNodes,
     clearNodeSelection,
@@ -29,6 +30,7 @@ import ScheduleDialog from '../schedule/ScheduleDialog';
 
 export default function TopicWorkspace(): JSX.Element {
     const tabs = TOPIC_WORKSPACE_TABS;
+    const t = useTranslations('topic.workspace.tabs');
 
     const {
         topic,
@@ -109,7 +111,7 @@ export default function TopicWorkspace(): JSX.Element {
                 <ResizablePanel defaultSize={65} minSize={35} className={isPdfViewerFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full min-h-0 flex-col overflow-hidden">
                         <Tabs value={tab} onValueChange={handleTabChange} className="flex min-h-0 flex-1 flex-col">
-                            {/* a narrow panel gives the tabs a row of their own, then drops their icons or labels */}
+                            {/* a narrow panel gives the tabs a row of their own */}
                             <div className="relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-4 [container-type:inline-size]">
                                 <div className="flex items-center gap-2">
                                     <ScheduleDialog />
@@ -117,19 +119,19 @@ export default function TopicWorkspace(): JSX.Element {
                                 </div>
 
                                 <div className="order-last flex min-w-0 basis-full justify-center [@container(min-width:640px)]:order-none [@container(min-width:640px)]:grow [@container(min-width:640px)]:basis-0">
-                                    <TabsList className="flex w-full max-w-4xl rounded-2xl [container-type:inline-size]">
-                                        {tabs.map((t) => (
+                                    <FitTabsList className="w-full max-w-4xl rounded-2xl">
+                                        {tabs.map(({ value, labelKey, icon }) => (
                                             <FitTabTrigger
-                                                key={t.value}
-                                                value={t.value}
-                                                label={t.label}
-                                                icon={t.icon}
-                                                active={tab === t.value}
+                                                key={value}
+                                                value={value}
+                                                label={t(labelKey)}
+                                                icon={icon}
+                                                active={tab === value}
                                             >
-                                                {tab === t.value && <ActiveDot isActive />}
+                                                {tab === value && <ActiveDot isActive />}
                                             </FitTabTrigger>
                                         ))}
-                                    </TabsList>
+                                    </FitTabsList>
                                 </div>
 
                                 <Button variant="ghost" size="icon" onClick={handleScreenModeToggle}>

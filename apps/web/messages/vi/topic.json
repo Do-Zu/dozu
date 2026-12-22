@@ -7,6 +7,28 @@
         "deleteConfirmation": "Bạn có chắc muốn xóa chủ đề {name} không? Tất cả dữ liệu trong topic này sẽ bị xóa theo.",
         "settings": "Settings",
         "addPackage": "Phân loại",
+        "workspace": {
+            "tabs": {
+                "overview": "Tổng quan",
+                "mindmap": "Sơ đồ tư duy",
+                "flashcards": "Thẻ ghi nhớ",
+                "quiz": "Quiz",
+                "note": "Ghi chú"
+            },
+            "flashcardTabs": {
+                "browse": "Duyệt thẻ",
+                "learning": "Học",
+                "edit": "Chỉnh sửa",
+                "settings": "Cài đặt",
+                "games": "Trò chơi"
+            },
+            "quizTabs": {
+                "generate": "Tạo quiz",
+                "history": "Lịch sử",
+                "edit": "Sửa câu hỏi",
+                "healthy": "Chất lượng"
+            }
+        },
         "reference": {
             "trigger": "Nội dung gốc",
             "more": "Xem thêm",
