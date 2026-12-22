@@ -199,6 +199,31 @@
         },
         "edit": {
             "defaultTopicName": "Questions"
+        },
+        "editor": {
+            "questionsCount": "{count} questions",
+            "import": "Import",
+            "save": "Save",
+            "addMore": "+ Add more questions",
+            "noQuestionsTitle": "No questions to save",
+            "noQuestionsDescription": "Please add at least one question before saving.",
+            "invalidTitle": "Invalid questions detected",
+            "invalidDescription": "Please make sure every question has a title, at least two non-empty and unique answers, and a valid correct answer index.",
+            "saved": "Questions saved successfully",
+            "saveError": "Error saving questions",
+            "noGenerated": "No questions generated from AI.",
+            "questionType": "Question type",
+            "selectType": "Select type",
+            "questionText": "Question Text",
+            "correctAnswer": "Correct word / phrase",
+            "suggestedAnswer": "Suggested answer",
+            "choice": "Choice {number}",
+            "questionTypes": {
+                "multipleChoice": "Multiple Choice",
+                "trueOrFalse": "True or False",
+                "freeResponse": "Free Response",
+                "fillInTheBlank": "Fill in the blank"
+            }
         }
     }
 }

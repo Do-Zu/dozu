@@ -199,6 +199,31 @@
         },
         "edit": {
             "defaultTopicName": "Câu hỏi"
+        },
+        "editor": {
+            "questionsCount": "{count} câu hỏi",
+            "import": "Nhập",
+            "save": "Lưu",
+            "addMore": "+ Thêm câu hỏi",
+            "noQuestionsTitle": "Không có câu hỏi để lưu",
+            "noQuestionsDescription": "Hãy thêm ít nhất một câu hỏi trước khi lưu.",
+            "invalidTitle": "Phát hiện câu hỏi không hợp lệ",
+            "invalidDescription": "Hãy đảm bảo mỗi câu hỏi có nội dung, ít nhất hai đáp án không trống và không trùng nhau, và chỉ số đáp án đúng hợp lệ.",
+            "saved": "Đã lưu câu hỏi thành công",
+            "saveError": "Lỗi khi lưu câu hỏi",
+            "noGenerated": "AI không tạo được câu hỏi nào.",
+            "questionType": "Loại câu hỏi",
+            "selectType": "Chọn loại",
+            "questionText": "Nội dung câu hỏi",
+            "correctAnswer": "Từ / cụm từ đúng",
+            "suggestedAnswer": "Đáp án gợi ý",
+            "choice": "Lựa chọn {number}",
+            "questionTypes": {
+                "multipleChoice": "Trắc nghiệm",
+                "trueOrFalse": "Đúng hoặc Sai",
+                "freeResponse": "Tự luận",
+                "fillInTheBlank": "Điền vào chỗ trống"
+            }
         }
     }
 }

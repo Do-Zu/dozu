@@ -7,6 +7,8 @@
             }
         },
         "stream": {
+            "start": "Tạo",
+            "noContent": "Chưa có nội dung để tạo",
             "stop": "Dừng",
             "useItems": "Dùng các mục này",
             "dismiss": "Bỏ qua",
