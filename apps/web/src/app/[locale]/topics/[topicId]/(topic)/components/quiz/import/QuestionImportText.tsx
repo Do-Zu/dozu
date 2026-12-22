@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import QuestionPreview, { IQuestionPreview } from './QuestionPreview';
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function QuestionImportText({ questions, setQuestions, onSubmit }: Props) {
+    const t = useTranslations('quiz.import');
     const [content, setContent] = useState('');
 
     useEffect(() => {
@@ -41,15 +43,15 @@ export default function QuestionImportText({ questions, setQuestions, onSubmit }
         <div className="flex flex-col gap-4">
             <Textarea
                 rows={10}
-                placeholder="Question | Choice1 | Choice2 | Choice3 | ... | CorrectIndex"
+                placeholder={t('placeholder')}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
             />
 
-            <div>Preview</div>
+            <div>{t('preview')}</div>
             <QuestionPreview questions={questions} />
 
-            <Button onClick={() => onSubmit(questions)}>Save Imported Questions</Button>
+            <Button onClick={() => onSubmit(questions)}>{t('save')}</Button>
         </div>
     );
 }

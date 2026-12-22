@@ -3,6 +3,7 @@
 import React from 'react';
 import { Grid3x3, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslations } from 'next-intl';
 
 type ViewMode = 'card' | 'list';
 
@@ -12,6 +13,7 @@ interface ViewModeToggleProps {
 }
 
 export default function ViewModeToggle({ viewMode, onViewModeChange }: ViewModeToggleProps) {
+    const t = useTranslations('flashcard.browse');
     return (
         <div className="flex border rounded-md overflow-hidden">
             <Button
@@ -19,7 +21,7 @@ export default function ViewModeToggle({ viewMode, onViewModeChange }: ViewModeT
                 size="sm"
                 onClick={() => onViewModeChange('card')}
                 className="rounded-r-none"
-                aria-label="Card view"
+                aria-label={t('cardView')}
             >
                 <Grid3x3 className="h-4 w-4 mr-2" />
             </Button>
@@ -28,11 +30,10 @@ export default function ViewModeToggle({ viewMode, onViewModeChange }: ViewModeT
                 size="sm"
                 onClick={() => onViewModeChange('list')}
                 className="rounded-l-none"
-                aria-label="List view"
+                aria-label={t('listView')}
             >
                 <List className="h-4 w-4 mr-2" />
             </Button>
         </div>
     );
 }
-

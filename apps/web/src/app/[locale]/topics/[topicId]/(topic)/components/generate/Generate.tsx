@@ -80,7 +80,7 @@ function GenerateContent<TRes>({
 
             if (isNilOrEmpty(content)) {
                 toast({
-                    description: 'No content prepared',
+                    description: t('noContent'),
                 });
                 return;
             }
@@ -123,7 +123,9 @@ function GenerateContent<TRes>({
     if (isGenerating) {
         return (
             <div className="flex w-full flex-col items-center gap-3">
-                {previewComponent ? previewComponent(text) : (generateNode ?? <LoadingDefault title={t('generating')} />)}
+                {previewComponent
+                    ? previewComponent(text)
+                    : (generateNode ?? <LoadingDefault title={t('generating')} />)}
                 <Button variant="outline" className="rounded-2xl" onClick={stop}>
                     <Square className="mr-2 size-4" />
                     {t('stop')}
@@ -170,7 +172,7 @@ function GenerateContent<TRes>({
     // To customize label/appearance, pass a "trigger" node.
     const defaultTrigger = (
         <Button onClick={() => handleStartGenerate()} className="rounded-2xl">
-            Generate
+            {t('start')}
         </Button>
     );
 

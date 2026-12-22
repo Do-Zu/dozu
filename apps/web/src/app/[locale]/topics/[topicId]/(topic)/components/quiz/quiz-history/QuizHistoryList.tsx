@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import QuizCard from '../ui/QuizCard';
 import { QuizHistoryItem } from '../../../hooks/useQuizWorkspace';
 
@@ -9,8 +10,10 @@ interface Props {
 }
 
 export default function QuizHistoryList({ items, onSelect }: Props) {
+    const t = useTranslations('quiz');
+
     if (items.length === 0) {
-        return <p className="text-sm text-muted-foreground">No quiz has been taken yet.</p>;
+        return <p className="text-sm text-muted-foreground">{t('history.empty')}</p>;
     }
 
     return (
@@ -19,7 +22,7 @@ export default function QuizHistoryList({ items, onSelect }: Props) {
                 <QuizCard
                     key={quiz.quizResultId}
                     quizId={quiz.quizId}
-                    quizTitle={quiz.quizTitle || `Quiz #${quiz.quizId}`}
+                    quizTitle={quiz.quizTitle || t('common.quizNumber', { id: quiz.quizId })}
                     correctAnswersCount={quiz.correctAnswersCount}
                     questionsCount={quiz.questionsCount}
                     timeReviewed={quiz.timeReviewed}

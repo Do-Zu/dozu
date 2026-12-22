@@ -73,7 +73,7 @@ export default function BrainChaseGame() {
                         <p className="text-lg md:text-xl mb-6 text-center max-w-2xl">{t('description')}</p>
                         {topicId && (
                             <p className="text-lg mb-4 text-muted-foreground">
-                                {t('topicLabel')} {topicInfo?.name || topicInfo?.title || `ID: ${topicId}`}
+                                {t('topicLabel')} {topicInfo?.name || topicInfo?.title || t('idLabel', { id: topicId })}
                             </p>
                         )}
                         <Button size="lg" onClick={startGame} className="flex items-center gap-2">
@@ -179,4 +179,3 @@ export default function BrainChaseGame() {
         </div>
     );
 }
-

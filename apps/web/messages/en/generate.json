@@ -7,6 +7,8 @@
             }
         },
         "stream": {
+            "start": "Generate",
+            "noContent": "No content prepared",
             "stop": "Stop",
             "useItems": "Use these items",
             "dismiss": "Dismiss",

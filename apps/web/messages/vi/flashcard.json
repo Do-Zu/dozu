@@ -2,7 +2,10 @@
     "flashcard": {
         "common": {
             "front": "Thuật ngữ",
-            "back": "Định nghĩa"
+            "back": "Định nghĩa",
+            "close": "Đóng",
+            "flashcards": "Flashcard",
+            "flashcardImageAlt": "Hình ảnh flashcard"
         },
         "edit": {
             "import": "Tải lên",
@@ -10,7 +13,18 @@
             "addCards": "Thêm thẻ",
             "messages": {
                 "noFlashcardChanges": "Không phát hiện thay đổi nào. Vui lòng chỉnh sửa một số thẻ ghi nhớ."
-            }
+            },
+            "undo": "Hoàn tác",
+            "addBelow": "Thêm bên dưới",
+            "editing": "(đang chỉnh sửa)",
+            "new": "(mới)",
+            "saveToTopic": "Lưu vào chủ đề này",
+            "close": "Đóng",
+            "generatingQuiz": "Đang tạo bài kiểm tra...",
+            "imageInserted": "Chèn hình ảnh vào thẻ thành công",
+            "noDataToSave": "Không có dữ liệu để lưu",
+            "noValidQuestions": "Không có câu hỏi hợp lệ để lưu.",
+            "savedQuestions": "Đã lưu câu hỏi vào chủ đề"
         },
         "study": {
             "studyOptions": "Lựa chọn",
@@ -33,7 +47,9 @@
                 "wrongEasy": "Sai (dễ)",
                 "hard": "Khó",
                 "good": "Tốt",
-                "perfect": "Hoàn hảo"
+                "perfect": "Hoàn hảo",
+                "again": "Học lại",
+                "easy": "Dễ"
             },
             "showAnswer": "Hiện kết quả",
             "flashcardsRemaining": "flashcards còn lại",
@@ -50,7 +66,12 @@
             "correctAnswersLabel": "Câu trả lời đúng:",
             "pointsEarnedLabel": "Điểm kiếm được:",
             "accuracyLabel": "Độ chính xác:",
-            "goBack": "Quay lại"
+            "goBack": "Quay lại",
+            "keyShortcut": "Phím tắt: {key}",
+            "newCards": "Thẻ mới",
+            "learningCards": "Thẻ đang học",
+            "reviewCards": "Thẻ cần ôn tập",
+            "generatingQuiz": "Đang tạo bài kiểm tra…"
         },
         "import": {
             "title": "Nhập dữ liệu của bạn",
@@ -61,7 +82,160 @@
                 "importSuccess": "Thêm Flashcards từ Text thành công"
             },
             "importCsv": {
-                "importSuccess": "Thêm Flashcards từ File .csv thành công"
+                "importSuccess": "Thêm Flashcards từ File .csv thành công",
+                "invalidTermDefinition": "Tệp CSV không hợp lệ, vui lòng cung cấp khái niệm và định nghĩa",
+                "invalidFile": "Tệp CSV không hợp lệ, vui lòng nhập lại"
+            },
+            "methods": {
+                "text": "Văn bản",
+                "file": "Tệp"
+            },
+            "preview": {
+                "title": "Xem trước",
+                "front": "Mặt trước",
+                "back": "Mặt sau"
+            }
+        },
+        "browse": {
+            "allCount": "Tất cả ({count})",
+            "markCount": "Đã đánh dấu ({count})",
+            "noFlashcardsFound": "Không tìm thấy flashcard nào.",
+            "closeSidebar": "Đóng thanh bên",
+            "openSidebar": "Mở thanh bên",
+            "previousFlashcard": "Thẻ trước",
+            "nextFlashcard": "Thẻ tiếp theo",
+            "frontWithIndex": "{index} Mặt trước",
+            "backLabel": "Mặt sau",
+            "flashcardAlt": "Flashcard",
+            "cardView": "Dạng thẻ",
+            "listView": "Dạng danh sách"
+        },
+        "details": {
+            "title": "Chi tiết flashcard",
+            "image": "Hình ảnh",
+            "imageAlt": "Chi tiết hình ảnh flashcard",
+            "noImage": "Chưa có hình ảnh"
+        },
+        "image": {
+            "modalTitle": "Thêm hình ảnh của riêng bạn vào flashcard",
+            "fastSearch": "Tìm nhanh",
+            "upload": "Tải lên",
+            "search": "Tìm kiếm",
+            "searchingImages": "Đang tìm hình ảnh",
+            "noImagesFound": "Không tìm thấy hình ảnh nào, vui lòng thử lại.",
+            "chooseFile": "Vui lòng chọn một tệp hình ảnh trước khi gửi."
+        },
+        "node": {
+            "noFlashcardsFound": "Không tìm thấy flashcard",
+            "noFlashcardsBody": "Hãy tạo hoặc thêm một vài flashcard vào nút này để bắt đầu học.",
+            "selectedNode": "Nút bạn đã chọn",
+            "nodeFallback": "Nút {id}",
+            "createSuccess": "Tạo flashcard thành công.",
+            "linkSuccess": "Liên kết flashcard với nút thành công",
+            "noFlashcardsInTopic": "Chủ đề này chưa có flashcard nào. Hãy tạo một vài flashcard nhé.",
+            "generateButton": "Flashcard",
+            "generateTooltip": "Tạo flashcard",
+            "reference": {
+                "select": "Chọn",
+                "startSegment": "Đoạn bắt đầu",
+                "endSegment": "Đoạn kết thúc",
+                "noSegment": "Chưa có đoạn nào",
+                "segmentTooltip": "Nhấn để xem trước nội dung của đoạn này.",
+                "pageStartIndex": "Trang bắt đầu",
+                "pageEndIndex": "Trang kết thúc",
+                "pagePlaceholder": "VD: 1",
+                "noPageIndex": "Chưa có số trang",
+                "pageTooltip": "Nhấn để xem trước nội dung của trang này.",
+                "unsupportedSegments": "Loại đoạn này hiện chưa được hỗ trợ"
+            }
+        },
+        "settings": {
+            "title": "Cài đặt Anki",
+            "subtitle": "Tùy chỉnh lịch học lặp lại ngắt quãng của bạn.",
+            "error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+            "chooseProfile": "Chọn một hồ sơ cài đặt cho chủ đề này.",
+            "chooseProfileHint": "Bạn có thể xem hoặc chỉnh sửa bất cứ lúc nào.",
+            "selectProfile": "Chọn một hồ sơ",
+            "defaultProfileLabel": "{name} (Được dùng làm cài đặt mặc định cho mọi chủ đề)",
+            "manageProfile": "Quản lý hồ sơ",
+            "createProfile": "Tạo hồ sơ mới",
+            "updateSuccess": "Cập nhật cài đặt thành công",
+            "createSuccess": "Tạo cài đặt thành công",
+            "deleteSuccess": "Xóa cài đặt thành công",
+            "defaultNotFound": "Không tìm thấy cài đặt mặc định, vui lòng thử lại.",
+            "resetToDefault": "Đặt lại mặc định",
+            "saveChanges": "Lưu thay đổi",
+            "groups": {
+                "newCards": {
+                    "title": "Thẻ mới",
+                    "description": "Cài đặt cho các thẻ bạn học lần đầu."
+                },
+                "reviews": {
+                    "title": "Ôn tập",
+                    "description": "Cài đặt cho các thẻ bạn ôn tập theo thời gian."
+                },
+                "lapses": {
+                    "title": "Quên thẻ",
+                    "description": "Cài đặt khi bạn quên một thẻ ôn tập và thẻ chuyển sang giai đoạn học lại."
+                },
+                "limits": {
+                    "title": "Giới hạn",
+                    "description": "Giới hạn hằng ngày cho các phiên học của bạn."
+                }
+            },
+            "fields": {
+                "learningSteps": {
+                    "label": "Các bước học",
+                    "description": "Khoảng thời gian (phút) khi học thẻ mới. Ví dụ: '1, 10, 60'"
+                },
+                "graduatingInterval": {
+                    "label": "Khoảng cách khi hoàn tất học",
+                    "description": "Số ngày chờ trước khi thẻ xuất hiện lại sau khi hoàn tất giai đoạn học."
+                },
+                "easyInterval": {
+                    "label": "Khoảng cách khi chọn Dễ",
+                    "description": "Số ngày chờ nếu bạn chọn 'Dễ' cho một thẻ mới."
+                },
+                "startingEase": {
+                    "label": "Độ dễ ban đầu",
+                    "description": "Hệ số độ dễ ban đầu của thẻ mới (tính theo phần trăm)."
+                },
+                "easyBonus": {
+                    "label": "Thưởng khi chọn Dễ",
+                    "description": "Hệ số nhân bổ sung áp dụng cho khoảng cách khi bạn đánh giá thẻ là 'Dễ'."
+                },
+                "intervalModifier": {
+                    "label": "Hệ số khoảng cách",
+                    "description": "Hệ số nhân áp dụng cho mọi khoảng cách được tính."
+                },
+                "hardInterval": {
+                    "label": "Khoảng cách khi chọn Khó",
+                    "description": "Hệ số nhân cho khoảng cách tiếp theo khi bạn đánh giá thẻ là 'Khó'."
+                },
+                "minimumInterval": {
+                    "label": "Khoảng cách tối thiểu",
+                    "description": "Số ngày tối thiểu cho một khoảng cách ôn tập."
+                },
+                "maximumInterval": {
+                    "label": "Khoảng cách tối đa",
+                    "description": "Số ngày tối đa cho một khoảng cách ôn tập."
+                },
+                "relearningSteps": {
+                    "label": "Các bước học lại",
+                    "description": "Khoảng thời gian (phút) để học lại một thẻ đã quên."
+                },
+                "newInterval": {
+                    "label": "Khoảng cách mới",
+                    "description": "Phần trăm của khoảng cách trước đó được đặt lại sau khi quên thẻ."
+                },
+                "newCardsPerDay": {
+                    "label": "Số thẻ mới mỗi ngày",
+                    "description": "Số thẻ mới tối đa được đưa vào học mỗi ngày."
+                },
+                "maximumReviewsPerDay": {
+                    "label": "Số lượt ôn tập tối đa mỗi ngày",
+                    "description": "Số thẻ ôn tập tối đa hiển thị mỗi ngày."
+                }
             }
         }
     }

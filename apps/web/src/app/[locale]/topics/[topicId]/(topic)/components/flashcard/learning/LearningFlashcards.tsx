@@ -288,7 +288,7 @@ export default function LearningFlashcards() {
             {q.isGenerating && (
                 <div className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm flex items-center justify-center">
                     <div className="flex flex-col items-center gap-3 rounded-xl bg-white px-6 py-5 shadow-lg">
-                        <div>Generating quiz…</div>
+                        <div>{tFlashcardLearning('generatingQuiz')}</div>
                         <Button variant="outline" onClick={stop}>
                             <Square className="mr-2 size-4" />
                             {tStream('stop')}

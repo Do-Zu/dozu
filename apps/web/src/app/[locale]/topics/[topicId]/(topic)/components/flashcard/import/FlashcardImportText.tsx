@@ -19,6 +19,7 @@ export default function FlashcardImportText({
 }) {
     const tCommon = useTranslations('common');
     const tImportText = useTranslations('flashcard.import.importText');
+    const tPreview = useTranslations('flashcard.import.preview');
     const [content, setContent] = useState<string>('');
     const [sideDivider, setSideDivider] = useState<string>(':');
     const [cardDivider, setCardDivider] = useState<string>('\n');
@@ -67,7 +68,7 @@ export default function FlashcardImportText({
             </div>
 
             <div className="flex flex-col gap-4">
-                <div>Preview</div>
+                <div>{tPreview('title')}</div>
                 <FlashcardsPreview flashcards={flashcards} />
             </div>
 

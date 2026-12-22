@@ -21,6 +21,8 @@ interface Props {
 export default function NodeFlashcardsEdit({ nodeId, onClose, isFullscreen, onPanelToggle }: Props) {
     const tCommon = useTranslations('common');
     const tFlashcardEdit = useTranslations('flashcard.edit');
+    const tFlashcardCommon = useTranslations('flashcard.common');
+    const tNode = useTranslations('flashcard.node');
 
     const { topicId } = useTopicWorkspace();
     const { flashcards } = useRequireFlashcards();
@@ -28,12 +30,12 @@ export default function NodeFlashcardsEdit({ nodeId, onClose, isFullscreen, onPa
     const { generatingFlashcards, setGeneratingFlashcards, onBatchFlashcardsSuccess } = useTopicWorkspace();
 
     const { nodes } = useMindMapContext();
-    const nodeLabel = nodes.find((item) => item.data.nodeId === nodeId)?.data.label || 'Your selected node';
+    const nodeLabel = nodes.find((item) => item.data.nodeId === nodeId)?.data.label || tNode('selectedNode');
 
     const { loading, execute } = useBatchFlashcardsForNode(nodeId, {
         onSuccess(data) {
             onBatchFlashcardsSuccess(data);
-            toastHelper.showSuccessMessage(tCommon('messages.updateSuccess', { name: 'Flashcards' }));
+            toastHelper.showSuccessMessage(tCommon('messages.updateSuccess', { name: tFlashcardCommon('flashcards') }));
         },
     });
 

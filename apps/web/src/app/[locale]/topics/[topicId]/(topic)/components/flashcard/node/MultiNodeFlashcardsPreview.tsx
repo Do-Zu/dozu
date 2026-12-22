@@ -40,6 +40,7 @@ export default function MultiNodeFlashcardsPreview({
     onPanelToggle,
 }: Props) {
     const tFlashcardCommon = useTranslations('flashcard.common');
+    const tNode = useTranslations('flashcard.node');
     const { topicId, onCreateFlashcardsSuccess } = useTopicWorkspace();
     const { nodes } = useMindMapContext();
     const [editingFlashcards, setEditingFlashcards] = useState<MultiNodeEditingFlashcard[]>([]);
@@ -70,7 +71,7 @@ export default function MultiNodeFlashcardsPreview({
                 toastHelper.showErrorMessage(error);
             },
             onSuccess(data) {
-                toastHelper.showSuccessMessage('Create flashcards successfully.');
+                toastHelper.showSuccessMessage(tNode('createSuccess'));
                 onCreateFlashcardsSuccess(data);
                 onClose?.();
             },
@@ -164,7 +165,7 @@ export default function MultiNodeFlashcardsPreview({
                             <div key={group.nodeId} className="flex flex-col gap-6">
                                 {/* --- Node Label Header --- */}
                                 <div className="text-lg font-semibold text-card-foreground">
-                                    {getNodeLabel(group.nodeId) || `Node ${group.nodeId}`}
+                                    {getNodeLabel(group.nodeId) || tNode('nodeFallback', { id: group.nodeId })}
                                 </div>
 
                                 {/* --- Flashcards in this Node Group --- */}

@@ -2,6 +2,7 @@ import React from 'react';
 import PdfReferenceEdit from './PdfReferenceEdit';
 import MediaSegmentReferenceEdit from './MediaSegmentReferenceEdit';
 import { ITranscriptSegment } from '../../../../types';
+import { useTranslations } from 'next-intl';
 
 interface PdfReference {
     type: 'pdf';
@@ -25,6 +26,7 @@ interface MediaSegmentReference {
 type Props = { isEditing: boolean } & (PdfReference | MediaSegmentReference);
 
 export default function ReferenceEdit(props: Props) {
+    const t = useTranslations('flashcard.node.reference');
     const { type, isEditing } = props;
     switch (type) {
         case 'pdf': {
@@ -45,7 +47,7 @@ export default function ReferenceEdit(props: Props) {
             const { segments, startSegment, onStartSegmentChange, endSegment, onEndSegmentChange, onSegmentClick } =
                 props;
             if (typeof segments === 'string') {
-                return <div className="p-8">This type of segments is not yet supported</div>;
+                return <div className="p-8">{t('unsupportedSegments')}</div>;
             }
             return (
                 <MediaSegmentReferenceEdit

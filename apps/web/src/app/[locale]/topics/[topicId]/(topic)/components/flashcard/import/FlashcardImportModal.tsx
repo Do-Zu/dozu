@@ -14,6 +14,7 @@ interface Props {
 
 export default function FlashcardImportModal({ isOpen, setIsOpen, onSubmit }: Props) {
     const tFlashcardImport = useTranslations('flashcard.import');
+    const tMethods = useTranslations('flashcard.import.methods');
     const [importMethod, setImportMethod] = useState<string>('text');
     const [flashcards, setFlashcards] = useState<IFlashcardPreview[]>([]);
 
@@ -44,10 +45,10 @@ export default function FlashcardImportModal({ isOpen, setIsOpen, onSubmit }: Pr
                 >
                     <TabsList className="grid grid-cols-2 w-full">
                         <TabsTrigger value="text" className="flex items-center gap-2">
-                            <span>Text</span>
+                            <span>{tMethods('text')}</span>
                         </TabsTrigger>
                         <TabsTrigger value="file" className="flex items-center gap-2">
-                            <span>File</span>
+                            <span>{tMethods('file')}</span>
                         </TabsTrigger>
                     </TabsList>
 
