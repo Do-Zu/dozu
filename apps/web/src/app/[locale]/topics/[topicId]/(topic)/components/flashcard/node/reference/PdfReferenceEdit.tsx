@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTranslations } from 'next-intl';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface PdfReferenceItemProps {
@@ -13,6 +14,7 @@ interface PdfReferenceItemProps {
 }
 
 function PdfReferenceItem({ id, label, isEditing, pageIndex, onPageIndexChange, onPageClick }: PdfReferenceItemProps) {
+    const t = useTranslations('flashcard.node.reference');
     return (
         <div className="space-y-1">
             <div className="flex items-center gap-1">
@@ -27,7 +29,7 @@ function PdfReferenceItem({ id, label, isEditing, pageIndex, onPageIndexChange, 
                     type="number"
                     value={pageIndex}
                     onChange={(e) => onPageIndexChange(e.target.value)}
-                    placeholder="E.g. 1"
+                    placeholder={t('pagePlaceholder')}
                     min={0}
                     className="h-9 text-sm transition-all"
                 />
@@ -38,11 +40,11 @@ function PdfReferenceItem({ id, label, isEditing, pageIndex, onPageIndexChange, 
                     <Tooltip delayDuration={200}>
                         <TooltipTrigger asChild>
                             <Button variant="outline" onClick={() => onPageClick?.(pageIndex)}>
-                                {pageIndex === undefined ? 'No page index yet' : pageIndex}
+                                {pageIndex === undefined ? t('noPageIndex') : pageIndex}
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="max-w-xs text-sm">
-                            <p className="font-medium">Click to preview content for this page.</p>
+                            <p className="font-medium">{t('pageTooltip')}</p>
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -68,11 +70,12 @@ export default function PdfReferenceEdit({
     onPageEndIndexChange,
     onPageClick,
 }: Props) {
+    const t = useTranslations('flashcard.node.reference');
     return (
         <div className="grid grid-cols-2 gap-4">
             <PdfReferenceItem
                 id="page-start"
-                label="Page Start Index"
+                label={t('pageStartIndex')}
                 isEditing={isEditing}
                 pageIndex={pageStartIndex}
                 onPageIndexChange={onPageStartIndexChange}
@@ -81,7 +84,7 @@ export default function PdfReferenceEdit({
 
             <PdfReferenceItem
                 id="page-end"
-                label="Page End Index"
+                label={t('pageEndIndex')}
                 isEditing={isEditing}
                 pageIndex={pageEndIndex}
                 onPageIndexChange={onPageEndIndexChange}

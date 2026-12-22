@@ -13,6 +13,7 @@ interface Props {
 
 export default function UploadTab({ onUploadSuccess }: Props) {
     const tCommon = useTranslations('common');
+    const t = useTranslations('flashcard.image');
     const [imageFile, setImageFile] = useState<File | null>(null);
 
     const { loading: uploadImageLoading, execute: uploadImageAsync } = usePost<ImageUploadPayload, string>(
@@ -37,7 +38,7 @@ export default function UploadTab({ onUploadSuccess }: Props) {
 
     async function handleUploadClick() {
         if (!imageFile) {
-            toastHelper.showErrorMessage('Please choose an image file before submit.');
+            toastHelper.showErrorMessage(t('chooseFile'));
             return;
         }
         await uploadImageAsync({ file: imageFile });

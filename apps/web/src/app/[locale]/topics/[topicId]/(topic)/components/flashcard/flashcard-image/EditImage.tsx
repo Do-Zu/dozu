@@ -1,6 +1,7 @@
 import { IUnspashImage } from '@/app/[locale]/flashcards/types/flashcard.type';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 function SelectImage({
     images,
@@ -9,8 +10,10 @@ function SelectImage({
     images: IUnspashImage[];
     onSaveClick: (image: IUnspashImage) => void;
 }) {
+    const t = useTranslations('flashcard.image');
+    const tCommon = useTranslations('flashcard.common');
     if (images.length === 0) {
-        return <div>No images found, please try again.</div>;
+        return <div>{t('noImagesFound')}</div>;
     }
     return (
         <div className="w-full h-full grid grid-cols-4 gap-4">
@@ -24,7 +27,7 @@ function SelectImage({
                     >
                         <Image
                             src={image.url.thumb}
-                            alt={image.description ?? 'Flashcard image'}
+                            alt={image.description ?? tCommon('flashcardImageAlt')}
                             fill
                             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                             className="object-contain"
@@ -42,10 +45,11 @@ interface Props {
 }
 
 export default function EditImage({ images, handleSaveClick }: Props) {
+    const t = useTranslations('flashcard.image');
     return (
         <div className="w-full h-full">
             <div className="flex flex-col gap-3">
-                <h3 className="text-xl font-semibold tracking-wide">Searching images</h3>
+                <h3 className="text-xl font-semibold tracking-wide">{t('searchingImages')}</h3>
                 <SelectImage images={images ?? []} onSaveClick={handleSaveClick} />
             </div>
         </div>

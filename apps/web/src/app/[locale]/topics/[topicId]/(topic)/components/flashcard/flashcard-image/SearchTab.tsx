@@ -59,6 +59,8 @@ interface Props {
 
 export default function SearchTab({ flashcard, onSaveImageClick }: Props) {
     const tCommon = useTranslations('common');
+    const t = useTranslations('flashcard.image');
+    const tFlashcardCommon = useTranslations('flashcard.common');
     const [frontQuery, setFrontQuery] = useState<string>('');
     const [backQuery, setBackQuery] = useState<string>('');
     const [queryType, setQueryType] = useState<IQueryType>('front');
@@ -116,14 +118,14 @@ export default function SearchTab({ flashcard, onSaveImageClick }: Props) {
                     ) : (
                         <>
                             <Search />
-                            Search
+                            {t('search')}
                         </>
                     )}
                 </Button>
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <QueryItem
-                    title="Term"
+                    title={tFlashcardCommon('front')}
                     query={frontQuery}
                     onQueryChange={(e) => setFrontQuery(e.target.value)}
                     checked={queryType === 'front'}
@@ -131,7 +133,7 @@ export default function SearchTab({ flashcard, onSaveImageClick }: Props) {
                 />
 
                 <QueryItem
-                    title="Definition"
+                    title={tFlashcardCommon('back')}
                     query={backQuery}
                     onQueryChange={(e) => setBackQuery(e.target.value)}
                     checked={queryType === 'back'}

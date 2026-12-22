@@ -18,6 +18,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import FlashcardsPanelControls from '../node/FlashcardsPanelControls';
 import DataStatus from '@/components/errors/DataStatus';
+import { useTranslations } from 'next-intl';
 
 const initialAutoPlaySpeed = 3;
 
@@ -49,6 +50,7 @@ export default function FlashcardsBrowse({
     label,
     canGenerate = true,
 }: Props) {
+    const t = useTranslations('flashcard.browse');
     const [currentFlashcardIndex, setCurrentFlashcardIndex] = useState<number>(0);
 
     const [autoPlayEnabled, setAutoPlayEnabled] = useState<boolean>(false);
@@ -220,7 +222,7 @@ export default function FlashcardsBrowse({
         const defaultComp = canGenerate ? (
             <GenerateFlashcards />
         ) : (
-            <DataStatus variant="empty" title="No flashcards found." />
+            <DataStatus variant="empty" title={t('noFlashcardsFound')} />
         );
         return emptyComponent ? <>{emptyComponent}</> : defaultComp;
     }
@@ -233,9 +235,11 @@ export default function FlashcardsBrowse({
                     <div className="absolute inset-x-4 top-8 z-30 mb-4 ml-4 flex items-center gap-3">
                         <Tabs value={filterType} onValueChange={(value) => setFilterType(value as FilterType)}>
                             <TabsList>
-                                <TabsTrigger value="all">All ({flashcards.length})</TabsTrigger>
+                                <TabsTrigger value="all">{t('allCount', { count: flashcards.length })}</TabsTrigger>
                                 {starredFlashcards.size > 0 && (
-                                    <TabsTrigger value="starred">Mark ({starredFlashcards.size})</TabsTrigger>
+                                    <TabsTrigger value="starred">
+                                        {t('markCount', { count: starredFlashcards.size })}
+                                    </TabsTrigger>
                                 )}
                             </TabsList>
                         </Tabs>
@@ -255,7 +259,7 @@ export default function FlashcardsBrowse({
                             size="icon"
                             variant="outline"
                             onClick={handleSidebarOpenToogle}
-                            aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+                            aria-label={isSidebarOpen ? t('closeSidebar') : t('openSidebar')}
                         >
                             <PanelLeft size={18} />
                         </Button>
@@ -302,7 +306,7 @@ export default function FlashcardsBrowse({
                                     size="icon"
                                     className="size-12 rounded-full"
                                     onClick={handleBackFlashcardClick}
-                                    aria-label="Previous flashcard"
+                                    aria-label={t('previousFlashcard')}
                                 >
                                     <ArrowLeft className="size-5" />
                                 </Button>
@@ -316,7 +320,7 @@ export default function FlashcardsBrowse({
                                     size="icon"
                                     className="size-12 rounded-full"
                                     onClick={handleNextFlashcardClick}
-                                    aria-label="Next flashcard"
+                                    aria-label={t('nextFlashcard')}
                                 >
                                     <ArrowRight className="size-5" />
                                 </Button>
@@ -357,7 +361,7 @@ export default function FlashcardsBrowse({
                                             <div className="bg-background p-6">
                                                 <div className="mb-2">
                                                     <span className="text-sm font-medium text-muted-foreground">
-                                                        {index + 1} Front
+                                                        {t('frontWithIndex', { index: index + 1 })}
                                                     </span>
                                                 </div>
                                                 <div className="whitespace-pre-wrap text-base text-foreground">
@@ -368,13 +372,13 @@ export default function FlashcardsBrowse({
                                             {/* Back Side - Right */}
                                             <div className="bg-muted p-6">
                                                 <div className="mb-2 text-sm font-medium text-muted-foreground">
-                                                    Back
+                                                    {t('backLabel')}
                                                 </div>
                                                 {flashcard.imageUrl && (
                                                     <div className="mb-3">
                                                         <img
                                                             src={flashcard.imageUrl}
-                                                            alt="Flashcard"
+                                                            alt={t('flashcardAlt')}
                                                             className="h-auto max-h-48 w-full rounded object-contain"
                                                         />
                                                     </div>

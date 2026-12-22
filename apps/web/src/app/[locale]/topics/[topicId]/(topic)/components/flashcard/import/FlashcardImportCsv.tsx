@@ -18,6 +18,7 @@ export default function FlashcardImportCsv({
 }) {
     const tCommon = useTranslations('common');
     const tImportCsv = useTranslations('flashcard.import.importCsv');
+    const tPreview = useTranslations('flashcard.import.preview');
     function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
         if (event.target.files && event.target.files.length > 0) {
             const file = event.target.files[0];
@@ -31,14 +32,14 @@ export default function FlashcardImportCsv({
                     for (const line of data) {
                         if (Array.isArray(line) && line.every((cell) => typeof cell === 'string')) {
                             if (line.length < 2) {
-                                toastHelper.showErrorMessage('Invalid CSV file, please provide term and definition');
+                                toastHelper.showErrorMessage(tImportCsv('invalidTermDefinition'));
                                 break;
                             } else {
                                 if (line[0] !== '' || line[1] !== '')
                                     flashcardsImported.push({ front: line[0], back: line[1] });
                             }
                         } else {
-                            toastHelper.showErrorMessage('Invalid CSV file, please import again');
+                            toastHelper.showErrorMessage(tImportCsv('invalidFile'));
                             break;
                         }
                     }
@@ -60,7 +61,7 @@ export default function FlashcardImportCsv({
             </div>
 
             <div className="flex flex-col gap-4">
-                <div>Preview</div>
+                <div>{tPreview('title')}</div>
                 <FlashcardsPreview flashcards={flashcards} />
             </div>
 

@@ -33,12 +33,13 @@ interface ILinkedFlashcard {
 
 export default function NodeFlashcardsLinker({ nodeId, onClose, isFullscreen, onPanelToggle }: Props) {
     const tFlashcardCommon = useTranslations('flashcard.common');
+    const tNode = useTranslations('flashcard.node');
     const { flashcards, setFlashcards } = useRequireFlashcards();
     const { setLearningFlashcards } = useTopicWorkspace();
     const [linkedFlashcards, setLinkedFlashcards] = useState<ILinkedFlashcard[]>([]);
     const [linkingFlashcards, setLinkingFlashcards] = useState<number[]>([]);
     const { nodes } = useMindMapContext();
-    const nodeLabel = nodes.find((item) => item.data.nodeId === nodeId)?.data.label || 'Your selected node';
+    const nodeLabel = nodes.find((item) => item.data.nodeId === nodeId)?.data.label || tNode('selectedNode');
 
     useEffect(() => {
         const linkedFlashcards: ILinkedFlashcard[] = flashcards
@@ -54,7 +55,7 @@ export default function NodeFlashcardsLinker({ nodeId, onClose, isFullscreen, on
         { flashcardId: number; nodeId: string | null }[]
     >(mindmapService.linkFlashcardsToNode, 'PUT', {
         onSuccess(data) {
-            toastHelper.showSuccessMessage('Link flashcards to node successfully');
+            toastHelper.showSuccessMessage(tNode('linkSuccess'));
             setLinkingFlashcards([]);
             setFlashcards((prev) => {
                 if (!prev) return prev;
@@ -118,7 +119,7 @@ export default function NodeFlashcardsLinker({ nodeId, onClose, isFullscreen, on
     }
 
     if (isListEmpty(flashcards)) {
-        return <GenerateFlashcards message="There is no flashcard in this topic. Let's generate some." />;
+        return <GenerateFlashcards message={tNode('noFlashcardsInTopic')} />;
     }
 
     return (

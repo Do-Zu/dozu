@@ -70,6 +70,8 @@ function FlashcardSettings() {
     const { topicId } = topic;
     const { ankiSettings, setAnkiSettings } = useRequireAnkiSettings();
     const tCommon = useTranslations('common');
+    const t = useTranslations('flashcard.settings');
+    const tStudy = useTranslations('flashcard.study');
 
     const { loading: updateSettingAndAssignToTopicLoading, execute: updateSettingAndAssignToTopicAsync } = usePost<
         { settingId: number; data: IUpdateAnkiSettingBody; topicId: number },
@@ -79,7 +81,7 @@ function FlashcardSettings() {
             toastHelper.showErrorMessage(error);
         },
         onSuccess(data) {
-            toastHelper.showSuccessMessage('Update setting successfully');
+            toastHelper.showSuccessMessage(t('updateSuccess'));
             setAnkiSettings((prev) => {
                 if (!prev) return null;
                 const updatedSettings = prev.settings.map((setting) => {
@@ -98,7 +100,7 @@ function FlashcardSettings() {
                 toastHelper.showErrorMessage(error);
             },
             onSuccess(data) {
-                toastHelper.showSuccessMessage('Create setting successfully');
+                toastHelper.showSuccessMessage(t('createSuccess'));
                 setIsCreateSettingModalOpen(false);
                 setAnkiSettings((prev) => {
                     if (!prev) return null;
@@ -117,7 +119,7 @@ function FlashcardSettings() {
                 toastHelper.showErrorMessage(error);
             },
             onSuccess(deletedSettingId) {
-                toastHelper.showSuccessMessage('Delete setting successfully');
+                toastHelper.showSuccessMessage(t('deleteSuccess'));
                 setIsDeleteSettingModalOpen(false);
                 setAnkiSettings((prev) => {
                     if (!prev) return null;
@@ -128,7 +130,7 @@ function FlashcardSettings() {
                     const newActiveSettingId =
                         prev.activeSettingId === deletedSettingId ? defaultSettingId : prev.activeSettingId;
                     if (!newActiveSettingId) {
-                        toastHelper.showErrorMessage('Cannot find the default setting, please try again.');
+                        toastHelper.showErrorMessage(t('defaultNotFound'));
                         return prev;
                     }
                     setSelectedAnkiSettingId(newActiveSettingId);
@@ -282,9 +284,9 @@ function FlashcardSettings() {
     if (!topic || !ankiSettings || !selectedAnkiSettingId || !selectedAnkiSetting) {
         return (
             <div className="container mx-auto py-10 max-w-4xl">
-                <h1 className="text-3xl font-bold mb-2">Anki Settings</h1>
-                <p className="text-muted-foreground mb-8">Customize your spaced repetition learning schedule.</p>
-                <p>Something went wrong. Please try again.</p>
+                <h1 className="text-3xl font-bold mb-2">{t('title')}</h1>
+                <p className="text-muted-foreground mb-8">{t('subtitle')}</p>
+                <p>{t('error')}</p>
             </div>
         );
     }
@@ -295,13 +297,13 @@ function FlashcardSettings() {
                 <CardContent className="pt-6">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="setting-profile">Choose a setting profile for this topic.</Label>
-                            <p className="text-sm text-muted-foreground">You can view or edit it anytime.</p>
+                            <Label htmlFor="setting-profile">{t('chooseProfile')}</Label>
+                            <p className="text-sm text-muted-foreground">{t('chooseProfileHint')}</p>
                         </div>
                         <div className="flex items-center gap-2">
                             <Select value={selectedAnkiSettingId.toString()} onValueChange={handleSettingSelect}>
                                 <SelectTrigger className="w-[240px]">
-                                    <SelectValue placeholder="Select a profile" />
+                                    <SelectValue placeholder={t('selectProfile')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {ankiSettings.settings.map((setting) => (
@@ -310,7 +312,7 @@ function FlashcardSettings() {
                                             value={setting.ankiSettingId.toString()}
                                         >
                                             {setting.isDefault
-                                                ? setting.name + ' (Used as your default setting for all topics)'
+                                                ? t('defaultProfileLabel', { name: setting.name })
                                                 : setting.name}
                                         </SelectItem>
                                     ))}
@@ -320,18 +322,18 @@ function FlashcardSettings() {
                             {selectedAnkiSetting.isDefault ? null : (
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="outline" size="icon" aria-label="Manage profile">
+                                        <Button variant="outline" size="icon" aria-label={t('manageProfile')}>
                                             <Settings className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="start" side="top">
                                         <DropdownMenuItem onSelect={handleUpdateSettingModalOpen}>
                                             <SquarePen className="mr-2 h-4 w-4" />
-                                            <span>Edit</span>
+                                            <span>{tStudy('edit')}</span>
                                         </DropdownMenuItem>
                                         <DropdownMenuItem onSelect={handleDeleteSettingModalOpen}>
                                             <Trash2 className="mr-2 h-4 w-4" />
-                                            <span>Delete</span>
+                                            <span>{tCommon('actions.delete')}</span>
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -339,7 +341,7 @@ function FlashcardSettings() {
 
                             <Button variant="outline" size="icon" onClick={handleCreateSettingModalOpen}>
                                 <PlusCircle className="h-4 w-4" />
-                                <span className="sr-only">Create new profile</span>
+                                <span className="sr-only">{t('createProfile')}</span>
                             </Button>
 
                             <CreateSettingModal
@@ -372,13 +374,13 @@ function FlashcardSettings() {
                 {/* === GROUP 1: NEW CARDS === */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>New Cards</CardTitle>
-                        <CardDescription>Settings for cards you are learning for the first time.</CardDescription>
+                        <CardTitle>{t('groups.newCards.title')}</CardTitle>
+                        <CardDescription>{t('groups.newCards.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <SettingsField
-                            label="Learning Steps"
-                            description="Intervals in minutes for learning new cards. e.g., '1, 10, 60'"
+                            label={t('fields.learningSteps.label')}
+                            description={t('fields.learningSteps.description')}
                         >
                             <Input
                                 id="learningSteps"
@@ -388,8 +390,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="Graduating Interval"
-                            description="Days to wait before seeing a card again after it graduates from the learning phase."
+                            label={t('fields.graduatingInterval.label')}
+                            description={t('fields.graduatingInterval.description')}
                         >
                             <Input
                                 id="graduatingInterval"
@@ -399,8 +401,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="Easy Interval"
-                            description="Days to wait if you press 'Easy' on a new card."
+                            label={t('fields.easyInterval.label')}
+                            description={t('fields.easyInterval.description')}
                         >
                             <Input
                                 id="easyInterval"
@@ -415,13 +417,13 @@ function FlashcardSettings() {
                 {/* === GROUP 2: REVIEWS === */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Reviews</CardTitle>
-                        <CardDescription>Settings for cards you are reviewing over time.</CardDescription>
+                        <CardTitle>{t('groups.reviews.title')}</CardTitle>
+                        <CardDescription>{t('groups.reviews.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <SettingsField
-                            label="Starting Ease"
-                            description="The initial easiness factor for new cards (in percent)."
+                            label={t('fields.startingEase.label')}
+                            description={t('fields.startingEase.description')}
                         >
                             <Input
                                 id="startingEase"
@@ -432,8 +434,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="Easy Bonus"
-                            description="An extra multiplier applied to the interval when you rate a card 'Easy'."
+                            label={t('fields.easyBonus.label')}
+                            description={t('fields.easyBonus.description')}
                         >
                             <Input
                                 id="easyBonus"
@@ -444,8 +446,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="Interval Modifier"
-                            description="A multiplier applied to all calculated intervals."
+                            label={t('fields.intervalModifier.label')}
+                            description={t('fields.intervalModifier.description')}
                         >
                             <Input
                                 id="intervalModifier"
@@ -456,8 +458,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="Hard Interval"
-                            description="Multiplier for the next interval when you rate a card 'Hard'."
+                            label={t('fields.hardInterval.label')}
+                            description={t('fields.hardInterval.description')}
                         >
                             <Input
                                 id="hardInterval"
@@ -470,8 +472,8 @@ function FlashcardSettings() {
 
                         <Separator />
                         <SettingsField
-                            label="Minimum Interval"
-                            description="The minimum number of days for a review interval."
+                            label={t('fields.minimumInterval.label')}
+                            description={t('fields.minimumInterval.description')}
                         >
                             <Input
                                 id="minimumInterval"
@@ -481,8 +483,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="Maximum Interval"
-                            description="The maximum number of days for a review interval."
+                            label={t('fields.maximumInterval.label')}
+                            description={t('fields.maximumInterval.description')}
                         >
                             <Input
                                 id="maximumInterval"
@@ -497,15 +499,13 @@ function FlashcardSettings() {
                 {/* === GROUP 3: LAPSES (when forgeting) === */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Lapses</CardTitle>
-                        <CardDescription>
-                            Settings for when you forget a review card and it enters the relearning phase.
-                        </CardDescription>
+                        <CardTitle>{t('groups.lapses.title')}</CardTitle>
+                        <CardDescription>{t('groups.lapses.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <SettingsField
-                            label="Relearning Steps"
-                            description="Intervals in minutes for relearning a forgotten card."
+                            label={t('fields.relearningSteps.label')}
+                            description={t('fields.relearningSteps.description')}
                         >
                             <Input
                                 id="relearningSteps"
@@ -515,8 +515,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="New Interval"
-                            description="Percentage of the previous interval to set after a lapse."
+                            label={t('fields.newInterval.label')}
+                            description={t('fields.newInterval.description')}
                         >
                             <Input
                                 id="newInterval"
@@ -532,13 +532,13 @@ function FlashcardSettings() {
                 {/* === GROUP 4: LIMITS (per day) === */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Limits</CardTitle>
-                        <CardDescription>Daily limits for your study sessions.</CardDescription>
+                        <CardTitle>{t('groups.limits.title')}</CardTitle>
+                        <CardDescription>{t('groups.limits.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <SettingsField
-                            label="New Cards per Day"
-                            description="The maximum number of new cards to introduce each day."
+                            label={t('fields.newCardsPerDay.label')}
+                            description={t('fields.newCardsPerDay.description')}
                         >
                             <Input
                                 id="newCardsPerDay"
@@ -548,8 +548,8 @@ function FlashcardSettings() {
                             />
                         </SettingsField>
                         <SettingsField
-                            label="Maximum Reviews per Day"
-                            description="The maximum number of review cards to show each day."
+                            label={t('fields.maximumReviewsPerDay.label')}
+                            description={t('fields.maximumReviewsPerDay.description')}
                         >
                             <Input
                                 id="maximumReviewsPerDay"
@@ -564,10 +564,10 @@ function FlashcardSettings() {
 
             <div className="mt-8 flex justify-end gap-2">
                 <Button variant="outline" onClick={handleResetModalOpen}>
-                    Reset to Default
+                    {t('resetToDefault')}
                 </Button>
                 <Button onClick={handleSaveChangesClick} disabled={updateSettingAndAssignToTopicLoading}>
-                    {updateSettingAndAssignToTopicLoading ? 'Saving...' : 'Save changes'}
+                    {updateSettingAndAssignToTopicLoading ? tCommon('status.saving') : t('saveChanges')}
                 </Button>
 
                 <ResetToDefaultModal

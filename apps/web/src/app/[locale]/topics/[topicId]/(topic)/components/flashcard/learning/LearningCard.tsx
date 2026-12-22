@@ -46,6 +46,12 @@ export default function LearningCard({
     const tFlashcard = useTranslations('flashcard.learning');
 
     const learningOptions = useLearningOptions();
+    const ratingLabels: Record<IAnkiRating, string> = {
+        [IAnkiRating.AGAIN]: tFlashcard('responseOptions.again'),
+        [IAnkiRating.HARD]: tFlashcard('responseOptions.hard'),
+        [IAnkiRating.GOOD]: tFlashcard('responseOptions.good'),
+        [IAnkiRating.EASY]: tFlashcard('responseOptions.easy'),
+    };
 
     useActivePomodoro();
 
@@ -133,13 +139,17 @@ export default function LearningCard({
                                                     aria-disabled={!found?.interval}
                                                 >
                                                     {option.icon}
-                                                    <Label className="text-lg">{option.label}</Label>
+                                                    <Label className="text-lg">
+                                                        {ratingLabels[option.rating] ?? option.label}
+                                                    </Label>
                                                     <Label className="text-sm text-foreground">
                                                         {intervalFormatted}
                                                     </Label>
                                                 </div>
                                             </TooltipTrigger>
-                                            <TooltipContent>Key shortcut: {option.rating}</TooltipContent>
+                                            <TooltipContent>
+                                                {tFlashcard('keyShortcut', { key: option.rating })}
+                                            </TooltipContent>
                                         </Tooltip>
                                     </TooltipProvider>
                                 );
@@ -160,7 +170,7 @@ export default function LearningCard({
                                                 <span>{flashcardStatusCounts.new}</span>
                                             </div>
                                         </TooltipTrigger>
-                                        <TooltipContent side="bottom">New cards</TooltipContent>
+                                        <TooltipContent side="bottom">{tFlashcard('newCards')}</TooltipContent>
                                     </Tooltip>
 
                                     {/* Learning */}
@@ -174,7 +184,7 @@ export default function LearningCard({
                                                 <span>{flashcardStatusCounts.learning}</span>
                                             </div>
                                         </TooltipTrigger>
-                                        <TooltipContent side="bottom">Learning cards</TooltipContent>
+                                        <TooltipContent side="bottom">{tFlashcard('learningCards')}</TooltipContent>
                                     </Tooltip>
 
                                     {/* Review */}
@@ -188,7 +198,7 @@ export default function LearningCard({
                                                 <span>{flashcardStatusCounts.review}</span>
                                             </div>
                                         </TooltipTrigger>
-                                        <TooltipContent side="bottom">Review cards</TooltipContent>
+                                        <TooltipContent side="bottom">{tFlashcard('reviewCards')}</TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
                             </div>

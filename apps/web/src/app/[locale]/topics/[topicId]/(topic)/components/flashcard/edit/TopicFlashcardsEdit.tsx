@@ -12,6 +12,7 @@ import flashcardEditUtils from '../../../utils/flashcard/flashcardEdit.utils';
 export default function TopicFlashcardsEdit() {
     const tCommon = useTranslations('common');
     const tFlashcardEdit = useTranslations('flashcard.edit');
+    const tFlashcardCommon = useTranslations('flashcard.common');
 
     const { topicId } = useTopicWorkspace();
     const { flashcards } = useRequireFlashcards();
@@ -20,7 +21,7 @@ export default function TopicFlashcardsEdit() {
     const { loading, execute } = useBatchFlashcardsForTopic({
         onSuccess(data) {
             onBatchFlashcardsSuccess(data);
-            toastHelper.showSuccessMessage(tCommon('messages.updateSuccess', { name: 'Flashcards' }));
+            toastHelper.showSuccessMessage(tCommon('messages.updateSuccess', { name: tFlashcardCommon('flashcards') }));
         },
     });
 

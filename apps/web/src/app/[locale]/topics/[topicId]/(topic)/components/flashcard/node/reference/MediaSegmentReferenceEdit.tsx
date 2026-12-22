@@ -4,6 +4,7 @@ import { ITranscriptSegment } from '../../../../types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import transcriptUtils from '../../../../utils/transcript.utils';
 import { Button } from '@/components/ui/button';
+import { useTranslations } from 'next-intl';
 
 interface MediaSegmentReferenceItemProps {
     segments: ITranscriptSegment[];
@@ -21,6 +22,7 @@ function MediaSegmentReferenceItem({
     onSegmentChange,
     onSegmentClick,
 }: MediaSegmentReferenceItemProps) {
+    const t = useTranslations('flashcard.node.reference');
     function getShortSegmentText(text: string) {
         return text.slice(0, 20);
     }
@@ -34,7 +36,7 @@ function MediaSegmentReferenceItem({
             {isEditing ? (
                 <Select value={segment !== undefined ? String(segment) : undefined} onValueChange={onSegmentChange}>
                     <SelectTrigger className="h-9 text-sm transition-all">
-                        <SelectValue placeholder="Select" />
+                        <SelectValue placeholder={t('select')} />
                     </SelectTrigger>
 
                     <SelectContent className="z-[1001]">
@@ -52,11 +54,11 @@ function MediaSegmentReferenceItem({
                     <Tooltip delayDuration={200}>
                         <TooltipTrigger asChild>
                             <Button variant="outline" onClick={() => onSegmentClick?.(segment)}>
-                                {segment === undefined ? 'No segment yet' : `[${transcriptUtils.formatTime(segment)}s]`}
+                                {segment === undefined ? t('noSegment') : `[${transcriptUtils.formatTime(segment)}s]`}
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="max-w-xs text-sm">
-                            <p className="font-medium">Click to preview content for this segment.</p>
+                            <p className="font-medium">{t('segmentTooltip')}</p>
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -84,11 +86,12 @@ export default function MediaSegmentReferenceEdit({
     onEndSegmentChange,
     onSegmentClick,
 }: Props) {
+    const t = useTranslations('flashcard.node.reference');
     return (
         <div className="grid grid-cols-2 gap-4">
             <MediaSegmentReferenceItem
                 segments={segments}
-                label="Start Segment"
+                label={t('startSegment')}
                 isEditing={isEditing}
                 segment={startSegment}
                 onSegmentChange={onStartSegmentChange}
@@ -97,7 +100,7 @@ export default function MediaSegmentReferenceEdit({
 
             <MediaSegmentReferenceItem
                 segments={segments}
-                label="End Segment"
+                label={t('endSegment')}
                 isEditing={isEditing}
                 segment={endSegment}
                 onSegmentChange={onEndSegmentChange}

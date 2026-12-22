@@ -107,7 +107,8 @@ export default function MemoryMatchGame() {
 
                             <Badge variant="secondary" className="gap-1">
                                 <Clock className="h-3 w-3" />
-                                {Math.floor(stats.timeElapsed / 60)}:{(stats.timeElapsed % 60).toString().padStart(2, '0')}
+                                {Math.floor(stats.timeElapsed / 60)}:
+                                {(stats.timeElapsed % 60).toString().padStart(2, '0')}
                             </Badge>
 
                             <div className="h-4 w-px bg-border"></div>
@@ -132,7 +133,12 @@ export default function MemoryMatchGame() {
                             <div className="h-4 w-px bg-border"></div>
 
                             {/* Stats Toggle Button */}
-                            <Button variant="outline" size="sm" onClick={() => setShowStats(!showStats)} className="gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setShowStats(!showStats)}
+                                className="gap-2"
+                            >
                                 <BarChart3 className="h-4 w-4" />
                             </Button>
                         </div>
@@ -218,11 +224,11 @@ export default function MemoryMatchGame() {
                             </Button>
                             <div>
                                 <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
-                            {topicInfo && (
-                                <p className="text-muted-foreground mt-1">
-                                    {t('topicLabel')} {topicInfo.name || topicInfo.title || 'Unknown'}
-                                </p>
-                            )}
+                                {topicInfo && (
+                                    <p className="text-muted-foreground mt-1">
+                                        {t('topicLabel')} {topicInfo.name || topicInfo.title || t('unknownTopic')}
+                                    </p>
+                                )}
                             </div>
                         </div>
 
@@ -286,4 +292,3 @@ export default function MemoryMatchGame() {
         </div>
     );
 }
-

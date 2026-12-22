@@ -5,6 +5,7 @@ import { ILocalFlashcard } from '../edit/FlashcardsEdit';
 import SearchTab from './SearchTab';
 import { IUnspashImage } from '@/app/[locale]/flashcards/types/flashcard.type';
 import UploadTab from './UploadTab';
+import { useTranslations } from 'next-intl';
 
 interface Props {
     isOpen: boolean;
@@ -23,6 +24,7 @@ export default function EditImageModal({
     onSaveImageClick,
     onUploadImageSuccess,
 }: Props) {
+    const t = useTranslations('flashcard.image');
     const [addImageMethod, setAddImageMethod] = useState<IAddImageMethod>('search');
 
     function handleUploadImageSuccess(imageUrl: string) {
@@ -33,7 +35,7 @@ export default function EditImageModal({
         <Modal
             isOpen={isOpen}
             setIsOpen={setIsOpen}
-            title="Add your own image to a flashcard"
+            title={t('modalTitle')}
             body={
                 <Tabs
                     defaultValue="search"
@@ -44,10 +46,10 @@ export default function EditImageModal({
                 >
                     <TabsList className="grid grid-cols-2 w-full">
                         <TabsTrigger value="search" className="flex items-center gap-2">
-                            <span>Fast search</span>
+                            <span>{t('fastSearch')}</span>
                         </TabsTrigger>
                         <TabsTrigger value="upload" className="flex items-center gap-2">
-                            <span>Upload</span>
+                            <span>{t('upload')}</span>
                         </TabsTrigger>
                     </TabsList>
 

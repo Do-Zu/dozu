@@ -4,7 +4,6 @@ import { Edit, Gamepad2, GraduationCap, LayoutGrid, Settings } from 'lucide-reac
 import { useMemo } from 'react';
 import LearningFlashcards from './learning/LearningFlashcards';
 import { UserTrackingProvider } from '@/contexts/tracking/UserTrackingContext';
-import flashcardUtils from '../../utils/flashcard.utils';
 import FlashcardSettings from './settings/FlashcardSettings';
 import TopicFlashcardsEdit from './edit/TopicFlashcardsEdit';
 import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
@@ -12,6 +11,7 @@ import { FitTabTrigger } from '../ui/FitTabTrigger';
 import GamesContent from '../games/GamesContent';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import TopicFlashcardsBrowse from './browse/TopicFlashcardsBrowse';
+import { useTranslations } from 'next-intl';
 
 export type FlashcardTab = 'browse' | 'learning' | 'edit' | 'settings' | 'games';
 export enum FlashcardTabEnum {
@@ -23,6 +23,8 @@ export enum FlashcardTabEnum {
 }
 
 export default function FlashcardContent() {
+    const tTabs = useTranslations('flashcard.tabs');
+    const tStudy = useTranslations('flashcard.study');
     const availableFlashcardTabs: FlashcardTab[] = useMemo(
         () => ['browse', 'learning', 'edit', 'settings', 'games'],
         [],
@@ -35,6 +37,14 @@ export default function FlashcardContent() {
         { item: 'settings', icon: <Settings className="size-4" /> },
         { item: 'games', icon: <Gamepad2 className="size-4" /> },
     ];
+
+    const tabLabels: Record<FlashcardTab, string> = {
+        browse: tTabs('browse'),
+        learning: tStudy('learning'),
+        edit: tStudy('edit'),
+        settings: tTabs('settings'),
+        games: tTabs('games'),
+    };
 
     const { flashcardTab, setFlashcardTab } = useTopicWorkspace();
 
@@ -52,7 +62,7 @@ export default function FlashcardContent() {
                             <FitTabTrigger
                                 key={item}
                                 value={item}
-                                label={flashcardUtils.getDisplayModeName(item)}
+                                label={tabLabels[item]}
                                 icon={itemIcons.find((e) => e.item === item)?.icon}
                                 active={flashcardTab === item}
                             />
