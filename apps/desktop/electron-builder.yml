@@ -1,0 +1,35 @@
+# Unsigned Windows x64 build (run with `pnpm --filter dozu-desktop package`): an NSIS installer, and the unpacked app
+# it is made from in .package/out/win-unpacked.
+appId: io.github.do-zu.dozu
+productName: Dozu
+directories:
+  output: .package/out
+files:
+  - dist/**/*
+  - '!dist/resources'
+  - ui/**/*
+  - package.json
+# Beside app.asar, where the main process looks when packaged.
+extraResources:
+  - from: .package/api
+    to: api
+  # electron-builder leaves node_modules out of a folder it copies, so it is listed on its own
+  - from: .package/api/node_modules
+    to: api/node_modules
+  - from: ../api/models
+    to: models
+  - from: dist/resources/copilot
+    to: copilot
+# the only native module, onnxruntime-node, ships N-API binaries that need no rebuild
+npmRebuild: false
+publish: null
+win:
+  target: nsis
+nsis:
+  artifactName: Dozu-Setup-${version}.${ext}
+  # installs for the current user, so it needs no administrator rights
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  # uninstalling keeps the Learner's data folder
+  deleteAppDataOnUninstall: false

@@ -30,8 +30,34 @@ first; then `node apps/desktop/node_modules/electron/install.js` once, because s
 | `pnpm --filter dozu-desktop smoke:db` | launches the real app on one data folder: second launch, quit, hard kill, damaged database (needs only `tsc`) |
 | `npx turbo run build --filter=dozu-desktop` | the same through turbo; builds `api-services` first |
 | `npx turbo run dev --filter=dozu-desktop` | dev through turbo |
+| `pnpm --filter dozu-desktop package` | unsigned Windows x64 installer `.package/out/Dozu-Setup-<version>.exe`, and the app it installs in `.package/out/win-unpacked` (build first) |
+| `pnpm --filter dozu-desktop smoke:packaged [folder]` | runs the smoke scenario in a packaged `Dozu.exe` (default: `win-unpacked`) |
 
 For live UI editing run `pnpm dev:web` and start the desktop dev with `DOZU_UI_URL=http://localhost:3000`.
+
+## Packaging
+
+`package` needs the build (`apps/api/dist`, `dist/`, `ui/`) and a full `pnpm install`. It fetches the embedding
+model if it is missing, stages the Local Service and the Copilot runtime, and runs `electron-builder`
+(`electron-builder.yml`). Beside `app.asar`, in `resources/`:
+
+| | |
+|---|---|
+| `api/` | the built Local Service with its production dependencies, at the lockfile's versions (`scripts/stage-api.cjs`); only the Windows x64 native binaries |
+| `models/` | the embedding model, since a packaged app fetches nothing at runtime |
+| `copilot/` | the Copilot runtime and its licence (ADR 0011) |
+
+The result is an NSIS installer (per user, no administrator rights, uninstalling keeps the Learner's data) with the
+default Electron icon, unsigned. Still to do in #87: upgrade over an installed version, the Visual C++ runtime (#86),
+an icon, and a choice at uninstall between keeping and deleting the Learner's data.
+
+CI (`.github/workflows/desktop-windows.yml`) is run by hand (Actions > Desktop App (Windows) > Run workflow). It
+packages on `windows-latest`, installs the installer silently, starts the installed app through the smoke scenario,
+uninstalls it, and then creates the tag `v<version>` and a GitHub release holding the installer. The version is typed
+in or defaults to `0.1.<run number>`; the release is a pre-release unless switched off, and "Publish a release" can be
+switched off to build and check only. Typecheck, test and lint run beside the build and are reported in the release
+notes, they do not stop a release. There is no code signing (#91), no auto-update and no secret: the release uses the
+run's own token.
 
 ## The supervisor
 
@@ -163,7 +189,7 @@ The Local Service embeds text itself with `onnxruntime-node` in a worker thread 
 Desktop App starts no Python and no second process for it. Main only tells the service where the model files are:
 
 - **Packaged:** `DOZU_EMBEDDING_MODEL_DIR=<resources>/models/paraphrase-multilingual-MiniLM-L12-v2`
-  (`resolveEmbeddingModelDir` in `src/service/local-service.ts`). Putting the files there is packaging work (#86).
+  (`resolveEmbeddingModelDir` in `src/service/local-service.ts`). `package` puts the files there (see Packaging).
 - **Development:** not set, so the service uses `apps/api/models/…`; fill it once with
   `pnpm --filter api-services model:fetch`.
 - `DOZU_EMBEDDING_MODEL_DIR` in the environment overrides both.
