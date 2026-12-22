@@ -46,4 +46,19 @@ module.exports = [
     ignores: ['src/models/**', 'src/middleware/handler/**'],
     ...eslintConfigPrettier,
   },
+  {
+    // Last, so that it wins over eslint:recommended above. TypeScript already reports undefined names (and knows the
+    // Node and Jest globals), and the TypeScript no-unused-vars rule configured at the top replaces the base one.
+    files: ['src/**/*.{js,mjs,cjs,ts}'],
+    ignores: ['src/models/**', 'src/middleware/handler/**'],
+    rules: {
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+    },
+  },
+  {
+    // CommonJS helpers and fixtures are not part of tsconfig.json, so they cannot be linted with type information.
+    files: ['src/**/*.cjs'],
+    languageOptions: { parserOptions: { project: null } },
+  },
 ];
