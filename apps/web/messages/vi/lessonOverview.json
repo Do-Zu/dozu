@@ -84,6 +84,18 @@
             "seek": "Phát video từ {time}",
             "goToPage": "Đến trang {page}",
             "page": "tr. {page}",
+            "model": {
+                "chip": "Mô hình: {provider} {model}. Đổi mô hình",
+                "choose": "Chọn mô hình",
+                "selected": "Đang chọn",
+                "search": "Tìm mô hình…",
+                "loading": "Đang tải danh sách mô hình…",
+                "empty": "Không tìm thấy mô hình",
+                "manage": "Thêm hoặc quản lý nhà cung cấp",
+                "shared": "Cũng dùng cho thẻ ghi nhớ, quiz và sơ đồ tư duy",
+                "loadError": "Không tải được danh sách mô hình.",
+                "saveError": "Không đổi được mô hình: {message}"
+            },
             "connect": {
                 "message": "Kết nối một nhà cung cấp AI để trò chuyện về bài học này.",
                 "action": "Kết nối nhà cung cấp"

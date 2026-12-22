@@ -8,10 +8,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
 import { ROUTES } from '@/utils/constants/routes';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
-import { useLessonChat } from '../../context/LessonChatContext';
+import { useChatModel, useLessonChat } from '../../context/LessonChatContext';
+import { currentChatModel } from '../../utils/chatModel.store';
 import { formatVideoTime } from '../../utils/chatMarkdown.utils';
 import ChatComposer from './ChatComposer';
 import ChatMarkdown from './ChatMarkdown';
+import ChatModelPicker from './ChatModelPicker';
 
 const PROMPTS = ['summarize', 'explain', 'testMe'] as const;
 
@@ -32,11 +34,16 @@ export default function LessonChat() {
     const { seekTo, setPageNumber, getCurrentPosition } = useTopicWorkspace();
     const { load, available, sourceKind, providerReady, messages, pending, sharedPosition } = state;
     const streaming = pending?.status === 'streaming';
+    const { state: model, store: modelStore } = useChatModel();
+    // none on the Website test build, which has no saved providers: the chat then shows no model
+    const hasConnections = (model.connections?.length ?? 0) > 0;
+    const canSend = !model.saving && (!hasConnections || currentChatModel(model.connections) !== null);
 
-    // Every visit: the provider may have been connected since.
+    // Every visit: the provider may have been connected, or the model changed in Settings, since.
     useEffect(() => {
         void store.load();
-    }, [store]);
+        void modelStore.load();
+    }, [store, modelStore]);
 
     const ask = useCallback(
         (question: string) => {
@@ -78,7 +85,8 @@ export default function LessonChat() {
     );
 
     const inConversation = messages.length > 0 || pending !== null;
-    const canAsk = load === 'ready' && available && providerReady;
+    // with a provider connected but no model chosen, the box stays: the model is chosen right there
+    const canAsk = load === 'ready' && available && (providerReady || hasConnections);
 
     return (
         <section ref={sectionRef} className="flex flex-1 flex-col border-t pt-3.5" aria-labelledby="lesson-chat-title">
@@ -140,30 +148,37 @@ export default function LessonChat() {
                                     {t('thinking')}
                                 </div>
                             )}
-                            {pending.status === 'failed' && pending.error && pending.error.code !== 'no_provider' && (
-                                <div className="space-y-2 rounded-xl border p-4" role="alert">
-                                    <p className="text-sm font-medium">{tStream(`errors.${pending.error.code}`)}</p>
-                                    <p className="text-sm text-muted-foreground">{pending.error.message}</p>
-                                    <div className="flex flex-wrap gap-2.5">
-                                        <Button
-                                            variant="outline"
-                                            className="h-11 px-5"
-                                            onClick={() => void store.retry()}
-                                        >
-                                            {t('retry')}
-                                        </Button>
-                                        {pending.error.code === 'signin_required' && (
+                            {pending.status === 'failed' &&
+                                pending.error &&
+                                (canAsk || pending.error.code !== 'no_provider') && (
+                                    <div className="space-y-2 rounded-xl border p-4" role="alert">
+                                        <p className="text-sm font-medium">
+                                            {pending.error.code === 'no_provider'
+                                                ? t('model.choose')
+                                                : tStream(`errors.${pending.error.code}`)}
+                                        </p>
+                                        <p className="text-sm text-muted-foreground">{pending.error.message}</p>
+                                        <div className="flex flex-wrap gap-2.5">
                                             <Button
                                                 variant="outline"
                                                 className="h-11 px-5"
-                                                onClick={() => router.push(ROUTES.SETTING_PROVIDERS)}
+                                                disabled={!canSend}
+                                                onClick={() => void store.retry()}
                                             >
-                                                {tStream('signinAction')}
+                                                {t('retry')}
                                             </Button>
-                                        )}
+                                            {pending.error.code === 'signin_required' && (
+                                                <Button
+                                                    variant="outline"
+                                                    className="h-11 px-5"
+                                                    onClick={() => router.push(ROUTES.SETTING_PROVIDERS)}
+                                                >
+                                                    {tStream('signinAction')}
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
                         </>
                     )}
 
@@ -180,7 +195,7 @@ export default function LessonChat() {
             <span className="flex-1" />
 
             {load === 'ready' && available && (
-                <div className="sticky bottom-0 bg-background py-1">
+                <div className="sticky -bottom-4 -mb-4 bg-background pb-4 pt-1">
                     {canAsk ? (
                         <>
                             {!inConversation && (
@@ -191,6 +206,7 @@ export default function LessonChat() {
                                             type="button"
                                             variant="outline"
                                             className="h-11 px-4"
+                                            disabled={!canSend}
                                             onClick={() => ask(t(`prompts.${prompt}.question`))}
                                         >
                                             {t(`prompts.${prompt}.label`)}
@@ -198,7 +214,17 @@ export default function LessonChat() {
                                     ))}
                                 </div>
                             )}
-                            <ChatComposer streaming={streaming} onSend={ask} onStop={() => store.stop()} />
+                            <ChatComposer
+                                streaming={streaming}
+                                canSend={canSend}
+                                picker={
+                                    hasConnections ? (
+                                        <ChatModelPicker disabled={streaming} onChanged={() => void store.load()} />
+                                    ) : undefined
+                                }
+                                onSend={ask}
+                                onStop={() => store.stop()}
+                            />
                         </>
                     ) : (
                         <div className="rounded-xl border border-dashed p-5 text-center">

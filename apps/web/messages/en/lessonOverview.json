@@ -84,6 +84,18 @@
             "seek": "Play the video from {time}",
             "goToPage": "Go to page {page}",
             "page": "p. {page}",
+            "model": {
+                "chip": "Model: {provider} {model}. Change model",
+                "choose": "Choose a model",
+                "selected": "Selected",
+                "search": "Search models…",
+                "loading": "Loading models…",
+                "empty": "No model found",
+                "manage": "Add or manage providers",
+                "shared": "Also used for flashcards, quizzes and mind maps",
+                "loadError": "Could not load the model list.",
+                "saveError": "Could not change the model: {message}"
+            },
             "connect": {
                 "message": "Connect an AI provider to chat about this lesson.",
                 "action": "Connect provider"
