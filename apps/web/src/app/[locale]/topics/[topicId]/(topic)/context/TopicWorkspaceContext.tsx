@@ -39,6 +39,8 @@ import mediaMaterialUtils from '../utils/material/mediaMaterial.utils';
 
 export type TypeTopicId = number;
 
+export type QuizStartIntent = 'due';
+
 interface ContextType {
     tab: TopicWorkspaceTabValue;
     topicId: TypeTopicId;
@@ -52,6 +54,12 @@ interface ContextType {
     contentTextOrigin: MutableRefObject<string>;
 
     setTab: Dispatch<SetStateAction<TopicWorkspaceTabValue>>;
+    /**
+     * Set by the Overview "Today" panel to start a quiz of due questions as soon as the Quiz tab mounts. The Quiz
+     * tab clears it when it picks it up. The quiz state lives inside the Quiz tab, which unmounts when inactive.
+     */
+    pendingQuizStart: QuizStartIntent | null;
+    setPendingQuizStart: Dispatch<SetStateAction<QuizStartIntent | null>>;
     setTopicId: (topicId: TypeTopicId) => void;
     setTopic: Dispatch<SetStateAction<ITopic | null>>;
     setFlashcards: Dispatch<SetStateAction<IFlashcard[] | null>>;
@@ -145,6 +153,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
     }, [searchParams]);
 
     const [tab, setTab] = useState<TopicWorkspaceTabValue>(activeTab);
+    const [pendingQuizStart, setPendingQuizStart] = useState<QuizStartIntent | null>(null);
 
     const [topic, setTopic] = useState<ITopic | null>(null);
     const [learningMaterial, setLearningMaterial] = useState<ILearningMaterial | null>(null);
@@ -283,6 +292,8 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             learningMaterial,
             pageNumber,
             setTab,
+            pendingQuizStart,
+            setPendingQuizStart,
             setTopicId,
             setTopic,
             setFlashcards,
@@ -336,6 +347,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
         }),
         [
             tab,
+            pendingQuizStart,
             topic,
             flashcards,
             learningFlashcards,

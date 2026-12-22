@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
@@ -36,7 +37,8 @@ interface ApiResponse<T> {
 }
 
 export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerateByAI?: boolean }) {
-    const { tab, topicId, topic } = useTopicWorkspace();
+    const { tab, topicId, topic, pendingQuizStart, setPendingQuizStart } = useTopicWorkspace();
+    const tQuizStart = useTranslations('lessonOverview.quizStart');
     const [typeCounts, setTypeCounts] = useState<Partial<Record<QuizType, number>>>({});
     const [disabledMap, setDisabledMap] = useState<Partial<Record<QuizType, boolean>>>({});
     const [checkingTypes, setCheckingTypes] = useState(false);
@@ -144,6 +146,49 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
         void checkQuestions();
         void checkQuizTypeAvailability();
     }, [tab, topicId, hasAnyQuestions]);
+
+    // The Overview "Today" panel asks for a quiz of every due question. It skips the type picker and the name
+    // dialog: the quiz is created and started straight away, with no AI call.
+    const startDueIntentHandled = useRef(false);
+    useEffect(() => {
+        if (pendingQuizStart !== 'due' || tab !== METHOD_LEARNING.QUIZ || !topicId) return;
+        if (startDueIntentHandled.current) return;
+        startDueIntentHandled.current = true;
+        setPendingQuizStart(null);
+
+        const startDueQuiz = async () => {
+            try {
+                setLoadingOverlay(true);
+                const gen = await quizService.generateQuiz(String(topicId), 'due');
+                const questions = Array.isArray(gen?.data) ? gen.data : [];
+                if (questions.length === 0) {
+                    toast({ description: tQuizStart('noneDue') });
+                    return;
+                }
+
+                const now = new Date();
+                const pad = (n: number) => String(n).padStart(2, '0');
+                const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+                const res = await quizService.createQuiz({
+                    topicId,
+                    name: tQuizStart('name', { time }),
+                    description: tQuizStart('description', { count: questions.length }),
+                    questionIds: [],
+                });
+                const quizId = (res?.data as { quizId?: string })?.quizId;
+                if (!quizId) throw new Error('Quiz creation failed');
+
+                setDoingQuestions(questions.map((q: Record<string, unknown>) => ({ ...q, quizId, selectedAnswer: null })));
+                setDoingMode(true);
+            } catch (err) {
+                console.error(err);
+                toast({ description: tQuizStart('failed'), variant: 'destructive' });
+            } finally {
+                setLoadingOverlay(false);
+            }
+        };
+        void startDueQuiz();
+    }, [pendingQuizStart, tab, topicId, setPendingQuizStart, setLoadingOverlay, setDoingQuestions, setDoingMode, tQuizStart]);
 
     // select quiz type
     const handleSelectQuizType = async (type: string) => {

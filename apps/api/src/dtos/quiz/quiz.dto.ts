@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const quizTypes = ['initial', 'new', 'learning', 'review', 'wrong', 'weak'] as const;
+export const quizTypes = ['initial', 'new', 'learning', 'review', 'wrong', 'weak', 'due'] as const;
 
 const confidenceSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 

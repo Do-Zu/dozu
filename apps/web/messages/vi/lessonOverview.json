@@ -1,0 +1,51 @@
+{
+    "lessonOverview": {
+        "header": {
+            "editLesson": "Sửa bài học"
+        },
+        "today": {
+            "title": "Hôm nay",
+            "toDo": "Còn {count} việc",
+            "allCaughtUp": "Đã hoàn thành hết",
+            "nothingDue": "Chưa có gì đến hạn",
+            "nextReview": "Lần ôn tiếp theo {when}",
+            "whenToday": "hôm nay",
+            "whenTomorrow": "ngày mai",
+            "whenDate": "vào {date}",
+            "laterToday": "Còn {count} mục nữa trong hôm nay",
+            "start": "Bắt đầu",
+            "done": "Xong",
+            "optional": "Tùy chọn",
+            "overdue": "{count} quá hạn",
+            "tasks": {
+                "reviewFlashcards": "Ôn {count, plural, other {# thẻ ghi nhớ}}",
+                "answerQuiz": "Trả lời {count, plural, other {# câu hỏi quiz}}",
+                "learnNew": "Học {count, plural, other {# thẻ mới}}",
+                "flashcardsDone": "Ôn thẻ ghi nhớ",
+                "quizDone": "Câu hỏi quiz",
+                "newCardsNone": "Thẻ mới"
+            },
+            "empty": {
+                "title": "Bắt đầu bài học này",
+                "description": "Tạo thẻ hoặc làm quiz để có những việc đầu tiên.",
+                "generateFlashcards": "Tạo thẻ ghi nhớ",
+                "takeQuiz": "Làm quiz"
+            },
+            "loadError": "Không tải được việc cần làm hôm nay.",
+            "retry": "Thử lại"
+        },
+        "progress": {
+            "label": "Tiến độ thẻ ghi nhớ",
+            "reviewed": "{count} đã ôn",
+            "due": "{count} đến hạn",
+            "notStarted": "{count} chưa học",
+            "lastQuiz": "Quiz gần nhất {correct}/{total}"
+        },
+        "quizStart": {
+            "name": "Câu hỏi đến hạn - {time}",
+            "description": "Các câu hỏi đến hạn ôn ({count}).",
+            "noneDue": "Hiện chưa có câu hỏi nào đến hạn.",
+            "failed": "Không thể bắt đầu quiz."
+        }
+    }
+}
