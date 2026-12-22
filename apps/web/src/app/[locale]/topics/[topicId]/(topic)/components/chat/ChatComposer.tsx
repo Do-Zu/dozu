@@ -44,7 +44,7 @@ export default function ChatComposer({ streaming, onSend, onStop }: IChatCompose
     return (
         <form
             onSubmit={submit}
-            className="flex items-end gap-2.5 rounded-2xl border border-input bg-background p-1.5 pl-4 focus-within:ring-2 focus-within:ring-ring"
+            className="flex items-end gap-2.5 rounded-3xl border border-input bg-background p-1.5 pl-4 focus-within:ring-2 focus-within:ring-ring"
         >
             <textarea
                 ref={inputRef}
@@ -58,12 +58,12 @@ export default function ChatComposer({ streaming, onSend, onStop }: IChatCompose
                 className="min-w-0 flex-1 resize-none self-center bg-transparent py-2 text-[15px] outline-none placeholder:text-muted-foreground"
             />
             {streaming ? (
-                <Button type="button" size="icon" className="size-11 shrink-0 rounded-xl" onClick={onStop}>
+                <Button type="button" size="icon" className="size-11 shrink-0" onClick={onStop}>
                     <Square className="size-4 fill-current" />
                     <span className="sr-only">{t('stop')}</span>
                 </Button>
             ) : (
-                <Button type="submit" size="icon" className="size-11 shrink-0 rounded-xl" disabled={!draft.trim()}>
+                <Button type="submit" size="icon" className="size-11 shrink-0" disabled={!draft.trim()}>
                     <ArrowUp className="size-[18px]" strokeWidth={2.5} />
                     <span className="sr-only">{t('send')}</span>
                 </Button>

@@ -57,14 +57,9 @@ function IconChip({ kind, tone }: { kind: TodayTaskKind; tone: 'warning' | 'succ
 }
 
 function StartButton({ highlighted, onClick, label }: { highlighted: boolean; onClick: () => void; label: string }) {
-    // Every button on the Overview has 16px corners (rounded-2xl).
+    // Buttons on the Overview keep the shared Button's 24px corners; do not override them.
     return (
-        <Button
-            type="button"
-            variant={highlighted ? 'default' : 'outline'}
-            className="h-11 rounded-2xl px-5"
-            onClick={onClick}
-        >
+        <Button type="button" variant={highlighted ? 'default' : 'outline'} className="h-11 px-5" onClick={onClick}>
             {label}
         </Button>
     );
@@ -126,7 +121,7 @@ export function TodayStrip({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-11 shrink-0 rounded-2xl text-muted-foreground"
+                className="size-11 shrink-0 text-muted-foreground"
                 aria-expanded={false}
                 onClick={onExpand}
             >
@@ -154,7 +149,7 @@ export default function TodayPanel({
             type="button"
             variant="ghost"
             size="icon"
-            className="ml-auto size-11 shrink-0 rounded-2xl text-muted-foreground"
+            className="ml-auto size-11 shrink-0 text-muted-foreground"
             aria-expanded
             onClick={onCollapse}
         >
@@ -174,10 +169,10 @@ export default function TodayPanel({
                 </div>
                 <p className="text-sm text-muted-foreground">{t('empty.description')}</p>
                 <div className="flex flex-wrap gap-2.5 pt-4">
-                    <Button type="button" className="h-11 rounded-2xl px-5" onClick={onGenerateFlashcards}>
+                    <Button type="button" className="h-11 px-5" onClick={onGenerateFlashcards}>
                         {t('empty.generateFlashcards')}
                     </Button>
-                    <Button type="button" variant="outline" className="h-11 rounded-2xl px-5" onClick={onTakeQuiz}>
+                    <Button type="button" variant="outline" className="h-11 px-5" onClick={onTakeQuiz}>
                         {t('empty.takeQuiz')}
                     </Button>
                 </div>

@@ -90,7 +90,7 @@ export default function LessonChat() {
                     <Button
                         type="button"
                         variant="outline"
-                        className="h-11 rounded-2xl px-4 text-[13px] text-muted-foreground"
+                        className="h-11 px-4 text-[13px] text-muted-foreground"
                         disabled={streaming}
                         onClick={() => void store.clear()}
                     >
@@ -112,7 +112,7 @@ export default function LessonChat() {
             {load === 'error' && (
                 <div className="flex flex-wrap items-center gap-3 py-2" role="alert">
                     <span className="text-sm text-muted-foreground">{t('loadError')}</span>
-                    <Button variant="outline" className="h-11 rounded-2xl px-5" onClick={() => void store.load()}>
+                    <Button variant="outline" className="h-11 px-5" onClick={() => void store.load()}>
                         {t('retry')}
                     </Button>
                 </div>
@@ -147,7 +147,7 @@ export default function LessonChat() {
                                     <div className="flex flex-wrap gap-2.5">
                                         <Button
                                             variant="outline"
-                                            className="h-11 rounded-2xl px-5"
+                                            className="h-11 px-5"
                                             onClick={() => void store.retry()}
                                         >
                                             {t('retry')}
@@ -155,7 +155,7 @@ export default function LessonChat() {
                                         {pending.error.code === 'signin_required' && (
                                             <Button
                                                 variant="outline"
-                                                className="h-11 rounded-2xl px-5"
+                                                className="h-11 px-5"
                                                 onClick={() => router.push(ROUTES.SETTING_PROVIDERS)}
                                             >
                                                 {tStream('signinAction')}
@@ -190,7 +190,7 @@ export default function LessonChat() {
                                             key={prompt}
                                             type="button"
                                             variant="outline"
-                                            className="h-11 rounded-2xl px-4"
+                                            className="h-11 px-4"
                                             onClick={() => ask(t(`prompts.${prompt}.question`))}
                                         >
                                             {t(`prompts.${prompt}.label`)}
@@ -205,7 +205,7 @@ export default function LessonChat() {
                             <p className="pb-3 text-sm text-muted-foreground">{t('connect.message')}</p>
                             <Button
                                 variant="outline"
-                                className="h-11 rounded-2xl px-5"
+                                className="h-11 px-5"
                                 onClick={() => router.push(ROUTES.SETTING_PROVIDERS)}
                             >
                                 {t('connect.action')}

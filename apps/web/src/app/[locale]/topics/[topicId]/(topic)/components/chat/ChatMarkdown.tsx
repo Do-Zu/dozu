@@ -15,7 +15,7 @@ export interface IChatMarkdownProps {
 }
 
 const CHIP =
-    'mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-info-soft px-2 py-0.5 align-baseline text-xs font-medium text-info-soft-foreground hover:underline';
+    'mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-info-soft px-2 py-0.5 align-baseline text-xs font-medium text-info-soft-foreground hover:underline';
 
 /** A chat reply. Its citations are buttons that take the learner to that place of the lesson. */
 export default function ChatMarkdown({ text, sourceKind, onSeek, onGoToPage }: IChatMarkdownProps) {

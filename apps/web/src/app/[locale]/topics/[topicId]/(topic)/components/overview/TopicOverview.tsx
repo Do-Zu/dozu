@@ -96,7 +96,7 @@ export default function TopicOverview() {
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="-mt-3 size-11 shrink-0 rounded-2xl"
+                        className="-mt-3 size-11 shrink-0"
                         onClick={handleUpdateModalOpen}
                     >
                         <SquarePen className="size-[18px] text-muted-foreground" />
@@ -121,7 +121,7 @@ export default function TopicOverview() {
             {lessonToday.status === 'error' && (
                 <div className="flex flex-wrap items-center gap-3 rounded-xl border p-4" role="alert">
                     <span className="text-sm text-muted-foreground">{tOverview('today.loadError')}</span>
-                    <Button variant="outline" className="h-11 rounded-2xl px-5" onClick={reloadLessonToday}>
+                    <Button variant="outline" className="h-11 px-5" onClick={reloadLessonToday}>
                         {tOverview('today.retry')}
                     </Button>
                 </div>
