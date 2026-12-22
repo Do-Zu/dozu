@@ -57,7 +57,7 @@ Replaces the four Flashcard Stats blocks.
 ## Look
 
 - Colour shows status only: grey not started or optional, amber to do today, green done, red overdue. Every status also has a text label or icon.
-- Start buttons in task rows have 16px corners, everywhere they appear. Other buttons keep 8px.
+- Buttons on the Overview have 16px corners (rounded-2xl), Start buttons included.
 - The app has no success or warning tokens yet; add them, with light and dark values. The canvas shows light only.
 - Desktop only (the lesson screen has no mobile layout). Strings in English and Vietnamese.
 

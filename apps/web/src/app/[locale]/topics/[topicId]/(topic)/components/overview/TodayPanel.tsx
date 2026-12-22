@@ -55,7 +55,7 @@ function IconChip({ kind, tone }: { kind: TodayTaskKind; tone: 'warning' | 'succ
 }
 
 function StartButton({ highlighted, onClick, label }: { highlighted: boolean; onClick: () => void; label: string }) {
-    // Start buttons in task rows have 16px corners (rounded-2xl) everywhere; other buttons keep 8px (rounded-lg).
+    // Every button on the Overview has 16px corners (rounded-2xl).
     return (
         <Button
             type="button"
@@ -84,10 +84,10 @@ export default function TodayPanel({ today, now, onStart, onGenerateFlashcards, 
                 </h2>
                 <p className="text-sm text-muted-foreground">{t('empty.description')}</p>
                 <div className="flex flex-wrap gap-2.5 pt-4">
-                    <Button type="button" className="h-11 rounded-lg px-5" onClick={onGenerateFlashcards}>
+                    <Button type="button" className="h-11 rounded-2xl px-5" onClick={onGenerateFlashcards}>
                         {t('empty.generateFlashcards')}
                     </Button>
-                    <Button type="button" variant="outline" className="h-11 rounded-lg px-5" onClick={onTakeQuiz}>
+                    <Button type="button" variant="outline" className="h-11 rounded-2xl px-5" onClick={onTakeQuiz}>
                         {t('empty.takeQuiz')}
                     </Button>
                 </div>
