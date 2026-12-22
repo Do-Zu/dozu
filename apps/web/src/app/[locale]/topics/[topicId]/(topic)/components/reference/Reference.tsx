@@ -313,7 +313,7 @@ interface ReferenceItemProps {
     onClose: () => void;
 }
 
-const ReferenceItem = memo(({ item, isShowMore = true, onClose, triggerShowMore }: ReferenceItemProps) => {
+const ReferenceItem = memo(function ReferenceItem({ item, isShowMore = true, onClose, triggerShowMore }: ReferenceItemProps) {
     const { learningMaterial } = useTopicWorkspace();
 
     if (learningMaterial?.type === EnumLearningMaterial.file) {
