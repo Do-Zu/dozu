@@ -18,9 +18,9 @@ export const NEW_CARDS_DISPLAY_LIMIT = 20;
 
 export interface ILessonTodayInput {
     now: Date;
-    /** Every flashcard in the lesson, tracked or not. A card with no row counts as new. */
-    flashcardTotal: number;
-    /** Tracking rows of type 'flashcard' for this learner and lesson. */
+    /** Ids of every flashcard in the lesson, tracked or not. A card with no row counts as new. */
+    flashcardIds: number[];
+    /** Tracking rows of type 'flashcard' for this learner and lesson. Rows of deleted cards are ignored. */
     flashcardRows: ITrackingRow[];
     /** Ids of every question in the lesson. */
     questionIds: number[];
@@ -89,8 +89,17 @@ function isServedNow(row: ITrackingRow, now: Date): boolean {
     return new Date(row.nextReview).getTime() <= studyCutoff(now).getTime();
 }
 
-export function getFlashcardProgress(input: Pick<ILessonTodayInput, 'now' | 'flashcardTotal' | 'flashcardRows'>): IFlashcardProgress {
-    const { now, flashcardTotal, flashcardRows } = input;
+/** Keeps the rows of items that still exist: a tracking row can outlive its card or question. */
+function liveRows(rows: ITrackingRow[], ids: number[]): ITrackingRow[] {
+    const idSet = new Set(ids);
+    return rows.filter((row) => idSet.has(row.itemId));
+}
+
+export function getFlashcardProgress(
+    input: Pick<ILessonTodayInput, 'now' | 'flashcardIds' | 'flashcardRows'>,
+): IFlashcardProgress {
+    const { now, flashcardIds } = input;
+    const flashcardRows = liveRows(input.flashcardRows, flashcardIds);
     let reviewed = 0;
     let due = 0;
     let started = 0;
@@ -100,19 +109,17 @@ export function getFlashcardProgress(input: Pick<ILessonTodayInput, 'now' | 'fla
         if (isServedNow(row, now)) due++;
         else reviewed++;
     }
-    const total = Math.max(flashcardTotal, flashcardRows.length);
+    const total = flashcardIds.length;
     return { total, reviewed, due, notStarted: total - started };
 }
 
 export function computeLessonToday(input: ILessonTodayInput): ILessonToday {
-    const { now, questionIds, questionRows } = input;
-    const flashcardRows = input.flashcardRows;
+    const { now, questionIds, flashcardIds } = input;
     const today = startOfDay(now);
     const tomorrow = startOfNextDay(now);
-    const flashcardTotal = Math.max(input.flashcardTotal, flashcardRows.length);
-    const questionIdSet = new Set(questionIds);
-    // A row can outlive its question, so only rows of questions that still exist count.
-    const liveQuestionRows = questionRows.filter((row) => questionIdSet.has(row.itemId));
+    const flashcardTotal = flashcardIds.length;
+    const flashcardRows = liveRows(input.flashcardRows, flashcardIds);
+    const liveQuestionRows = liveRows(input.questionRows, questionIds);
 
     let flashcardsDue = 0;
     let flashcardsOverdue = 0;

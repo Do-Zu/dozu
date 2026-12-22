@@ -40,6 +40,12 @@
             "due": "{count} đến hạn",
             "notStarted": "{count} chưa học",
             "lastQuiz": "Quiz gần nhất {correct}/{total}"
+        },
+        "quizStart": {
+            "name": "Câu hỏi đến hạn - {time}",
+            "description": "Các câu hỏi đến hạn ôn ({count}).",
+            "noneDue": "Hiện chưa có câu hỏi nào đến hạn.",
+            "failed": "Không thể bắt đầu quiz."
         }
     }
 }

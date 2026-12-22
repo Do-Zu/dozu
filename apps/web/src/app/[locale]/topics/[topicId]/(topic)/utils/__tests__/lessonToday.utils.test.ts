@@ -21,12 +21,19 @@ const card = (status: string, nextReview: string, lastReviewed: string | null = 
 const question = (status: string, nextReview: string, lastReviewed: string | null = null) =>
     row('question', status, nextReview, lastReviewed);
 
-function lesson(cards: ITrackingRow[], questions: ITrackingRow[] = [], extra: { untracked?: number; unanswered?: number } = {}) {
+function lesson(
+    cards: ITrackingRow[],
+    questions: ITrackingRow[] = [],
+    extra: { untracked?: number; unanswered?: number } = {},
+) {
     return computeLessonToday({
         now,
-        flashcardTotal: cards.length + (extra.untracked ?? 0),
+        flashcardIds: [...cards.map((c) => c.itemId), ...Array.from({ length: extra.untracked ?? 0 }, () => nextId++)],
         flashcardRows: cards,
-        questionIds: [...questions.map((q) => q.itemId), ...Array.from({ length: extra.unanswered ?? 0 }, () => nextId++)],
+        questionIds: [
+            ...questions.map((q) => q.itemId),
+            ...Array.from({ length: extra.unanswered ?? 0 }, () => nextId++),
+        ],
         questionRows: questions,
     });
 }
@@ -67,7 +74,11 @@ describe('flashcards due', () => {
     });
 
     it('counts cards due later today separately, and not cards due tomorrow', () => {
-        const result = lesson([card('review', at(22, 18, 0)), card('review', at(22, 23, 59)), card('review', at(23, 0, 0))]);
+        const result = lesson([
+            card('review', at(22, 18, 0)),
+            card('review', at(22, 23, 59)),
+            card('review', at(23, 0, 0)),
+        ]);
         expect(task(result, 'flashcardReview')?.count).toBe(0);
         expect(result.laterToday).toBe(2);
     });
@@ -78,12 +89,28 @@ describe('cards that were never opened', () => {
         const result = lesson([], [], { untracked: 5 });
         expect(result.hasFlashcards).toBe(true);
         expect(task(result, 'newCards')?.count).toBe(5);
-        expect(getFlashcardProgress({ now, flashcardTotal: 5, flashcardRows: [] })).toEqual({
+        expect(getFlashcardProgress({ now, flashcardIds: [1, 2, 3, 4, 5], flashcardRows: [] })).toEqual({
             total: 5,
             reviewed: 0,
             due: 0,
             notStarted: 5,
         });
+    });
+});
+
+describe('cards that were deleted', () => {
+    it('ignores tracking rows whose card no longer exists', () => {
+        const kept = card('review', at(21));
+        const deleted = card('review', at(20));
+        const input = {
+            now,
+            flashcardIds: [kept.itemId],
+            flashcardRows: [kept, deleted],
+            questionIds: [],
+            questionRows: [],
+        };
+        expect(task(computeLessonToday(input), 'flashcardReview')?.count).toBe(1);
+        expect(getFlashcardProgress(input)).toEqual({ total: 1, reviewed: 0, due: 1, notStarted: 0 });
     });
 });
 
@@ -104,12 +131,15 @@ describe('new cards', () => {
 
 describe('quiz questions', () => {
     it('counts answered questions due now whatever their status', () => {
-        const result = lesson([], [
-            question('review', at(22, 9, 0)),
-            question('learning', at(22, 9, 30)),
-            question('relearning', at(21, 8, 0)),
-            question('review', at(22, 10, 5)),
-        ]);
+        const result = lesson(
+            [],
+            [
+                question('review', at(22, 9, 0)),
+                question('learning', at(22, 9, 30)),
+                question('relearning', at(21, 8, 0)),
+                question('review', at(22, 10, 5)),
+            ],
+        );
         const quiz = task(result, 'quizDue');
         expect(quiz?.count).toBe(3);
         expect(quiz?.overdue).toBe(1);
@@ -127,7 +157,7 @@ describe('quiz questions', () => {
         const orphan = question('review', at(20));
         const result = computeLessonToday({
             now,
-            flashcardTotal: 0,
+            flashcardIds: [],
             flashcardRows: [],
             questionIds: [orphan.itemId + 100],
             questionRows: [orphan],
@@ -168,18 +198,15 @@ describe('done', () => {
 
 describe('flashcard progress', () => {
     it('splits the lesson into reviewed, due and not started', () => {
-        const progress = getFlashcardProgress({
-            now,
-            flashcardTotal: 6,
-            flashcardRows: [
-                card('review', at(25)),
-                card('learning', at(22, 18, 0)),
-                card('review', at(21)),
-                card('relearning', at(22, 10, 10)),
-                card('new', at(22, 9, 0)),
-                card('new', at(22, 9, 0)),
-            ],
-        });
+        const rows = [
+            card('review', at(25)),
+            card('learning', at(22, 18, 0)),
+            card('review', at(21)),
+            card('relearning', at(22, 10, 10)),
+            card('new', at(22, 9, 0)),
+            card('new', at(22, 9, 0)),
+        ];
+        const progress = getFlashcardProgress({ now, flashcardIds: rows.map((r) => r.itemId), flashcardRows: rows });
         expect(progress).toEqual({ total: 6, reviewed: 2, due: 2, notStarted: 2 });
         expect(progress.reviewed + progress.due + progress.notStarted).toBe(progress.total);
     });
