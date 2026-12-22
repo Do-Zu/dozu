@@ -85,7 +85,6 @@ export const getAllChildrenOfANodeController = async (req: Request, res: Respons
         const getAllChildNodeIdAndSelf = (result: Array<string> = [], edges: any, nodeId: string) => {
             // const result = [];
             result.push(nodeId);
-            const childreNodeIds = [];
             for (let edge of edges) {
                 if (edge.source === nodeId) {
                     getAllChildNodeIdAndSelf(result, edges, edge.target);

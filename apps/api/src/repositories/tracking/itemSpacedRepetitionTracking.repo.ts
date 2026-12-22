@@ -1,7 +1,7 @@
 import db, { Transaction } from '@/libs/drizzleClient.lib';
 import { IItemType, itemSpacedRepetitionTrackingTable } from '@/models';
 import { ICreateTrackingRecord } from '@/types/tracking/itemSpacedRepetitionTracking.type';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 class ItemSpacedRepetitionTrackingRepo {
     public async initializeTrackingRecords(data: ICreateTrackingRecord[], tx?: Transaction): Promise<void> {

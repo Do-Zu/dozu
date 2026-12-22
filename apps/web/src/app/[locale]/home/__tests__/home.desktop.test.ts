@@ -21,6 +21,8 @@ describe('the Desktop App home', () => {
         vi.stubEnv('NEXT_PUBLIC_DOZU_TARGET', 'desktop');
         const { AuthProvider } = await import('@/contexts/auth/AuthContext');
         const { default: Home } = await import('../page');
+        // React's server renderer, not Testing Library's render: nothing is mounted that would need cleaning up
+        // eslint-disable-next-line testing-library/no-render-in-lifecycle
         html = renderToStaticMarkup(createElement(AuthProvider, null, createElement(Home)));
     });
 

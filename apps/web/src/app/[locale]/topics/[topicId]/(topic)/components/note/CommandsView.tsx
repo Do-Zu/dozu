@@ -39,7 +39,7 @@ export type ItemProps = ItemBaseProps | ImageItemProps;
 export const itemTypes: ItemTypeEnum[] = Object.values(ItemTypeEnum);
 
 // forwardRef to pass ref from parent component to child component
-const CommandsView = forwardRef<CommandsViewRef, SuggestionProps<ItemProps, any>>(({ items, command, editor }, ref) => {
+const CommandsView = forwardRef<CommandsViewRef, SuggestionProps<ItemProps, any>>(function CommandsView({ items, command, editor }, ref) {
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const itemRefs = useRef(new Map<number, HTMLDivElement | null>());
     const [selectedGroup, setSelectedGroup] = useState<ItemType | null>(null);

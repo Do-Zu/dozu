@@ -1,4 +1,4 @@
-import { BadRequest, DatabaseError, NotFoundError } from '@/core/error';
+import { BadRequest, DatabaseError } from '@/core/error';
 import { handleRepositoryDemo, handleInsertDemo as insertRepo } from '@/repositories/demo.repo';
 
 export const handleServiceDemo = async (_param: any) => {

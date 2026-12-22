@@ -31,7 +31,7 @@ const edgeTypes = {
     floating: FloatingEdge,
 };
 
-export default function page() {
+export default function Page() {
     const { resolvedTheme } = useTheme();
     const colorMode = resolvedTheme as ColorMode;
     const router = useRouter();

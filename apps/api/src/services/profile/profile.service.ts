@@ -224,15 +224,13 @@ class ProfileService {
       }
 
       // Process each topic/lesson
-      for (const [topicId, topicProgress] of progressByTopic) {
+      for (const [, topicProgress] of progressByTopic) {
         const flashcards = topicProgress.filter(p => p.contentType === ContentType.FLASHCARD);
         const quizzes = topicProgress.filter(p => p.contentType === ContentType.QUIZ);
-        const topics = topicProgress.filter(p => p.contentType === ContentType.TOPIC);
         
         // Count individual completions
         const completedFlashcards = flashcards.filter(p => p.status === 'completed');
         const completedQuizzes = quizzes.filter(p => p.status === 'completed');
-        const completedTopics = topics.filter(p => p.status === 'completed');
         
         // Add to individual counters
         totalFlashcardsCompleted += completedFlashcards.length;

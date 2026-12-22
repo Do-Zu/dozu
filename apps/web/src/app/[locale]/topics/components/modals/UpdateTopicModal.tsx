@@ -18,10 +18,19 @@ interface Props {
     loading?: boolean;
 }
 
-export function UpdateTopicModal({ isOpen, setIsOpen, topic, onSubmit, loading }: Props) {
-    if (!topic) {
-        return null;
-    }
+export function UpdateTopicModal(props: Props) {
+    // the hooks live in a component of their own, so that none of them comes after an early return
+    if (!props.topic) return null;
+    return <UpdateTopicModalContent {...props} topic={props.topic} />;
+}
+
+function UpdateTopicModalContent({
+    isOpen,
+    setIsOpen,
+    topic,
+    onSubmit,
+    loading,
+}: Props & { topic: NonNullable<Props['topic']> }) {
     const tCommon = useTranslations('common');
     const tTopic = useTranslations('topic');
     const { topicId, name: nameSelected, description: descriptionSelected, imageUrl: imageUrlSelected } = topic;

@@ -11,8 +11,8 @@ import { and, eq, inArray, sql, SQL } from 'drizzle-orm';
 import db from '@/libs/drizzleClient.lib';
 import { NodeStat } from '@/types/mindmap/nodeStat.type';
 
-export const getSingleNodeService = async (topicId: number, nodeId: string) => {
-    const mindmap = await getMindmapByTopicId(topicId);
+export const getSingleNodeService = async (topicId: number, _nodeId: string) => {
+    await getMindmapByTopicId(topicId);
     return {};
 };
 

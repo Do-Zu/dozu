@@ -10,8 +10,8 @@ interface Props {
 
 export default function BackButton(props: Props) {
     const tCommon = useTranslations('common');
-    let { router } = props;
-    if (!router) router = useRouter();
+    const nextRouter = useRouter();
+    const router = props.router ?? nextRouter;
 
     function handleBackClick() {
         router?.back();
