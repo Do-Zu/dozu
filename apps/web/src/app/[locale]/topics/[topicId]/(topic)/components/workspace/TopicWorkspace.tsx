@@ -4,7 +4,7 @@ import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Maximize, Minimize } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import { TopicWorkspaceTabValue } from '../../types';
 import LearningMaterial from '../material/LearningMaterial';
 import { ITopic } from '@/app/[locale]/topics/types/topic.type';
@@ -14,6 +14,7 @@ import topicService from '@/services/topic/topic.service';
 import { isEmpty } from '@/utils';
 import flashcardUtils from '../../utils/flashcard.utils';
 import { ActiveDot } from '../ui/ActiveDot';
+import { FitTabTrigger } from '../ui/FitTabTrigger';
 import {
     clearHiddenNodes,
     clearNodeSelection,
@@ -108,30 +109,25 @@ export default function TopicWorkspace(): JSX.Element {
                 <ResizablePanel defaultSize={65} minSize={35} className={isPdfViewerFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full min-h-0 flex-col overflow-hidden">
                         <Tabs value={tab} onValueChange={handleTabChange} className="flex min-h-0 flex-1 flex-col">
-                            <div className="flex shrink-0 items-center justify-between px-6 py-4">
+                            {/* a narrow panel gives the tabs a row of their own, then drops their icons or labels */}
+                            <div className="relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-4 [container-type:inline-size]">
                                 <div className="flex items-center gap-2">
                                     <ScheduleDialog />
                                     <Pomodoro className="mx-0" />
                                 </div>
 
-                                <div className="flex flex-1 justify-center px-4">
-                                    <TabsList
-                                        className="w-full max-w-4xl rounded-2xl"
-                                        style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
-                                        }}
-                                    >
+                                <div className="order-last flex min-w-0 basis-full justify-center [@container(min-width:640px)]:order-none [@container(min-width:640px)]:grow [@container(min-width:640px)]:basis-0">
+                                    <TabsList className="flex w-full max-w-4xl rounded-2xl [container-type:inline-size]">
                                         {tabs.map((t) => (
-                                            <TabsTrigger
+                                            <FitTabTrigger
                                                 key={t.value}
                                                 value={t.value}
-                                                className="flex items-center gap-2 rounded-2xl text-sm"
+                                                label={t.label}
+                                                icon={t.icon}
+                                                active={tab === t.value}
                                             >
                                                 {tab === t.value && <ActiveDot isActive />}
-                                                {t.icon}
-                                                <span className="whitespace-nowrap">{t.label}</span>
-                                            </TabsTrigger>
+                                            </FitTabTrigger>
                                         ))}
                                     </TabsList>
                                 </div>
