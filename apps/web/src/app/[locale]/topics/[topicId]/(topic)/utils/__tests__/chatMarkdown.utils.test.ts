@@ -31,7 +31,13 @@ describe('parseInline', () => {
 
     it('reads bold, italic and code, with a citation inside bold', () => {
         expect(parseInline('**caps [00:05]** *very* `x*y`', 'video')).toEqual([
-            { type: 'bold', children: [{ type: 'text', text: 'caps ' }, { type: 'time', seconds: 5, label: '00:05' }] },
+            {
+                type: 'bold',
+                children: [
+                    { type: 'text', text: 'caps ' },
+                    { type: 'time', seconds: 5, label: '00:05' },
+                ],
+            },
             { type: 'text', text: ' ' },
             { type: 'italic', children: [{ type: 'text', text: 'very' }] },
             { type: 'text', text: ' ' },

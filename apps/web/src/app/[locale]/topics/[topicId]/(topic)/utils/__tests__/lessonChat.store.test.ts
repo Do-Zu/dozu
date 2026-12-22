@@ -56,7 +56,11 @@ describe('createLessonChatStore', () => {
         server.write({ status: 'connected', data: 'It is ' });
         await tick();
 
-        expect(store.getState().pending).toMatchObject({ question: 'What is stress?', answer: 'It is ', status: 'streaming' });
+        expect(store.getState().pending).toMatchObject({
+            question: 'What is stress?',
+            answer: 'It is ',
+            status: 'streaming',
+        });
         expect(JSON.parse(server.calls[0][1]!.body as string)).toEqual({ message: 'What is stress?', position: 221 });
 
         server.write({ status: 'connected', data: 'a response.' });
