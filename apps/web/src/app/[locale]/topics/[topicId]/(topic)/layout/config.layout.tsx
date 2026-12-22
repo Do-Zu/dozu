@@ -10,23 +10,23 @@ import { FileSpreadsheet, Layers, ListChecks, Network, NotebookText } from 'luci
 export const TOPIC_WORKSPACE_TABS: TabConfig[] = [
     {
         value: 'overview',
-        label: 'Overview',
+        labelKey: 'overview',
         component: OverViewTab,
         icon: <FileSpreadsheet className="size-4" />,
     },
     {
         value: METHOD_LEARNING.MINDMAP,
-        label: 'Mindmap',
+        labelKey: 'mindmap',
         component: MindMapTab,
         icon: <Network className="size-4" />,
     },
     {
         value: METHOD_LEARNING.FLASHCARD,
-        label: 'Flashcards',
+        labelKey: 'flashcards',
         component: FlashCardTab,
         icon: <Layers className="size-4" />,
     },
-    { value: METHOD_LEARNING.QUIZ, label: 'Quiz', component: QuizTab, icon: <ListChecks className="size-4" /> },
+    { value: METHOD_LEARNING.QUIZ, labelKey: 'quiz', component: QuizTab, icon: <ListChecks className="size-4" /> },
 
-    { value: 'note', label: 'Note', component: NoteTab, icon: <NotebookText className="size-4" /> },
+    { value: 'note', labelKey: 'note', component: NoteTab, icon: <NotebookText className="size-4" /> },
 ];
