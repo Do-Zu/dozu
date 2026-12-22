@@ -32,6 +32,13 @@ const createFetchJson =
     };
 
 /**
+ * Models that cannot hold a conversation: embeddings, speech, image and video, moderation, ranking and the old
+ * completion-only ones. Matched by name, as most Providers say nothing else about a model.
+ */
+const CANNOT_CHAT =
+    /embed|(^|[-_/:.])(tts|whisper|transcribe|audio|realtime|dall-e|image|imagen|sora|moderation|rerank|reranker|davinci|babbage|bge|minilm)($|[-_/:.])/i;
+
+/**
  * Asks a Provider which models it offers, as its definition knows how. Used when a connection is added or tested, so a
  * mistyped key or address shows at once. The key is sent only to that Provider and never put in an error.
  */
@@ -41,8 +48,9 @@ export async function listProviderModels(
 ): Promise<ProviderModel[]> {
     const provider = providerFor(connection.kind);
     const apiKey = await secretOf(connection);
-    return provider.listModels(
+    const models = await provider.listModels(
         { connectionId: connection.id, baseUrl: connection.baseUrl, apiKey },
         createFetchJson(fetchImpl)
     );
+    return models.filter(model => !CANNOT_CHAT.test(model.id));
 }
