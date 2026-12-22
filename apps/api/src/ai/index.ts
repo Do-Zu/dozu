@@ -1,3 +1,4 @@
+import { streamErrorCodeOf } from './errors';
 import { createLlmClient } from './llmClient';
 import { createEmptyProviderResolver } from './providerResolver';
 import type { ProviderResolver } from './types';
@@ -32,6 +33,14 @@ export function setProviderResolver(resolver: ProviderResolver): void {
 /** Every connection with its models, for the screen where the Learner chooses a model. */
 export function listConnectionModels() {
     return current.listModels();
+}
+
+/** Whether a default Provider and model are set up to answer with. Asks no Provider. */
+export function hasDefaultModel(): Promise<boolean> {
+    return current.resolve().then(
+        () => true,
+        (error: unknown) => streamErrorCodeOf(error) !== 'no_provider'
+    );
 }
 
 export const llmClient = createLlmClient({

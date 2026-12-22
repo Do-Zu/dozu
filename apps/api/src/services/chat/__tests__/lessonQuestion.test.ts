@@ -1,4 +1,3 @@
-/* eslint-disable no-undef */
 import { ProviderError } from '@/ai/errors';
 import { understandQuestion } from '../lessonQuestion';
 
