@@ -7,7 +7,8 @@ import { UserTrackingProvider } from '@/contexts/tracking/UserTrackingContext';
 import flashcardUtils from '../../utils/flashcard.utils';
 import FlashcardSettings from './settings/FlashcardSettings';
 import TopicFlashcardsEdit from './edit/TopicFlashcardsEdit';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
+import { FitTabTrigger } from '../ui/FitTabTrigger';
 import GamesContent from '../games/GamesContent';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import TopicFlashcardsBrowse from './browse/TopicFlashcardsBrowse';
@@ -28,11 +29,11 @@ export default function FlashcardContent() {
     );
 
     const itemIcons: { item: FlashcardTab; icon: JSX.Element }[] = [
-        { item: 'browse', icon: <LayoutGrid className="mr-2 size-4" /> },
-        { item: 'learning', icon: <GraduationCap className="mr-2 size-4" /> },
-        { item: 'edit', icon: <Edit className="mr-2 size-4" /> },
-        { item: 'settings', icon: <Settings className="mr-2 size-4" /> },
-        { item: 'games', icon: <Gamepad2 className="mr-2 size-4" /> },
+        { item: 'browse', icon: <LayoutGrid className="size-4" /> },
+        { item: 'learning', icon: <GraduationCap className="size-4" /> },
+        { item: 'edit', icon: <Edit className="size-4" /> },
+        { item: 'settings', icon: <Settings className="size-4" /> },
+        { item: 'games', icon: <Gamepad2 className="size-4" /> },
     ];
 
     const { flashcardTab, setFlashcardTab } = useTopicWorkspace();
@@ -45,22 +46,16 @@ export default function FlashcardContent() {
     return (
         <div className="flex size-full flex-col">
             <Tabs value={flashcardTab} onValueChange={handleModeSelect} className="flex size-full flex-col">
-                <div className="flex justify-center">
-                    <TabsList
-                        className="grid w-[70%] rounded-2xl p-1"
-                        style={{
-                            gridTemplateColumns: `repeat(${availableFlashcardTabs.length}, minmax(0, 1fr))`,
-                        }}
-                    >
+                <div className="flex justify-center [container-type:inline-size]">
+                    <TabsList className="flex w-full rounded-2xl p-1 [container-type:inline-size] [@container(min-width:760px)]:w-[70%]">
                         {availableFlashcardTabs.map((item) => (
-                            <TabsTrigger
+                            <FitTabTrigger
                                 key={item}
                                 value={item}
-                                className="flex items-center justify-center gap-2 rounded-2xl"
-                            >
-                                {itemIcons.find((e) => e.item === item)?.icon}
-                                <span className="whitespace-nowrap">{flashcardUtils.getDisplayModeName(item)}</span>
-                            </TabsTrigger>
+                                label={flashcardUtils.getDisplayModeName(item)}
+                                icon={itemIcons.find((e) => e.item === item)?.icon}
+                                active={flashcardTab === item}
+                            />
                         ))}
                     </TabsList>
                 </div>
