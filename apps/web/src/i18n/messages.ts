@@ -36,6 +36,7 @@ export async function getMessages(locale: string) {
         ...(await import(`../../messages/${locale}/ankiSetting.json`)).default,
         ...(await import(`../../messages/${locale}/feedback.json`)).default,
         ...(await import(`../../messages/${locale}/quizOnboarding.json`)).default,
+        ...(await import(`../../messages/${locale}/quiz.json`)).default,
         ...(await import(`../../messages/${locale}/providers.json`)).default,
         ...(await import(`../../messages/${locale}/lessonOverview.json`)).default,
     };
