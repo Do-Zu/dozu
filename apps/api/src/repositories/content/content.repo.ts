@@ -1,5 +1,4 @@
 
-import db from '@/libs/drizzleClient.lib';
 
 /**
  * Repository for Content data access operations

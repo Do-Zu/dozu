@@ -3,7 +3,6 @@ import pointsService from '@/services/gamification/points.service';
 import { POINT_RULES, STREAK_BONUS } from '@/models/gamification/points.model';
 import { 
   getStartOfDayInTimezone, 
-  getYesterdayInTimezone, 
   isTodayInTimezone, 
   isYesterdayInTimezone,
   getUserTimezone 
@@ -41,7 +40,6 @@ class StreakService {
     
     // Calculate timezone-aware dates
     const today = getStartOfDayInTimezone(userTimezone);
-    const yesterday = getYesterdayInTimezone(userTimezone);
 
     // The Learner's streak lives on their users row
     const streak = await this.streakRepo.getUserStreak(userId);

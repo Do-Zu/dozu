@@ -112,7 +112,7 @@ export class WebSocketService {
    * Hook method for child classes to handle socket disconnect
    * Override this in child classes to implement custom cleanup logic
    */
-  protected onSocketDisconnect(socket: Socket): void {
+  protected onSocketDisconnect(_socket: Socket): void {
     // Override in child classes
   }
 

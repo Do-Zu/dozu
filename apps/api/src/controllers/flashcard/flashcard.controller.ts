@@ -14,13 +14,11 @@ import {
 import logger from '@/utils/logger';
 import { Request, Response } from 'express';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
-import { TimeUnit } from '@/utils/date';
 import requestHelper from '@/core/request/request.helper';
 import unsplashLib, { IUnspashImage } from '@/libs/unsplash.lib';
 import AnkiService, {
     IAnkiCard,
     IAnkiRating,
-    learnAheadLimit,
 } from '@/services/spaced-repetition-system/super-memo-2/anki.service';
 import ankiSettingService from '@/services/anki-setting/ankiSetting.service';
 import AnkiScheduler from '@/services/spaced-repetition-system/super-memo-2/anki/implementation/anki-scheduler';
