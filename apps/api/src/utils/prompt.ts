@@ -23,7 +23,8 @@ export type TYPE_PROMPT =
     | 'FEYNMAN_QUESTION'
     | 'FEYNMAN_REVIEW'
     | 'SHORT_SUMMARY'
-    | 'MULTI_NODE_FLASHCARD';
+    | 'MULTI_NODE_FLASHCARD'
+    | 'LESSON_CHAT';
 
 /** The generation type a request names (`flashcard`, `mind map`...) to the type the prompts and schemas know. */
 const PROMPT_TYPE_BY_REQUEST_TYPE: Record<string, TYPE_PROMPT> = {
