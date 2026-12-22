@@ -18,10 +18,19 @@ export type ChatBlock =
     | { type: 'code'; text: string };
 
 const GENERAL = /^(\*\*|__)?\s*\[general\]\s*(\*\*|__)?:?\s*/i;
-const INLINE = /(\*\*[^*\n]+(?:\*(?!\*)[^*\n]*)*\*\*|`[^`\n]+`|\*(?![\s*])[^*\n]*[^\s*]\*|\[[^\[\]\n]{1,80}\])/;
+const INLINE = /(\*\*[^*\n]+(?:\*(?!\*)[^*\n]*)*\*\*|`[^`\n]+`|\*(?![\s*])[^*\n]*[^\s*]\*|\[[^[\]\n]{1,80}\])/;
 const TIME = String.raw`(?:\d{1,2}:)?\d{1,2}:[0-5]\d`;
 const TIME_PART = new RegExp(String.raw`^(${TIME})(?:\s*[-–]\s*${TIME})?$`);
 const PAGE_PART = /^(?:p{1,2}\.?|page|pages|trang)?\s*(\d{1,5})(?:\s*[-–]\s*\d{1,5})?$/i;
+
+/** `03:28`, or `1:02:03` past an hour, as the replies cite them. */
+export function formatVideoTime(seconds: number): string {
+    const total = Math.max(0, Math.floor(seconds));
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const hours = Math.floor(total / 3600);
+    const rest = `${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+    return hours > 0 ? `${hours}:${rest}` : rest;
+}
 
 const secondsOf = (time: string) => time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 

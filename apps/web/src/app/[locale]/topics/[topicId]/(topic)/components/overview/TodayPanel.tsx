@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Layers, ListChecks, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Layers, ListChecks, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,8 @@ export interface ITodayPanelProps {
     onStart: (kind: TodayTaskKind) => void;
     onGenerateFlashcards: () => void;
     onTakeQuiz: () => void;
+    /** Given while a conversation is open: the panel can be folded back to one line. */
+    onCollapse?: () => void;
 }
 
 const TASK_ICONS: Record<TodayTaskKind, typeof Layers> = {
@@ -72,16 +74,104 @@ function Row({ children }: { children: React.ReactNode }) {
     return <div className="flex flex-wrap items-center gap-3 border-t py-2.5">{children}</div>;
 }
 
-export default function TodayPanel({ today, now, onStart, onGenerateFlashcards, onTakeQuiz }: ITodayPanelProps) {
+/** The one task with the highlighted Start: the first unfinished required one. Optional work never is. */
+const firstUnfinishedRequired = (today: ILessonToday): ITodayTask | undefined =>
+    today.tasks.find((task) => !task.optional && !task.finished);
+
+function useTaskLabel() {
+    const t = useTranslations('lessonOverview.today');
+    return (task: ITodayTask): string => {
+        if (task.kind === 'flashcardReview') return t('tasks.reviewFlashcards', { count: task.count });
+        if (task.kind === 'quizDue') return t('tasks.answerQuiz', { count: task.count });
+        return t('tasks.learnNew', { count: task.count });
+    };
+}
+
+/** Today on one line, so that a conversation has the room. */
+export function TodayStrip({
+    today,
+    onStart,
+    onExpand,
+}: {
+    today: ILessonToday;
+    onStart: (kind: TodayTaskKind) => void;
+    onExpand: () => void;
+}) {
+    const t = useTranslations('lessonOverview.today');
+    const taskLabel = useTaskLabel();
+    const next = firstUnfinishedRequired(today);
+    const summary = {
+        todo: () => t('toDo', { count: today.todoCount }),
+        done: () => t('allCaughtUp'),
+        idle: () => t('nothingDue'),
+        empty: () => t('empty.title'),
+    }[today.state]();
+
+    return (
+        <section className="flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2.5 text-sm">
+            <span
+                aria-hidden
+                className={cn(
+                    'size-2.5 shrink-0 rounded-full',
+                    today.state === 'todo' && 'bg-warning',
+                    today.state === 'done' && 'bg-success',
+                    (today.state === 'idle' || today.state === 'empty') && 'bg-muted-foreground/40',
+                )}
+            />
+            <h2 className="font-semibold">{t('collapsed', { summary })}</h2>
+            {next && <span className="text-muted-foreground">{taskLabel(next)}</span>}
+            <span className="flex-1" />
+            {next && <StartButton highlighted onClick={() => onStart(next.kind)} label={t('start')} />}
+            <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-11 shrink-0 rounded-2xl text-muted-foreground"
+                aria-expanded={false}
+                onClick={onExpand}
+            >
+                <ChevronDown className="size-4" />
+                <span className="sr-only">{t('expand')}</span>
+            </Button>
+        </section>
+    );
+}
+
+export default function TodayPanel({
+    today,
+    now,
+    onStart,
+    onGenerateFlashcards,
+    onTakeQuiz,
+    onCollapse,
+}: ITodayPanelProps) {
     const t = useTranslations('lessonOverview.today');
     const locale = useLocale();
+    const taskLabel = useTaskLabel();
+
+    const collapseButton = onCollapse && (
+        <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="ml-auto size-11 shrink-0 rounded-2xl text-muted-foreground"
+            aria-expanded
+            onClick={onCollapse}
+        >
+            <ChevronUp className="size-4" />
+            <span className="sr-only">{t('collapse')}</span>
+        </Button>
+    );
 
     if (today.state === 'empty') {
         return (
             <section className="rounded-xl border p-5" aria-labelledby="today-title">
-                <h2 id="today-title" className="text-lg font-semibold">
-                    {t('empty.title')}
-                </h2>
+                <div className="flex items-center gap-3">
+                    <h2 id="today-title" className="text-lg font-semibold">
+                        {t('empty.title')}
+                    </h2>
+                    {collapseButton}
+                </div>
                 <p className="text-sm text-muted-foreground">{t('empty.description')}</p>
                 <div className="flex flex-wrap gap-2.5 pt-4">
                     <Button type="button" className="h-11 rounded-2xl px-5" onClick={onGenerateFlashcards}>
@@ -95,16 +185,10 @@ export default function TodayPanel({ today, now, onStart, onGenerateFlashcards, 
         );
     }
 
-    const taskLabel = (task: ITodayTask): string => {
-        if (task.kind === 'flashcardReview') return t('tasks.reviewFlashcards', { count: task.count });
-        if (task.kind === 'quizDue') return t('tasks.answerQuiz', { count: task.count });
-        return t('tasks.learnNew', { count: task.count });
-    };
     const finishedLabel = (task: ITodayTask): string =>
         task.kind === 'quizDue' ? t('tasks.quizDone') : t('tasks.flashcardsDone');
 
-    // Only the first unfinished required task gets the highlighted Start. Optional work never does.
-    const firstUnfinishedRequired = today.tasks.find((task) => !task.optional && !task.finished)?.kind;
+    const highlighted = firstUnfinishedRequired(today)?.kind;
 
     const nextReviewText = (): string | null => {
         if (!today.nextDue) return null;
@@ -151,6 +235,7 @@ export default function TodayPanel({ today, now, onStart, onGenerateFlashcards, 
                         <p className="basis-full text-[13px] text-muted-foreground">{nextReviewText()}</p>
                     )}
                 </div>
+                {collapseButton}
             </div>
 
             {visibleTasks.map((task) => {
@@ -175,7 +260,7 @@ export default function TodayPanel({ today, now, onStart, onGenerateFlashcards, 
                         {task.optional && <Tag tone="muted">{t('optional')}</Tag>}
                         <span className="flex-1" />
                         <StartButton
-                            highlighted={task.kind === firstUnfinishedRequired}
+                            highlighted={task.kind === highlighted}
                             onClick={() => onStart(task.kind)}
                             label={t('start')}
                         />

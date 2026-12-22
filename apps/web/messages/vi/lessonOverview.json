@@ -32,7 +32,10 @@
                 "takeQuiz": "Làm quiz"
             },
             "loadError": "Không tải được việc cần làm hôm nay.",
-            "retry": "Thử lại"
+            "retry": "Thử lại",
+            "collapsed": "Hôm nay: {summary}",
+            "expand": "Xem việc hôm nay",
+            "collapse": "Ẩn việc hôm nay"
         },
         "progress": {
             "label": "Tiến độ thẻ ghi nhớ",
@@ -46,6 +49,45 @@
             "description": "Các câu hỏi đến hạn ôn ({count}).",
             "noneDue": "Hiện chưa có câu hỏi nào đến hạn.",
             "failed": "Không thể bắt đầu quiz."
+        },
+        "chat": {
+            "title": "Hỏi về bài học này",
+            "you": "Bạn",
+            "assistant": "Trợ lý",
+            "clear": "Xóa",
+            "clearFailed": "Không xóa được cuộc trò chuyện.",
+            "loading": "Đang tải cuộc trò chuyện",
+            "loadError": "Không tải được phần trò chuyện.",
+            "retry": "Thử lại",
+            "unavailable": "Chưa hỗ trợ trò chuyện cho loại bài học này.",
+            "placeholder": "Hỏi về bài học này…",
+            "send": "Gửi",
+            "stop": "Dừng",
+            "thinking": "Đang đọc bài học…",
+            "prompts": {
+                "summarize": {
+                    "label": "Tóm tắt",
+                    "question": "Tóm tắt bài học này."
+                },
+                "explain": {
+                    "label": "Giải thích đơn giản",
+                    "question": "Giải thích bài học này bằng lời lẽ đơn giản."
+                },
+                "testMe": {
+                    "label": "Kiểm tra tôi",
+                    "question": "Hãy kiểm tra tôi về bài học này."
+                }
+            },
+            "general": "Kiến thức chung, không lấy từ bài học",
+            "sharedTime": "Câu hỏi được gửi kèm vị trí video {time}",
+            "sharedPage": "Câu hỏi được gửi kèm trang {page}",
+            "seek": "Phát video từ {time}",
+            "goToPage": "Đến trang {page}",
+            "page": "tr. {page}",
+            "connect": {
+                "message": "Kết nối một nhà cung cấp AI để trò chuyện về bài học này.",
+                "action": "Kết nối nhà cung cấp"
+            }
         }
     }
 }

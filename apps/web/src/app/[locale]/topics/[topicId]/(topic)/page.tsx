@@ -4,6 +4,7 @@ import React from 'react';
 import { useParams } from 'next/navigation';
 import TopicWorkspace from './components/workspace/TopicWorkspace';
 import { TopicWorkspaceProvider } from './context/TopicWorkspaceContext';
+import { LessonChatProvider } from './context/LessonChatContext';
 import { withAuth } from '@/hoc/withAuth';
 import { MindMapProvider } from '@/app/[locale]/mindmap/context/MindMapContext';
 
@@ -22,7 +23,9 @@ const TopicPage = () => {
     return (
         <MindMapProvider>
             <TopicWorkspaceProvider topicIdInit={topicId}>
-                <TopicWorkspace />
+                <LessonChatProvider key={topicId} topicId={topicId}>
+                    <TopicWorkspace />
+                </LessonChatProvider>
             </TopicWorkspaceProvider>
         </MindMapProvider>
     );
