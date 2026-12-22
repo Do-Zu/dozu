@@ -1,6 +1,6 @@
 # Lesson Overview tab: today's tasks and lesson chat
 
-Status: design approved 2026-12-22. Not built yet. A "lesson" is a `topic` in code.
+Status: design approved 2026-12-22. Built in two pull requests (Today and progress bar, then chat). A "lesson" is a `topic` in code.
 
 Design canvas (private): https://claude.ai/artifact/4wUP8z5PuzXgqY7iNEz8pC
 Five frames: tasks due, chatting, new lesson, all done, no AI provider. All numbers on it are made up.
