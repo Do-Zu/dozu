@@ -118,7 +118,7 @@ export function createSseParser(onData: (data: string) => void) {
 
 const messageOf = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
 
-const readHttpError = async (response: Response): Promise<string> => {
+export const readHttpError = async (response: Response): Promise<string> => {
     try {
         const body = (await response.json()) as { message?: unknown };
         if (typeof body?.message === 'string' && body.message) return body.message;
