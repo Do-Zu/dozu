@@ -23,6 +23,19 @@
 
   --destructive           : 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
+  --destructive-soft           : 0 93% 94%;
+  --destructive-soft-foreground: 0 70% 35%;
+
+  /* Status colours. The plain token is for fills (bars, dots), the soft pair for tags and icon chips. */
+  --success                : 142 71% 45%;
+  --success-foreground     : 0 0% 100%;
+  --success-soft           : 141 84% 93%;
+  --success-soft-foreground: 142 72% 22%;
+
+  --warning                : 38 92% 50%;
+  --warning-foreground     : 222.2 47.4% 11.2%;
+  --warning-soft           : 48 96% 89%;
+  --warning-soft-foreground: 26 83% 24%;
 
   --border: 250 40% 91%;
   --input : 220 13% 91%;
@@ -62,6 +75,18 @@
 
   --destructive           : 0 62.8% 30.6%;
   --destructive-foreground: 210 40% 98%;
+  --destructive-soft           : 0 55% 18%;
+  --destructive-soft-foreground: 0 90% 80%;
+
+  --success                : 142 69% 45%;
+  --success-foreground     : 222.2 84% 4.9%;
+  --success-soft           : 142 45% 15%;
+  --success-soft-foreground: 141 70% 76%;
+
+  --warning                : 38 92% 55%;
+  --warning-foreground     : 222.2 84% 4.9%;
+  --warning-soft           : 38 55% 16%;
+  --warning-soft-foreground: 43 96% 72%;
 
   --border: 217.2 32.6% 17.5%;
   --input : 217.2 32.6% 17.5%;
