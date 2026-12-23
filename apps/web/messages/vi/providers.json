@@ -40,6 +40,16 @@
             "signInAgainHelp": "Dozu không còn đăng nhập ở đây. Hãy xóa nhà cung cấp này rồi thêm lại.",
             "manageUsage": "Quản lý mức sử dụng"
         },
+        "row": {
+            "manage": "Quản lý",
+            "manageNamed": "Quản lý {label}"
+        },
+        "panel": {
+            "title": "Quản lý nhà cung cấp",
+            "close": "Đóng",
+            "modelHelp": "Chọn mô hình sẽ đặt đây là nhà cung cấp Dozu dùng.",
+            "remove": "Xóa nhà cung cấp"
+        },
         "modelPicker": {
             "label": "Mô hình",
             "placeholder": "Chọn một mô hình",

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { findPreset } from '@/constants/providerPresets';
 import { toast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView, ProviderModel } from '@/types/ai/providerConnection';
 
@@ -13,11 +14,16 @@ interface ModelPickerProps {
     connection: ConnectionView;
     modelsState: ConnectionModelsState | undefined;
     onSelectModel: (connectionId: string, modelId: string) => Promise<ProviderActionResult<ConnectionView>>;
+    /** A line under the select, saying what choosing does. */
+    help?: string;
+    className?: string;
 }
 
 /** Lists the models a connection offers. Choosing one makes this connection the Learner's default. */
-const ModelPicker = ({ connection, modelsState, onSelectModel }: ModelPickerProps) => {
+const ModelPicker = ({ connection, modelsState, onSelectModel, help, className }: ModelPickerProps) => {
     const t = useTranslations('providers');
+    // The card and the Manage panel can show a picker for the same connection at once.
+    const pickerId = useId();
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -38,35 +44,38 @@ const ModelPicker = ({ connection, modelsState, onSelectModel }: ModelPickerProp
         setIsSaving(false);
 
         if (result.ok) {
-            toast({ description: t('modelPicker.saved', { model: modelId }) });
+            toast({ description: t('modelPicker.saved', { model: modelId }), className: 'rounded-2xl' });
         } else {
             setSaveError(t('modelPicker.saveFailed', { message: result.error.message }));
         }
     };
 
     if (options.length === 0) {
+        // Without an answer from the model list there is nothing true to say yet.
+        if (!modelsState) return null;
         return (
-            <p className="text-sm text-muted-foreground">
-                {modelsState?.error
-                    ? t('modelPicker.listError', { message: modelsState.error })
-                    : isLocalRunner
-                      ? t('modelPicker.noModelsLocal')
-                      : t('modelPicker.noModels')}
-            </p>
+            <div className={cn('space-y-1.5', className)}>
+                <p className="text-sm font-medium">{t('modelPicker.label')}</p>
+                <p className="text-sm text-muted-foreground">
+                    {modelsState.error
+                        ? t('modelPicker.listError', { message: modelsState.error })
+                        : isLocalRunner
+                          ? t('modelPicker.noModelsLocal')
+                          : t('modelPicker.noModels')}
+                </p>
+            </div>
         );
     }
 
-    const pickerId = `model-picker-${connection.id}`;
-
     return (
-        <div className="space-y-2">
+        <div className={cn('space-y-1.5', className)}>
             <Label htmlFor={pickerId}>{t('modelPicker.label')}</Label>
             <Select
                 value={selectedModel ?? ''}
                 onValueChange={(modelId) => void handleChange(modelId)}
                 disabled={isSaving || isUnavailable}
             >
-                <SelectTrigger id={pickerId} className="w-full max-w-sm">
+                <SelectTrigger id={pickerId} className="w-full rounded-2xl">
                     <SelectValue placeholder={t('modelPicker.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -77,8 +86,9 @@ const ModelPicker = ({ connection, modelsState, onSelectModel }: ModelPickerProp
                     ))}
                 </SelectContent>
             </Select>
+            {help && <p className="text-xs text-muted-foreground">{help}</p>}
             {!selectedModel && !isUnavailable && (
-                <p className="text-sm text-amber-700">{t('modelPicker.prompt')}</p>
+                <p className="text-sm text-warning-soft-foreground">{t('modelPicker.prompt')}</p>
             )}
             {modelsState?.error && (
                 <p className="text-sm text-muted-foreground">
@@ -86,7 +96,7 @@ const ModelPicker = ({ connection, modelsState, onSelectModel }: ModelPickerProp
                 </p>
             )}
             {saveError && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-soft-foreground">
                     {saveError}
                 </p>
             )}

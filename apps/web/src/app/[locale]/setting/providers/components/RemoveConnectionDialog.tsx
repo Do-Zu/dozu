@@ -2,19 +2,19 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 import type { ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView } from '@/types/ai/providerConnection';
+import { useReturnFocus } from './useReturnFocus';
 
 interface RemoveConnectionDialogProps {
     /** The connection the Learner asked to remove. The dialog is open while this is set. */
@@ -25,6 +25,7 @@ interface RemoveConnectionDialogProps {
 
 const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnectionDialogProps) => {
     const t = useTranslations('providers');
+    const returnFocus = useReturnFocus();
     const [isRemoving, setIsRemoving] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -50,38 +51,46 @@ const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnect
     };
 
     return (
-        <AlertDialog open={connection !== null} onOpenChange={handleOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>{t('remove.title', { label: connection?.label ?? '' })}</AlertDialogTitle>
-                    <AlertDialogDescription>
+        // A Dialog, not an AlertDialog: it opens over the Manage panel, and only primitives from the same
+        // @radix-ui/react-dialog stack correctly. AlertDialog ships an older one and leaves the page unclickable.
+        <Dialog open={connection !== null} onOpenChange={handleOpenChange}>
+            <DialogContent
+                role="alertdialog"
+                className="max-w-[480px] [&>button]:hidden"
+                {...returnFocus}
+                // Removing needs an answer: a click beside the dialog is not one.
+                onPointerDownOutside={(event) => event.preventDefault()}
+            >
+                <DialogHeader>
+                    <DialogTitle>{t('remove.title', { label: connection?.label ?? '' })}</DialogTitle>
+                    <DialogDescription>
                         {connection?.authType === 'oauth'
                             ? t('remove.descriptionSignIn')
                             : connection?.authType === 'api-key'
                               ? t('remove.description')
                               : t('remove.descriptionLocal')}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
+                    </DialogDescription>
+                </DialogHeader>
                 {errorMessage && (
-                    <p role="alert" className="text-sm text-destructive">
+                    <p role="alert" className="text-sm text-destructive-soft-foreground">
                         {errorMessage}
                     </p>
                 )}
-                <AlertDialogFooter>
-                    <AlertDialogCancel disabled={isRemoving}>{t('remove.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
+                <DialogFooter className="gap-2 sm:gap-0">
+                    <Button type="button" variant="outline" disabled={isRemoving} onClick={() => handleOpenChange(false)}>
+                        {t('remove.cancel')}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
                         disabled={isRemoving}
-                        onClick={(event) => {
-                            // Keep the dialog open until the Local Service has answered.
-                            event.preventDefault();
-                            void handleConfirm();
-                        }}
+                        onClick={() => void handleConfirm()}
                     >
                         {isRemoving ? t('remove.removing') : t('remove.confirm')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 };
 

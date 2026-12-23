@@ -13,6 +13,7 @@ import type { ConnectionView } from '@/types/ai/providerConnection';
 import AddConnectionDialog from './AddConnectionDialog';
 import ConnectionCard from './ConnectionCard';
 import EmptyProvidersState from './EmptyProvidersState';
+import ManageProviderPanel from './ManageProviderPanel';
 import RemoveConnectionDialog from './RemoveConnectionDialog';
 import SecretStorageBanner from './SecretStorageBanner';
 
@@ -24,9 +25,12 @@ const ProvidersPage = () => {
     const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>(false);
     const [initialPreset, setInitialPreset] = useState<ProviderPreset | null>(null);
     const [connectionToRemove, setConnectionToRemove] = useState<ConnectionView | null>(null);
+    const [managedConnectionId, setManagedConnectionId] = useState<string | null>(null);
 
     const isApiKeyDisabled = !secretStorage.available;
     const defaultConnectionId = connections.find((connection) => connection.isDefault)?.id ?? '';
+    // Looked up each time, so the panel shows the connection as it is now and closes once it is removed.
+    const managedConnection = connections.find((connection) => connection.id === managedConnectionId) ?? null;
 
     const openAddDialog = (preset: ProviderPreset | null) => {
         setInitialPreset(preset);
@@ -94,12 +98,20 @@ const ProvidersPage = () => {
                             connection={connection}
                             modelsState={modelsByConnection[connection.id]}
                             onSelectModel={select}
-                            onTest={testSaved}
-                            onRemove={setConnectionToRemove}
+                            onManage={({ id }) => setManagedConnectionId(id)}
                         />
                     ))}
                 </RadioGroup>
             )}
+
+            <ManageProviderPanel
+                connection={managedConnection}
+                modelsByConnection={modelsByConnection}
+                onClose={() => setManagedConnectionId(null)}
+                onSelectModel={select}
+                onTest={testSaved}
+                onRemove={setConnectionToRemove}
+            />
 
             <AddConnectionDialog
                 isOpen={isAddDialogOpen}

@@ -40,6 +40,16 @@
             "signInAgainHelp": "Dozu is no longer signed in here. Remove this provider and add it again.",
             "manageUsage": "Manage usage"
         },
+        "row": {
+            "manage": "Manage",
+            "manageNamed": "Manage {label}"
+        },
+        "panel": {
+            "title": "Manage provider",
+            "close": "Close",
+            "modelHelp": "Choosing a model makes this the provider Dozu uses.",
+            "remove": "Remove provider"
+        },
         "modelPicker": {
             "label": "Model",
             "placeholder": "Choose a model",
