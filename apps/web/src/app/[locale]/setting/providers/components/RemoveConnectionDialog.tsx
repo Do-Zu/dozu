@@ -12,9 +12,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
+import { useReturnFocus } from '@/hooks/useReturnFocus';
 import type { ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView } from '@/types/ai/providerConnection';
-import { useReturnFocus } from './useReturnFocus';
+import { findPageHeading } from './focusTargets';
 
 interface RemoveConnectionDialogProps {
     /** The connection the Learner asked to remove. The dialog is open while this is set. */
@@ -25,7 +26,7 @@ interface RemoveConnectionDialogProps {
 
 const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnectionDialogProps) => {
     const t = useTranslations('providers');
-    const returnFocus = useReturnFocus();
+    const returnFocus = useReturnFocus(findPageHeading);
     const [isRemoving, setIsRemoving] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     // The dialog fades out after the connection is cleared, so it keeps wording the last one it had.

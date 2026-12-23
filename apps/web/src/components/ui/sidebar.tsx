@@ -6,6 +6,7 @@ import { VariantProps, cva } from 'class-variance-authority';
 import { PanelLeft } from 'lucide-react';
 
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -142,6 +143,8 @@ const Sidebar = React.forwardRef<
     }
 >(({ side = 'left', variant = 'sidebar', collapsible = 'offcanvas', className, children, ...props }, ref) => {
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+    // The mobile sheet has no trigger of its own: without this the focus lands on the page, not the Menu button.
+    const returnFocus = useReturnFocus();
 
     if (collapsible === 'none') {
         return (
@@ -169,6 +172,7 @@ const Sidebar = React.forwardRef<
                         } as React.CSSProperties
                     }
                     side={side}
+                    {...returnFocus}
                 >
                     <SheetHeader className="sr-only">
                         <SheetTitle>Sidebar</SheetTitle>

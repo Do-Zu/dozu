@@ -49,6 +49,7 @@ const ModelPicker = ({
     const isUnavailable = connection.status === 'secret_missing';
 
     const handleChange = async (modelId: string) => {
+        if (isSaving) return;
         setIsSaving(true);
         setSaveError(null);
         const result = await onSelectModel(connection.id, modelId);
@@ -84,9 +85,14 @@ const ModelPicker = ({
             <Select
                 value={selectedModel ?? ''}
                 onValueChange={(modelId) => void handleChange(modelId)}
-                disabled={isSaving || isUnavailable}
+                disabled={isUnavailable}
             >
-                <SelectTrigger id={pickerId} className={cn('w-full rounded-2xl', triggerClassName)}>
+                {/* Busy, not disabled, while it saves: disabling would drop the keyboard focus on the page. */}
+                <SelectTrigger
+                    id={pickerId}
+                    aria-busy={isSaving}
+                    className={cn('w-full rounded-2xl aria-busy:opacity-50', triggerClassName)}
+                >
                     <SelectValue placeholder={t('modelPicker.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>

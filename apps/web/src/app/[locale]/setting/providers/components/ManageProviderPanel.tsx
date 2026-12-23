@@ -7,12 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { findPreset, getKindDisplayName } from '@/constants/providerPresets';
 import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
+import { useReturnFocus } from '@/hooks/useReturnFocus';
 import type { ConnectionTestResult, ConnectionView } from '@/types/ai/providerConnection';
 import ConnectionTestResultMessage from './ConnectionTestResultMessage';
 import { EditAddressForm, NameForm, ReplaceKeyForm, type UpdateConnection } from './ManageConnectionForms';
 import ModelPicker from './ModelPicker';
 import ProviderMonogram from './ProviderMonogram';
-import { useReturnFocus } from './useReturnFocus';
+import { findManageButton, findPageHeading } from './focusTargets';
 
 /** Which saved detail of a connection is being typed over. */
 export type ConnectionEdit = 'api-key' | 'address';
@@ -221,10 +222,11 @@ interface ManageProviderPanelProps extends Omit<ManageProviderPanelContentProps,
 /** The side panel where one Provider Connection is changed, tested or removed. */
 const ManageProviderPanel = ({ connection, modelsByConnection, onClose, ...actions }: ManageProviderPanelProps) => {
     const t = useTranslations('providers');
-    const returnFocus = useReturnFocus();
     // The panel slides out after the connection is gone, so it keeps showing the last one it had.
     const [shown, setShown] = useState<ConnectionView | null>(connection);
     if (connection && connection !== shown) setShown(connection);
+    // Choosing a model or replacing a key takes the button that opened the panel away; removing takes them all.
+    const returnFocus = useReturnFocus(() => (shown && findManageButton(shown.id)) ?? findPageHeading());
 
     return (
         <Sheet open={connection !== null} onOpenChange={(isOpen) => !isOpen && onClose()}>

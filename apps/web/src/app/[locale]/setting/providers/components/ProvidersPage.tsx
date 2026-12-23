@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -12,6 +12,7 @@ import type { ConnectionView } from '@/types/ai/providerConnection';
 import { splitConnections } from '@/utils/ai/providerView';
 import AddConnectionDialog from './AddConnectionDialog';
 import EmptyProvidersState from './EmptyProvidersState';
+import { findManageButton } from './focusTargets';
 import InUseCard from './InUseCard';
 import ManageProviderPanel, { type ConnectionEdit } from './ManageProviderPanel';
 import ProviderList from './ProviderList';
@@ -40,6 +41,15 @@ const ProvidersPage = () => {
     const [initialPreset, setInitialPreset] = useState<ProviderPreset | null>(null);
     const [connectionToRemove, setConnectionToRemove] = useState<ConnectionView | null>(null);
     const [managed, setManaged] = useState<{ id: string; editing?: ConnectionEdit } | null>(null);
+    // The connection whose "Use" was just pressed.
+    const [usedId, setUsedId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!usedId) return;
+        // The row with that button is gone: follow the connection to the card, unless the focus is elsewhere by now.
+        if (document.activeElement === document.body) findManageButton(usedId)?.focus();
+        setUsedId(null);
+    }, [usedId]);
 
     const isApiKeyDisabled = !secretStorage.available;
     const { inUse, others } = splitConnections(connections);
@@ -49,6 +59,12 @@ const ProvidersPage = () => {
         onSelectModel: select,
         onManage: ({ id }: ConnectionView) => setManaged({ id }),
         onReplaceKey: ({ id }: ConnectionView) => setManaged({ id, editing: 'api-key' }),
+    };
+
+    const useFromList = async (connectionId: string, modelId: string) => {
+        const result = await select(connectionId, modelId);
+        if (result.ok) setUsedId(connectionId);
+        return result;
     };
 
     const openAddDialog = (preset: ProviderPreset | null) => {
@@ -62,7 +78,13 @@ const ProvidersPage = () => {
         <div className="flex flex-col gap-4 text-sm md:gap-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
                 <div className="space-y-1">
-                    <h2 className="text-lg font-semibold md:text-xl">{t('title')}</h2>
+                    <h2
+                        className="rounded-md text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-xl"
+                        tabIndex={-1}
+                        data-providers-heading
+                    >
+                        {t('title')}
+                    </h2>
                     <p className="max-w-[560px] text-muted-foreground">{t('subtitle')}</p>
                 </div>
                 {connections.length > 0 && (
@@ -114,6 +136,7 @@ const ProvidersPage = () => {
                 modelsByConnection={modelsByConnection}
                 hasDefault={inUse !== null}
                 {...connectionActions}
+                onSelectModel={useFromList}
             />
 
             <ManageProviderPanel

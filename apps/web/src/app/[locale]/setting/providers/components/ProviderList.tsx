@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import { toast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 import type { ConnectionView } from '@/types/ai/providerConnection';
 import { getProviderStatus } from '@/utils/ai/providerView';
 import ProviderMeta from './ProviderMeta';
@@ -32,6 +33,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
     const modelLabel = modelsState?.models.find((model) => model.id === selectedModel)?.label ?? selectedModel;
 
     const handleUse = async (modelId: string) => {
+        if (isSaving) return;
         setIsSaving(true);
         const result = await onSelectModel(connection.id, modelId);
         setIsSaving(false);
@@ -72,8 +74,9 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
                             type="button"
                             variant="secondary"
                             size="sm"
-                            className={ACTION}
-                            disabled={isSaving}
+                            // Not `disabled`, which would drop the keyboard focus on the page.
+                            className={cn(ACTION, 'aria-disabled:opacity-50')}
+                            aria-disabled={isSaving}
                             aria-label={t('row.useNamed', { label: connection.label })}
                             onClick={() => void handleUse(selectedModel)}
                         >
@@ -97,6 +100,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
                         size="sm"
                         className={ACTION}
                         aria-label={t('row.manageNamed', { label: connection.label })}
+                        data-manage-connection={connection.id}
                         onClick={() => onManage(connection)}
                     >
                         {t('row.manage')}

@@ -19,6 +19,7 @@ import type { ProviderPreset } from '@/constants/providerPresets';
 import { toast } from '@/hooks/use-toast';
 import type { ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import { useSignInKinds } from '@/hooks/ai/useSignInKinds';
+import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { getDozuBridge } from '@/lib/desktop-target';
 import type {
     ConnectionTestResult,
@@ -40,7 +41,7 @@ import ConnectionTestResultMessage from './ConnectionTestResultMessage';
 import LocalAddressForm from './LocalAddressForm';
 import ProviderPresetList from './ProviderPresetList';
 import SignInForm from './SignInForm';
-import { useReturnFocus } from './useReturnFocus';
+import { findPageHeading } from './focusTargets';
 
 interface AddConnectionDialogProps {
     isOpen: boolean;
@@ -66,7 +67,8 @@ const startForm = (preset: ProviderPreset, hasConnections: boolean): ConnectionF
 const AddConnectionDialog = ({ isOpen, onOpenChange, isApiKeyDisabled, ...bodyProps }: AddConnectionDialogProps) => {
     // Asked for here, while the page is up, so the dialog opens with its list complete.
     const signInKinds = useSignInKinds();
-    const returnFocus = useReturnFocus();
+    // The empty state's buttons are gone once the first provider is saved.
+    const returnFocus = useReturnFocus(findPageHeading);
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>

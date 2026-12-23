@@ -59,6 +59,7 @@ const InUseCard = ({ connection, modelsState, onSelectModel, onManage, onReplace
                 size="sm"
                 className={actionClassName}
                 aria-label={t('row.manageNamed', { label: connection.label })}
+                data-manage-connection={connection.id}
                 onClick={() => onManage(connection)}
             >
                 {t('row.manage')}
