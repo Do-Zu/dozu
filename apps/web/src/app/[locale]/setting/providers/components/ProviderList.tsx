@@ -19,6 +19,9 @@ interface ProviderRowProps {
     onReplaceKey: (connection: ConnectionView) => void;
 }
 
+/** Taller where the row is stacked, to be easier to press. */
+const ACTION = 'h-10 rounded-3xl [@container(min-width:640px)]:h-9';
+
 // The row is one line where the list is wide enough for its columns, and stacked where it is not.
 const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onReplaceKey }: ProviderRowProps) => {
     const t = useTranslations('providers');
@@ -60,7 +63,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
                 </div>
                 <div className="flex gap-2 [&>button]:flex-1 [@container(min-width:640px)]:min-w-[220px] [@container(min-width:640px)]:shrink-0 [@container(min-width:640px)]:justify-end [@container(min-width:640px)]:[&>button]:flex-none">
                     {status?.type === 'needs-reentering' && (
-                        <Button type="button" size="sm" className="rounded-3xl" onClick={() => onReplaceKey(connection)}>
+                        <Button type="button" size="sm" className={ACTION} onClick={() => onReplaceKey(connection)}>
                             {t('panel.replaceKey')}
                         </Button>
                     )}
@@ -69,7 +72,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
                             type="button"
                             variant="secondary"
                             size="sm"
-                            className="rounded-3xl"
+                            className={ACTION}
                             disabled={isSaving}
                             aria-label={t('row.useNamed', { label: connection.label })}
                             onClick={() => void handleUse(selectedModel)}
@@ -82,7 +85,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
                             type="button"
                             variant="secondary"
                             size="sm"
-                            className="rounded-3xl"
+                            className={ACTION}
                             onClick={() => onManage(connection)}
                         >
                             {t('modelPicker.placeholder')}
@@ -92,7 +95,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded-3xl"
+                        className={ACTION}
                         aria-label={t('row.manageNamed', { label: connection.label })}
                         onClick={() => onManage(connection)}
                     >

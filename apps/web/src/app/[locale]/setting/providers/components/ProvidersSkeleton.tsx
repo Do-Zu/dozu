@@ -19,7 +19,7 @@ const Connection = () => (
 /** What the list of connections will look like: the one in use, then the others. */
 const ProvidersSkeleton = () => (
     <div aria-busy="true" className="flex flex-col gap-4 md:gap-6">
-        <div className="flex flex-col gap-3.5 rounded-2xl border p-5">
+        <div className="flex flex-col gap-3.5 rounded-2xl border p-4 md:px-6 md:pb-6 md:pt-5">
             <Bar className="h-2.5 w-16" />
             <Connection />
             <Block className="h-10 w-3/5 max-w-[360px] rounded-xl" />

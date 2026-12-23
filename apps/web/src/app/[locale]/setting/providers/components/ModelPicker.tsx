@@ -17,6 +17,7 @@ interface ModelPickerProps {
     /** A line under the select, saying what choosing does. */
     help?: string;
     className?: string;
+    triggerClassName?: string;
     /** For a place that already says the models could not be listed. */
     hideListError?: boolean;
 }
@@ -28,6 +29,7 @@ const ModelPicker = ({
     onSelectModel,
     help,
     className,
+    triggerClassName,
     hideListError = false,
 }: ModelPickerProps) => {
     const t = useTranslations('providers');
@@ -84,7 +86,7 @@ const ModelPicker = ({
                 onValueChange={(modelId) => void handleChange(modelId)}
                 disabled={isSaving || isUnavailable}
             >
-                <SelectTrigger id={pickerId} className="w-full rounded-2xl">
+                <SelectTrigger id={pickerId} className={cn('w-full rounded-2xl', triggerClassName)}>
                     <SelectValue placeholder={t('modelPicker.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>

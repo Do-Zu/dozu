@@ -71,7 +71,8 @@ const AddConnectionDialog = ({ isOpen, onOpenChange, isApiKeyDisabled, ...bodyPr
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent
-                className="flex max-h-[calc(100dvh-32px)] max-w-[760px] flex-col gap-0 overflow-hidden p-0 text-sm sm:rounded-[20px] [&>button]:hidden"
+                // The whole screen on a narrow window, a centred box from 768px.
+                className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 text-sm sm:rounded-none md:h-auto md:max-h-[calc(100dvh-32px)] md:w-[calc(100%-32px)] md:max-w-[760px] md:rounded-[20px] md:border [&>button]:hidden"
                 {...returnFocus}
             >
                 <AddConnectionDialogBody
@@ -193,7 +194,7 @@ const AddConnectionDialogBody = ({
 
     return (
         <>
-            <div className="flex items-start gap-3 border-b px-6 pb-4 pt-5">
+            <div className="flex items-start gap-3 border-b px-4 pb-4 pt-5 md:px-6">
                 <DialogHeader className="flex-1 space-y-1 text-left">
                     <DialogTitle>{t('add.title')}</DialogTitle>
                     <DialogDescription>{t('add.chooseDescription')}</DialogDescription>
@@ -212,22 +213,23 @@ const AddConnectionDialogBody = ({
             </div>
 
             <form
-                className="flex min-h-0 flex-col"
+                className="flex min-h-0 flex-1 flex-col md:flex-initial"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (isComplete && !isBusy) void (isSignIn ? handleSignIn() : handleSave());
                 }}
             >
-                <div className="flex h-[560px] min-h-0">
+                {/* The list sits over the form on a narrow window, beside it from 768px. */}
+                <div className="flex min-h-0 flex-1 flex-col md:h-[560px] md:flex-initial md:flex-row">
                     <ProviderPresetList
                         groups={groups}
                         selectedId={preset.id}
                         isLocked={isSaving && !isSignIn}
                         onChoose={choosePreset}
-                        className="w-64 shrink-0 overflow-y-auto border-r px-3 py-4"
+                        className="h-[200px] shrink-0 overflow-y-auto border-b px-3 py-4 md:h-auto md:w-64 md:border-b-0 md:border-r"
                     />
 
-                    <div className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 py-4">
+                    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto p-4 md:px-6">
                         <div>
                             <h3 className="text-base font-semibold">{preset.displayName}</h3>
                             <p className="text-[13px] text-muted-foreground">
@@ -287,7 +289,7 @@ const AddConnectionDialogBody = ({
                     </div>
                 </div>
 
-                <div className="flex flex-wrap justify-end gap-2 border-t px-6 py-3.5">
+                <div className="flex flex-wrap justify-end gap-2 border-t px-4 py-3.5 md:px-6">
                     {isSignIn && isSaving ? (
                         <Button type="button" variant="outline" onClick={() => void getDozuBridge()?.signIn?.cancel()}>
                             {t('add.cancelSignIn')}

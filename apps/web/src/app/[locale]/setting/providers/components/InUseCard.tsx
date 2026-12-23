@@ -25,41 +25,56 @@ const InUseCard = ({ connection, modelsState, onSelectModel, onManage, onReplace
     // With nothing to choose from, the status line already says why.
     const hasModelChoice = Boolean(connection.selectedModel) || Boolean(modelsState?.models.length);
 
+    // Full width under everything where the card is narrow, at the end of the first line where it is not.
+    const actionClassName =
+        'order-last h-11 w-full rounded-3xl [@container(min-width:640px)]:order-none [@container(min-width:640px)]:h-9 [@container(min-width:640px)]:w-auto';
+
     return (
-        <section aria-label={t('inUse')} className="flex flex-col gap-4 rounded-2xl border p-4 md:px-6 md:pb-6 md:pt-5">
-            <p className="text-xs font-semibold text-muted-foreground">{t('inUse')}</p>
-            <div className="flex flex-wrap items-center gap-3">
-                <ProviderMonogram kind={connection.kind} className="size-11 text-[15px]" />
-                <div className="min-w-0 flex-1 basis-40">
-                    <p className="break-words text-lg font-semibold">{connection.label}</p>
+        <section
+            aria-label={t('inUse')}
+            className="flex flex-wrap items-center gap-3 rounded-2xl border p-4 [container-type:inline-size] md:gap-y-4 md:px-6 md:pb-6 md:pt-5"
+        >
+            <p className="w-full text-xs font-semibold text-muted-foreground">{t('inUse')}</p>
+            <div className="flex min-w-0 grow basis-full items-center gap-3 [@container(min-width:640px)]:basis-40">
+                <ProviderMonogram
+                    kind={connection.kind}
+                    className="[@container(min-width:640px)]:size-11 [@container(min-width:640px)]:text-[15px]"
+                />
+                <div className="min-w-0 flex-1">
+                    <p className="break-words text-base font-semibold [@container(min-width:640px)]:text-lg">
+                        {connection.label}
+                    </p>
                     <ProviderMeta connection={connection} />
                 </div>
-                <ProviderStatusPill status={status} />
-                {status?.type === 'needs-reentering' && (
-                    <Button type="button" size="sm" className="rounded-3xl" onClick={() => onReplaceKey(connection)}>
-                        {t('panel.replaceKey')}
-                    </Button>
-                )}
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="rounded-3xl"
-                    aria-label={t('row.manageNamed', { label: connection.label })}
-                    onClick={() => onManage(connection)}
-                >
-                    {t('row.manage')}
-                </Button>
             </div>
-            <ProviderStatusNote status={status} />
+            <ProviderStatusPill status={status} />
+            {status?.type === 'needs-reentering' && (
+                <Button type="button" size="sm" className={actionClassName} onClick={() => onReplaceKey(connection)}>
+                    {t('panel.replaceKey')}
+                </Button>
+            )}
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={actionClassName}
+                aria-label={t('row.manageNamed', { label: connection.label })}
+                onClick={() => onManage(connection)}
+            >
+                {t('row.manage')}
+            </Button>
+            <ProviderStatusNote status={status} className="w-full" />
             {hasModelChoice && (
-                <ModelPicker
-                    connection={connection}
-                    modelsState={modelsState}
-                    onSelectModel={onSelectModel}
-                    className="max-w-[360px]"
-                    hideListError
-                />
+                <div className="w-full">
+                    <ModelPicker
+                        connection={connection}
+                        modelsState={modelsState}
+                        onSelectModel={onSelectModel}
+                        className="[@container(min-width:640px)]:max-w-[360px]"
+                        triggerClassName="h-11 [@container(min-width:640px)]:h-10"
+                        hideListError
+                    />
+                </div>
             )}
         </section>
     );
