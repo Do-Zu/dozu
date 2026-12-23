@@ -101,6 +101,8 @@ const ProvidersPage = () => {
 
             {inUse && (
                 <InUseCard
+                    // Its error and busy state belong to one connection.
+                    key={inUse.id}
                     connection={inUse}
                     modelsState={modelsByConnection[inUse.id]}
                     {...connectionActions}
