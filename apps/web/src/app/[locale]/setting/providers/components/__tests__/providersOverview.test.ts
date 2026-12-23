@@ -110,6 +110,13 @@ describe('the list of other providers', () => {
         expect(view).not.toContain('>Choose a model<');
     });
 
+    it.each([
+        ['Needs re-entering', connection({ status: 'secret_missing', keyHint: null })],
+        ['Sign in again', connection({ authType: 'oauth', status: 'secret_missing', keyHint: null })],
+    ])('shows "%s" in the error colour', (pill, shown) => {
+        expect(listOf([shown])).toMatch(new RegExp(`class="[^"]*bg-destructive-soft[^"]*">${pill}<`));
+    });
+
     it('claims no status when the models could not be asked for', () => {
         const view = listOf([connection({ id: 'unlisted' })]);
 

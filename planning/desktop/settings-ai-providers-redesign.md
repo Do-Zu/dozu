@@ -123,8 +123,8 @@ Header: `h2` "AI Providers" 20px semibold, subtitle (existing) max 560px; primar
 
 | Condition | Pill | Extra |
 | --- | --- | --- |
-| `secret_missing`, API key | warning "Needs re-entering" | Small "Replace key" (opens the panel in key editing). Line: "The saved key can no longer be read on this computer. Enter it again." |
-| `secret_missing`, sign-in | warning "Sign in again" | "Dozu is no longer signed in here. Remove this provider and add it again." |
+| `secret_missing`, API key | error "Needs re-entering" | Small "Replace key" (opens the panel in key editing). Line: "The saved key can no longer be read on this computer. Enter it again." |
+| `secret_missing`, sign-in | error "Sign in again" | "Dozu is no longer signed in here. Remove this provider and add it again." |
 | entry has `error` | error "Models not listed" | "Could not list the models: {message}" |
 | entry has no models | neutral "No model yet" | Local runner: "No models found. Pull a model in Ollama/LM Studio first." Else "No models found for this provider." |
 | entry has models | success "Connected · N models" | |

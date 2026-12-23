@@ -14,13 +14,13 @@ export const ProviderStatusPill = ({ status }: { status: ProviderStatus | null }
     switch (status?.type) {
         case 'needs-reentering':
             return (
-                <span className={cn(PILL, 'bg-warning-soft text-warning-soft-foreground')}>
+                <span className={cn(PILL, 'bg-destructive-soft text-destructive-soft-foreground')}>
                     {t('card.needsReentering')}
                 </span>
             );
         case 'sign-in-again':
             return (
-                <span className={cn(PILL, 'bg-warning-soft text-warning-soft-foreground')}>
+                <span className={cn(PILL, 'bg-destructive-soft text-destructive-soft-foreground')}>
                     {t('card.signInAgain')}
                 </span>
             );
