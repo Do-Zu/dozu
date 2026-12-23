@@ -72,7 +72,6 @@
             "title": "Add an AI provider",
             "chooseDescription": "Choose the provider you want to connect.",
             "formDescription": "Enter the details for {provider}.",
-            "back": "Back",
             "cancel": "Cancel",
             "test": "Test connection",
             "testing": "Testing...",
