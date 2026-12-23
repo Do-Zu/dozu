@@ -1,12 +1,13 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import { usePathname } from 'next/navigation';
 import { getLayoutSettings } from '@/configs/layout/layoutConfig';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/side-bar/SideBar';
+import { readSidebarOpen, saveSidebarOpen } from '@/components/side-bar/sidebarState';
 
 interface LayoutProps {
     children: ReactNode;
@@ -24,6 +25,15 @@ const DefaultLayout: React.FC<LayoutProps> = ({
     isDisplayFooter: explicitFooter,
 }) => {
     const pathname = usePathname();
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+    // read after mounting: the static export renders the default first
+    useEffect(() => setSidebarOpen(readSidebarOpen()), []);
+
+    const changeSidebarOpen = (open: boolean) => {
+        setSidebarOpen(open);
+        saveSidebarOpen(open);
+    };
+
     const configSettings = getLayoutSettings(pathname);
 
     const displayHeader = explicitHeader !== undefined ? explicitHeader : configSettings.isDisplayHeader;
@@ -62,7 +72,7 @@ const DefaultLayout: React.FC<LayoutProps> = ({
     );
 
     const sidebarLayout = (
-        <SidebarProvider defaultOpen={false}>
+        <SidebarProvider open={sidebarOpen} onOpenChange={changeSidebarOpen}>
             <AppSidebar />
             <SidebarInset>{layoutContent}</SidebarInset>
         </SidebarProvider>
