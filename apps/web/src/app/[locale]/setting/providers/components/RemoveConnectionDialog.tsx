@@ -28,6 +28,9 @@ const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnect
     const returnFocus = useReturnFocus();
     const [isRemoving, setIsRemoving] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    // The dialog fades out after the connection is cleared, so it keeps wording the last one it had.
+    const [shown, setShown] = useState<ConnectionView | null>(connection);
+    if (connection && connection !== shown) setShown(connection);
 
     const handleOpenChange = (isOpen: boolean) => {
         if (isOpen || isRemoving) return;
@@ -62,11 +65,11 @@ const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnect
                 onPointerDownOutside={(event) => event.preventDefault()}
             >
                 <DialogHeader>
-                    <DialogTitle>{t('remove.title', { label: connection?.label ?? '' })}</DialogTitle>
+                    <DialogTitle>{t('remove.title', { label: shown?.label ?? '' })}</DialogTitle>
                     <DialogDescription>
-                        {connection?.authType === 'oauth'
+                        {shown?.authType === 'oauth'
                             ? t('remove.descriptionSignIn')
-                            : connection?.authType === 'api-key'
+                            : shown?.authType === 'api-key'
                               ? t('remove.description')
                               : t('remove.descriptionLocal')}
                     </DialogDescription>
