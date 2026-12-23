@@ -116,7 +116,14 @@ const AddConnectionDialogBody = ({
     const isComplete = isConnectionFormComplete(preset, form);
 
     // Closing the dialog while the browser is open stops the sign-in. Does nothing when none is running.
-    useEffect(() => () => void getDozuBridge()?.signIn?.cancel(), []);
+    useEffect(
+        () => () => {
+            // An answer still on its way has no form to be shown in any more.
+            choiceRef.current += 1;
+            void getDozuBridge()?.signIn?.cancel();
+        },
+        [],
+    );
 
     const changeForm = (changes: Partial<ConnectionFormValues>) => {
         setForm((current) => ({ ...current, ...changes }));
@@ -140,6 +147,15 @@ const AddConnectionDialogBody = ({
     const announceSaved = (connection: ConnectionView) =>
         toast({ description: t('add.saved', { provider: connection.label }), className: 'rounded-2xl' });
 
+    /** A save that failed after its form was left: nowhere to show it but a toast. */
+    const announceNotSaved = (message: string) =>
+        toast({
+            title: preset.displayName,
+            description: t('add.saveFailed', { message }),
+            variant: 'destructive',
+            className: 'rounded-2xl',
+        });
+
     const handleTest = async () => {
         const choice = choiceRef.current;
         setIsTesting(true);
@@ -161,7 +177,10 @@ const AddConnectionDialogBody = ({
 
         // A sign-in that finished is announced even after the Learner moved on: the connection exists.
         if (outcome.ok) announceSaved(outcome.connection);
-        if (choice !== choiceRef.current) return;
+        if (choice !== choiceRef.current) {
+            if (!outcome.ok && outcome.step === 'save') announceNotSaved(outcome.message);
+            return;
+        }
         setIsSaving(false);
 
         if (outcome.ok) onClose();
@@ -175,9 +194,16 @@ const AddConnectionDialogBody = ({
     };
 
     const handleSave = async () => {
+        const choice = choiceRef.current;
         setIsSaving(true);
         setSaveError(null);
         const result = await onSave(buildConnectionPayload(preset, form));
+        // The dialog was closed while it saved.
+        if (choice !== choiceRef.current) {
+            if (result.ok) announceSaved(result.value);
+            else announceNotSaved(result.error.message);
+            return;
+        }
         setIsSaving(false);
 
         if (result.ok) {

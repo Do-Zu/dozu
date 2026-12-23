@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import type { ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView, UpdateConnectionPayload } from '@/types/ai/providerConnection';
 import { buildUpdatePayload, canSaveAddress, canSaveName } from '@/utils/ai/buildConnectionPayload';
+import type { ProviderRequestError } from '@/utils/ai/providerErrors';
 
 export type UpdateConnection = (
     connectionId: string,
@@ -26,6 +27,12 @@ interface EditFormProps extends ConnectionFormProps {
     onSaved: () => void;
 }
 
+/** Why a save failed, in the Learner's words. */
+export const getSaveErrorText = (t: ReturnType<typeof useTranslations<'providers'>>, error: ProviderRequestError) =>
+    error.secretStorageUnavailable
+        ? t('add.secretStorageUnavailable')
+        : t('add.saveFailed', { message: error.message });
+
 /** Saving one change: whether it is under way, and why the last try failed. */
 const useSaveConnection = ({ connection, onUpdate }: ConnectionFormProps) => {
     const t = useTranslations('providers');
@@ -38,13 +45,7 @@ const useSaveConnection = ({ connection, onUpdate }: ConnectionFormProps) => {
         const result = await onUpdate(connection.id, payload);
         setIsSaving(false);
 
-        if (!result.ok) {
-            setErrorMessage(
-                result.error.secretStorageUnavailable
-                    ? t('add.secretStorageUnavailable')
-                    : t('add.saveFailed', { message: result.error.message }),
-            );
-        }
+        if (!result.ok) setErrorMessage(getSaveErrorText(t, result.error));
         return result.ok;
     };
 
