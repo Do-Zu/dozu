@@ -3,6 +3,9 @@ import { PROVIDER_PRESETS } from '@/constants/providerPresets';
 import {
     buildConnectionPayload,
     buildTestPayload,
+    buildUpdatePayload,
+    canSaveAddress,
+    canSaveName,
     createEmptyConnectionForm,
     isConnectionFormComplete,
 } from '../buildConnectionPayload';
@@ -119,5 +122,37 @@ describe('isConnectionFormComplete', () => {
 
         const ollama = presetById('ollama');
         expect(isConnectionFormComplete(ollama, createEmptyConnectionForm(ollama))).toBe(true);
+    });
+});
+
+describe('changing a saved connection', () => {
+    const saved = { label: 'Ollama', baseUrl: 'http://localhost:11434/v1' };
+
+    it('sends only what changed, trimmed', () => {
+        expect(
+            buildUpdatePayload(saved, { label: '  Home Ollama  ', baseUrl: 'http://localhost:11434/v1' }),
+        ).toEqual({ label: 'Home Ollama' });
+        expect(buildUpdatePayload(saved, { apiKey: '  sk-test-456  ' })).toEqual({ apiKey: 'sk-test-456' });
+        expect(buildUpdatePayload(saved, { baseUrl: ' http://localhost:8000/v1 ', apiKey: '' })).toEqual({
+            baseUrl: 'http://localhost:8000/v1',
+        });
+    });
+
+    it('sends no blank field', () => {
+        expect(buildUpdatePayload(saved, { label: '   ', baseUrl: '', apiKey: '  ' })).toEqual({});
+    });
+
+    it('offers to save a name only when it is new and not blank', () => {
+        expect(canSaveName(saved, 'Ollama')).toBe(false);
+        expect(canSaveName(saved, ' Ollama ')).toBe(false);
+        expect(canSaveName(saved, '  ')).toBe(false);
+        expect(canSaveName(saved, 'Home')).toBe(true);
+    });
+
+    it('offers to save an address that changed, or the same one with a key', () => {
+        expect(canSaveAddress(saved, saved.baseUrl, '')).toBe(false);
+        expect(canSaveAddress(saved, 'http://localhost:8000/v1', '')).toBe(true);
+        expect(canSaveAddress(saved, saved.baseUrl, 'sk-test')).toBe(true);
+        expect(canSaveAddress(saved, '  ', 'sk-test')).toBe(false);
     });
 });

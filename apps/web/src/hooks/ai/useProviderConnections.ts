@@ -87,6 +87,16 @@ export function useProviderConnections() {
         void refresh();
     }, [refresh]);
 
+    /** Asks for the model lists again without `loading`, which would take the page, and an open panel, away. */
+    const reloadModels = useCallback(async () => {
+        try {
+            const response = await listModels();
+            if (isMountedRef.current) applyModels(response.data.connections);
+        } catch {
+            // The connections are still there; their status just says nothing about models.
+        }
+    }, [applyModels]);
+
     const replaceConnection = useCallback((connection: ConnectionView) => {
         setConnections((current) =>
             current.map((existing) => {
@@ -141,13 +151,24 @@ export function useProviderConnections() {
         async (connectionId: string, payload: UpdateConnectionPayload): Promise<ProviderActionResult<ConnectionView>> => {
             try {
                 const response = await updateConnection(connectionId, payload);
-                if (isMountedRef.current) replaceConnection(response.data.connection);
+                if (isMountedRef.current) {
+                    replaceConnection(response.data.connection);
+                    if (payload.apiKey || payload.baseUrl) {
+                        // What was listed with the old key or address no longer holds.
+                        setModelsByConnection((current) => {
+                            const next = { ...current };
+                            delete next[connectionId];
+                            return next;
+                        });
+                        void reloadModels();
+                    }
+                }
                 return { ok: true, value: response.data.connection };
             } catch (requestError) {
                 return { ok: false, error: readProviderRequestError(requestError, GENERIC_ERROR_MESSAGE) };
             }
         },
-        [replaceConnection],
+        [replaceConnection, reloadModels],
     );
 
     const select = useCallback(

@@ -13,7 +13,7 @@ import { splitConnections } from '@/utils/ai/providerView';
 import AddConnectionDialog from './AddConnectionDialog';
 import EmptyProvidersState from './EmptyProvidersState';
 import InUseCard from './InUseCard';
-import ManageProviderPanel from './ManageProviderPanel';
+import ManageProviderPanel, { type ConnectionEdit } from './ManageProviderPanel';
 import ProviderList from './ProviderList';
 import RemoveConnectionDialog from './RemoveConnectionDialog';
 import SecretStorageBanner from './SecretStorageBanner';
@@ -21,17 +21,34 @@ import SecretStorageBanner from './SecretStorageBanner';
 /** Settings > AI Providers: the Learner's Provider Connections, with their models and the default. */
 const ProvidersPage = () => {
     const t = useTranslations('providers');
-    const { connections, secretStorage, modelsByConnection, loading, error, refresh, add, test, testSaved, remove, select } =
-        useProviderConnections();
+    const {
+        connections,
+        secretStorage,
+        modelsByConnection,
+        loading,
+        error,
+        refresh,
+        add,
+        test,
+        testSaved,
+        remove,
+        select,
+        update,
+    } = useProviderConnections();
     const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>(false);
     const [initialPreset, setInitialPreset] = useState<ProviderPreset | null>(null);
     const [connectionToRemove, setConnectionToRemove] = useState<ConnectionView | null>(null);
-    const [managedConnectionId, setManagedConnectionId] = useState<string | null>(null);
+    const [managed, setManaged] = useState<{ id: string; editing?: ConnectionEdit } | null>(null);
 
     const isApiKeyDisabled = !secretStorage.available;
     const { inUse, others } = splitConnections(connections);
     // Looked up each time, so the panel shows the connection as it is now and closes once it is removed.
-    const managedConnection = connections.find((connection) => connection.id === managedConnectionId) ?? null;
+    const managedConnection = connections.find((connection) => connection.id === managed?.id) ?? null;
+    const connectionActions = {
+        onSelectModel: select,
+        onManage: ({ id }: ConnectionView) => setManaged({ id }),
+        onReplaceKey: ({ id }: ConnectionView) => setManaged({ id, editing: 'api-key' }),
+    };
 
     const openAddDialog = (preset: ProviderPreset | null) => {
         setInitialPreset(preset);
@@ -83,8 +100,7 @@ const ProvidersPage = () => {
                 <InUseCard
                     connection={inUse}
                     modelsState={modelsByConnection[inUse.id]}
-                    onSelectModel={select}
-                    onManage={({ id }) => setManagedConnectionId(id)}
+                    {...connectionActions}
                 />
             )}
 
@@ -92,14 +108,15 @@ const ProvidersPage = () => {
                 connections={others}
                 modelsByConnection={modelsByConnection}
                 hasDefault={inUse !== null}
-                onSelectModel={select}
-                onManage={({ id }) => setManagedConnectionId(id)}
+                {...connectionActions}
             />
 
             <ManageProviderPanel
                 connection={managedConnection}
                 modelsByConnection={modelsByConnection}
-                onClose={() => setManagedConnectionId(null)}
+                initialEditing={managed?.editing}
+                onClose={() => setManaged(null)}
+                onUpdate={update}
                 onSelectModel={select}
                 onTest={testSaved}
                 onRemove={setConnectionToRemove}

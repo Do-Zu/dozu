@@ -16,10 +16,11 @@ interface ProviderRowProps {
     modelsState: ConnectionModelsState | undefined;
     onSelectModel: (connectionId: string, modelId: string) => Promise<ProviderActionResult<ConnectionView>>;
     onManage: (connection: ConnectionView) => void;
+    onReplaceKey: (connection: ConnectionView) => void;
 }
 
 // The row is one line where the list is wide enough for its columns, and stacked where it is not.
-const ProviderRow = ({ connection, modelsState, onSelectModel, onManage }: ProviderRowProps) => {
+const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onReplaceKey }: ProviderRowProps) => {
     const t = useTranslations('providers');
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const status = getProviderStatus(connection, modelsState);
@@ -58,6 +59,11 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage }: Provi
                     <ProviderStatusPill status={status} />
                 </div>
                 <div className="flex gap-2 [&>button]:flex-1 [@container(min-width:640px)]:min-w-[220px] [@container(min-width:640px)]:shrink-0 [@container(min-width:640px)]:justify-end [@container(min-width:640px)]:[&>button]:flex-none">
+                    {status?.type === 'needs-reentering' && (
+                        <Button type="button" size="sm" className="rounded-3xl" onClick={() => onReplaceKey(connection)}>
+                            {t('panel.replaceKey')}
+                        </Button>
+                    )}
                     {!isUnavailable && selectedModel && (
                         <Button
                             type="button"
@@ -99,7 +105,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage }: Provi
     );
 };
 
-interface ProviderListProps extends Pick<ProviderRowProps, 'onSelectModel' | 'onManage'> {
+interface ProviderListProps extends Pick<ProviderRowProps, 'onSelectModel' | 'onManage' | 'onReplaceKey'> {
     connections: ConnectionView[];
     modelsByConnection: Record<string, ConnectionModelsState>;
     /** Whether one connection is set apart as in use, which makes these the "other" ones. */

@@ -28,7 +28,7 @@ const connection = (changes: Partial<ConnectionView>): ConnectionView => ({
     ...changes,
 });
 
-const actions = { onSelectModel: vi.fn(), onManage: vi.fn() };
+const actions = { onSelectModel: vi.fn(), onManage: vi.fn(), onReplaceKey: vi.fn() };
 const listed = { models: [{ id: 'gpt-5' }] };
 
 const cardOf = (shown: ConnectionView, modelsState = listed) =>
@@ -104,7 +104,8 @@ describe('the list of other providers', () => {
         const view = listOf([connection({ status: 'secret_missing', keyHint: null })]);
 
         expect(view).toContain('Needs re-entering');
-        expect(view).toContain(en.providers.card.needsReenteringHelp);
+        expect(view).toContain('Enter it again.');
+        expect(view).toContain('>Replace key<');
         expect(view).not.toContain('aria-label="Use Work key"');
         expect(view).not.toContain('>Choose a model<');
     });
@@ -117,5 +118,16 @@ describe('the list of other providers', () => {
 
     it('is nothing when there is no other connection', () => {
         expect(listOf([])).toBe('');
+    });
+
+    it('offers no key to replace for a lost sign-in', () => {
+        const view = listOf([connection({ authType: 'oauth', status: 'secret_missing', keyHint: null })]);
+
+        expect(view).toContain('Sign in again');
+        expect(view).not.toContain('>Replace key<');
+    });
+
+    it('offers to replace a lost key on the In use card too', () => {
+        expect(cardOf(connection({ status: 'secret_missing', keyHint: null }))).toContain('>Replace key<');
     });
 });

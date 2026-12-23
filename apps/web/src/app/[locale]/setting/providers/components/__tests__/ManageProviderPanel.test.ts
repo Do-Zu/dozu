@@ -32,7 +32,7 @@ const openAi = connection({});
 const ollama = connection({ kind: 'ollama', label: 'Ollama', authType: 'none', keyHint: null });
 const copilot = connection({ kind: 'copilot', label: 'My Copilot', authType: 'oauth', keyHint: null });
 
-const panelOf = (shown: ConnectionView) =>
+const panelOf = (shown: ConnectionView, initialEditing?: 'api-key') =>
     renderToStaticMarkup(
         createElement(
             Sheet,
@@ -43,6 +43,8 @@ const panelOf = (shown: ConnectionView) =>
                 onSelectModel: vi.fn(),
                 onTest: vi.fn(),
                 onRemove: vi.fn(),
+                onUpdate: vi.fn(),
+                initialEditing,
             }),
         ),
     );
@@ -85,5 +87,53 @@ describe('the Manage provider panel', () => {
         const leaky = { ...openAi, apiKey: 'sk-never-show-this' } as ConnectionView;
 
         expect(panelOf(leaky)).not.toContain('sk-never-show-this');
+    });
+
+    it.each([
+        ['an API key', openAi],
+        ['a local address', ollama],
+        ['a sign-in', copilot],
+    ])('lets %s be renamed, with nothing to save yet', (_name, shown) => {
+        expect(panelOf(shown)).toMatch(new RegExp(`<input[^>]*value="${shown.label}"`));
+        expect(panelOf(shown)).toMatch(/<button[^>]*disabled=""[^>]*>Save</);
+    });
+
+    it('offers to replace the key of an API-key connection, showing only its hint', () => {
+        const view = panelOf(openAi);
+
+        expect(view).toContain('>Key …a1b2<');
+        expect(view).toContain('>Replace key<');
+        expect(view).not.toContain('>Edit address<');
+        expect(view).not.toContain('type="password"');
+    });
+
+    it('offers to edit the address of a local runner, and no key to replace', () => {
+        const view = panelOf({ ...ollama, baseUrl: 'http://localhost:11434/v1' });
+
+        expect(view).toContain('>http://localhost:11434/v1<');
+        expect(view).toContain('>Edit address<');
+        expect(view).not.toContain('>Replace key<');
+    });
+
+    it('offers both for a local runner that has a key', () => {
+        const view = panelOf({ ...openAi, kind: 'openai-compatible', baseUrl: 'http://localhost:8000/v1' });
+
+        expect(view).toContain('>Replace key<');
+        expect(view).toContain('>Edit address<');
+    });
+
+    it('offers neither for a sign-in', () => {
+        const view = panelOf(copilot);
+
+        expect(view).not.toContain('>Replace key<');
+        expect(view).not.toContain('>Edit address<');
+    });
+
+    it('opens with an empty key field when asked to replace the key', () => {
+        const view = panelOf({ ...openAi, status: 'secret_missing', keyHint: null }, 'api-key');
+
+        expect(view).toMatch(/<input[^>]*type="password"[^>]*value=""/);
+        expect(view).toContain('The new key is tested before it is saved.');
+        expect(view).toContain('>Cancel<');
     });
 });

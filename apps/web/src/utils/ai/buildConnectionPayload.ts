@@ -1,5 +1,10 @@
 import type { ProviderPreset } from '@/constants/providerPresets';
-import type { CreateConnectionPayload, TestConnectionPayload } from '@/types/ai/providerConnection';
+import type {
+    ConnectionView,
+    CreateConnectionPayload,
+    TestConnectionPayload,
+    UpdateConnectionPayload,
+} from '@/types/ai/providerConnection';
 
 /** What the Learner typed into the add-connection form. Lives in component state only. */
 export interface ConnectionFormValues {
@@ -49,3 +54,29 @@ export const isConnectionFormComplete = (preset: ProviderPreset, form: Connectio
     if (preset.authMode === 'api-key') return form.apiKey.trim().length > 0;
     return form.baseUrl.trim().length > 0;
 };
+
+type SavedConnection = Pick<ConnectionView, 'label' | 'baseUrl'>;
+
+/**
+ * Body for PATCH /api/ai/connections/:id: only what differs from the saved connection, trimmed. A blank field is
+ * left out, and a key is always new (the saved one is never read back).
+ */
+export const buildUpdatePayload = (saved: SavedConnection, changes: UpdateConnectionPayload): UpdateConnectionPayload => {
+    const label = changes.label?.trim();
+    const baseUrl = changes.baseUrl?.trim();
+    const apiKey = changes.apiKey?.trim();
+    const payload: UpdateConnectionPayload = {};
+
+    if (label && label !== saved.label) payload.label = label;
+    if (baseUrl && baseUrl !== saved.baseUrl) payload.baseUrl = baseUrl;
+    if (apiKey) payload.apiKey = apiKey;
+
+    return payload;
+};
+
+export const canSaveName = (saved: SavedConnection, label: string): boolean =>
+    buildUpdatePayload(saved, { label }).label !== undefined;
+
+/** An address can be saved when it changed, or with a key. A blank one never: the key alone would keep the old one. */
+export const canSaveAddress = (saved: SavedConnection, baseUrl: string, apiKey: string): boolean =>
+    baseUrl.trim().length > 0 && Object.keys(buildUpdatePayload(saved, { baseUrl, apiKey })).length > 0;

@@ -9,9 +9,13 @@ import { findPreset, getKindDisplayName } from '@/constants/providerPresets';
 import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionTestResult, ConnectionView } from '@/types/ai/providerConnection';
 import ConnectionTestResultMessage from './ConnectionTestResultMessage';
+import { EditAddressForm, NameForm, ReplaceKeyForm, type UpdateConnection } from './ManageConnectionForms';
 import ModelPicker from './ModelPicker';
 import ProviderMonogram from './ProviderMonogram';
 import { useReturnFocus } from './useReturnFocus';
+
+/** Which saved detail of a connection is being typed over. */
+export type ConnectionEdit = 'api-key' | 'address';
 
 interface ManageProviderPanelContentProps {
     connection: ConnectionView;
@@ -19,6 +23,9 @@ interface ManageProviderPanelContentProps {
     onSelectModel: (connectionId: string, modelId: string) => Promise<ProviderActionResult<ConnectionView>>;
     onTest: (connectionId: string) => Promise<ConnectionTestResult>;
     onRemove: (connection: ConnectionView) => void;
+    onUpdate: UpdateConnection;
+    /** Opens the panel with this already being edited, e.g. to replace a key that can no longer be read. */
+    initialEditing?: ConnectionEdit;
 }
 
 /** What the panel holds. Must sit inside a Sheet, which names the title and the close button. */
@@ -28,15 +35,39 @@ export const ManageProviderPanelContent = ({
     onSelectModel,
     onTest,
     onRemove,
+    onUpdate,
+    initialEditing,
 }: ManageProviderPanelContentProps) => {
     const t = useTranslations('providers');
     const [isTesting, setIsTesting] = useState<boolean>(false);
     const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
+    const [editing, setEditing] = useState<ConnectionEdit | null>(initialEditing ?? null);
+    const [hasAskedToEdit, setHasAskedToEdit] = useState<boolean>(false);
 
     const kindName = getKindDisplayName(connection.kind);
     const needsReentering = connection.status === 'secret_missing';
     const isSignIn = connection.authType === 'oauth';
     const manageUsageUrl = findPreset(connection.kind)?.manageUsageUrl;
+    const hasKey = connection.authType === 'api-key';
+    // A local runner has an address, and keeps it when a key is added to it.
+    const hasAddress = connection.authType === 'none' || (hasKey && connection.baseUrl !== null);
+
+    const startEditing = (edit: ConnectionEdit) => {
+        setHasAskedToEdit(true);
+        setEditing(edit);
+    };
+
+    const editFormProps = {
+        connection,
+        onUpdate,
+        autoFocus: hasAskedToEdit,
+        onCancel: () => setEditing(null),
+        onSaved: () => {
+            setEditing(null);
+            // The last test was of the old key or address.
+            setTestResult(null);
+        },
+    };
 
     const handleTest = async () => {
         setIsTesting(true);
@@ -67,12 +98,69 @@ export const ManageProviderPanelContent = ({
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+                <NameForm connection={connection} onUpdate={onUpdate} />
+
                 <ModelPicker
                     connection={connection}
                     modelsState={modelsState}
                     onSelectModel={onSelectModel}
                     help={t('panel.modelHelp')}
+                    // A lost key or sign-in is explained below, so its listing error would only repeat that.
+                    hideListError={needsReentering}
                 />
+
+                {hasKey && (
+                    <div>
+                        <p className="mb-1.5 font-medium">{t('add.apiKey')}</p>
+                        {needsReentering && (
+                            <p role="alert" className="mb-2 text-[13px] text-destructive-soft-foreground">
+                                {t('card.needsReenteringHelp')}
+                            </p>
+                        )}
+                        {editing === 'api-key' ? (
+                            <ReplaceKeyForm {...editFormProps} />
+                        ) : (
+                            <div className="flex items-center justify-between gap-3">
+                                <span className="text-muted-foreground">
+                                    {connection.keyHint && t('card.keyHint', { hint: connection.keyHint })}
+                                </span>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="rounded-3xl"
+                                    onClick={() => startEditing('api-key')}
+                                >
+                                    {t('panel.replaceKey')}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {hasAddress && (
+                    <div>
+                        <p className="mb-1.5 font-medium">{t('add.baseUrl')}</p>
+                        {editing === 'address' ? (
+                            <EditAddressForm {...editFormProps} />
+                        ) : (
+                            <div className="flex items-center justify-between gap-3">
+                                <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
+                                    {connection.baseUrl}
+                                </span>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="rounded-3xl"
+                                    onClick={() => startEditing('address')}
+                                >
+                                    {t('panel.editAddress')}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {isSignIn &&
                     (needsReentering ? (

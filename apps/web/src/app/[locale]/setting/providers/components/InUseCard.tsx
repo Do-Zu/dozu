@@ -15,10 +15,11 @@ interface InUseCardProps {
     modelsState: ConnectionModelsState | undefined;
     onSelectModel: (connectionId: string, modelId: string) => Promise<ProviderActionResult<ConnectionView>>;
     onManage: (connection: ConnectionView) => void;
+    onReplaceKey: (connection: ConnectionView) => void;
 }
 
 /** The Provider Connection Dozu uses, with its model. */
-const InUseCard = ({ connection, modelsState, onSelectModel, onManage }: InUseCardProps) => {
+const InUseCard = ({ connection, modelsState, onSelectModel, onManage, onReplaceKey }: InUseCardProps) => {
     const t = useTranslations('providers');
     const status = getProviderStatus(connection, modelsState);
     // With nothing to choose from, the status line already says why.
@@ -34,6 +35,11 @@ const InUseCard = ({ connection, modelsState, onSelectModel, onManage }: InUseCa
                     <ProviderMeta connection={connection} />
                 </div>
                 <ProviderStatusPill status={status} />
+                {status?.type === 'needs-reentering' && (
+                    <Button type="button" size="sm" className="rounded-3xl" onClick={() => onReplaceKey(connection)}>
+                        {t('panel.replaceKey')}
+                    </Button>
+                )}
                 <Button
                     type="button"
                     variant="outline"
