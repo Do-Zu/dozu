@@ -15,6 +15,7 @@ import EmptyProvidersState from './EmptyProvidersState';
 import InUseCard from './InUseCard';
 import ManageProviderPanel, { type ConnectionEdit } from './ManageProviderPanel';
 import ProviderList from './ProviderList';
+import ProvidersSkeleton from './ProvidersSkeleton';
 import RemoveConnectionDialog from './RemoveConnectionDialog';
 import SecretStorageBanner from './SecretStorageBanner';
 
@@ -70,27 +71,29 @@ const ProvidersPage = () => {
                         {t('addConnection')}
                     </Button>
                 )}
+                {isFirstLoad && <Skeleton className="h-11 shrink-0 rounded-3xl dark:bg-muted md:h-10 md:w-40" />}
             </div>
 
             {!secretStorage.available && <SecretStorageBanner />}
 
             {error && (
-                <Alert variant="destructive">
-                    <AlertDescription className="flex items-center justify-between gap-4">
+                <Alert className="rounded-2xl border-transparent bg-destructive-soft text-destructive-soft-foreground">
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                         <span>{t('loadError')}</span>
-                        <Button type="button" variant="outline" size="sm" onClick={() => void refresh()}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="rounded-3xl bg-transparent"
+                            onClick={() => void refresh()}
+                        >
                             {t('retry')}
                         </Button>
                     </AlertDescription>
                 </Alert>
             )}
 
-            {isFirstLoad && (
-                <div className="space-y-3" aria-busy="true">
-                    <Skeleton className="h-32 w-full" />
-                    <Skeleton className="h-32 w-full" />
-                </div>
-            )}
+            {isFirstLoad && <ProvidersSkeleton />}
 
             {!isFirstLoad && !error && connections.length === 0 && (
                 <EmptyProvidersState onChoosePreset={openAddDialog} isApiKeyDisabled={isApiKeyDisabled} />

@@ -9,10 +9,10 @@ const SecretStorageBanner = () => {
     const t = useTranslations('providers');
 
     return (
-        <Alert variant="destructive">
+        <Alert className="rounded-2xl border-transparent bg-destructive-soft text-destructive-soft-foreground [&>svg]:text-destructive-soft-foreground">
             <ShieldAlert className="size-4" aria-hidden="true" />
-            <AlertTitle>{t('secretStorageBanner.title')}</AlertTitle>
-            <AlertDescription>{t('secretStorageBanner.description')}</AlertDescription>
+            <AlertTitle className="font-semibold leading-snug">{t('secretStorageBanner.title')}</AlertTitle>
+            <AlertDescription className="text-[13px]">{t('secretStorageBanner.description')}</AlertDescription>
         </Alert>
     );
 };

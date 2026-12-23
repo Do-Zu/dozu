@@ -46,7 +46,7 @@ const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnect
         setIsRemoving(false);
 
         if (result.ok) {
-            toast({ description: t('remove.removed', { label: connection.label }) });
+            toast({ description: t('remove.removed', { label: connection.label }), className: 'rounded-2xl' });
             onClose();
         } else {
             setErrorMessage(t('remove.failed', { message: result.error.message }));
@@ -59,12 +59,12 @@ const RemoveConnectionDialog = ({ connection, onClose, onRemove }: RemoveConnect
         <Dialog open={connection !== null} onOpenChange={handleOpenChange}>
             <DialogContent
                 role="alertdialog"
-                className="max-w-[480px] [&>button]:hidden"
+                className="w-[calc(100%-32px)] max-w-[480px] gap-5 rounded-[20px] sm:rounded-[20px] [&>button]:hidden"
                 {...returnFocus}
                 // Removing needs an answer: a click beside the dialog is not one.
                 onPointerDownOutside={(event) => event.preventDefault()}
             >
-                <DialogHeader>
+                <DialogHeader className="space-y-2">
                     <DialogTitle>{t('remove.title', { label: shown?.label ?? '' })}</DialogTitle>
                     <DialogDescription>
                         {shown?.authType === 'oauth'
