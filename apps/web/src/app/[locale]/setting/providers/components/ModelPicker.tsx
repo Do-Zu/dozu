@@ -17,10 +17,19 @@ interface ModelPickerProps {
     /** A line under the select, saying what choosing does. */
     help?: string;
     className?: string;
+    /** For a place that already says the models could not be listed. */
+    hideListError?: boolean;
 }
 
 /** Lists the models a connection offers. Choosing one makes this connection the Learner's default. */
-const ModelPicker = ({ connection, modelsState, onSelectModel, help, className }: ModelPickerProps) => {
+const ModelPicker = ({
+    connection,
+    modelsState,
+    onSelectModel,
+    help,
+    className,
+    hideListError = false,
+}: ModelPickerProps) => {
     const t = useTranslations('providers');
     // The card and the Manage panel can show a picker for the same connection at once.
     const pickerId = useId();
@@ -90,7 +99,7 @@ const ModelPicker = ({ connection, modelsState, onSelectModel, help, className }
             {!selectedModel && !isUnavailable && (
                 <p className="text-sm text-warning-soft-foreground">{t('modelPicker.prompt')}</p>
             )}
-            {modelsState?.error && (
+            {!hideListError && modelsState?.error && (
                 <p className="text-sm text-muted-foreground">
                     {t('modelPicker.listError', { message: modelsState.error })}
                 </p>

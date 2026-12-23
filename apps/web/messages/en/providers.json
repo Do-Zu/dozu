@@ -3,6 +3,9 @@
         "title": "AI Providers",
         "subtitle": "Connect the AI service Dozu uses to make flashcards, quizzes and notes. Your keys are stored encrypted on this computer.",
         "addConnection": "Add a provider",
+        "inUse": "In use",
+        "otherProviders": "Other providers",
+        "allProviders": "Providers",
         "loadError": "Could not load your AI providers.",
         "retry": "Try again",
         "noProviderToast": {
@@ -25,16 +28,11 @@
             "keyHint": "Key {hint}",
             "noKey": "No key",
             "address": "Address {address}",
-            "default": "Default",
-            "makeDefault": "Use as default",
             "needsReentering": "Needs re-entering",
             "needsReenteringHelp": "The saved key can no longer be read on this computer. Remove this provider and add it again.",
-            "test": "Test",
             "testing": "Testing...",
             "testOk": "Connected. {count, plural, =0 {No models found.} one {# model found.} other {# models found.}}",
             "testFailed": "Test failed: {message}",
-            "remove": "Remove",
-            "defaultFor": "Default provider",
             "signedIn": "Signed in",
             "signInAgain": "Sign in again",
             "signInAgainHelp": "Dozu is no longer signed in here. Remove this provider and add it again.",
@@ -42,7 +40,14 @@
         },
         "row": {
             "manage": "Manage",
-            "manageNamed": "Manage {label}"
+            "manageNamed": "Manage {label}",
+            "use": "Use",
+            "useNamed": "Use {label}",
+            "noModelYet": "No model yet"
+        },
+        "status": {
+            "connected": "Connected · {count, plural, one {# model} other {# models}}",
+            "modelsNotListed": "Models not listed"
         },
         "panel": {
             "title": "Manage provider",
