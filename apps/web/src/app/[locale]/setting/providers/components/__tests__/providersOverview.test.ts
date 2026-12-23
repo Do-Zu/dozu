@@ -78,6 +78,30 @@ describe('the In use card', () => {
     });
 });
 
+describe('the In use card when the models could not be listed at all', () => {
+    const cardWithout = (shown: ConnectionView) =>
+        renderToStaticMarkup(
+            createElement(InUseCard, {
+                connection: shown,
+                modelsState: undefined,
+                listFailure: { message: 'The Local Service did not answer.', onRetry: vi.fn() },
+                ...actions,
+            }),
+        );
+
+    it.each([
+        ['no model saved', null],
+        ['a saved model', 'gpt-5'],
+    ])('says so and offers to try again, with %s', (_name, selectedModel) => {
+        const view = cardWithout(connection({ isDefault: true, selectedModel }));
+
+        expect(view).toContain('Could not list the models: The Local Service did not answer.');
+        expect(view).toContain('>Try again<');
+        // Nothing is claimed about the connection itself.
+        expect(view).not.toContain('Models not listed');
+    });
+});
+
 describe('the list of other providers', () => {
     it('is headed "Other providers" beside one in use, and "Providers" without', () => {
         expect(listOf([connection({})])).toContain('>Other providers<');

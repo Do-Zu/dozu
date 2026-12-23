@@ -32,14 +32,19 @@ const openAi = connection({});
 const ollama = connection({ kind: 'ollama', label: 'Ollama', authType: 'none', keyHint: null });
 const copilot = connection({ kind: 'copilot', label: 'My Copilot', authType: 'oauth', keyHint: null });
 
-const panelOf = (shown: ConnectionView, initialEditing?: 'api-key') =>
+const panelOf = (
+    shown: ConnectionView,
+    initialEditing?: 'api-key',
+    listFailure?: { message: string; onRetry: () => Promise<void> },
+) =>
     renderToStaticMarkup(
         createElement(
             Sheet,
             { open: true },
             createElement(ManageProviderPanelContent, {
                 connection: shown,
-                modelsState: { models: [{ id: 'gpt-5' }] },
+                modelsState: listFailure ? undefined : { models: [{ id: 'gpt-5' }] },
+                listFailure,
                 onSelectModel: vi.fn(),
                 onTest: vi.fn(),
                 onRemove: vi.fn(),
@@ -135,5 +140,15 @@ describe('the Manage provider panel', () => {
         expect(view).toMatch(/<input[^>]*type="password"[^>]*value=""/);
         expect(view).toContain('The new key is tested before it is saved.');
         expect(view).toContain('>Cancel<');
+    });
+
+    it('says the models could not be listed and offers to try again, with no model saved', () => {
+        const view = panelOf({ ...openAi, selectedModel: null }, undefined, {
+            message: 'The Local Service did not answer.',
+            onRetry: vi.fn(),
+        });
+
+        expect(view).toContain('Could not list the models: The Local Service did not answer.');
+        expect(view).toContain('>Try again<');
     });
 });

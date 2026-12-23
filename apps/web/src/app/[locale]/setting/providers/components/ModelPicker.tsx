@@ -3,11 +3,16 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { findPreset } from '@/constants/providerPresets';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
+import type {
+    ConnectionModelsState,
+    ModelListFailure,
+    ProviderActionResult,
+} from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView, ProviderModel } from '@/types/ai/providerConnection';
 
 interface ModelPickerProps {
@@ -20,6 +25,8 @@ interface ModelPickerProps {
     triggerClassName?: string;
     /** For a place that already says the models could not be listed. */
     hideListError?: boolean;
+    /** Set when no list could be asked for: said here, with a way to try again. */
+    listFailure?: ModelListFailure;
 }
 
 /** Lists the models a connection offers. Choosing one makes this connection the Learner's default. */
@@ -31,12 +38,14 @@ const ModelPicker = ({
     className,
     triggerClassName,
     hideListError = false,
+    listFailure,
 }: ModelPickerProps) => {
     const t = useTranslations('providers');
     // The card and the Manage panel can show a picker for the same connection at once.
     const pickerId = useId();
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const [isRetrying, setIsRetrying] = useState<boolean>(false);
 
     const models: ProviderModel[] = modelsState?.models ?? [];
     // Keep the saved choice visible even when the Provider no longer lists it.
@@ -62,9 +71,42 @@ const ModelPicker = ({
         }
     };
 
+    const handleRetry = async (retry: ModelListFailure['onRetry']) => {
+        if (isRetrying) return;
+        setIsRetrying(true);
+        await retry();
+        setIsRetrying(false);
+    };
+
+    const failureNote = !modelsState && listFailure && (
+        <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-sm text-destructive-soft-foreground">
+                {t('modelPicker.listError', { message: listFailure.message })}
+            </p>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-3xl aria-disabled:opacity-50"
+                aria-disabled={isRetrying}
+                onClick={() => void handleRetry(listFailure.onRetry)}
+            >
+                {t('retry')}
+            </Button>
+        </div>
+    );
+
     if (options.length === 0) {
-        // Without an answer from the model list there is nothing true to say yet.
-        if (!modelsState) return null;
+        // Without an answer from the model list there is nothing true to say about what it offers.
+        if (!modelsState) {
+            if (!failureNote) return null;
+            return (
+                <div className={cn('space-y-1.5', className)}>
+                    <p className="text-sm font-medium">{t('modelPicker.label')}</p>
+                    {failureNote}
+                </div>
+            );
+        }
         return (
             <div className={cn('space-y-1.5', className)}>
                 <p className="text-sm font-medium">{t('modelPicker.label')}</p>
@@ -112,6 +154,7 @@ const ModelPicker = ({
                     {t('modelPicker.listError', { message: modelsState.error })}
                 </p>
             )}
+            {failureNote}
             {saveError && (
                 <p role="alert" className="text-sm text-destructive-soft-foreground">
                     {saveError}

@@ -2,7 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
+import type {
+    ConnectionModelsState,
+    ModelListFailure,
+    ProviderActionResult,
+} from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView } from '@/types/ai/providerConnection';
 import { getProviderStatus } from '@/utils/ai/providerView';
 import ModelPicker from './ModelPicker';
@@ -13,17 +17,26 @@ import { ProviderStatusNote, ProviderStatusPill } from './ProviderStatus';
 interface InUseCardProps {
     connection: ConnectionView;
     modelsState: ConnectionModelsState | undefined;
+    listFailure?: ModelListFailure;
     onSelectModel: (connectionId: string, modelId: string) => Promise<ProviderActionResult<ConnectionView>>;
     onManage: (connection: ConnectionView) => void;
     onReplaceKey: (connection: ConnectionView) => void;
 }
 
 /** The Provider Connection Dozu uses, with its model. */
-const InUseCard = ({ connection, modelsState, onSelectModel, onManage, onReplaceKey }: InUseCardProps) => {
+const InUseCard = ({
+    connection,
+    modelsState,
+    listFailure,
+    onSelectModel,
+    onManage,
+    onReplaceKey,
+}: InUseCardProps) => {
     const t = useTranslations('providers');
     const status = getProviderStatus(connection, modelsState);
-    // With nothing to choose from, the status line already says why.
-    const hasModelChoice = Boolean(connection.selectedModel) || Boolean(modelsState?.models.length);
+    // With nothing to choose from, the status line already says why, unless there is no status to give.
+    const hasModelChoice =
+        Boolean(connection.selectedModel) || Boolean(modelsState?.models.length) || Boolean(!modelsState && listFailure);
 
     // Full width under everything where the card is narrow, at the end of the first line where it is not.
     const actionClassName =
@@ -71,6 +84,7 @@ const InUseCard = ({ connection, modelsState, onSelectModel, onManage, onReplace
                         connection={connection}
                         modelsState={modelsState}
                         onSelectModel={onSelectModel}
+                        listFailure={listFailure}
                         className="[@container(min-width:640px)]:max-w-[360px]"
                         triggerClassName="h-11 [@container(min-width:640px)]:h-10"
                         hideListError

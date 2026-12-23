@@ -6,7 +6,11 @@ import { ExternalLink, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { findPreset, getKindDisplayName } from '@/constants/providerPresets';
-import type { ConnectionModelsState, ProviderActionResult } from '@/hooks/ai/useProviderConnections';
+import type {
+    ConnectionModelsState,
+    ModelListFailure,
+    ProviderActionResult,
+} from '@/hooks/ai/useProviderConnections';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import type { ConnectionTestResult, ConnectionView } from '@/types/ai/providerConnection';
 import ConnectionTestResultMessage from './ConnectionTestResultMessage';
@@ -21,6 +25,7 @@ export type ConnectionEdit = 'api-key' | 'address';
 interface ManageProviderPanelContentProps {
     connection: ConnectionView;
     modelsState: ConnectionModelsState | undefined;
+    listFailure?: ModelListFailure;
     onSelectModel: (connectionId: string, modelId: string) => Promise<ProviderActionResult<ConnectionView>>;
     onTest: (connectionId: string) => Promise<ConnectionTestResult>;
     onRemove: (connection: ConnectionView) => void;
@@ -33,6 +38,7 @@ interface ManageProviderPanelContentProps {
 export const ManageProviderPanelContent = ({
     connection,
     modelsState,
+    listFailure,
     onSelectModel,
     onTest,
     onRemove,
@@ -108,6 +114,7 @@ export const ManageProviderPanelContent = ({
                     help={t('panel.modelHelp')}
                     // A lost key or sign-in is explained below, so its listing error would only repeat that.
                     hideListError={needsReentering}
+                    listFailure={needsReentering ? undefined : listFailure}
                 />
 
                 {hasKey && (

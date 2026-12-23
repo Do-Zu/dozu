@@ -31,6 +31,12 @@ export interface ConnectionModelsState {
     error?: string;
 }
 
+/** The model lists could not be asked for at all, as opposed to one Provider not answering. */
+export interface ModelListFailure {
+    message: string;
+    onRetry: () => Promise<void>;
+}
+
 /**
  * The Learner's Provider Connections. The key is never kept here: it passes through `add`, `update` and `test`
  * and goes straight to the Local Service, which stores it encrypted. Results never contain it.
@@ -39,6 +45,7 @@ export function useProviderConnections() {
     const [connections, setConnections] = useState<ConnectionView[]>([]);
     const [secretStorage, setSecretStorage] = useState<SecretStorageStatus>({ available: true });
     const [modelsByConnection, setModelsByConnection] = useState<Record<string, ConnectionModelsState>>({});
+    const [modelsError, setModelsError] = useState<string | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const isMountedRef = useRef<boolean>(true);
@@ -56,6 +63,7 @@ export function useProviderConnections() {
             next[entry.connectionId] = { models: entry.models, error: entry.error };
         }
         setModelsByConnection(next);
+        setModelsError(null);
     }, []);
 
     const refresh = useCallback(async () => {
@@ -71,8 +79,11 @@ export function useProviderConnections() {
             try {
                 const modelsResponse = await listModels();
                 if (isMountedRef.current) applyModels(modelsResponse.data.connections);
-            } catch {
-                if (isMountedRef.current) setModelsByConnection({});
+            } catch (requestError) {
+                if (isMountedRef.current) {
+                    setModelsByConnection({});
+                    setModelsError(readProviderRequestError(requestError, GENERIC_ERROR_MESSAGE).message);
+                }
             }
         } catch (requestError) {
             if (isMountedRef.current) {
@@ -92,8 +103,11 @@ export function useProviderConnections() {
         try {
             const response = await listModels();
             if (isMountedRef.current) applyModels(response.data.connections);
-        } catch {
+        } catch (requestError) {
             // The connections are still there; their status just says nothing about models.
+            if (isMountedRef.current) {
+                setModelsError(readProviderRequestError(requestError, GENERIC_ERROR_MESSAGE).message);
+            }
         }
     }, [applyModels]);
 
@@ -207,6 +221,8 @@ export function useProviderConnections() {
         connections,
         secretStorage,
         modelsByConnection,
+        modelsError,
+        reloadModels,
         loading,
         error,
         refresh,

@@ -27,6 +27,8 @@ const ProvidersPage = () => {
         connections,
         secretStorage,
         modelsByConnection,
+        modelsError,
+        reloadModels,
         loading,
         error,
         refresh,
@@ -55,6 +57,7 @@ const ProvidersPage = () => {
     const { inUse, others } = splitConnections(connections);
     // Looked up each time, so the panel shows the connection as it is now and closes once it is removed.
     const managedConnection = connections.find((connection) => connection.id === managed?.id) ?? null;
+    const listFailure = modelsError ? { message: modelsError, onRetry: reloadModels } : undefined;
     const connectionActions = {
         onSelectModel: select,
         onManage: ({ id }: ConnectionView) => setManaged({ id }),
@@ -127,6 +130,7 @@ const ProvidersPage = () => {
                     key={inUse.id}
                     connection={inUse}
                     modelsState={modelsByConnection[inUse.id]}
+                    listFailure={listFailure}
                     {...connectionActions}
                 />
             )}
@@ -142,6 +146,7 @@ const ProvidersPage = () => {
             <ManageProviderPanel
                 connection={managedConnection}
                 modelsByConnection={modelsByConnection}
+                listFailure={listFailure}
                 initialEditing={managed?.editing}
                 onClose={() => setManaged(null)}
                 onUpdate={update}
