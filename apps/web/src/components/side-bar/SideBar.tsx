@@ -1,6 +1,7 @@
 'use client';
 
-import { Calendar, Home, Settings, BarChart3, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Calendar, Home, Settings, BarChart3, MessageCircle, ShieldCheck, X } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -16,7 +17,10 @@ import {
     SidebarMenuItem,
     SidebarHeader,
     SidebarTrigger,
+    useSidebar,
 } from '@/components/ui/sidebar';
+import logo from '@/app/icon.png';
+import { Button } from '../ui/button';
 import { AuthGuard } from '../permission/AuthGuard';
 import { ROUTES } from '@/utils/constants/routes';
 import { useAuth } from '@/contexts/auth/AuthContext';
@@ -28,7 +32,7 @@ import { USER_ROLES } from '@/utils/constants/roles';
 import { getConfigLayoutPackageForSidebar } from '@/configs/layout/layoutConfig';
 import { safeDestructure } from '@/utils';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isActiveRoute } from './activeRoute';
 
 // `title` is a key of the `sidebar` messages
@@ -69,6 +73,10 @@ export function AppSidebar() {
     const pathname = usePathname();
     const t = useTranslations('sidebar');
     const { hasRole } = useAuth();
+    const { isMobile, setOpenMobile } = useSidebar();
+    const closeMobileMenu = () => setOpenMobile(false);
+    // the menu of a narrow window closes once the Learner has gone somewhere
+    useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
     const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
 
     const { isDisplayPackages } = safeDestructure(getConfigLayoutPackageForSidebar(pathname));
@@ -76,11 +84,29 @@ export function AppSidebar() {
     return (
         <Sidebar collapsible="icon">
             <SidebarHeader>
-                <div className="flex items-center gap-2 py-2">
-                    <div className="flex size-8 items-center justify-center rounded-lg group-data-[collapsible=icon]:mx-auto">
-                        <SidebarTrigger aria-label={t('toggle')} />
-                    </div>
-                    <span className="font-semibold group-data-[collapsible=icon]:hidden">Dozu</span>
+                <div className="flex h-11 items-center gap-2.5 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col">
+                    <Link
+                        href={ROUTES.HOME}
+                        onClick={closeMobileMenu}
+                        aria-label="Dozu"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <Image src={logo} alt="" width={32} height={32} className="size-8 shrink-0 object-contain" />
+                        <span className="truncate text-lg font-bold group-data-[collapsible=icon]:hidden">Dozu</span>
+                    </Link>
+                    {isMobile ? (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-9 rounded-[10px]"
+                            aria-label={t('close')}
+                            onClick={closeMobileMenu}
+                        >
+                            <X />
+                        </Button>
+                    ) : (
+                        <SidebarTrigger aria-label={t('toggle')} className="size-9 rounded-[10px]" />
+                    )}
                 </div>
             </SidebarHeader>
 
@@ -106,7 +132,11 @@ export function AppSidebar() {
                                     return (
                                         <SidebarMenuItem key={item.title}>
                                             <SidebarMenuButton asChild isActive={isActive} tooltip={t(item.title)}>
-                                                <Link href={item.url} aria-current={isActive ? 'page' : undefined}>
+                                                <Link
+                                                    href={item.url}
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    onClick={closeMobileMenu}
+                                                >
                                                     <item.icon />
                                                     <span>{t(item.title)}</span>
                                                 </Link>
@@ -142,7 +172,11 @@ export function AppSidebar() {
                                     return (
                                         <SidebarMenuItem key={item.title}>
                                             <SidebarMenuButton asChild isActive={isActive} tooltip={t(item.title)}>
-                                                <Link href={item.url} aria-current={isActive ? 'page' : undefined}>
+                                                <Link
+                                                    href={item.url}
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    onClick={closeMobileMenu}
+                                                >
                                                     <item.icon />
                                                     <span>{t(item.title)}</span>
                                                 </Link>
@@ -165,7 +199,7 @@ export function AppSidebar() {
                                             isActive={isActiveRoute(pathname, ROUTES.ADMIN)}
                                             tooltip={t('admin')}
                                         >
-                                            <Link href={ROUTES.ADMIN}>
+                                            <Link href={ROUTES.ADMIN} onClick={closeMobileMenu}>
                                                 <ShieldCheck />
                                                 <span>{t('admin')}</span>
                                             </Link>

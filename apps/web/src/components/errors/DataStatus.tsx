@@ -122,16 +122,13 @@ export default function DataStatus({
     const containerClass = cn(
         'w-full',
         centered ? 'flex items-center justify-center' : '',
+        centered === 'screen' ? 'min-h-screen' : '',
         centered === 'parent' ? 'min-h-[60vh]' : '',
         containerClassName,
     );
 
-    // Apply header-height subtraction when centered="screen"
-    const containerStyle: React.CSSProperties | undefined =
-        centered === 'screen' ? { minHeight: 'calc(100vh - var(--header-height))' } : undefined;
-
     return (
-        <div className={containerClass} style={containerStyle}>
+        <div className={containerClass}>
             <div
                 className={cn(
                     'w-full max-w-md  mx-auto  ',

@@ -95,7 +95,7 @@ export default function TopicWorkspace(): JSX.Element {
     if (isEmpty(topic)) return <DataStatus variant="empty" />;
 
     return (
-        <div className="h-screen w-full overflow-hidden rounded-lg border bg-background">
+        <div className="h-full w-full overflow-hidden rounded-lg border bg-background">
             <ResizablePanelGroup direction="horizontal" className="h-full min-h-0">
                 <ResizablePanel defaultSize={35} minSize={35} className={isLearningContentFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full flex-col p-4">
