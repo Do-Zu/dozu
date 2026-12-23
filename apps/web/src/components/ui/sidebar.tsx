@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { VariantProps, cva } from 'class-variance-authority';
 import { PanelLeft } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
@@ -145,6 +146,7 @@ const Sidebar = React.forwardRef<
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
     // The mobile sheet has no trigger of its own: without this the focus lands on the page, not the Menu button.
     const returnFocus = useReturnFocus();
+    const t = useTranslations('sidebar');
 
     if (collapsible === 'none') {
         return (
@@ -175,8 +177,8 @@ const Sidebar = React.forwardRef<
                     {...returnFocus}
                 >
                     <SheetHeader className="sr-only">
-                        <SheetTitle>Sidebar</SheetTitle>
-                        <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+                        <SheetTitle>{t('sheetTitle')}</SheetTitle>
+                        <SheetDescription>{t('sheetDescription')}</SheetDescription>
                     </SheetHeader>
                     <div className="flex h-full w-full flex-col">{children}</div>
                 </SheetContent>

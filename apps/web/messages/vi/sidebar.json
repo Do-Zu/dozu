@@ -10,6 +10,8 @@
         "admin": "Quản trị",
         "toggle": "Ẩn/hiện thanh bên",
         "menu": "Menu",
-        "close": "Đóng"
+        "close": "Đóng",
+        "sheetTitle": "Thanh bên",
+        "sheetDescription": "Điều hướng của ứng dụng."
     }
 }

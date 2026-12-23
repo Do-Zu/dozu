@@ -10,6 +10,8 @@
         "admin": "Admin",
         "toggle": "Toggle Sidebar",
         "menu": "Menu",
-        "close": "Close"
+        "close": "Close",
+        "sheetTitle": "Sidebar",
+        "sheetDescription": "The app's navigation."
     }
 }
