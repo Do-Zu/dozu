@@ -1,6 +1,6 @@
 'use client';
 
-import { Calendar, Home, Settings, BookOpen, BarChart3, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Calendar, Home, Settings, BarChart3, MessageCircle, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -28,17 +28,13 @@ import { getConfigLayoutPackageForSidebar } from '@/configs/layout/layoutConfig'
 import { safeDestructure } from '@/utils';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { useState } from 'react';
+import { isActiveRoute } from './activeRoute';
 
 const items = [
     {
         title: 'Home',
         url: ROUTES.HOME,
         icon: Home,
-    },
-    {
-        title: 'Library',
-        url: ROUTES.HOME,
-        icon: BookOpen,
     },
     {
         title: 'Progress',
@@ -56,6 +52,8 @@ const secondaryItems = [
     {
         title: 'Settings',
         url: ROUTES.SETTING_SCHEDULE_SETUP,
+        // current on every settings page, not only the one it opens
+        activeUrl: '/setting',
         icon: Settings,
     },
     {
@@ -101,14 +99,11 @@ export function AppSidebar() {
                         <SidebarGroupContent>
                             <SidebarMenu>
                                 {items.map((item) => {
-                                    const isActive = pathname
-                                        ? pathname === item.url ||
-                                          (item.url !== ROUTES.HOME && pathname.startsWith(item.url))
-                                        : false;
+                                    const isActive = isActiveRoute(pathname, item.url);
                                     return (
                                         <SidebarMenuItem key={item.title}>
                                             <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
-                                                <Link href={item.url}>
+                                                <Link href={item.url} aria-current={isActive ? 'page' : undefined}>
                                                     <item.icon />
                                                     <span>{item.title}</span>
                                                 </Link>
@@ -140,10 +135,11 @@ export function AppSidebar() {
                                         );
                                     }
                                     // Other items use Link navigation
+                                    const isActive = isActiveRoute(pathname, item.activeUrl ?? item.url);
                                     return (
                                         <SidebarMenuItem key={item.title}>
-                                            <SidebarMenuButton asChild tooltip={item.title}>
-                                                <Link href={item.url}>
+                                            <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
+                                                <Link href={item.url} aria-current={isActive ? 'page' : undefined}>
                                                     <item.icon />
                                                     <span>{item.title}</span>
                                                 </Link>
@@ -163,7 +159,7 @@ export function AppSidebar() {
                                     <SidebarMenuItem>
                                         <SidebarMenuButton
                                             asChild
-                                            isActive={pathname ? pathname.startsWith('/admin') : false}
+                                            isActive={isActiveRoute(pathname, ROUTES.ADMIN)}
                                             tooltip="Admin Panel"
                                         >
                                             <Link href={ROUTES.ADMIN}>
