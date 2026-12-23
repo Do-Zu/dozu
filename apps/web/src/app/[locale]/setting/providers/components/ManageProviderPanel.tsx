@@ -142,6 +142,7 @@ const ManageProviderPanel = ({ connection, modelsByConnection, onClose, ...actio
         <Sheet open={connection !== null} onOpenChange={(isOpen) => !isOpen && onClose()}>
             <SheetContent
                 side="right"
+                overlayClassName="bg-background/80"
                 className="flex w-full max-w-[440px] flex-col gap-0 p-0 text-sm sm:max-w-[440px] [&>button]:hidden"
                 aria-label={t('panel.title')}
                 aria-labelledby={undefined}
