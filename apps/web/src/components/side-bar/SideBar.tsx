@@ -3,6 +3,7 @@
 import { Calendar, Home, Settings, BarChart3, MessageCircle, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import {
     Sidebar,
@@ -30,14 +31,15 @@ import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { useState } from 'react';
 import { isActiveRoute } from './activeRoute';
 
+// `title` is a key of the `sidebar` messages
 const items = [
     {
-        title: 'Home',
+        title: 'home',
         url: ROUTES.HOME,
         icon: Home,
     },
     {
-        title: 'Progress',
+        title: 'progress',
         url: ROUTES.PROGRESS,
         icon: BarChart3,
     },
@@ -45,19 +47,19 @@ const items = [
 
 const secondaryItems = [
     {
-        title: 'Calendar',
+        title: 'calendar',
         url: ROUTES.SCHEDULE,
         icon: Calendar,
     },
     {
-        title: 'Settings',
+        title: 'settings',
         url: ROUTES.SETTING_SCHEDULE_SETUP,
         // current on every settings page, not only the one it opens
         activeUrl: '/setting',
         icon: Settings,
     },
     {
-        title: 'Feedback',
+        title: 'feedback',
         url: '#',
         icon: MessageCircle,
     },
@@ -65,6 +67,7 @@ const secondaryItems = [
 
 export function AppSidebar() {
     const pathname = usePathname();
+    const t = useTranslations('sidebar');
     const { hasRole } = useAuth();
     const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
 
@@ -75,7 +78,7 @@ export function AppSidebar() {
             <SidebarHeader>
                 <div className="flex items-center gap-2 py-2">
                     <div className="flex size-8 items-center justify-center rounded-lg group-data-[collapsible=icon]:mx-auto">
-                        <SidebarTrigger />
+                        <SidebarTrigger aria-label={t('toggle')} />
                     </div>
                     <span className="font-semibold group-data-[collapsible=icon]:hidden">Dozu</span>
                 </div>
@@ -85,7 +88,7 @@ export function AppSidebar() {
                 <ScrollArea>
                     {hasRole(USER_ROLES.USER) && isDisplayPackages && (
                         <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-                            <SidebarGroupLabel>Packages</SidebarGroupLabel>
+                            <SidebarGroupLabel>{t('packages')}</SidebarGroupLabel>
                             <SidebarGroupContent>
                                 <AuthGuard>
                                     <TreeView />
@@ -102,10 +105,10 @@ export function AppSidebar() {
                                     const isActive = isActiveRoute(pathname, item.url);
                                     return (
                                         <SidebarMenuItem key={item.title}>
-                                            <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
+                                            <SidebarMenuButton asChild isActive={isActive} tooltip={t(item.title)}>
                                                 <Link href={item.url} aria-current={isActive ? 'page' : undefined}>
                                                     <item.icon />
-                                                    <span>{item.title}</span>
+                                                    <span>{t(item.title)}</span>
                                                 </Link>
                                             </SidebarMenuButton>
                                         </SidebarMenuItem>
@@ -121,15 +124,15 @@ export function AppSidebar() {
                             <SidebarMenu>
                                 {secondaryItems.map((item) => {
                                     // Feedback item should open dialog instead of navigating
-                                    if (item.title === 'Feedback') {
+                                    if (item.title === 'feedback') {
                                         return (
                                             <SidebarMenuItem key={item.title}>
                                                 <SidebarMenuButton
-                                                    tooltip={item.title}
+                                                    tooltip={t(item.title)}
                                                     onClick={() => setIsFeedbackDialogOpen(true)}
                                                 >
                                                     <item.icon />
-                                                    <span>{item.title}</span>
+                                                    <span>{t(item.title)}</span>
                                                 </SidebarMenuButton>
                                             </SidebarMenuItem>
                                         );
@@ -138,10 +141,10 @@ export function AppSidebar() {
                                     const isActive = isActiveRoute(pathname, item.activeUrl ?? item.url);
                                     return (
                                         <SidebarMenuItem key={item.title}>
-                                            <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
+                                            <SidebarMenuButton asChild isActive={isActive} tooltip={t(item.title)}>
                                                 <Link href={item.url} aria-current={isActive ? 'page' : undefined}>
                                                     <item.icon />
-                                                    <span>{item.title}</span>
+                                                    <span>{t(item.title)}</span>
                                                 </Link>
                                             </SidebarMenuButton>
                                         </SidebarMenuItem>
@@ -153,18 +156,18 @@ export function AppSidebar() {
 
                     {hasRole('admin') && (
                         <SidebarGroup>
-                            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+                            <SidebarGroupLabel>{t('admin')}</SidebarGroupLabel>
                             <SidebarGroupContent>
                                 <SidebarMenu>
                                     <SidebarMenuItem>
                                         <SidebarMenuButton
                                             asChild
                                             isActive={isActiveRoute(pathname, ROUTES.ADMIN)}
-                                            tooltip="Admin Panel"
+                                            tooltip={t('admin')}
                                         >
                                             <Link href={ROUTES.ADMIN}>
                                                 <ShieldCheck />
-                                                <span>Admin Panel</span>
+                                                <span>{t('admin')}</span>
                                             </Link>
                                         </SidebarMenuButton>
                                     </SidebarMenuItem>

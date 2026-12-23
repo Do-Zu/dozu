@@ -1,0 +1,15 @@
+{
+    "sidebar": {
+        "main": "Main",
+        "home": "Home",
+        "progress": "Progress",
+        "calendar": "Calendar",
+        "packages": "Packages",
+        "feedback": "Feedback",
+        "settings": "Settings",
+        "admin": "Admin",
+        "toggle": "Toggle Sidebar",
+        "menu": "Menu",
+        "close": "Close"
+    }
+}
