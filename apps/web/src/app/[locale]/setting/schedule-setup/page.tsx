@@ -15,8 +15,8 @@ const ScheduleSetupPage = () => {
     };
 
     return (
-        <div className="max-w-full p-6 bg-white rounded-md shadow-sm overflow-auto">
-            <h1 className="text-xl font-semibold">{t('pageTitle')}</h1>
+        <div className="max-w-full">
+            <h2 className="text-xl font-semibold">{t('pageTitle')}</h2>
             <SetupForm onComplete={handleComplete} />
         </div>
     );

@@ -40,6 +40,7 @@ export async function getMessages(locale: string) {
         ...(await import(`../../messages/${locale}/providers.json`)).default,
         ...(await import(`../../messages/${locale}/lessonOverview.json`)).default,
         ...(await import(`../../messages/${locale}/sidebar.json`)).default,
+        ...(await import(`../../messages/${locale}/settings.json`)).default,
     };
 
     // You can dynamically load additional message files based on routes/features
