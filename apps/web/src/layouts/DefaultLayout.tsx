@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useState } from 'react';
 import Footer from './components/Footer';
 import { usePathname } from 'next/navigation';
 import { getLayoutSettings } from '@/configs/layout/layoutConfig';
@@ -56,7 +56,11 @@ const DefaultLayout: React.FC<LayoutProps> = ({
     );
 
     const sidebarLayout = (
-        <SidebarProvider open={sidebarOpen} onOpenChange={changeSidebarOpen}>
+        <SidebarProvider
+            open={sidebarOpen}
+            onOpenChange={changeSidebarOpen}
+            style={{ '--sidebar-width': '232px', '--sidebar-width-icon': '64px' } as CSSProperties}
+        >
             <AppSidebar />
             <SidebarInset>{layoutContent}</SidebarInset>
         </SidebarProvider>

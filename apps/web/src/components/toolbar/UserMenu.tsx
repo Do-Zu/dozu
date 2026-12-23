@@ -55,7 +55,7 @@ export function UserMenu() {
     const selectedLang = LANGS.find((l) => l.code === currentLang);
 
     return (
-        <div className="flex flex-col gap-2 w-full p-4">
+        <div className="flex w-full flex-col">
             <DropdownMenu
                 onOpenChange={(open) => {
                     if (!open) {
@@ -66,23 +66,23 @@ export function UserMenu() {
             >
                 <DropdownMenuTrigger asChild>
                     <button
+                        aria-label={displayName}
+                        title={displayName}
                         className={cn(
-                            'flex items-center gap-2 w-full rounded-lg px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm',
-                            'group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:hover:bg-transparent',
+                            'flex h-11 w-full items-center gap-2.5 rounded-xl px-2.5 text-left transition-colors hover:bg-muted',
+                            'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-[10px] group-data-[collapsible=icon]:px-0',
                         )}
                     >
-                        <Avatar className="h-8 w-8 flex-shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9">
-                            <AvatarImage src={user.avatarUrl} alt={displayName} />
-                            <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-sm font-semibold">
+                        <Avatar className="size-7 shrink-0">
+                            <AvatarImage src={user.avatarUrl} alt="" />
+                            <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
                                 {getInitials()}
                             </AvatarFallback>
                         </Avatar>
-                        <div className="flex-1 text-left min-w-0 group-data-[collapsible=icon]:hidden">
-                            <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
-                                {displayName}
-                            </div>
-                        </div>
-                        <ChevronDown className="h-4 w-4 text-slate-500 flex-shrink-0 group-data-[collapsible=icon]:hidden" />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium group-data-[collapsible=icon]:hidden">
+                            {displayName}
+                        </span>
+                        <ChevronDown className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56" side="top" sideOffset={8}>
