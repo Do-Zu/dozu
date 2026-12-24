@@ -45,7 +45,7 @@ export default function SubjectListInput({ subjects, onSubjectChange }: SubjectL
           <button
             type="button"
             onClick={() => handleRemove(index)}
-            className="text-red-500 hover:text-red-700"
+            className="text-destructive hover:text-red-700"
             disabled={subjects.length === 1}
           >
             ✕

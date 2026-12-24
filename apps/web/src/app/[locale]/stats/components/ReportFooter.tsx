@@ -11,7 +11,7 @@ interface ReportFooterProps {
 export function ReportFooter({ onExportPdf, onPrint, onShare, onExport }: ReportFooterProps) {
   return (
     <div className="flex items-center justify-between p-4 border-t">
-      <span className="text-sm text-gray-500">Report generated on June 21, 2025</span>
+      <span className="text-sm text-muted-foreground">Report generated on June 21, 2025</span>
       <div className="flex items-center space-x-3">
         <button
           onClick={onExportPdf}
@@ -36,7 +36,7 @@ export function ReportFooter({ onExportPdf, onPrint, onShare, onExport }: Report
         </button>
         <button
           onClick={onExport}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-white bg-gray-800 hover:bg-gray-900 rounded transition-colors"
+          className="inline-flex items-center px-3 py-1.5 text-sm text-primary-foreground bg-primary hover:bg-primary/90 rounded transition-colors"
         >
           <Download className="h-4 w-4 mr-1.5" />
           Export

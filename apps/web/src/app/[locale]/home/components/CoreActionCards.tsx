@@ -58,7 +58,7 @@ const CoreActionCards: React.FC<CoreActionCardsProps> = () => {
                     <Card
                         key={card.id}
                         onClick={card.onClick}
-                        className="group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-1 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-800 border-gray-200 dark:border-gray-700"
+                        className="group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-1 bg-gradient-to-br from-gray-50 to-muted dark:from-gray-800 dark:to-gray-800 border-gray-200 dark:border-gray-700"
                     >
                         <CardHeader className="pb-4">
                             <div className="flex items-center justify-between">

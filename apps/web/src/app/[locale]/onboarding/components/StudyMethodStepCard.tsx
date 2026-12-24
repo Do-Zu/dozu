@@ -64,7 +64,7 @@ const StudyMethodStepCard: React.FC<StudyMethodStepCardProps> = ({
                 <div
                   className={
                     'w-4 h-4 border  flex items-center justify-center ' +
-                    (studyMethods.indexOf(option.label) >= 0 ? 'bg-blue-500 text-white' : '')
+                    (studyMethods.indexOf(option.label) >= 0 ? 'bg-brand text-brand-foreground' : '')
                   }
                 >
                   {studyMethods.indexOf(option.label) >= 0 && (

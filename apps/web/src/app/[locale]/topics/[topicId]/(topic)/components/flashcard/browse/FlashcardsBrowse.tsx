@@ -284,7 +284,7 @@ export default function FlashcardsBrowse({
                         </div>
                         {label ? (
                             <div className="-mt-4 mb-4 w-full max-w-xl text-center">
-                                <span className="inline-flex items-center rounded-full border border-zinc-200 bg-white px-3 py-1 text-sm font-medium text-zinc-700 shadow-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                                <span className="inline-flex items-center rounded-full border border-border bg-surface-raised px-3 py-1 text-sm font-medium text-body-foreground shadow-sm dark:border-border-strong">
                                     {label}
                                 </span>
                             </div>

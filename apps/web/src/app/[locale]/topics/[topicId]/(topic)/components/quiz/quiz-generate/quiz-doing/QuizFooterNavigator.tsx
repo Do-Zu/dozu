@@ -40,7 +40,7 @@ export default function QuizFooterNavigator({
                 <button
                     onClick={onNext}
                     disabled={!hasNext}
-                    className={`px-4 py-2 text-sm rounded-md bg-primary text-white hover:bg-primary/90 transition
+                    className={`px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition
                         ${hasNext ? '' : 'opacity-50 cursor-not-allowed'}
                     `}
                 >
@@ -52,7 +52,7 @@ export default function QuizFooterNavigator({
             {isLastQuestion && (
                 <button
                     onClick={onSubmit}
-                    className="px-4 py-2 text-sm rounded-md bg-destructive text-white hover:bg-destructive/90 transition"
+                    className="px-4 py-2 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
                 >
                     {t('submit')}
                 </button>

@@ -35,7 +35,7 @@ export function ProgressStatistics() {
     return (
       <Card>
         <CardContent className="p-6 text-center">
-          <p className="text-red-500">Failed to load progress statistics</p>
+          <p className="text-destructive">Failed to load progress statistics</p>
         </CardContent>
       </Card>
     );

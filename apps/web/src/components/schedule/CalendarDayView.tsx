@@ -98,7 +98,7 @@ const CalendarDayView = () => {
 
             <DragOverlay>
                 {activeEvent && (
-                    <div className="rounded border bg-white p-2 opacity-90 shadow-lg">
+                    <div className="rounded border bg-background p-2 opacity-90 shadow-lg">
                         <EventCard event={activeEvent} isDragging />
                     </div>
                 )}

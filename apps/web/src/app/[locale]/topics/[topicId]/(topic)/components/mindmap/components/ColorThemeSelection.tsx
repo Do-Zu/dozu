@@ -31,7 +31,7 @@ export function ThemeItem({ theme, isSelected, onSelect }: ThemeItemProps) {
                 {theme.colors.map((color, idx) => (
                     <span
                         key={idx}
-                        className="h-3 w-3 rounded-full border border-black/10"
+                        className="h-3 w-3 rounded-full border border-foreground/10"
                         style={{ backgroundColor: color }}
                     />
                 ))}

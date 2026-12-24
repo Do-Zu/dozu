@@ -22,7 +22,7 @@ function GenerateFlashcards({ content, onGenerateFlashcardsSuccess }: GenerateFl
                 <Button
                     onClick={() => startGenerate(content)}
                     variant="ghost"
-                    className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-gray-100"
+                    className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent"
                 >
                     <Layers className="size-4" />
                     Flashcards
@@ -101,7 +101,7 @@ export default function useSelectMenu() {
 
     const GenerateQuizComponent = useMemo(
         () => (
-            <Button variant="ghost" className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-gray-100">
+            <Button variant="ghost" className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent">
                 <ListChecks className="size-4" />
                 Quiz
             </Button>
@@ -113,7 +113,7 @@ export default function useSelectMenu() {
         () => (
             <Button
                 variant="ghost"
-                className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-gray-100"
+                className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent"
                 onClick={onAddToNoteClick}
             >
                 {updateNoteLoading ? (

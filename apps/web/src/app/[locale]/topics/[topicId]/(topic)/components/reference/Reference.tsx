@@ -194,7 +194,7 @@ const Reference = ({
                     <p className="text-sm text-red-700 dark:text-red-300 mb-2">{error}</p>
                     <button
                         onClick={() => fetchData()}
-                        className="text-xs px-2 py-1 rounded bg-red-600 text-white hover:bg-red-500"
+                        className="text-xs px-2 py-1 rounded bg-destructive text-white hover:bg-destructive/90"
                     >
                         {t('retry')}
                     </button>

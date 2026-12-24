@@ -126,7 +126,7 @@ export default function StudyPreference({ initialData, onChange }: Props) {
                             >
                                 {time}
                                 {studyPreferencesTime.includes(time) && (
-                                    <Badge variant="secondary" className="ml-2 h-2 w-2 p-0 rounded-full bg-white" />
+                                    <Badge variant="secondary" className="ml-2 h-2 w-2 p-0 rounded-full bg-primary-foreground" />
                                 )}
                             </Button>
                         ))}

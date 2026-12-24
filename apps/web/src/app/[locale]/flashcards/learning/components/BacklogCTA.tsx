@@ -48,7 +48,7 @@ export default function BacklogCTA({
 
         {/* Glass chip */}
         <div className="relative flex items-center gap-2 rounded-2xl
-                        bg-white/90 dark:bg-slate-950/75 backdrop-blur-xl
+                        bg-background/90 dark:bg-background/75 backdrop-blur-xl
                         ring-1 ring-white/30 dark:ring-sky-400/20
                         px-3.5 py-2">
           {/* tiny stars */}

@@ -463,7 +463,7 @@ const TreeView: React.FC<TreeViewProps> = ({ className }) => {
                             </AlertDialogCancel>
                             <AlertDialogAction
                                 onClick={() => handleDelete(pendingDeleteId!)}
-                                className="bg-destructive text-white hover:bg-destructive/90"
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             >
                                 <Trash2 className="mr-2 h-4 w-4" /> {t('action.delete')}
                             </AlertDialogAction>

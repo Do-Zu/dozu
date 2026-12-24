@@ -83,8 +83,8 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
     return (
         <div
             className={cn(
-                'col-span-12 bg-white p-6 rounded-xl border shadow transition-all',
-                isDuplicateQuestion && 'border-red-500',
+                'col-span-12 bg-card p-6 rounded-xl border shadow transition-all',
+                isDuplicateQuestion && 'border-destructive',
             )}
         >
             {/* HEADER */}
@@ -126,7 +126,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
                 placeholder={t('questionText')}
                 value={question.questionText}
                 onChange={(e) => onChangeText(index, e.target.value)}
-                className={isDuplicateQuestion ? 'border-red-500 focus-visible:ring-red-500' : ''}
+                className={isDuplicateQuestion ? 'border-destructive focus-visible:ring-destructive' : ''}
             />
 
             {/* ANSWERS */}
@@ -158,7 +158,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
                                     value={choice}
                                     placeholder={t('choice', { number: i + 1 })}
                                     onChange={(e) => onChangeChoice(index, i, e.target.value)}
-                                    className={isDuplicateChoice ? 'border-red-500 focus-visible:ring-red-500' : ''}
+                                    className={isDuplicateChoice ? 'border-destructive focus-visible:ring-destructive' : ''}
                                 />
                             </div>
                         );

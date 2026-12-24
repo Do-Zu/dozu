@@ -102,9 +102,9 @@ const ProgressManager: React.FC = () => {
       case ProgressStatus.IN_PROGRESS:
         return 'bg-blue-500';
       case ProgressStatus.FAILED:
-        return 'bg-red-500';
+        return 'bg-destructive';
       default:
-        return 'bg-gray-500';
+        return 'bg-muted-foreground';
     }
   };
 
@@ -119,7 +119,7 @@ const ProgressManager: React.FC = () => {
   if (listError) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-red-500">Error loading progress data</div>
+        <div className="text-destructive">Error loading progress data</div>
       </div>
     );
   }
@@ -250,7 +250,7 @@ const ProgressManager: React.FC = () => {
             </div>
             
             {(createError || updateError) && (
-              <div className="text-red-500 text-sm">
+              <div className="text-destructive text-sm">
                 {createError || updateError}
               </div>
             )}
@@ -306,7 +306,7 @@ const ProgressManager: React.FC = () => {
             ))}
             
             {progressList?.length === 0 && (
-              <div className="text-center text-gray-500 py-8">
+              <div className="text-center text-muted-foreground py-8">
                 No progress records found
               </div>
             )}

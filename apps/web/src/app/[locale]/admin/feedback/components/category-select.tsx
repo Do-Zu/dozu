@@ -9,7 +9,7 @@ const categoryColors: Record<FeedbackCategory | 'unset', string> = {
     feature: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
     praise: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
     other: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
-    unset: 'bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500',
+    unset: 'bg-muted text-gray-400 dark:bg-gray-800 dark:text-muted-foreground',
 };
 
 type Props = {

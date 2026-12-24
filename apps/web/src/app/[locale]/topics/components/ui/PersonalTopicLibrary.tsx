@@ -212,7 +212,7 @@ export default function PersonalTopicLibrary() {
 
     const handleRenderTopicsSection = () => {
         if (topicsError) {
-            return <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-500"></div>;
+            return <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-destructive"></div>;
         }
         if (topicsLoading || !topics || !topicsFiltered) {
             return <LoadingPage />;
@@ -252,7 +252,7 @@ export default function PersonalTopicLibrary() {
                         placeholder={t('searchPlaceholder')}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-10 rounded-full border-zinc-200 bg-white pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-zinc-100"
+                        className="h-10 rounded-full border-border bg-background pl-9 text-sm text-foreground placeholder:text-subtle-foreground focus:border-foreground focus:ring-ring"
                     />
                 </div>
                 <div className="flex items-center gap-3">
@@ -260,13 +260,13 @@ export default function PersonalTopicLibrary() {
                         {t('sortBy')}
                     </span>
                     <Select value={sortBy} onValueChange={(value: TopicFilteringAction) => setSortBy(value)}>
-                        <SelectTrigger className="h-10 w-full rounded-full border-zinc-200 bg-white text-zinc-900 focus:ring-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 md:w-[200px]">
+                        <SelectTrigger className="h-10 w-full rounded-full border-border bg-background text-foreground focus:ring-ring md:w-[200px]">
                             <div className="flex items-center gap-2">
                                 <Filter className="size-3.5 opacity-70" />
                                 <SelectValue placeholder={t('sortBy')} />
                             </div>
                         </SelectTrigger>
-                        <SelectContent className="border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+                        <SelectContent className="border-border bg-background">
                             <SelectItem value="newest">{t('sortOptions.newest')}</SelectItem>
                             <SelectItem value="oldest">{t('sortOptions.oldest')}</SelectItem>
                             <SelectItem value="title-asc">{t('sortOptions.titleAsc')}</SelectItem>

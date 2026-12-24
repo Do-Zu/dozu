@@ -85,7 +85,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
         <div className="flex flex-col gap-5">
             <div className="space-y-2">
                 <label className="text-sm font-medium ">
-                    {t('types.label')} <span className="text-red-500">{t('types.required')}</span>
+                    {t('types.label')} <span className="text-destructive">{t('types.required')}</span>
                 </label>
                 <div className="border border-zinc-800 rounded-xl p-4 ">
                     <div className="flex flex-wrap gap-3">
@@ -120,7 +120,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
             {/* Difficulty */}
             <div className="space-y-2">
                 <label className="text-sm font-medium">
-                    {t('difficulty.label')} <span className="text-red-500">{t('difficulty.required')}</span>
+                    {t('difficulty.label')} <span className="text-destructive">{t('difficulty.required')}</span>
                 </label>
                 <div className="border border-zinc-800 rounded-xl p-1.5  flex gap-1">
                     <DifficultyButton label={t('difficulty.easy')} stars={1} value="Easy" />

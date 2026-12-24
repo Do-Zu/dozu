@@ -65,7 +65,7 @@ const QuizQuestion = ({
       return 'border-green-500 bg-green-50 dark:bg-green-950/20';
     } else if (isWrongSelected) {
       // Wrong selected answer - show red
-      return 'border-red-500 bg-red-50 dark:bg-red-950/20';
+      return 'border-destructive bg-red-50 dark:bg-red-950/20';
     } else if (isSelected && isCorrect) {
       // Correct selected answer
       return 'border-green-500 bg-green-50 dark:bg-green-950/20';

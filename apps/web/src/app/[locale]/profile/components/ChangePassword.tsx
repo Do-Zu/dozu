@@ -74,7 +74,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
     if (/\d/.test(password)) score++;
     if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) score++;
 
-    if (score <= 2) return { score, label: 'Weak', color: 'bg-red-500' };
+    if (score <= 2) return { score, label: 'Weak', color: 'bg-destructive' };
     if (score === 3) return { score, label: 'Fair', color: 'bg-yellow-500' };
     if (score === 4) return { score, label: 'Good', color: 'bg-blue-500' };
     return { score, label: 'Strong', color: 'bg-green-500' };
@@ -364,7 +364,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
 
       {/* Error and Success Messages */}
       {passwordError && (
-        <div className="p-4 bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-red-500 rounded-lg shadow-sm animate-in slide-in-from-left duration-300">
+        <div className="p-4 bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-destructive rounded-lg shadow-sm animate-in slide-in-from-left duration-300">
           <div className="flex items-start gap-3">
             <X className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
             <p className="text-sm font-medium text-red-800">{passwordError}</p>

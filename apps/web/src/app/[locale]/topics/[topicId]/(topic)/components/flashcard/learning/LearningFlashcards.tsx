@@ -238,7 +238,7 @@ export default function LearningFlashcards() {
             {flashcards.length === 0 || !currentFlashcard ? (
                 <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
                     <div className="text-center space-y-4">
-                        <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200">
+                        <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center border border-gray-200">
                             <svg
                                 className="w-8 h-8 text-gray-800"
                                 fill="none"
@@ -253,7 +253,7 @@ export default function LearningFlashcards() {
                                 />
                             </svg>
                         </div>
-                        <h2 className="text-2xl font-semibold text-black">{tFlashcardLearning('greatJob')}</h2>
+                        <h2 className="text-2xl font-semibold text-foreground">{tFlashcardLearning('greatJob')}</h2>
                         <p className="text-gray-700 max-w-md">{tFlashcardLearning('flashcardsCompleted')}</p>
                         <div className="pt-4">
                             <Button
@@ -287,7 +287,7 @@ export default function LearningFlashcards() {
 
             {q.isGenerating && (
                 <div className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm flex items-center justify-center">
-                    <div className="flex flex-col items-center gap-3 rounded-xl bg-white px-6 py-5 shadow-lg">
+                    <div className="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-5 shadow-lg">
                         <div>{tFlashcardLearning('generatingQuiz')}</div>
                         <Button variant="outline" onClick={stop}>
                             <Square className="mr-2 size-4" />

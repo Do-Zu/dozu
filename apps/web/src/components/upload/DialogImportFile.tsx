@@ -62,14 +62,14 @@ const getFileIcon = (fileName: string) => {
     const extension = fileName.split('.').pop()?.toLowerCase();
     switch (extension) {
         case 'pdf':
-            return <File className="h-5 w-5 text-red-500" />;
+            return <File className="h-5 w-5 text-destructive" />;
         case 'doc':
         case 'docx':
             return <FileImage className="h-5 w-5 text-blue-500" />;
         case 'txt':
-            return <FileText className="h-5 w-5 text-gray-500" />;
+            return <FileText className="h-5 w-5 text-muted-foreground" />;
         default:
-            return <File className="h-5 w-5 text-gray-500" />;
+            return <File className="h-5 w-5 text-muted-foreground" />;
     }
 };
 

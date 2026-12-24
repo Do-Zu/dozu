@@ -27,7 +27,7 @@ export function WeeklyComparison() {
     return (
       <Card>
         <CardContent className="p-6 text-center">
-          <p className="text-red-500 text-sm">Failed to load weekly comparison</p>
+          <p className="text-destructive text-sm">Failed to load weekly comparison</p>
         </CardContent>
       </Card>
     );
@@ -57,7 +57,7 @@ export function WeeklyComparison() {
           <div className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${
             isPositive ? 'bg-green-100 text-green-700' :
             isNegative ? 'bg-red-100 text-red-700' :
-            'bg-gray-100 text-gray-700'
+            'bg-muted text-gray-700'
           }`}>
             {isPositive && <TrendingUp className="h-4 w-4" />}
             {isNegative && <TrendingDown className="h-4 w-4" />}

@@ -15,7 +15,7 @@ export default function ErrorPage({ message = 'Something went wrong.', onRetry }
             {onRetry && (
                 <Button
                     onClick={onRetry}
-                    className="px-4 py-2 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors"
+                    className="px-4 py-2 rounded-lg bg-destructive text-white hover:bg-destructive/90 transition-colors"
                 >
                     Try Again
                 </Button>

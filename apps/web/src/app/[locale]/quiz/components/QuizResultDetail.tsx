@@ -43,7 +43,7 @@ const QuizResultDetail = ({ quizResult }: QuizResultDetailProps) => {
             <Card
               key={question.questionId}
               className={`border-2 ${
-                question.userAnswerCorrect ? 'border-green-500' : 'border-red-500'
+                question.userAnswerCorrect ? 'border-green-500' : 'border-destructive'
               }`}
             >
               <div className="p-4 space-y-2">

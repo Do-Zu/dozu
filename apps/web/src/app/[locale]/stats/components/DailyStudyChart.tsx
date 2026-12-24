@@ -38,7 +38,7 @@ export function DailyStudyChart({ stats }: DailyStudyChartProps) {
   if (error && !stats) {
     return (
       <div className="flex items-center justify-center h-[200px]">
-        <p className="text-red-500 text-sm">Failed to load daily study data</p>
+        <p className="text-destructive text-sm">Failed to load daily study data</p>
       </div>
     );
   }

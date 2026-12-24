@@ -47,7 +47,7 @@ export default function StudyControls({
         <div
             className={cn(
                 style,
-                'bg-gray-100 dark:bg-gray-850 h-full w-full p-3 rounded-lg shadow-sm',
+                'bg-muted h-full w-full p-3 rounded-lg shadow-sm',
                 'flex flex-col gap-3 overflow-auto max-h-screen',
                 isFullScreen ? 'p-6 gap-6' : '',
             )}

@@ -15,7 +15,7 @@ export default function LearningFlashcardsEmptyState({ topicId }: { topicId: num
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
             <div className="text-center space-y-4">
-                <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200">
+                <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center border border-gray-200">
                     <svg className="w-8 h-8 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
                             strokeLinecap="round"
@@ -25,7 +25,7 @@ export default function LearningFlashcardsEmptyState({ topicId }: { topicId: num
                         />
                     </svg>
                 </div>
-                <h2 className="text-2xl font-semibold text-black">{tFlashcardLearning('greatJob')}</h2>
+                <h2 className="text-2xl font-semibold text-foreground">{tFlashcardLearning('greatJob')}</h2>
                 <p className="text-gray-700 max-w-md">{tFlashcardLearning('flashcardsCompleted')}</p>
                 <div className="pt-4">
                     <Button

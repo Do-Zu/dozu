@@ -31,7 +31,7 @@ export default function NoFlashcardsMessage({
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
             <div className="text-center space-y-4">
-                <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200">
+                <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center border border-gray-200">
                     {isActuallyCompleted ? (
                         <CheckCircle className="w-8 h-8 text-green-600" aria-hidden="true" />
                     ) : (
@@ -41,7 +41,7 @@ export default function NoFlashcardsMessage({
                 
                 {isActuallyCompleted ? (
                     <>
-                        <h2 className="text-2xl font-semibold text-black flex items-center gap-2">
+                        <h2 className="text-2xl font-semibold text-foreground flex items-center gap-2">
                             {tFlashcardLearning('greatJob')}
                             <span className="text-2xl">🎉</span>
                         </h2>
@@ -108,7 +108,7 @@ export default function NoFlashcardsMessage({
                     <Button
                         type="button"
                         onClick={onGoBack}
-                        className="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors border border-gray-300"
+                        className="px-6 py-2 bg-foreground text-background rounded-lg hover:bg-foreground/90 transition-colors border border-border-strong"
                     >
                         {tFlashcardLearning('goBack')}
                     </Button>

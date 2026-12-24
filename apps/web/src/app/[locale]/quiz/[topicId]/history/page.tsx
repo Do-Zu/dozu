@@ -72,7 +72,7 @@ const QuizHistoryPage = ({ params }: { params: { topicId: string } }) => {
     if (error) {
         return (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-                <p className="text-red-500 font-medium mb-3">{error}</p>
+                <p className="text-destructive font-medium mb-3">{error}</p>
                 <Button onClick={fetchHistoryWithTitle}>Retry</Button>
             </div>
         );
@@ -83,7 +83,7 @@ const QuizHistoryPage = ({ params }: { params: { topicId: string } }) => {
             <h2 className="text-2xl font-semibold mb-4">History of Quiz</h2>
             <div className="space-y-4">
                 {quizHistory.length === 0 ? (
-                    <p className="text-gray-500">No quiz has been taken yet.</p>
+                    <p className="text-muted-foreground">No quiz has been taken yet.</p>
                 ) : (
                     quizHistory.map((quiz) => (
                         <QuizCard

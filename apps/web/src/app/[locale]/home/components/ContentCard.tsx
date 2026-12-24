@@ -57,7 +57,7 @@ const ContentCard = ({
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="h-8 w-8 hover:pointer-events-auto">
-                                <MoreVertical className="h-4 w-4 text-gray-500" />
+                                <MoreVertical className="h-4 w-4 text-muted-foreground" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -69,7 +69,7 @@ const ContentCard = ({
                                 <Edit className="mr-2 h-4 w-4" />
                                 <span>Edit</span>
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onDelete(id)} className="text-red-500">
+                            <DropdownMenuItem onClick={() => onDelete(id)} className="text-destructive">
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 <span>Delete</span>
                             </DropdownMenuItem>
@@ -79,10 +79,10 @@ const ContentCard = ({
             </CardHeader>
             <CardContent>
                 <div className="h-[100px] bg-gray-200 rounded-md mb-3 flex items-center justify-center">
-                    <div className="text-gray-500 text-sm">{getContentTypeLabel(contentType)} Preview</div>
+                    <div className="text-muted-foreground text-sm">{getContentTypeLabel(contentType)} Preview</div>
                 </div>
-                <div className="flex justify-between text-xs text-gray-500">
-                    <div className="text-xs text-gray-500">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                         {lastStudied ? `Last studied: ${lastStudied}` : 'Not studied yet'}
                     </div>
                     <span>{itemCount} items</span>

@@ -41,14 +41,14 @@ export default function Flashcard({
                 )}
             >
                 {/* Front Side */}
-                <div className="absolute inset-0 flex flex-col bg-white dark:bg-gray-700 border rounded-xl backface-hidden shadow-md overflow-hidden">
+                <div className="absolute inset-0 flex flex-col bg-surface-raised border rounded-xl backface-hidden shadow-md overflow-hidden">
                     <div className="flex-1 overflow-y-auto p-8 flex items-center justify-center">
                         <div className="w-full text-center text-lg whitespace-pre-wrap break-words">{front}</div>
                     </div>
                 </div>
 
                 {/* Back Side */}
-                <div className="absolute inset-0 flex flex-col bg-white dark:bg-gray-700 border rounded-xl backface-hidden rotate-x-180 shadow-md overflow-hidden">
+                <div className="absolute inset-0 flex flex-col bg-surface-raised border rounded-xl backface-hidden rotate-x-180 shadow-md overflow-hidden">
                     <div className="flex-1 overflow-y-auto p-8 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
                         <div className="flex flex-col items-center justify-center min-h-full gap-4 text-center">
                             {imageUrl && (

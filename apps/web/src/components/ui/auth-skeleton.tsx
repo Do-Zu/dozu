@@ -66,7 +66,7 @@ export default function AuthSkeleton({ className = '' }: AuthSkeletonProps) {
                 <motion.div variants={iconVariants} className="flex justify-center">
                     <div className="relative">
                         <div className="absolute inset-0 bg-blue-500 rounded-full blur-xl opacity-20 animate-pulse"></div>
-                        <div className="relative bg-white dark:bg-gray-800 p-6 rounded-full shadow-lg border border-blue-200 dark:border-blue-700">
+                        <div className="relative bg-surface-raised p-6 rounded-full shadow-lg border border-info-border">
                             <Shield className="w-12 h-12 text-blue-600 dark:text-blue-400" />
                         </div>
                     </div>
@@ -103,7 +103,7 @@ export default function AuthSkeleton({ className = '' }: AuthSkeletonProps) {
                         <ArrowRight className="w-4 h-4 text-gray-400" />
                         <motion.div
                             variants={itemVariants}
-                            className="flex items-center space-x-2 text-gray-500 dark:text-gray-400"
+                            className="flex items-center space-x-2 text-muted-foreground dark:text-gray-400"
                         >
                             <Shield className="w-4 h-4" />
                             <span>Redirecting</span>

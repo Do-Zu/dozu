@@ -19,7 +19,7 @@ export default function TopicCard({ topic, handleNameClick, menuContent, footer 
     return (
         <Card
             className="group relative flex flex-col h-full cursor-pointer overflow-hidden rounded-xl
-        border border-zinc-200 bg-white shadow-sm transition-all duration-300
+        border border-zinc-200 bg-surface-raised shadow-sm transition-all duration-300
         hover:border-zinc-400 hover:shadow-md hover:-translate-y-1
 
         dark:border-zinc-700/60 dark:bg-zinc-900/40 dark:backdrop-blur-sm 
@@ -65,7 +65,7 @@ export default function TopicCard({ topic, handleNameClick, menuContent, footer 
                                     <Button
                                         variant="secondary"
                                         size="icon"
-                                        className="h-8 w-8 rounded-full bg-white/90 shadow-sm backdrop-blur-sm hover:bg-white text-zinc-900 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 dark:text-zinc-100"
+                                        className="h-8 w-8 rounded-full bg-surface-raised/90 shadow-sm backdrop-blur-sm hover:bg-surface-raised text-foreground dark:hover:bg-accent"
                                     >
                                         <MoreVertical className="h-4 w-4" />
                                     </Button>

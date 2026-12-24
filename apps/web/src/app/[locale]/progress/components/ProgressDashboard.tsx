@@ -92,7 +92,7 @@ const ProgressDashboard: React.FC = () => {
   if (statsError || dashboardError) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-red-500">{t('error')}</div>
+        <div className="text-destructive">{t('error')}</div>
       </div>
     );
   }
@@ -112,7 +112,7 @@ const ProgressDashboard: React.FC = () => {
       // case ContentType.LESSON:
         // return 'bg-pink-500';
       default:
-        return 'bg-gray-500';
+        return 'bg-muted-foreground';
     }
   };
 
@@ -219,7 +219,7 @@ const ProgressDashboard: React.FC = () => {
         <CardContent>
           {dailyStudyLoading ? (
             <div className="flex items-center justify-center h-64">
-              <div className="text-sm text-gray-500">{t('loadingChart')}</div>
+              <div className="text-sm text-muted-foreground">{t('loadingChart')}</div>
             </div>
           ) : (
             <DailyStudyBarChart data={dailyStudy || []} />

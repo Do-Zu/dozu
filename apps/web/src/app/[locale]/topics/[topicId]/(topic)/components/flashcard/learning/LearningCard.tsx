@@ -84,7 +84,7 @@ export default function LearningCard({
     return (
         <div className="flex bg-gray-background w-full h-full">
             <div className="relative flex-1 p-5 overflow-hidden">
-                <div className="relative bg-gray-100 dark:bg-gray-850 flex flex-col h-full items-center justify-center rounded-lg">
+                <div className="relative bg-muted flex flex-col h-full items-center justify-center rounded-lg">
                     <div className="w-full flex justify-end px-4 mt-5">
                         <FlashcardsPanelControls
                             onClose={onClose}
@@ -94,7 +94,7 @@ export default function LearningCard({
                     </div>
                     {label ? (
                         <div className="w-full max-w-xl text-center mb-4 mt-[-1rem]">
-                            <span className="inline-flex items-center rounded-full border border-zinc-200 bg-white px-3 py-1 text-sm font-medium text-zinc-700 shadow-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                            <span className="inline-flex items-center rounded-full border border-border bg-surface-raised px-3 py-1 text-sm font-medium text-body-foreground shadow-sm dark:border-border-strong">
                                 {label}
                             </span>
                         </div>
@@ -134,7 +134,7 @@ export default function LearningCard({
                                             <TooltipTrigger asChild>
                                                 <div
                                                     className="col-span-3 h-full flex flex-col gap-0 justify-center items-center rounded-lg p-2
-                   bg-white dark:bg-gray-700 cursor-pointer"
+                   bg-surface-raised cursor-pointer"
                                                     onClick={() => handleRatingClick(option.rating)}
                                                     aria-disabled={!found?.interval}
                                                 >
@@ -178,7 +178,7 @@ export default function LearningCard({
                                         <TooltipTrigger asChild>
                                             <div className="flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-red-100 dark:bg-red-800 text-red-800 dark:text-red-100 cursor-default">
                                                 <span
-                                                    className="w-2 h-2 rounded-full bg-red-500 dark:bg-red-300"
+                                                    className="w-2 h-2 rounded-full bg-destructive dark:bg-red-300"
                                                     aria-hidden
                                                 />
                                                 <span>{flashcardStatusCounts.learning}</span>

@@ -131,16 +131,6 @@ const config: Config = {
                     '4': 'hsl(var(--chart-4))',
                     '5': 'hsl(var(--chart-5))',
                 },
-                gray: {
-                    '100': 'hsl(var(--muted))',
-                    '500': 'hsl(var(--muted-foreground))',
-                    '900': 'hsl(var(--foreground))',
-                },
-                white: 'hsl(var(--background))',
-                black: 'hsl(var(--foreground))',
-                red: {
-                    '500': 'hsl(var(--destructive))',
-                },
                 sidebar: {
                     DEFAULT: 'hsl(var(--sidebar-background))',
                     foreground: 'hsl(var(--sidebar-foreground))',

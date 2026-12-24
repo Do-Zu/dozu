@@ -83,7 +83,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
       case 'completed':
         return 'bg-green-500';
       case 'error':
-        return 'bg-red-500';
+        return 'bg-destructive';
       case 'paused':
         return 'bg-yellow-500';
       default:
@@ -99,7 +99,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
           <div className="text-sm font-medium truncate">{progress.fileName}</div>
           <div className="flex items-center space-x-2">
             <Progress value={progress.progress} className="flex-1 h-1" />
-            <span className="text-xs text-gray-500">{progress.progress}%</span>
+            <span className="text-xs text-muted-foreground">{progress.progress}%</span>
           </div>
         </div>
         {showControls && (
@@ -117,7 +117,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
   }
 
   return (
-    <div className="space-y-3 p-4 border rounded-lg bg-white">
+    <div className="space-y-3 p-4 border rounded-lg bg-background">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
@@ -158,7 +158,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
 
       {/* Progress Bar */}
       <div className="space-y-1">
-        <div className="flex justify-between text-xs text-gray-500">
+        <div className="flex justify-between text-xs text-muted-foreground">
           <span>
             {formatBytes(progress.uploadedBytes)} / {formatBytes(progress.totalBytes)}
           </span>
@@ -172,7 +172,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
 
       {/* Additional Info */}
       {(progress.status === 'uploading' || progress.status === 'paused') && (
-        <div className="flex justify-between text-xs text-gray-500">
+        <div className="flex justify-between text-xs text-muted-foreground">
           <span>
             {progress.estimatedTimeRemaining && progress.estimatedTimeRemaining > 0
               ? `${formatTime(progress.estimatedTimeRemaining)} remaining`

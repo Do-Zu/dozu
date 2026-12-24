@@ -247,7 +247,7 @@ export default function FreeTimeSelector({ initialData, onChange }: Props) {
                             >
                                 <thead>
                                     <tr>
-                                        <th className="border border-gray-200 p-3 text-left font-semibold sticky left-0 bg-white z-10">
+                                        <th className="border border-gray-200 p-3 text-left font-semibold sticky left-0 bg-background z-10">
                                             <div className="flex items-center gap-2">
                                                 <Calendar className="h-4 w-4 " />
                                                 Date/Time
@@ -292,7 +292,7 @@ export default function FreeTimeSelector({ initialData, onChange }: Props) {
                                                         'relative group min-w-[40px] h-10',
                                                         freeTime[dayIndex][hour]
                                                             ? 'bg-gradient-to-br from-green-400 to-green-500 shadow-sm'
-                                                            : 'bg-white hover:bg-gray-100',
+                                                            : 'bg-background hover:bg-accent',
                                                         isDragging && 'select-none',
                                                     )}
                                                     onMouseDown={() => handleMouseDown(dayIndex, hour)}
