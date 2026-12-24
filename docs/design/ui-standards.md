@@ -5,10 +5,12 @@ The Desktop App builds its UI from the same code (ADR 0009), so these rules appl
 ## Rules
 
 1. Colour comes from a token. Do not write hex, `rgb()`, `hsl()` or a Tailwind palette class (`text-gray-600`, `bg-blue-500`) for anything a token covers. In CSS, use `hsl(var(--token))`, or `hsl(var(--token) / 0.3)` for opacity.
-2. Do not write a `dark:` class to flip a token. The token already has a dark value.
-3. `white` and `black` are literal white and black in both themes. Use them only for things that stay that way: text on a coloured button (`text-white` on `success` or `destructive`), and overlays (`bg-black/50`). For a surface or for body text, use a token. Text on `primary` is `text-primary-foreground`, on `brand` it is `text-brand-foreground`.
+2. Do not add a `dark:` class to flip a token. The token already has a dark value. Existing `dark:` classes are for places where the two themes use a different token or opacity, or a colour outside the tokens.
+3. `white` and `black` are literal white and black in both themes. Use them only for things that stay that way, such as overlays (`bg-black/50`). For a surface or for body text, use a token. On a solid fill, use its `-foreground` token. `success-foreground` and `warning-foreground` turn dark navy in dark mode, so a button on `success` that must keep white text in both themes uses `text-white`. The shared `destructive` button, badge and toast use `text-destructive-foreground`, which is near white in both.
 4. Opacity modifiers work on every token: `bg-brand/10`, `border-success/30`.
 5. Use a shared component from `src/components/ui` before building your own.
+
+A plain action button or text field uses `Button` or `Input`, with `className` for a different shape. Some raw `<button>` and `<input>` elements remain on purpose: toggles, tabs, option cards, menu rows, icon and text controls inside custom layouts, file, checkbox, radio and number inputs, the Pomodoro panel, the editor primitives and `global-error.tsx`. The shared components would change how they look.
 
 ## Tokens
 
@@ -16,7 +18,7 @@ The class name is the token name after the utility prefix: `bg-surface-raised`, 
 
 | Token | Use for |
 |---|---|
-| `background`, `card`, `popover` | page, card and floating surfaces |
+| `background`, `card`, `popover` (+ `card-foreground`, `popover-foreground`) | page, card and floating surfaces, and the text on them |
 | `surface-raised` | a surface that is white in light mode and lighter than the page in dark mode |
 | `foreground` | headings and strong text |
 | `body-foreground` | running text that is one step softer |
@@ -24,13 +26,13 @@ The class name is the token name after the utility prefix: `bg-surface-raised`, 
 | `subtle-foreground` | placeholders, idle icons, disabled text |
 | `link` | links and accent text |
 | `muted` | quiet fills, tracks, chips |
-| `accent` | hover fill on neutral items |
+| `accent` (+ `accent-foreground`) | hover fill on neutral items, and the text on it |
 | `border` | decorative borders and dividers |
 | `border-strong` (`border-border-strong`) | control borders |
 | `input`, `ring` | field borders, focus ring |
 | `primary`, `secondary` (+ `-foreground`) | the default and secondary buttons |
 | `brand`, `brand-hover`, `brand-foreground` | blue actions, selected state, blue focus |
-| `success`, `warning`, `destructive` | solid fills, bars, dots, strong borders |
+| `success`, `warning`, `destructive` (+ `-foreground`) | solid fills, bars, dots, strong borders, and text on a solid fill |
 | `success-text`, `warning-text`, `destructive-text` | status text and icons on the page surface |
 | `success-soft`, `warning-soft`, `destructive-soft`, `info-soft` (+ `-foreground`) | status tags and panels |
 | `info-border` | border of an info panel |
@@ -46,13 +48,15 @@ Font sizes: the Tailwind scale plus `text-2xs` (11px), `text-sm-compact` (13px) 
 |---|---|---|
 | `rounded-sm` | 4 | checkbox, menu item, tab trigger, small chip |
 | `rounded-md` | 6 | menu, popover, tooltip, tab list |
-| `rounded-lg` | 8 | compact tile, default card |
+| `rounded-lg` | 8 | compact tile, default card, alert |
 | `rounded-xl` | 12 | navigation item, list row, toast |
-| `rounded-2xl` | 16 | input, textarea, select trigger, large card, alert |
+| `rounded-2xl` | 16 | input, textarea, select trigger, large card |
 | `rounded-3xl` | 24 | text button, all sizes |
 | `rounded-full` | | chip, badge, avatar, round icon button |
 
-Also allowed: `rounded-[10px]` for an icon square and `rounded-[20px]` for a dialog.
+`--radius` in `theme.css` (0.5rem) sets `rounded-lg`; `rounded-md` is 2px less and `rounded-sm` 4px less.
+
+The base `Dialog` and `AlertDialog` are `sm:rounded-lg`. Also allowed: `rounded-[10px]` for an icon square and `rounded-[20px]` for a large custom dialog.
 
 Shadows: `shadow-sm` for a resting card, `shadow-md` for popovers, menus and hover, `shadow-lg` for dialogs, sheets and toasts. Glows on marketing and study screens are decoration and stay local.
 
