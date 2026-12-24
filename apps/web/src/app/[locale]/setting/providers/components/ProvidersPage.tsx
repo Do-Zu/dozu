@@ -15,6 +15,7 @@ import EmptyProvidersState from './EmptyProvidersState';
 import { findManageButton } from './focusTargets';
 import InUseCard from './InUseCard';
 import ManageProviderPanel, { type ConnectionEdit } from './ManageProviderPanel';
+import PlanNoticeDialog from './PlanNoticeDialog';
 import ProviderList from './ProviderList';
 import ProvidersSkeleton from './ProvidersSkeleton';
 import RemoveConnectionDialog from './RemoveConnectionDialog';
@@ -164,6 +165,8 @@ const ProvidersPage = () => {
                 onTest={test}
                 onSave={add}
             />
+
+            <PlanNoticeDialog connections={connections} isHeld={isAddDialogOpen} />
 
             <RemoveConnectionDialog
                 connection={connectionToRemove}
