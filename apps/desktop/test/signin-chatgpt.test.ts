@@ -279,6 +279,18 @@ describe("ChatGPT sign-in", () => {
     );
   });
 
+  it("keeps the issued client id when only the code was refused", async () => {
+    await signIn(browser().open);
+    script.token = { status: 400, body: { error: "invalid_grant" } };
+
+    await rejection(signIn(browser().open));
+
+    delete script.token;
+    const next = browser();
+    await signIn(next.open);
+    expect(next.opened[0].searchParams.get("client_id")).toBe("oaiapp_1");
+  });
+
   it("registers afresh after a saved client id fails, such as for another account", async () => {
     await signIn(browser().open);
     script.claims = { sub: "user-2" };

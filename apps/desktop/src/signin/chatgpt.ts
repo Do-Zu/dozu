@@ -365,7 +365,7 @@ export function createChatGptSignIn(
         signal,
         options.timeoutMs ?? SIGN_IN_TIMEOUT_MS,
       );
-      let declined = false;
+      let keepClient = false;
 
       try {
         const url = new URL(endpoints.authorize);
@@ -388,7 +388,8 @@ export function createChatGptSignIn(
 
         const answer = await listener.result;
         if (answer.get("error")) {
-          declined = answer.get("error") === "access_denied";
+          const declined = answer.get("error") === "access_denied";
+          keepClient = declined;
           throw new SignInError(declined ? DECLINED : FAILED);
         }
         const code = answer.get("code");
@@ -415,7 +416,11 @@ export function createChatGptSignIn(
           },
           signal,
         );
-        if (!response.ok) throw new SignInError(FAILED);
+        if (!response.ok) {
+          // OpenAI: a refused code is thrown away and the next try keeps the client id
+          keepClient = codeOf(await jsonOf(response)) === "invalid_grant";
+          throw new SignInError(FAILED);
+        }
         const body = await jsonOf(response);
         const tokens = tokensFrom(body, clientId);
         const claims = await claimsOf(body.id_token, clientId, nonce);
@@ -441,9 +446,9 @@ export function createChatGptSignIn(
         const account = text(claims.email);
         return account ? { tokens, account } : { tokens };
       } catch (error) {
-        // A saved client id works for one account and workspace only. Whatever went wrong with it, the next
-        // try registers afresh, so it can never stay stuck.
-        if (known && !declined)
+        // A saved client id works for one account and workspace only. Unless only the consent or the code was
+        // refused, the next try registers afresh, so it can never stay stuck.
+        if (known && !keepClient)
           await forgetClient(dataDir, registration).catch(() => undefined);
         if (error instanceof SignInError) throw error;
         throw new SignInError(FAILED);
