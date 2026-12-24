@@ -107,7 +107,7 @@ const CurrentProcessLearning: React.FC<CurrentProcessLearningProps> = () => {
 
     if (loading) {
         return (
-            <Card className="mx-auto mb-8 mt-2 min-h-[200px] w-full max-w-full border-0 bg-slate-500 shadow-xl dark:bg-gray-700 sm:max-w-[480px]">
+            <Card className="mx-auto mb-8 mt-2 min-h-[200px] w-full max-w-full border-0 shadow-xl sm:max-w-[480px]">
                 <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -116,7 +116,7 @@ const CurrentProcessLearning: React.FC<CurrentProcessLearningProps> = () => {
                             </div>
 
                             <div>
-                                <CardTitle className="mb-4 text-lg font-bold text-slate-200 ">
+                                <CardTitle className="mb-4 text-lg font-bold">
                                     <Skeleton className="h-6 w-40" />
                                 </CardTitle>
                                 <Skeleton className="mb-2 h-4 w-3/4 p-1" />
@@ -126,7 +126,7 @@ const CurrentProcessLearning: React.FC<CurrentProcessLearningProps> = () => {
                         <Skeleton className="mb-2 h-4 w-1/3 p-1 sm:w-1/6" />
                     </div>
                 </CardHeader>
-                <CardContent className="text-center text-slate-200 sm:text-start">
+                <CardContent className="text-center sm:text-start">
                     <Skeleton className="mb-4 h-6 w-1/2 p-1" />
                     <Skeleton className="mb-2 h-4 w-3/4 p-1" />
                     <Skeleton className="h-4 w-1/4  " />

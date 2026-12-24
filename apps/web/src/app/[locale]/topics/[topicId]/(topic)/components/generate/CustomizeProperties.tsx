@@ -47,7 +47,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                 onClick={() => toggleQuestionType(value)}
                 className={cn(
                     'flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm font-medium',
-                    isSelected ? colorClass : 'border-zinc-800 bg-zinc-900/50 text-subtle-foreground hover:bg-zinc-800',
+                    isSelected ? colorClass : 'border-border bg-muted/50 text-muted-foreground hover:bg-accent',
                 )}
             >
                 <Icon size={16} />
@@ -65,7 +65,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                     'flex items-center gap-2 px-4 py-2 rounded-md transition-all text-sm font-medium flex-1 justify-center',
                     isSelected
                         ? 'bg-warning/10 text-warning border border-warning/50'
-                        : 'text-subtle-foreground hover:bg-zinc-800 border border-transparent',
+                        : 'text-muted-foreground hover:bg-accent border border-transparent',
                 )}
             >
                 <div className="flex gap-0.5">
@@ -87,7 +87,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                 <label className="text-sm font-medium ">
                     {t('types.label')} <span className="text-destructive">{t('types.required')}</span>
                 </label>
-                <div className="border border-zinc-800 rounded-xl p-4 ">
+                <div className="border border-border rounded-xl p-4 ">
                     <div className="flex flex-wrap gap-3">
                         <TypeButton
                             label={t('types.multipleChoice')}
@@ -122,7 +122,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                 <label className="text-sm font-medium">
                     {t('difficulty.label')} <span className="text-destructive">{t('difficulty.required')}</span>
                 </label>
-                <div className="border border-zinc-800 rounded-xl p-1.5  flex gap-1">
+                <div className="border border-border rounded-xl p-1.5  flex gap-1">
                     <DifficultyButton label={t('difficulty.easy')} stars={1} value="Easy" />
                     <DifficultyButton label={t('difficulty.medium')} stars={2} value="Medium" />
                     <DifficultyButton label={t('difficulty.hard')} stars={3} value="Hard" />
@@ -156,7 +156,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                     value={focus}
                     onChange={(e) => updateOption('focus', e.target.value)}
                     placeholder={t('focus.placeholder')}
-                    className="w-full  dark:bg-background/50 border border-zinc-800 rounded-lg px-4 py-3 dark:text-body-foreground focus:outline-none focus:ring-1 dark:focus:ring-border-strong min-h-[100px] resize-none dark:placeholder:text-subtle-foreground"
+                    className="w-full  dark:bg-background/50 border border-border rounded-lg px-4 py-3 dark:text-body-foreground focus:outline-none focus:ring-1 dark:focus:ring-border-strong min-h-[100px] resize-none dark:placeholder:text-subtle-foreground"
                 />
             </div>
         </div>
