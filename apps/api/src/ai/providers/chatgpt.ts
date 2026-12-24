@@ -1,6 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { APICallError, wrapLanguageModel, type LanguageModelMiddleware } from 'ai';
-import { ProviderError } from '../errors';
+import { ProviderError, withStreamErrorCode } from '../errors';
 import type { ProviderModel } from '../types';
 import { asList, bearer, isRecord, joinUrl, type ProviderDefinition } from './definition';
 
@@ -24,6 +24,8 @@ interface Failure {
     status: number;
     /** A passing problem: the SDK may try the request again. */
     temporary?: boolean;
+    /** Only signing in again helps, though the status is not 401. */
+    signInAgain?: boolean;
 }
 
 const SIGN_IN_AGAIN = 'Remove this provider in Settings and sign in again.';
@@ -72,11 +74,18 @@ const BY_CODE: Record<string, Failure> = {
     chatpass_v2_scope_not_authorized: {
         message: `This sign-in does not allow using your ChatGPT plan. ${SIGN_IN_AGAIN}`,
         status: 403,
+        signInAgain: true,
     },
     chatpass_v2_invalid_authorization_context: {
         message: `This sign-in does not allow using your ChatGPT plan. ${SIGN_IN_AGAIN}`,
         status: 403,
+        signInAgain: true,
     },
+    context_length_exceeded: {
+        message: 'This content is too long for the chosen model. Choose a model with a larger context window.',
+        status: 413,
+    },
+    rate_limit_exceeded: { message: 'ChatGPT is limiting requests. Try again later.', status: 429 },
     model_not_found: {
         message: 'This model is not available on your ChatGPT plan. Choose another model.',
         status: 404,
@@ -128,7 +137,8 @@ function toChatGptError(error: unknown): unknown {
     return asError(failure);
 }
 
-function asError({ message, status, temporary }: Failure): Error {
+function asError({ message, status, temporary, signInAgain }: Failure): Error {
+    if (signInAgain) return withStreamErrorCode(new ProviderError(message, status), 'signin_required');
     if (!temporary) return new ProviderError(message, status);
     return new APICallError({
         message,

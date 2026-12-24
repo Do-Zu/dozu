@@ -2,7 +2,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createLlmClient } from '../llmClient';
-import { ProviderError } from '../errors';
+import { ProviderError, streamErrorCodeOf } from '../errors';
 import { listProviderModels } from '../providerModels';
 import { createChatGptProvider, MANAGE_USAGE_URL } from '../providers/chatgpt';
 import type { ProviderResolver } from '../types';
@@ -209,6 +209,24 @@ describe('ChatGPT errors', () => {
 
         expect(error.providerStatus).toBe(401);
         expect(error.message).toContain('sign in again');
+    });
+
+    it.each([
+        ['chatpass_v2_scope_not_authorized', 'signin_required'],
+        ['subscription_sharing_invalid_user', 'signin_required'],
+        ['subscription_sharing_usage_limit_exceeded', 'usage_limit'],
+        ['rate_limit_exceeded', 'usage_limit'],
+        ['context_length_exceeded', 'context_too_long'],
+        ['subscription_sharing_user_not_eligible', 'provider_error'],
+    ])('gives %s in a started stream the code %s', async (code, expected) => {
+        replies = [failed(code, 'half')];
+
+        const error = await (async () => {
+            for await (const _delta of setup().stream('SHORT_SUMMARY', 'summarise'));
+        })().catch(e => e);
+
+        expect(streamErrorCodeOf(error)).toBe(expected);
+        expect(error.message).not.toContain(TOKEN);
     });
 
     it('retries a temporary failure', async () => {
