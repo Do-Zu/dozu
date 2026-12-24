@@ -15,8 +15,8 @@ export default function LearningFlashcardsEmptyState({ topicId }: { topicId: num
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
             <div className="text-center space-y-4">
-                <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200">
-                    <svg className="w-8 h-8 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center border border-border">
+                    <svg className="w-8 h-8 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -25,12 +25,12 @@ export default function LearningFlashcardsEmptyState({ topicId }: { topicId: num
                         />
                     </svg>
                 </div>
-                <h2 className="text-2xl font-semibold text-black">{tFlashcardLearning('greatJob')}</h2>
-                <p className="text-gray-700 max-w-md">{tFlashcardLearning('flashcardsCompleted')}</p>
+                <h2 className="text-2xl font-semibold text-foreground">{tFlashcardLearning('greatJob')}</h2>
+                <p className="text-body-foreground max-w-md">{tFlashcardLearning('flashcardsCompleted')}</p>
                 <div className="pt-4">
                     <Button
                         onClick={handleRedirectReview}
-                        className="px-6 py-2  rounded-lg transition-colors border border-gray-300"
+                        className="px-6 py-2  rounded-lg transition-colors border border-border-strong"
                     >
                         {tFlashcardLearning('reviewKnowledge')}
                     </Button>

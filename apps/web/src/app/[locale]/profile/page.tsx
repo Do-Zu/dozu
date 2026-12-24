@@ -72,8 +72,8 @@ const ProfilePage: React.FC = () => {
             ) : (
                 <div className="container mx-auto space-y-6 py-8">
                     {shouldShowApiWarning && (
-                        <div className="mb-4 rounded-md border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20">
-                            <p className="text-sm text-yellow-800 dark:text-yellow-300">
+                        <div className="mb-4 rounded-md border border-warning/30 bg-warning-soft/50 p-4">
+                            <p className="text-sm text-warning-soft-foreground">
                                 ⚠️ Using demo data - API connection failed. {error && `Error: ${error}`}
                             </p>
                         </div>

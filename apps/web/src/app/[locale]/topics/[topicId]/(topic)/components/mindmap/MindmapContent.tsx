@@ -318,7 +318,7 @@ const MindmapContent = () => {
                     {showGenerateModal && (
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                             <div
-                                className="pointer-events-auto w-full max-w-sm rounded-lg bg-white p-6 shadow-lg dark:bg-slate-950"
+                                className="pointer-events-auto w-full max-w-sm rounded-lg bg-background p-6 shadow-lg"
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 <h2 className="mb-2 text-lg font-semibold">Generate Mindmap</h2>

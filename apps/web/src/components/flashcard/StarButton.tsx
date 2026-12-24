@@ -36,8 +36,8 @@ export default function StarButton({
             }}
             className={cn(
                 sizeClasses[buttonSize],
-                'hover:bg-yellow-50 dark:hover:bg-yellow-900/20 rounded-full',
-                isStarred && 'text-yellow-500',
+                'hover:bg-warning-soft/50 rounded-full',
+                isStarred && 'text-warning',
                 className
             )}
             aria-label={isStarred ? 'Unstar flashcard' : 'Star flashcard'}
@@ -46,8 +46,8 @@ export default function StarButton({
                 size={size}
                 className={cn(
                     isStarred
-                        ? 'fill-yellow-500 text-yellow-500'
-                        : 'text-gray-400'
+                        ? 'fill-warning text-warning'
+                        : 'text-subtle-foreground'
                 )}
             />
         </Button>

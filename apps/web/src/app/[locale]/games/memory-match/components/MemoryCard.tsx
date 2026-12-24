@@ -77,9 +77,9 @@ export default function MemoryCard({ card, index, disabled = false }: MemoryCard
           className={cn(
             'absolute inset-0 border-2 bg-card',
             card.type === 'front' 
-              ? 'border-blue-500' 
-              : 'border-green-500',
-            card.isMatched && 'border-green-500 shadow-lg'
+              ? 'border-brand' 
+              : 'border-success',
+            card.isMatched && 'border-success shadow-lg'
           )}
           style={{
             backfaceVisibility: 'hidden',
@@ -94,8 +94,8 @@ export default function MemoryCard({ card, index, disabled = false }: MemoryCard
               className={cn(
                 'absolute top-2 right-2 text-xs px-1 py-0 font-bold',
                 card.type === 'front' 
-                  ? 'bg-blue-100 text-blue-700 border-blue-500' 
-                  : 'bg-green-100 text-green-700 border-green-500'
+                  ? 'bg-info-soft text-info-soft-foreground border-brand' 
+                  : 'bg-success-soft text-success-soft-foreground border-success'
               )}
             >
               {card.type === 'front' ? 'Q' : 'A'}
@@ -117,7 +117,7 @@ export default function MemoryCard({ card, index, disabled = false }: MemoryCard
             {/* Match indicator */}
             {card.isMatched && (
               <div 
-                className="absolute inset-0 bg-green-100/50 flex items-center justify-center animate-pulse"
+                className="absolute inset-0 bg-success-soft/50 flex items-center justify-center animate-pulse"
                 style={{
                   animation: 'matchedPulse 0.6s ease-in-out',
                 }}

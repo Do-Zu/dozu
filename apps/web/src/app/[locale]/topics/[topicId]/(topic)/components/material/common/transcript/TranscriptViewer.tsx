@@ -24,7 +24,7 @@ function highlight(text: string, matches: [number, number][], activeIndex: numbe
             <mark
                 key={from}
                 data-active={active || undefined}
-                className={cn('rounded-sm', active ? 'bg-yellow-400 text-black' : 'bg-yellow-400/30 text-inherit')}
+                className={cn('rounded-sm', active ? 'bg-warning text-warning-foreground' : 'bg-warning/30 text-inherit')}
             >
                 {text.slice(from, to)}
             </mark>,

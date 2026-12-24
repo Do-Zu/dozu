@@ -21,7 +21,7 @@ const TYPE_ACCENT: Record<QuizType, string> = {
     learning: 'bg-indigo-500',
     review: 'bg-green-500',
     weak: 'bg-yellow-500',
-    wrong: 'bg-red-500',
+    wrong: 'bg-destructive',
 };
 
 export default function QuizTypeSelector({

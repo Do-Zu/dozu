@@ -7,7 +7,7 @@ const statusOptions: FeedbackStatus[] = ['new', 'reviewed', 'ignored', 'resolved
 const statusColors: Record<FeedbackStatus, string> = {
     new: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
     reviewed: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-    ignored: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
+    ignored: 'bg-muted text-muted-foreground dark:bg-gray-800 dark:text-gray-400',
     resolved: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
 };
 

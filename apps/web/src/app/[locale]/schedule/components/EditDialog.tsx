@@ -36,7 +36,7 @@ const EditDialog = ({ isOpen, onClose, event, onSave }: EditDialogProps) => {
                             id="title"
                             value={editedEvent.title}
                             onChange={(e) => setEditedEvent((prev) => ({ ...prev, title: e.target.value }))}
-                            className="w-full border rounded px-3 py-2"
+                            className="w-full border rounded-sm px-3 py-2"
                         />
                     </div>
                     <div>
@@ -53,7 +53,7 @@ const EditDialog = ({ isOpen, onClose, event, onSave }: EditDialogProps) => {
                                 newStart.setHours(hours, minutes);
                                 setEditedEvent((prev) => ({ ...prev, start: newStart }));
                             }}
-                            className="w-full border rounded px-3 py-2"
+                            className="w-full border rounded-sm px-3 py-2"
                         />
                     </div>
                     <div>
@@ -70,7 +70,7 @@ const EditDialog = ({ isOpen, onClose, event, onSave }: EditDialogProps) => {
                                 newEnd.setHours(hours, minutes);
                                 setEditedEvent((prev) => ({ ...prev, end: newEnd }));
                             }}
-                            className="w-full border rounded px-3 py-2"
+                            className="w-full border rounded-sm px-3 py-2"
                         />
                     </div>
                 </div>

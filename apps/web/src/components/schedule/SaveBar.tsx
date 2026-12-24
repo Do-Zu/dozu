@@ -14,10 +14,10 @@ const SaveBar = ({ isVisible, onSave, onCancel, isLoading = false }: SaveBarProp
     if (!isVisible) return null;
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 bg-yellow-100 border-t border-yellow-200 p-4 flex items-center justify-between shadow-lg z-50">
+        <div className="fixed bottom-0 left-0 right-0 bg-warning-soft border-t border-warning/30 p-4 flex items-center justify-between shadow-lg z-50">
             <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                <span className="text-sm font-medium text-yellow-800">{t('message')}</span>
+                <div className="w-2 h-2 bg-warning rounded-full"></div>
+                <span className="text-sm font-medium text-warning-soft-foreground">{t('message')}</span>
             </div>
             <div className="flex gap-2">
                 <Button variant="outline" onClick={onCancel} disabled={isLoading}>

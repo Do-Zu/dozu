@@ -51,28 +51,28 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
   const getStatusColor = () => {
     switch (progress.status) {
       case 'completed':
-        return 'text-green-600';
+        return 'text-success-text';
       case 'error':
-        return 'text-red-600';
+        return 'text-destructive-text';
       case 'paused':
-        return 'text-yellow-600';
+        return 'text-warning-text';
       case 'uploading':
-        return 'text-blue-600';
+        return 'text-link';
       default:
-        return 'text-gray-600';
+        return 'text-muted-foreground';
     }
   };
 
   const getStatusIcon = () => {
     switch (progress.status) {
       case 'completed':
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
+        return <CheckCircle className="h-4 w-4 text-success-text" />;
       case 'error':
-        return <AlertCircle className="h-4 w-4 text-red-600" />;
+        return <AlertCircle className="h-4 w-4 text-destructive-text" />;
       case 'paused':
-        return <Pause className="h-4 w-4 text-yellow-600" />;
+        return <Pause className="h-4 w-4 text-warning-text" />;
       case 'uploading':
-        return <div className="h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />;
+        return <div className="h-4 w-4 border-2 border-brand border-t-transparent rounded-full animate-spin" />;
       default:
         return null;
     }
@@ -81,25 +81,25 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
   const getProgressColor = () => {
     switch (progress.status) {
       case 'completed':
-        return 'bg-green-500';
+        return 'bg-success';
       case 'error':
-        return 'bg-red-500';
+        return 'bg-destructive';
       case 'paused':
-        return 'bg-yellow-500';
+        return 'bg-warning';
       default:
-        return 'bg-blue-500';
+        return 'bg-brand';
     }
   };
 
   if (compact) {
     return (
-      <div className="flex items-center space-x-2 p-2 bg-gray-50 rounded-md">
+      <div className="flex items-center space-x-2 p-2 bg-muted/50 rounded-md">
         {getStatusIcon()}
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium truncate">{progress.fileName}</div>
           <div className="flex items-center space-x-2">
             <Progress value={progress.progress} className="flex-1 h-1" />
-            <span className="text-xs text-gray-500">{progress.progress}%</span>
+            <span className="text-xs text-muted-foreground">{progress.progress}%</span>
           </div>
         </div>
         {showControls && (
@@ -117,7 +117,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
   }
 
   return (
-    <div className="space-y-3 p-4 border rounded-lg bg-white">
+    <div className="space-y-3 p-4 border rounded-lg bg-background">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
@@ -158,7 +158,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
 
       {/* Progress Bar */}
       <div className="space-y-1">
-        <div className="flex justify-between text-xs text-gray-500">
+        <div className="flex justify-between text-xs text-muted-foreground">
           <span>
             {formatBytes(progress.uploadedBytes)} / {formatBytes(progress.totalBytes)}
           </span>
@@ -172,7 +172,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
 
       {/* Additional Info */}
       {(progress.status === 'uploading' || progress.status === 'paused') && (
-        <div className="flex justify-between text-xs text-gray-500">
+        <div className="flex justify-between text-xs text-muted-foreground">
           <span>
             {progress.estimatedTimeRemaining && progress.estimatedTimeRemaining > 0
               ? `${formatTime(progress.estimatedTimeRemaining)} remaining`
@@ -187,7 +187,7 @@ export const UploadProgressComponent: React.FC<UploadProgressProps> = ({
       )}
 
       {progress.status === 'completed' && (
-        <div className="text-xs text-green-600 font-medium">
+        <div className="text-xs text-success-text font-medium">
           ✓ Upload completed successfully
         </div>
       )}

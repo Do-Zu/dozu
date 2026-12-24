@@ -54,7 +54,7 @@ const useSaveConnection = ({ connection, onUpdate }: ConnectionFormProps) => {
 
 const SaveError = ({ message }: { message: string | null }) =>
     message ? (
-        <p role="alert" className="mt-2 text-[13px] text-destructive-soft-foreground">
+        <p role="alert" className="mt-2 text-sm-compact text-destructive-soft-foreground">
             {message}
         </p>
     ) : null;

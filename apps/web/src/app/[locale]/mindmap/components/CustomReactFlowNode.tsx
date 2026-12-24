@@ -192,8 +192,8 @@ const CustomReactFlowNode = ({ data }: { data: CustomNodeData }) => {
     const shouldUseCustomRingColor = isActive && isComplete && data.color;
 
     const getBorderClass = () => {
-        if (isActive) return isComplete ? 'border-green-500' : 'border-primary/40';
-        if (isComplete) return 'border-green-500/40';
+        if (isActive) return isComplete ? 'border-success' : 'border-primary/40';
+        if (isComplete) return 'border-success/40';
         return 'border-border/10 hover:border-border';
     };
 
@@ -202,7 +202,7 @@ const CustomReactFlowNode = ({ data }: { data: CustomNodeData }) => {
             // If we are using a custom ring color via style prop, just set the width/shadow
             if (shouldUseCustomRingColor) return 'shadow-2xl ring-2';
             // Otherwise use default Tailwind classes
-            return `shadow-2xl ring-2 ${isComplete ? 'ring-green-500/60' : 'ring-primary/60'}`;
+            return `shadow-2xl ring-2 ${isComplete ? 'ring-success/60' : 'ring-primary/60'}`;
         }
         if (data.isRoot) return 'ring-2 ring-primary/20';
         return '';
@@ -210,7 +210,7 @@ const CustomReactFlowNode = ({ data }: { data: CustomNodeData }) => {
 
     const getBackgroundClass = () => {
         // Keep the green tint for completion to distinguish it from regular nodes
-        if (isComplete) return 'bg-green-50/10 dark:bg-green-900/10';
+        if (isComplete) return 'bg-success-soft/5';
         if (data.isRoot) return 'bg-primary/5';
         return '';
     };
@@ -278,9 +278,9 @@ const CustomReactFlowNode = ({ data }: { data: CustomNodeData }) => {
                 <motion.div
                     initial={{ scale: 0, rotate: -45 }}
                     animate={{ scale: 1, rotate: 0 }}
-                    className="absolute -right-2 -top-2 z-20 rounded-full bg-card shadow-sm ring-1 ring-green-100 dark:ring-green-900"
+                    className="absolute -right-2 -top-2 z-20 rounded-full bg-card shadow-sm ring-1 ring-success/30"
                 >
-                    <CheckCircle className="size-5 fill-green-100 text-green-500 dark:fill-green-900/30" />
+                    <CheckCircle className="size-5 fill-success-soft text-success" />
                 </motion.div>
             )}
 
@@ -388,7 +388,7 @@ const CustomReactFlowNode = ({ data }: { data: CustomNodeData }) => {
                             >
                                 {isEditingMindmap ? (
                                     <Input
-                                        className="h-7 border border-neutral-300 px-2 py-1 text-sm dark:border-neutral-600"
+                                        className="h-7 border border-border-strong px-2 py-1 text-sm"
                                         value={label}
                                         onChange={onChangeLabel}
                                     />
@@ -458,7 +458,7 @@ const CustomReactFlowNode = ({ data }: { data: CustomNodeData }) => {
 
                             <Progress
                                 value={progress}
-                                className={`h-2 ${isComplete ? 'bg-green-100 [&>div]:bg-green-500' : ''}`}
+                                className={`h-2 ${isComplete ? 'bg-success-soft [&>div]:bg-success' : ''}`}
                             />
                         </motion.div>
                     )}

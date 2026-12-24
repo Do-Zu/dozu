@@ -81,7 +81,7 @@ export default function QuizHealthyTab() {
                         key={f}
                         onClick={() => setFilter(f)}
                         className={`rounded-3xl border px-3 py-1 text-sm transition ${
-                            filter === f ? 'bg-primary text-white' : 'bg-background  text-slate-800 hover:bg-muted'
+                            filter === f ? 'bg-primary text-primary-foreground' : 'bg-background  text-foreground hover:bg-muted'
                         }`}
                     >
                         {f === 'all' ? t('filters.all') : t(`levels.${f}`)}

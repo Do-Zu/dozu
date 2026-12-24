@@ -10,9 +10,9 @@ const PresetNotes = ({ preset }: { preset: ProviderPreset }) => {
 
     return (
         <>
-            <p className="text-[13px] text-muted-foreground">{t(preset.docsHintKey)}</p>
+            <p className="text-sm-compact text-muted-foreground">{t(preset.docsHintKey)}</p>
             {preset.warningKey && (
-                <p className="flex items-start gap-2.5 rounded-2xl bg-warning-soft p-3 text-[13px] text-warning-soft-foreground">
+                <p className="flex items-start gap-2.5 rounded-2xl bg-warning-soft p-3 text-sm-compact text-warning-soft-foreground">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     <span>{t(preset.warningKey)}</span>
                 </p>

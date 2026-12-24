@@ -20,7 +20,7 @@ export function ThemeItem({ theme, isSelected, onSelect }: ThemeItemProps) {
                 'h-auto flex flex-col items-start justify-start p-3 text-left transition-all duration-200 border-2 w-full',
                 isSelected
                     ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                    : 'border-input dark:border-slate-800 hover:border-primary/50',
+                    : 'border-input dark:border-border hover:border-primary/50',
             )}
             onClick={() => onSelect?.(theme)}
         >
@@ -31,7 +31,7 @@ export function ThemeItem({ theme, isSelected, onSelect }: ThemeItemProps) {
                 {theme.colors.map((color, idx) => (
                     <span
                         key={idx}
-                        className="h-3 w-3 rounded-full border border-black/10"
+                        className="h-3 w-3 rounded-full border border-foreground/10"
                         style={{ backgroundColor: color }}
                     />
                 ))}

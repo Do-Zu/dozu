@@ -81,7 +81,7 @@ export const LeftMissionPanel: React.FC<LeftMissionPanelProps> = ({
                 <CardHeader className="pb-2">
                     <CardTitle className="text-base flex items-center gap-2">
                         <CheckCircle2
-                            className={`h-4 w-4 ${currentIdx > 0 ? 'text-green-500' : 'text-muted-foreground'}`}
+                            className={`h-4 w-4 ${currentIdx > 0 ? 'text-success' : 'text-muted-foreground'}`}
                         />
                         {t('question')}
                     </CardTitle>
@@ -140,7 +140,7 @@ export const LeftMissionPanel: React.FC<LeftMissionPanelProps> = ({
                 <Card className="rounded-2xl">
                     <CardHeader className="pb-2">
                         <CardTitle className="text-base flex items-center gap-2">
-                            <TriangleAlert className="h-4 w-4 text-amber-500" />
+                            <TriangleAlert className="h-4 w-4 text-warning" />
                             {t('knowledgeGaps')}
                         </CardTitle>
                     </CardHeader>

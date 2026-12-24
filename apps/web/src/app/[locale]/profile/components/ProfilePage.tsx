@@ -128,7 +128,7 @@ const ProfilePage: React.FC = () => {
   if (error) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="text-red-500 text-xl">Error: {error}</div>
+        <div className="text-destructive text-xl">Error: {error}</div>
       </div>
     );
   }
@@ -144,7 +144,7 @@ const ProfilePage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-8">
       {/* Header */}
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="bg-card rounded-lg shadow-md p-6">
         <div className="flex items-center space-x-6">
           {/* Avatar */}
           <div className="relative">
@@ -163,7 +163,7 @@ const ProfilePage: React.FC = () => {
               />
               <label
                 htmlFor="avatar-upload"
-                className="bg-blue-500 text-white p-2 rounded-full cursor-pointer hover:bg-blue-600"
+                className="bg-brand text-brand-foreground p-2 rounded-full cursor-pointer hover:bg-brand-hover"
               >
                 📷
               </label>
@@ -175,8 +175,8 @@ const ProfilePage: React.FC = () => {
             <h1 className="text-2xl font-bold">
               {profile.username}
             </h1>
-            <p className="text-gray-600">{profile.email}</p>
-            <p className="text-gray-500">
+            <p className="text-muted-foreground">{profile.email}</p>
+            <p className="text-muted-foreground">
               Joined: {new Date(profile.joinDate).toLocaleDateString()}
             </p>
           </div>
@@ -185,13 +185,13 @@ const ProfilePage: React.FC = () => {
           <div className="space-x-2">
             <button
               onClick={() => setEditMode(!editMode)}
-              className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+              className="bg-brand text-brand-foreground px-4 py-2 rounded-sm hover:bg-brand-hover"
             >
               {editMode ? 'Cancel' : 'Edit Profile'}
             </button>
             <button
               onClick={removeAvatar}
-              className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
+              className="bg-destructive text-white px-4 py-2 rounded-sm hover:bg-destructive/90"
             >
               Remove Avatar
             </button>
@@ -201,78 +201,78 @@ const ProfilePage: React.FC = () => {
 
       {/* Profile Form */}
       {editMode && (
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="bg-card rounded-lg shadow-md p-6">
           <h2 className="text-xl font-bold mb-4">Edit Profile</h2>
           <form onSubmit={handleProfileUpdate} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-body-foreground">
                 Username
               </label>
               <input
                 type="text"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                className="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-body-foreground">
                 Email
               </label>
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                className="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-body-foreground">
                 Location
               </label>
               <input
                 type="text"
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                className="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-body-foreground">
                 Bio
               </label>
               <textarea
                 value={formData.bio}
                 onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                 rows={3}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                className="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block text-sm font-medium text-body-foreground">
                   University
                 </label>
                 <input
                   type="text"
                   value={formData.university}
                   onChange={(e) => setFormData({ ...formData, university: e.target.value })}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  className="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block text-sm font-medium text-body-foreground">
                   Major
                 </label>
                 <input
                   type="text"
                   value={formData.major}
                   onChange={(e) => setFormData({ ...formData, major: e.target.value })}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  className="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand"
                 />
               </div>
             </div>
@@ -281,13 +281,13 @@ const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditMode(false)}
-                className="px-4 py-2 text-gray-700 bg-gray-200 rounded hover:bg-gray-300"
+                className="px-4 py-2 text-body-foreground bg-muted rounded-sm hover:bg-border-strong"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                className="px-4 py-2 bg-brand text-brand-foreground rounded-sm hover:bg-brand-hover"
               >
                 Save Changes
               </button>
@@ -297,18 +297,18 @@ const ProfilePage: React.FC = () => {
       )}
 
       {/* Password Change */}
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="bg-card rounded-lg shadow-md p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-xl font-bold">Change Password</h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Update your password to keep your account secure
             </p>
           </div>
           {!showPasswordForm && (
             <button
               onClick={() => setShowPasswordForm(true)}
-              className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+              className="bg-brand text-brand-foreground px-4 py-2 rounded-sm hover:bg-brand-hover"
             >
               Change Password
             </button>
@@ -320,7 +320,7 @@ const ProfilePage: React.FC = () => {
             <div className="mt-4">
               <button
                 onClick={() => setShowPasswordForm(false)}
-                className="px-4 py-2 text-gray-700 bg-gray-200 rounded hover:bg-gray-300"
+                className="px-4 py-2 text-body-foreground bg-muted rounded-sm hover:bg-border-strong"
               >
                 Cancel
               </button>
@@ -330,7 +330,7 @@ const ProfilePage: React.FC = () => {
       </div>
 
       {/* Settings */}
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="bg-card rounded-lg shadow-md p-6">
         <h2 className="text-xl font-bold mb-4">Settings</h2>
         
         {/* Notification Settings */}
@@ -343,9 +343,9 @@ const ProfilePage: React.FC = () => {
                   type="checkbox"
                   checked={value}
                   onChange={(e) => setNotifications({ ...notifications, [key]: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="rounded-sm border-border-strong text-link focus:ring-brand"
                 />
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-body-foreground">
                   {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
                 </span>
               </label>
@@ -363,9 +363,9 @@ const ProfilePage: React.FC = () => {
                   type="checkbox"
                   checked={value}
                   onChange={(e) => setPrivacy({ ...privacy, [key]: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="rounded-sm border-border-strong text-link focus:ring-brand"
                 />
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-body-foreground">
                   {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
                 </span>
               </label>
@@ -375,7 +375,7 @@ const ProfilePage: React.FC = () => {
 
         <button
           onClick={handleSettingsUpdate}
-          className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+          className="bg-brand text-brand-foreground px-4 py-2 rounded-sm hover:bg-brand-hover"
         >
           Save Settings
         </button>

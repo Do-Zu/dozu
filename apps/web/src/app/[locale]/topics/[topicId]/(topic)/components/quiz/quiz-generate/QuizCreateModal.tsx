@@ -111,7 +111,7 @@ const CreateQuizModal = ({
                                 />
 
                                 {isLimitInvalid && (
-                                    <p className="text-sm text-red-500">
+                                    <p className="text-sm text-destructive">
                                         {Number.isNaN(parsedLimit)
                                             ? t('invalidNumber')
                                             : t('limitRange', { max: maxQuestions ?? '' })}

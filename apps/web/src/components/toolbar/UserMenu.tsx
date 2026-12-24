@@ -159,8 +159,8 @@ export function UserMenu() {
                                 >
                                     <span className="text-lg leading-none">{lang.flag}</span>
                                     <span className="flex-1 text-sm">{lang.label}</span>
-                                    {isPending && <Loader2 className="h-4 w-4 animate-spin text-slate-500" />}
-                                    {!isPending && active && <Check className="h-4 w-4 text-indigo-500" />}
+                                    {isPending && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                                    {!isPending && active && <Check className="h-4 w-4 text-brand" />}
                                 </DropdownMenuItem>
                             );
                         })}

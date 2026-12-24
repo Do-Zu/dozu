@@ -65,7 +65,7 @@ export default function ChatComposer({ streaming, canSend, picker, onSend, onSto
                 onKeyDown={handleKeyDown}
                 aria-label={t('placeholder')}
                 placeholder={t('placeholder')}
-                className="min-w-0 flex-1 resize-none self-center bg-transparent py-2 text-[15px] outline-none placeholder:truncate placeholder:text-muted-foreground"
+                className="min-w-0 flex-1 resize-none self-center bg-transparent py-2 text-md outline-none placeholder:truncate placeholder:text-muted-foreground"
             />
             {streaming ? (
                 <Button type="button" size="icon" className="size-11 shrink-0" onClick={onStop}>

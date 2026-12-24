@@ -31,25 +31,25 @@ function getResultStyle(resultStatus: ResultStatus): ResultStyle {
     switch (resultStatus) {
         case RESULT_STATUS.CORRECT:
             return {
-                card: 'border-emerald-200 bg-emerald-100/70 dark:border-emerald-900/60 dark:bg-emerald-950/30',
-                badge: 'bg-emerald-500/10 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-700/70',
-                textMain: 'text-emerald-900 dark:text-emerald-100',
-                textMuted: 'text-emerald-700 dark:text-emerald-300',
+                card: 'border-success/30 bg-success-soft/70',
+                badge: 'bg-success/10 text-success-soft-foreground border border-success/30',
+                textMain: 'text-success-soft-foreground',
+                textMuted: 'text-success-text',
             };
         case RESULT_STATUS.CLOSE:
             return {
-                card: 'border-amber-200 bg-amber-100/70 dark:border-amber-900/60 dark:bg-amber-950/30',
-                badge: 'bg-amber-500/10 text-amber-700 border border-amber-200/70 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-700/70',
-                textMain: 'text-amber-900 dark:text-amber-100',
-                textMuted: 'text-amber-700 dark:text-amber-300',
+                card: 'border-warning/30 bg-warning-soft/70',
+                badge: 'bg-warning/10 text-warning-soft-foreground border border-warning/30',
+                textMain: 'text-warning-soft-foreground',
+                textMuted: 'text-warning-soft-foreground',
             };
         case RESULT_STATUS.WRONG:
         default:
             return {
-                card: 'border-rose-200 bg-rose-300/50 dark:border-rose-900/60 dark:bg-rose-500/50',
-                badge: 'bg-rose-500/10 text-rose-700 border border-rose-200/70 dark:bg-rose-500/20 dark:text-rose-200 dark:border-rose-700/70',
-                textMain: 'text-rose-900 dark:text-rose-100',
-                textMuted: 'text-rose-700 dark:text-rose-300',
+                card: 'border-destructive/30 bg-destructive-soft',
+                badge: 'bg-destructive/10 text-destructive-soft-foreground border border-destructive/30',
+                textMain: 'text-destructive-soft-foreground',
+                textMuted: 'text-destructive-text',
             };
     }
 }

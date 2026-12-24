@@ -52,7 +52,7 @@ export function Sidebar({ className }: SidebarProps) {
                 {isCollapsed ? (
                     <button
                         onClick={() => setIsCollapsed(false)}
-                        className="flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 text-white font-bold text-xl shadow-lg hover:shadow-xl transition-all hover:scale-105 mx-auto cursor-pointer"
+                        className="flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-gradient-from to-gradient-to text-white font-bold text-xl shadow-lg hover:shadow-xl transition-all hover:scale-105 mx-auto cursor-pointer"
                         title="Expand sidebar - Click Dozu logo"
                     >
                         D
@@ -63,10 +63,10 @@ export function Sidebar({ className }: SidebarProps) {
                         className="flex items-center gap-2 px-2 w-full hover:opacity-80 transition-opacity cursor-pointer group"
                         title="Collapse sidebar - Click Dozu logo"
                     >
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 text-white font-bold text-sm shadow-md group-hover:shadow-lg transition-shadow">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-gradient-from to-gradient-to text-white font-bold text-sm shadow-md group-hover:shadow-lg transition-shadow">
                             D
                         </div>
-                        <span className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                        <span className="text-lg font-bold bg-gradient-to-r from-gradient-from to-gradient-to bg-clip-text text-transparent">
                             Dozu
                         </span>
                     </button>

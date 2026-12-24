@@ -152,7 +152,7 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ onSettingsChange }) =
                                     type="checkbox"
                                     checked={notifications.dailyReminders}
                                     onChange={(e) => handleNotificationChange('dailyReminders', e.target.checked)}
-                                    className="rounded"
+                                    className="rounded-sm"
                                 />
                                 <span className="text-sm">Daily learning reminders</span>
                             </label>
@@ -161,7 +161,7 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ onSettingsChange }) =
                                     type="checkbox"
                                     checked={notifications.weeklyReports}
                                     onChange={(e) => handleNotificationChange('weeklyReports', e.target.checked)}
-                                    className="rounded"
+                                    className="rounded-sm"
                                 />
                                 <span className="text-sm">Weekly progress reports</span>
                             </label>
@@ -172,7 +172,7 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ onSettingsChange }) =
                                     onChange={(e) =>
                                         handleNotificationChange('achievementNotifications', e.target.checked)
                                     }
-                                    className="rounded"
+                                    className="rounded-sm"
                                 />
                                 <span className="text-sm">Achievement notifications</span>
                             </label>
@@ -181,7 +181,7 @@ const AccountSettings: React.FC<AccountSettingsProps> = ({ onSettingsChange }) =
                                     type="checkbox"
                                     checked={notifications.emailNotifications}
                                     disabled
-                                    className="rounded"
+                                    className="rounded-sm"
                                 />
                                 <span className="text-sm">{emailAvailability('unavailable')}</span>
                             </label>

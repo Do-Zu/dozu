@@ -29,7 +29,7 @@ export default function ChatMarkdown({ text, sourceKind, onSeek, onGoToPage }: I
                     return <Fragment key={i}>{node.text}</Fragment>;
                 case 'code':
                     return (
-                        <code key={i} className="rounded bg-muted px-1 py-0.5 text-[13px]">
+                        <code key={i} className="rounded-sm bg-muted px-1 py-0.5 text-sm-compact">
                             {node.text}
                         </code>
                     );
@@ -68,7 +68,7 @@ export default function ChatMarkdown({ text, sourceKind, onSeek, onGoToPage }: I
     const block = (node: ChatBlock, key: number): ReactNode => {
         if (node.type === 'code') {
             return (
-                <pre key={key} className="overflow-x-auto rounded-xl bg-muted p-3 text-[13px]">
+                <pre key={key} className="overflow-x-auto rounded-xl bg-muted p-3 text-sm-compact">
                     <code>{node.text}</code>
                 </pre>
             );

@@ -101,7 +101,7 @@ export default function NoteTab() {
         <div className="size-full flex-col gap-4 pb-10 pr-6">
             {generatedSummary.length > 0 ? null : (
                 <div className="flex flex-row items-center justify-center gap-4 pt-8">
-                    <div className="bg-white text-muted-foreground shadow-sm">
+                    <div className="bg-background text-muted-foreground shadow-sm">
                         Create a brief summary based on your inputted content
                     </div>
 

@@ -227,7 +227,7 @@ export default function TodayPanel({
                     </h2>
                     {isTodo && <Tag tone="warning">{t('toDo', { count: today.todoCount })}</Tag>}
                     {!isTodo && nextReviewText() && (
-                        <p className="basis-full text-[13px] text-muted-foreground">{nextReviewText()}</p>
+                        <p className="basis-full text-sm-compact text-muted-foreground">{nextReviewText()}</p>
                     )}
                 </div>
                 {collapseButton}
@@ -239,7 +239,7 @@ export default function TodayPanel({
                     return (
                         <Row key={task.kind}>
                             <IconChip kind={task.kind} tone="success" />
-                            <span className="text-[15px] font-medium">{finishedLabel(task)}</span>
+                            <span className="text-md font-medium">{finishedLabel(task)}</span>
                             <span className="flex-1" />
                             <Tag tone="success">{t('done')}</Tag>
                         </Row>
@@ -248,7 +248,7 @@ export default function TodayPanel({
                 return (
                     <Row key={task.kind}>
                         <IconChip kind={task.kind} tone={task.optional ? 'muted' : 'warning'} />
-                        <span className={cn('text-[15px]', task.optional ? 'text-muted-foreground' : 'font-medium')}>
+                        <span className={cn('text-md', task.optional ? 'text-muted-foreground' : 'font-medium')}>
                             {taskLabel(task)}
                         </span>
                         {task.overdue > 0 && <Tag tone="danger">{t('overdue', { count: task.overdue })}</Tag>}
@@ -264,7 +264,7 @@ export default function TodayPanel({
             })}
 
             {isTodo && today.laterToday > 0 && (
-                <p className="pt-1.5 text-[13px] text-muted-foreground">
+                <p className="pt-1.5 text-sm-compact text-muted-foreground">
                     {t('laterToday', { count: today.laterToday })}
                 </p>
             )}

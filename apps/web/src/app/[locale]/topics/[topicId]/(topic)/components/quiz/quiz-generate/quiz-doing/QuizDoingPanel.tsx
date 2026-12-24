@@ -92,7 +92,7 @@ export default function QuizDoingPanel() {
             <div className="w-full flex justify-end pt-4">
                 <button
                     onClick={() => setShowExitDialog(true)}
-                    className="text-sm text-muted-foreground hover:text-red-500 transition"
+                    className="text-sm text-muted-foreground hover:text-destructive transition"
                 >
                     {t('exit')}
                 </button>

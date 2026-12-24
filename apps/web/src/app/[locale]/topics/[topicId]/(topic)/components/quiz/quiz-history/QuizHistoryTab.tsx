@@ -126,7 +126,7 @@ export default function QuizHistoryTab() {
     }, [viewMode, selectedQuizResultId]);
 
     if (loading) return <div className="py-10 text-center">{tCommon('status.loading')}</div>;
-    if (error) return <div className="py-10 text-center text-red-500">{error}</div>;
+    if (error) return <div className="py-10 text-center text-destructive">{error}</div>;
 
     return (
         <div className="w-full h-full flex flex-col min-h-0">

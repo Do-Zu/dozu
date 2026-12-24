@@ -70,7 +70,7 @@ const WelcomePage: React.FC = () => {
     }, []);
 
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-white text-black">
+        <div className="relative min-h-screen w-full overflow-hidden bg-background text-foreground">
             <Particles
                 className="absolute inset-0 z-0"
                 particleCount={500}
@@ -101,7 +101,7 @@ const WelcomePage: React.FC = () => {
                             whileInView={{ opacity: 1, scale: 1 }}
                             viewport={viewportOnce}
                             transition={{ duration: 0.6, delay: 0.2 }}
-                            className="mb-6 mt-10 inline-flex items-center gap-2 rounded-full border-2 dark:text-slate-400 px-4 py-2 shadow-sm"
+                            className="mb-6 mt-10 inline-flex items-center gap-2 rounded-full border-2 dark:text-muted-foreground px-4 py-2 shadow-sm"
                         >
                             <Star className="size-4" />
                             <span className="text-sm font-medium ">{t('badge')}</span>
@@ -117,7 +117,7 @@ const WelcomePage: React.FC = () => {
                         >
                             <SplitText
                                 text={t('title')}
-                                className="text-center text-gradient-to-r from-gray-900 via-gray-800 to-gray-900 bg-clip-text "
+                                className="text-center text-gradient-to-r from-foreground via-gray-800 to-foreground bg-clip-text "
                                 delay={100}
                                 duration={0.6}
                                 ease="power3.out"
@@ -137,7 +137,7 @@ const WelcomePage: React.FC = () => {
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={viewportOnce}
                             transition={{ duration: 0.8, delay: 0.5 }}
-                            className="mx-auto mb-12 max-w-3xl text-lg leading-relaxed text-gray-600 sm:text-xl lg:text-2xl"
+                            className="mx-auto mb-12 max-w-3xl text-lg leading-relaxed text-muted-foreground sm:text-xl lg:text-2xl"
                         >
                             <TextType
                                 text={t('subtitle')}
@@ -162,7 +162,7 @@ const WelcomePage: React.FC = () => {
                         >
                             <StarBorder
                                 as="button"
-                                color="#3B82F6"
+                                color="hsl(var(--brand))"
                                 speed="5s"
                                 className="w-full rounded-3xl sm:w-auto"
                                 onClick={handleNavigateNextPage}
@@ -177,7 +177,7 @@ const WelcomePage: React.FC = () => {
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                                 onClick={handleLearnMore}
-                                className="w-full rounded-full border-2 border-gray-200 bg-white px-8 py-4 text-lg font-semibold shadow-sm transition-all hover:bg-gray-50 hover:shadow-md dark:text-gray-700 sm:w-auto"
+                                className="w-full rounded-full border-2 border-border bg-background px-8 py-4 text-lg font-semibold shadow-sm transition-all hover:bg-accent hover:shadow-md sm:w-auto"
                             >
                                 <span className="flex items-center justify-center gap-2">
                                     <HelpCircle className="size-5" />
@@ -192,7 +192,7 @@ const WelcomePage: React.FC = () => {
                             whileInView={{ opacity: 1 }}
                             viewport={viewportOnce}
                             transition={{ duration: 0.8, delay: 0.9 }}
-                            className="mt-12 flex items-center justify-center gap-8 text-sm text-gray-500"
+                            className="mt-12 flex items-center justify-center gap-8 text-sm text-muted-foreground"
                         >
                         </motion.div>
                     </motion.section>
@@ -225,7 +225,7 @@ const WelcomePage: React.FC = () => {
                             className="relative"
                         >
                             {/* Glow effect */}
-                            <div className="absolute -inset-4 rounded-3xl bg-white/10 blur-2xl" />
+                            <div className="absolute -inset-4 rounded-3xl bg-background/10 blur-2xl" />
 
                             {/* Video card */}
                             <div className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-2xl border border-white/20 bg-black shadow-2xl">
@@ -260,10 +260,10 @@ const WelcomePage: React.FC = () => {
                                     viewport={viewportOnce}
                                     transition={{ duration: 0.6, delay: 0.3 }}
                                 >
-                                    <h2 className="mb-6 text-4xl font-bold text-black lg:text-5xl">
+                                    <h2 className="mb-6 text-4xl font-bold text-foreground lg:text-5xl">
                                         {t('sections.features.title') || 'Tính Năng Nổi Bật'}
                                     </h2>
-                                    <p className="text-lg leading-relaxed text-gray-600">
+                                    <p className="text-lg leading-relaxed text-muted-foreground">
                                         {t('sections.features.description') ||
                                             'Khám phá những tính năng độc đáo giúp bạn học tập hiệu quả hơn'}
                                     </p>
@@ -285,16 +285,16 @@ const WelcomePage: React.FC = () => {
                                                 whileInView={{ opacity: 1, x: 0 }}
                                                 viewport={viewportOnce}
                                                 transition={{ duration: 0.5, delay: 0.5 + index * 0.1 }}
-                                                className="group flex cursor-pointer items-start gap-4 rounded-lg p-4 transition-colors duration-300 hover:bg-black/5"
+                                                className="group flex cursor-pointer items-start gap-4 rounded-lg p-4 transition-colors duration-300 hover:bg-foreground/5"
                                             >
-                                                <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-black/20 bg-black/10 transition-colors duration-300 group-hover:bg-black/20 dark:bg-black/20">
-                                                    <IconComponent className="size-6 text-black" />
+                                                <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-foreground/20 bg-foreground/10 transition-colors duration-300 group-hover:bg-foreground/20 dark:bg-foreground/20">
+                                                    <IconComponent className="size-6 text-foreground" />
                                                 </div>
                                                 <div>
-                                                    <h3 className="mb-1 text-lg font-semibold text-black">
+                                                    <h3 className="mb-1 text-lg font-semibold text-foreground">
                                                         {feature.title}
                                                     </h3>
-                                                    <p className="text-sm text-gray-600 dark:text-white">
+                                                    <p className="text-sm text-muted-foreground">
                                                         {feature.description}
                                                     </p>
                                                 </div>
@@ -330,22 +330,22 @@ const WelcomePage: React.FC = () => {
                                         return (
                                             <Card
                                                 key={index}
-                                                customClass="bg-white/95 backdrop-blur-md border-black/20 shadow-2xl cursor-pointer hover:shadow-3xl transition-shadow duration-300"
+                                                customClass="bg-background/95 backdrop-blur-md shadow-2xl cursor-pointer hover:shadow-3xl transition-shadow duration-300"
                                             >
                                                 <div className="flex h-full flex-col p-8">
                                                     <div className="mb-6">
-                                                        <div className="inline-flex size-14 items-center justify-center rounded-xl border border-black/20 bg-gradient-to-br from-black/10 to-black/5 shadow-inner">
-                                                            <IconComponent className="size-7 text-black" />
+                                                        <div className="inline-flex size-14 items-center justify-center rounded-xl border border-foreground/20 bg-gradient-to-br from-foreground/10 to-foreground/5 shadow-inner">
+                                                            <IconComponent className="size-7 text-foreground" />
                                                         </div>
                                                     </div>
-                                                    <h3 className="mb-4 text-2xl font-bold text-black">
+                                                    <h3 className="mb-4 text-2xl font-bold text-foreground">
                                                         {feature.title}
                                                     </h3>
-                                                    <p className="flex-1 text-base leading-relaxed text-gray-700">
+                                                    <p className="flex-1 text-base leading-relaxed text-body-foreground">
                                                         {feature.description}
                                                     </p>
-                                                    <div className="mt-6 border-t border-black/10 pt-4">
-                                                        <span className="text-sm font-medium text-gray-500">
+                                                    <div className="mt-6 border-t border-foreground/10 pt-4">
+                                                        <span className="text-sm font-medium text-muted-foreground">
                                                             {t('sections.learnMore')}
                                                         </span>
                                                     </div>
@@ -373,15 +373,15 @@ const WelcomePage: React.FC = () => {
                                 viewport={viewportOnce}
                                 transition={{ duration: 0.6, delay: 0.5 }}
                             >
-                                <div className="mb-4 inline-flex items-center gap-2 text-sm text-gray-500">
+                                <div className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground">
                                     <HelpCircle className="size-4" />
                                     <span className="font-medium uppercase tracking-wider">{t('faq.badge')}</span>
                                 </div>
-                                <h2 className="mb-4 text-4xl font-bold text-black lg:text-5xl">
+                                <h2 className="mb-4 text-4xl font-bold text-foreground lg:text-5xl">
                                     {t('faq.title.normal')}{' '}
-                                    <span className="italic text-gray-400">{t('faq.title.italic')}</span>
+                                    <span className="italic text-subtle-foreground">{t('faq.title.italic')}</span>
                                 </h2>
-                                <p className="mx-auto max-w-2xl text-lg text-gray-600">{t('faq.subtitle')}</p>
+                                <p className="mx-auto max-w-2xl text-lg text-muted-foreground">{t('faq.subtitle')}</p>
                             </motion.div>
                         </div>
 
@@ -394,15 +394,15 @@ const WelcomePage: React.FC = () => {
                                 transition={{ duration: 0.6, delay: 0.6 }}
                                 className="lg:col-span-1"
                             >
-                                <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-black/10 bg-gradient-to-br from-black/5 to-black/10 p-8 text-center">
-                                    <div className="mb-6 flex size-16 items-center justify-center rounded-full border border-black/20 bg-black/10">
-                                        <HelpCircle className="size-8 text-black" />
+                                <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-foreground/10 bg-gradient-to-br from-foreground/5 to-foreground/10 p-8 text-center">
+                                    <div className="mb-6 flex size-16 items-center justify-center rounded-full border border-foreground/20 bg-foreground/10">
+                                        <HelpCircle className="size-8 text-foreground" />
                                     </div>
-                                    <h3 className="mb-3 text-2xl font-bold text-black">{t('faq.contact.title')}</h3>
-                                    <p className="mb-6 text-sm text-gray-600">{t('faq.contact.description')}</p>
+                                    <h3 className="mb-3 text-2xl font-bold text-foreground">{t('faq.contact.title')}</h3>
+                                    <p className="mb-6 text-sm text-muted-foreground">{t('faq.contact.description')}</p>
                                     <Button
                                         variant="outline"
-                                        className="border-black/20 transition-colors hover:bg-black hover:text-white"
+                                        className="border-foreground/20 transition-colors hover:bg-foreground hover:text-background"
                                     >
                                         <ArrowRight className="mr-2 size-4" />
                                         {t('faq.contact.button')}
@@ -459,38 +459,38 @@ const WelcomePage: React.FC = () => {
                         whileInView={{ opacity: 1 }}
                         viewport={viewportOnce}
                         transition={{ duration: 0.8, delay: 0.9 }}
-                        className="relative z-10 border-t border-black/10 pb-8 pt-12"
+                        className="relative z-10 border-t border-foreground/10 pb-8 pt-12"
                     >
                         <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-12">
                             {/* Logo & Description */}
                             <div className="md:col-span-4">
-                                <h3 className="mb-4 text-2xl font-bold text-black">Dozu</h3>
-                                <p className="mb-6 text-sm leading-relaxed text-gray-600">{t('footer.description')}</p>
+                                <h3 className="mb-4 text-2xl font-bold text-foreground">Dozu</h3>
+                                <p className="mb-6 text-sm leading-relaxed text-muted-foreground">{t('footer.description')}</p>
                                 <div className="flex gap-3">
                                     <a
                                         href="#"
-                                        className="flex size-10 items-center justify-center rounded-full border border-black/10 bg-black/5 transition-colors hover:bg-black hover:text-white"
+                                        className="flex size-10 items-center justify-center rounded-full border border-foreground/10 bg-foreground/5 transition-colors hover:bg-foreground hover:text-background"
                                         aria-label="Twitter"
                                     >
                                         <Twitter className="size-4" />
                                     </a>
                                     <a
                                         href="#"
-                                        className="flex size-10 items-center justify-center rounded-full border border-black/10 bg-black/5 transition-colors hover:bg-black hover:text-white"
+                                        className="flex size-10 items-center justify-center rounded-full border border-foreground/10 bg-foreground/5 transition-colors hover:bg-foreground hover:text-background"
                                         aria-label="LinkedIn"
                                     >
                                         <Linkedin className="size-4" />
                                     </a>
                                     <a
                                         href="#"
-                                        className="flex size-10 items-center justify-center rounded-full border border-black/10 bg-black/5 transition-colors hover:bg-black hover:text-white"
+                                        className="flex size-10 items-center justify-center rounded-full border border-foreground/10 bg-foreground/5 transition-colors hover:bg-foreground hover:text-background"
                                         aria-label="Github"
                                     >
                                         <Github className="size-4" />
                                     </a>
                                     <a
                                         href="mailto:support@dozu.com"
-                                        className="flex size-10 items-center justify-center rounded-full border border-black/10 bg-black/5 transition-colors hover:bg-black hover:text-white"
+                                        className="flex size-10 items-center justify-center rounded-full border border-foreground/10 bg-foreground/5 transition-colors hover:bg-foreground hover:text-background"
                                         aria-label="Email"
                                     >
                                         <Mail className="size-4" />
@@ -500,12 +500,12 @@ const WelcomePage: React.FC = () => {
 
                             {/* Quick Links */}
                             <div className="md:col-span-2">
-                                <h4 className="mb-4 font-semibold text-black">{t('footer.quickLinks.title')}</h4>
+                                <h4 className="mb-4 font-semibold text-foreground">{t('footer.quickLinks.title')}</h4>
                                 <ul className="space-y-3">
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.features')}
                                         </a>
@@ -513,7 +513,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.pricing')}
                                         </a>
@@ -521,7 +521,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.about')}
                                         </a>
@@ -529,7 +529,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.blog')}
                                         </a>
@@ -539,12 +539,12 @@ const WelcomePage: React.FC = () => {
 
                             {/* Resources */}
                             <div className="md:col-span-2">
-                                <h4 className="mb-4 font-semibold text-black">{t('footer.resources.title')}</h4>
+                                <h4 className="mb-4 font-semibold text-foreground">{t('footer.resources.title')}</h4>
                                 <ul className="space-y-3">
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.helpCenter')}
                                         </a>
@@ -552,7 +552,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.tutorials')}
                                         </a>
@@ -560,7 +560,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.community')}
                                         </a>
@@ -568,7 +568,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.contact')}
                                         </a>
@@ -578,12 +578,12 @@ const WelcomePage: React.FC = () => {
 
                             {/* Legal */}
                             <div className="md:col-span-2">
-                                <h4 className="mb-4 font-semibold text-black">{t('footer.legal.title')}</h4>
+                                <h4 className="mb-4 font-semibold text-foreground">{t('footer.legal.title')}</h4>
                                 <ul className="space-y-3">
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.privacy')}
                                         </a>
@@ -591,7 +591,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.terms')}
                                         </a>
@@ -599,7 +599,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.cookies')}
                                         </a>
@@ -607,7 +607,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-black"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.license')}
                                         </a>
@@ -617,15 +617,15 @@ const WelcomePage: React.FC = () => {
 
                             {/* Newsletter */}
                             <div className="md:col-span-2">
-                                <h4 className="mb-4 font-semibold text-black">{t('footer.newsletter.title')}</h4>
-                                <p className="mb-4 text-sm text-gray-600">{t('footer.newsletter.description')}</p>
+                                <h4 className="mb-4 font-semibold text-foreground">{t('footer.newsletter.title')}</h4>
+                                <p className="mb-4 text-sm text-muted-foreground">{t('footer.newsletter.description')}</p>
                                 <div className="flex gap-2">
                                     <input
                                         type="email"
                                         placeholder={t('footer.newsletter.placeholder')}
-                                        className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/20"
+                                        className="flex-1 rounded-lg border border-foreground/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20"
                                     />
-                                    <Button size="sm" className="bg-black text-white hover:bg-black/90">
+                                    <Button size="sm" className="bg-foreground text-background hover:bg-foreground/90">
                                         {t('footer.newsletter.button')}
                                     </Button>
                                 </div>
@@ -633,10 +633,10 @@ const WelcomePage: React.FC = () => {
                         </div>
 
                         {/* Bottom Bar */}
-                        <div className="flex flex-col items-center justify-between gap-4 border-t border-black/10 pt-8 md:flex-row">
-                            <p className="text-sm text-gray-600">{t('footer.copyright')}</p>
-                            <p className="text-sm text-gray-600">
-                                {t('footer.madeWith')} <span className="text-red-500">♥</span> {t('footer.by')}
+                        <div className="flex flex-col items-center justify-between gap-4 border-t border-foreground/10 pt-8 md:flex-row">
+                            <p className="text-sm text-muted-foreground">{t('footer.copyright')}</p>
+                            <p className="text-sm text-muted-foreground">
+                                {t('footer.madeWith')} <span className="text-destructive">♥</span> {t('footer.by')}
                             </p>
                         </div>
                     </motion.footer>
@@ -659,15 +659,15 @@ const FAQItem: React.FC<{ faq: { id: string; question: string; answer: string };
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.5, delay: 0.8 + index * 0.1 }}
-            className="overflow-hidden rounded-xl border border-black/10 bg-white transition-colors hover:border-black/20"
+            className="overflow-hidden rounded-xl border border-foreground/10 bg-background transition-colors hover:border-foreground/20"
         >
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex w-full items-center justify-between px-6 py-5 text-left transition-colors hover:bg-black/5"
+                className="flex w-full items-center justify-between px-6 py-5 text-left transition-colors hover:bg-foreground/5"
             >
-                <span className="pr-4 text-lg font-semibold text-black">{faq.question}</span>
+                <span className="pr-4 text-lg font-semibold text-foreground">{faq.question}</span>
                 <ChevronDown
-                    className={`size-5 shrink-0 text-gray-500 transition-transform duration-300 ${
+                    className={`size-5 shrink-0 text-muted-foreground transition-transform duration-300 ${
                         isOpen ? 'rotate-180' : ''
                     }`}
                 />
@@ -677,7 +677,7 @@ const FAQItem: React.FC<{ faq: { id: string; question: string; answer: string };
                     isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
                 }`}
             >
-                <div className="px-6 pb-5 pt-2 leading-relaxed text-gray-600">{faq.answer}</div>
+                <div className="px-6 pb-5 pt-2 leading-relaxed text-muted-foreground">{faq.answer}</div>
             </div>
         </motion.div>
     );

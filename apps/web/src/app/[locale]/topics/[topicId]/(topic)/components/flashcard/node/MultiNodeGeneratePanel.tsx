@@ -52,7 +52,7 @@ export default function MultiNodeGeneratePanel({ nodes, nodeIds, onSuccess }: Pr
                 <TooltipTrigger asChild>
                     <Button
                         variant="secondary"
-                        className="flex items-center gap-2 px-3 py-2 hover:bg-gray-100 rounded-md"
+                        className="flex items-center gap-2 px-3 py-2 hover:bg-accent rounded-md"
                         onClick={() => onGenerateClick(startGenerate)}
                     >
                         <Layers className="h-4 w-4" />

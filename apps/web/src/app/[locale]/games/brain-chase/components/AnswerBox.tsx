@@ -166,8 +166,8 @@ const AnswerBox = ({ id, text, isCorrect = false, gameAreaBounds = null }: Answe
         'absolute flex items-center justify-center p-3 rounded-lg shadow-md cursor-pointer select-none transition-colors',
         'border-2',
         'hover:shadow-lg hover:opacity-90',
-        isCorrect && isClicked ? 'border-green-500 text-green-600' : 'border-gray-300',
-        !isCorrect && isClicked ? 'border-red-600 text-red-500' : '',
+        isCorrect && isClicked ? 'border-success text-success-text' : 'border-border-strong',
+        !isCorrect && isClicked ? 'border-destructive text-destructive' : '',
         isGamePaused || isShowSettings
           ? 'pointer-events-none opacity-50'
           : 'pointer-events-auto opacity-100',

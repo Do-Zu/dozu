@@ -64,16 +64,16 @@ export default function SetupForm({ onComplete }: Props) {
     }
 
     return (
-        <div className="space-y-8 p-6 bg-white rounded shadow">
+        <div className="space-y-8 p-6 bg-background rounded-sm shadow">
             <section>
                 <h2 className="text-xl font-semibold mb-2">{t('freeTime.title')}</h2>
-                <p className="text-sm text-gray-500 mb-4">{t('freeTime.description')}</p>
+                <p className="text-sm text-muted-foreground mb-4">{t('freeTime.description')}</p>
                 <FreeTimeSelector initialData={formData?.freeTime} onChange={handleFreeTimeChange} />
             </section>
 
             <section>
                 <h2 className="text-xl font-semibold mb-2">{t('studyHabits.title')}</h2>
-                <p className="text-sm text-gray-500 mb-4">{t('studyHabits.description')}</p>
+                <p className="text-sm text-muted-foreground mb-4">{t('studyHabits.description')}</p>
                 <StudyPreference initialData={formData} onChange={setFormData} />
             </section>
 
@@ -81,14 +81,14 @@ export default function SetupForm({ onComplete }: Props) {
                 <Button
                     disabled={updating}
                     onClick={handleSubmit}
-                    className="bg-primary text-white hover:bg-primary-dark transition-colors"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                     <span className="text-sm font-medium">{updating ? t('actions.saving') : t('actions.save')}</span>
                 </Button>
             </div>
 
             {error && (
-                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <div className="bg-destructive-soft border border-destructive text-destructive-soft-foreground px-4 py-3 rounded-sm">
                     {t('messages.errorOccurred', { error })}
                 </div>
             )}

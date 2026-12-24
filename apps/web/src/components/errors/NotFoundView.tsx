@@ -1,6 +1,7 @@
 'use client'
 
 import Animation404 from '@/components/animations/Animation404'
+import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
 export default function NotFoundView() {
@@ -9,9 +10,9 @@ export default function NotFoundView() {
       <div className="flex flex-col items-center text-center">
         <Animation404 size={500} />
         <Link href="/">
-          <button className="mt-6 px-6 py-2 rounded bg-[#00A9D7] text-foreground hover:bg-[#008fb9] transition">
+          <Button className="mt-6 h-auto rounded-sm bg-brand px-6 py-2 text-base font-normal text-brand-foreground hover:bg-brand-hover">
             Go Back to Home
-          </button>
+          </Button>
         </Link>
       </div>
     </div>

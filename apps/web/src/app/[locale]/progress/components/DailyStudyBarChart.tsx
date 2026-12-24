@@ -27,7 +27,7 @@ export default function DailyStudyBarChart({ data }: DailyStudyBarChartProps) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500">
+      <div className="flex items-center justify-center h-64 text-muted-foreground">
         <div className="text-center">
           <p>No study data available for the selected period</p>
           <p className="text-sm mt-2">Start studying to see your progress!</p>

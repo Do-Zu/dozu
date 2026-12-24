@@ -62,13 +62,13 @@ const QuizQuestion = ({
     
     if (isCorrectAnswer) {
       // Correct answer - always show green
-      return 'border-green-500 bg-green-50 dark:bg-green-950/20';
+      return 'border-success bg-success-soft/50';
     } else if (isWrongSelected) {
       // Wrong selected answer - show red
-      return 'border-red-500 bg-red-50 dark:bg-red-950/20';
+      return 'border-destructive bg-destructive-soft/50';
     } else if (isSelected && isCorrect) {
       // Correct selected answer
-      return 'border-green-500 bg-green-50 dark:bg-green-950/20';
+      return 'border-success bg-success-soft/50';
     }
     
     return 'border-border hover:bg-muted';
@@ -83,11 +83,11 @@ const QuizQuestion = ({
     const isWrongSelected = isSelected && !isCorrect;
     
     if (isCorrectAnswer) {
-      return <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0" />;
+      return <CheckCircle2 className="h-5 w-5 text-success-text flex-shrink-0" />;
     } else if (isWrongSelected) {
-      return <XCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0" />;
+      return <XCircle className="h-5 w-5 text-destructive-text flex-shrink-0" />;
     } else if (isSelected && isCorrect) {
-      return <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0" />;
+      return <CheckCircle2 className="h-5 w-5 text-success-text flex-shrink-0" />;
     }
     
     return null;
@@ -102,12 +102,12 @@ const QuizQuestion = ({
         {showResult && isCorrect !== null && isCorrect !== undefined && (
           <div className="flex items-center gap-2">
             {isCorrect ? (
-              <span className="text-sm font-medium text-green-600 dark:text-green-400 flex items-center gap-1">
+              <span className="text-sm font-medium text-success-text flex items-center gap-1">
                 <CheckCircle2 className="h-4 w-4" />
                 Correct
               </span>
             ) : (
-              <span className="text-sm font-medium text-red-600 dark:text-red-400 flex items-center gap-1">
+              <span className="text-sm font-medium text-destructive-text flex items-center gap-1">
                 <XCircle className="h-4 w-4" />
                 Incorrect
               </span>

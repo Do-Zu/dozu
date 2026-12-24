@@ -168,11 +168,11 @@ export default function QuizQuestionIndividual({ question, index }: QuizQuestion
 
                             if (isAnswered) {
                                 if (isCorrectChoice) {
-                                    borderColor = 'border-green-500';
-                                    bgColor = 'bg-green-50 dark:bg-green-900/20';
+                                    borderColor = 'border-success';
+                                    bgColor = 'bg-success-soft/50';
                                 } else if (isSelected && !isCorrectChoice) {
-                                    borderColor = 'border-red-500';
-                                    bgColor = 'bg-red-50 dark:bg-red-900/20';
+                                    borderColor = 'border-destructive';
+                                    bgColor = 'bg-destructive-soft/50';
                                 }
                             }
 

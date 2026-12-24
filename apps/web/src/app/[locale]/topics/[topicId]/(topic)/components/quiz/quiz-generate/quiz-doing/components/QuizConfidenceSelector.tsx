@@ -26,11 +26,11 @@ const CONFIDENCE_OPTIONS: Record<
     },
     2: {
         key: 'understood',
-        icon: <Smile className="w-5 h-5 text-blue-500" />,
+        icon: <Smile className="w-5 h-5 text-brand" />,
     },
     3: {
         key: 'mastered',
-        icon: <Laugh className="w-5 h-5 text-green-500" />,
+        icon: <Laugh className="w-5 h-5 text-success" />,
     },
 };
 

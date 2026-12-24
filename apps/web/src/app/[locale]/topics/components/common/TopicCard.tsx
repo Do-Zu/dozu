@@ -19,16 +19,13 @@ export default function TopicCard({ topic, handleNameClick, menuContent, footer 
     return (
         <Card
             className="group relative flex flex-col h-full cursor-pointer overflow-hidden rounded-xl
-        border border-zinc-200 bg-white shadow-sm transition-all duration-300
-        hover:border-zinc-400 hover:shadow-md hover:-translate-y-1
-
-        dark:border-zinc-700/60 dark:bg-zinc-900/40 dark:backdrop-blur-sm 
-        dark:hover:bg-zinc-900/60 dark:hover:border-zinc-500/60 dark:shadow-lg/10"
+        border border-border bg-surface-raised shadow-sm transition-all duration-300
+        hover:border-border-strong hover:shadow-md hover:-translate-y-1 dark:bg-background/40 dark:backdrop-blur-sm 
+        dark:hover:bg-background/60 dark:shadow-lg/10"
             onClick={() => handleNameClick(topic)}
         >
             <div
-                className="relative aspect-[3/2] w-full overflow-hidden bg-zinc-50 border-zinc-100 border-b
-        dark:bg-slate-900/50 dark:border-zinc-700/50 dark:backdrop-blur-sm"
+                className="relative aspect-[3/2] w-full overflow-hidden bg-muted/50 border-border border-b dark:backdrop-blur-sm"
             >
                 {imageUrl ? (
                     <Image
@@ -41,11 +38,11 @@ export default function TopicCard({ topic, handleNameClick, menuContent, footer 
                     <div className="flex h-full items-center justify-center">
                         <div
                             className="h-12 w-12 rounded-full flex items-center justify-center 
-                                bg-zinc-200 dark:bg-zinc-800 
-                                dark:border dark:border-zinc-700
-                                border border-zinc-300/80"
+                                bg-muted 
+                                dark:border
+                                border border-border-strong/80"
                         >
-                            <Box className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
+                            <Box className="h-6 w-6 text-muted-foreground" />
                         </div>
                     </div>
                 )}
@@ -65,7 +62,7 @@ export default function TopicCard({ topic, handleNameClick, menuContent, footer 
                                     <Button
                                         variant="secondary"
                                         size="icon"
-                                        className="h-8 w-8 rounded-full bg-white/90 shadow-sm backdrop-blur-sm hover:bg-white text-zinc-900 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 dark:text-zinc-100"
+                                        className="h-8 w-8 rounded-full bg-surface-raised/90 shadow-sm backdrop-blur-sm hover:bg-surface-raised text-foreground dark:hover:bg-accent"
                                     >
                                         <MoreVertical className="h-4 w-4" />
                                     </Button>
@@ -78,11 +75,11 @@ export default function TopicCard({ topic, handleNameClick, menuContent, footer 
             </div>
 
             <CardHeader className="flex-none px-5 pt-5 pb-0">
-                <CardTitle className="text-lg font-bold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
+                <CardTitle className="text-lg font-bold leading-tight tracking-tight text-foreground">
                     <span className="line-clamp-1">{name}</span>
                 </CardTitle>
                 {description && (
-                    <p className="mt-2 line-clamp-2 text-sm text-zinc-500 dark:text-zinc-400 font-normal">
+                    <p className="mt-2 line-clamp-2 text-sm text-muted-foreground font-normal">
                         {description}
                     </p>
                 )}

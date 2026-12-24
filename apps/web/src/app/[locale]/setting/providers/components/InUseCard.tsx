@@ -52,7 +52,7 @@ const InUseCard = ({
             <div className="flex min-w-0 grow basis-full items-center gap-3 [@container(min-width:640px)]:basis-40">
                 <ProviderMonogram
                     kind={connection.kind}
-                    className="[@container(min-width:640px)]:size-11 [@container(min-width:640px)]:text-[15px]"
+                    className="[@container(min-width:640px)]:size-11 [@container(min-width:640px)]:text-md"
                 />
                 <div className="min-w-0 flex-1">
                     <p className="break-words text-base font-semibold [@container(min-width:640px)]:text-lg">
@@ -93,7 +93,7 @@ const InUseCard = ({
                 </div>
             )}
             {connection.status === 'ok' && (
-                <PlanUsageLine kind={connection.kind} layout="inline" className="w-full border-t pt-3.5 text-[13px]" />
+                <PlanUsageLine kind={connection.kind} layout="inline" className="w-full border-t pt-3.5 text-sm-compact" />
             )}
         </section>
     );

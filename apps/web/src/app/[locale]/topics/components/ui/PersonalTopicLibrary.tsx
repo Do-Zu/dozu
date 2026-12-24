@@ -149,10 +149,10 @@ export default function PersonalTopicLibrary() {
     const menuContentInCard = (topic: ITopic) => {
         const { topicId, name, description, imageUrl } = topic;
         return (
-            <DropdownMenuContent align="start" side="top" className="w-48 border-zinc-200 dark:border-zinc-800">
+            <DropdownMenuContent align="start" side="top" className="w-48 border-border">
                 <DropdownMenuItem
                     onSelect={() => onSelectTopicForPackage(topic)}
-                    className="cursor-pointer text-zinc-600 focus:text-zinc-900 dark:text-zinc-400 dark:focus:text-zinc-100"
+                    className="cursor-pointer text-muted-foreground focus:text-foreground"
                 >
                     <Package className="mr-2 size-4" />
                     <span>{tTopic('addPackage')}</span>
@@ -160,17 +160,17 @@ export default function PersonalTopicLibrary() {
 
                 <DropdownMenuItem
                     onSelect={() => handleUpdateTopicModalOpen({ topicId, name, description, imageUrl })}
-                    className="cursor-pointer text-zinc-600 focus:text-zinc-900 dark:text-zinc-400 dark:focus:text-zinc-100"
+                    className="cursor-pointer text-muted-foreground focus:text-foreground"
                 >
                     <Edit className="mr-2 size-4" />
                     <span>{tCommon('actions.edit')}</span>
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator className="bg-zinc-100 dark:bg-zinc-800" />
+                <DropdownMenuSeparator className="bg-muted" />
 
                 <DropdownMenuItem
                     onSelect={() => handleDeleteTopicModalOpen({ topicId, name })}
-                    className="cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700 dark:focus:bg-red-900/20"
+                    className="cursor-pointer text-destructive-text focus:bg-destructive-soft/50 focus:text-destructive-soft-foreground"
                 >
                     <Trash2 className="mr-2 size-4" />
                     <span>{tCommon('actions.delete')}</span>
@@ -197,12 +197,12 @@ export default function PersonalTopicLibrary() {
         return (
             <div className="mt-2 w-full">
                 <div className="mb-2 flex items-end justify-between">
-                    <span className="text-xs font-medium text-zinc-500">Progress</span>
-                    <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">{progressValue}%</span>
+                    <span className="text-xs font-medium text-muted-foreground">Progress</span>
+                    <span className="text-xs font-bold text-foreground">{progressValue}%</span>
                 </div>
-                <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                        className="h-full bg-zinc-900 transition-all duration-500 ease-out dark:bg-zinc-100"
+                        className="h-full bg-foreground transition-all duration-500 ease-out"
                         style={{ width: `${progressValue}%` }}
                     />
                 </div>
@@ -212,13 +212,13 @@ export default function PersonalTopicLibrary() {
 
     const handleRenderTopicsSection = () => {
         if (topicsError) {
-            return <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-500"></div>;
+            return <div className="rounded-lg border border-destructive/30 bg-destructive-soft/50 p-6 text-destructive"></div>;
         }
         if (topicsLoading || !topics || !topicsFiltered) {
             return <LoadingPage />;
         }
         if (topics?.length === 0) {
-            return <div className="p-8 text-center text-zinc-500">No topics found.</div>;
+            return <div className="p-8 text-center text-muted-foreground">No topics found.</div>;
         }
         return (
             <div className="relative z-10 px-4 pb-12 pt-6 md:px-8">
@@ -245,28 +245,28 @@ export default function PersonalTopicLibrary() {
                 <Metric label="Due Today" value={metrics.due} />
             </div>
 
-            <div className="mt-8 flex flex-col gap-4 border-b border-zinc-200 pb-6 dark:border-zinc-800 md:flex-row md:items-center md:justify-between">
+            <div className="mt-8 flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-center md:justify-between">
                 <div className="relative w-full md:max-w-md">
-                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
                     <Input
                         placeholder={t('searchPlaceholder')}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-10 rounded-full border-zinc-200 bg-white pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-zinc-100"
+                        className="h-10 rounded-full border-border bg-background pl-9 text-sm text-foreground placeholder:text-subtle-foreground focus:border-foreground focus:ring-ring"
                     />
                 </div>
                 <div className="flex items-center gap-3">
-                    <span className="hidden text-xs font-medium uppercase tracking-wider text-zinc-500 sm:block">
+                    <span className="hidden text-xs font-medium uppercase tracking-wider text-muted-foreground sm:block">
                         {t('sortBy')}
                     </span>
                     <Select value={sortBy} onValueChange={(value: TopicFilteringAction) => setSortBy(value)}>
-                        <SelectTrigger className="h-10 w-full rounded-full border-zinc-200 bg-white text-zinc-900 focus:ring-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 md:w-[200px]">
+                        <SelectTrigger className="h-10 w-full rounded-full border-border bg-background text-foreground focus:ring-ring md:w-[200px]">
                             <div className="flex items-center gap-2">
                                 <Filter className="size-3.5 opacity-70" />
                                 <SelectValue placeholder={t('sortBy')} />
                             </div>
                         </SelectTrigger>
-                        <SelectContent className="border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+                        <SelectContent className="border-border bg-background">
                             <SelectItem value="newest">{t('sortOptions.newest')}</SelectItem>
                             <SelectItem value="oldest">{t('sortOptions.oldest')}</SelectItem>
                             <SelectItem value="title-asc">{t('sortOptions.titleAsc')}</SelectItem>

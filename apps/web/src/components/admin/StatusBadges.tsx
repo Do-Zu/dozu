@@ -4,8 +4,8 @@ export function AvailabilityBadge({ isAvailable }: { isAvailable: boolean }) {
     return (
         <Badge 
             className={isAvailable 
-                ? 'bg-green-500 hover:bg-green-600 text-white' 
-                : 'bg-red-500 hover:bg-red-600 text-white'
+                ? 'bg-success hover:bg-success/90 text-white' 
+                : 'bg-destructive hover:bg-destructive/90 text-white'
             }
         >
             {isAvailable ? 'Available' : 'Unavailable'}
@@ -16,7 +16,7 @@ export function AvailabilityBadge({ isAvailable }: { isAvailable: boolean }) {
 export function DefaultBadge({ isDefault }: { isDefault: boolean }) {
     if (!isDefault) return null;
     return (
-        <Badge className="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+        <Badge className="bg-gradient-to-r from-gradient-from to-gradient-to text-white">
             Default
         </Badge>
     );

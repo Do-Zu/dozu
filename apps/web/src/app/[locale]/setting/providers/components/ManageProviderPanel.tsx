@@ -111,7 +111,7 @@ export const ManageProviderPanelContent = ({
                 <ProviderMonogram kind={connection.kind} />
                 <div className="min-w-0 flex-1">
                     <SheetTitle className="break-words text-lg font-semibold">{connection.label}</SheetTitle>
-                    {kindName !== connection.label && <p className="text-[13px] text-muted-foreground">{kindName}</p>}
+                    {kindName !== connection.label && <p className="text-sm-compact text-muted-foreground">{kindName}</p>}
                 </div>
                 <SheetClose asChild>
                     <Button
@@ -143,7 +143,7 @@ export const ManageProviderPanelContent = ({
                     <div>
                         <p className="mb-1.5 font-medium">{t('add.apiKey')}</p>
                         {needsReentering && (
-                            <p role="alert" className="mb-2 text-[13px] text-destructive-soft-foreground">
+                            <p role="alert" className="mb-2 text-sm-compact text-destructive-soft-foreground">
                                 {t('card.needsReenteringHelp')}
                             </p>
                         )}

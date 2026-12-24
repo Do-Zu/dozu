@@ -5,7 +5,7 @@ import React from 'react';
 export const BackgroundGradient: React.FC = React.memo(() => (
     <div aria-hidden className="h-full pointer-events-none absolute inset-0 overflow-hidden select-none">
         {/* Base subtle vertical wash */}
-        <div className="absolute inset-0 bg-gradient-to-b from-white via-white/70 to-white dark:from-slate-950 dark:via-slate-950/70 dark:to-slate-950" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-background/70 to-background" />
 
         {/* Large soft radial glow center */}
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120rem] h-[120rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.20),transparent_60%)] dark:bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.15),transparent_65%)] blur-3xl" />

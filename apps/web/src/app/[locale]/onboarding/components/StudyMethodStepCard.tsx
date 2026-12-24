@@ -40,8 +40,8 @@ const StudyMethodStepCard: React.FC<StudyMethodStepCardProps> = ({
     <Card className="rounded-2xl shadow-lg">
       <CardContent className="p-6">
         <div className="mb-4 text-sm">Step 4 of 5</div>
-        <div className="w-full h-1 rounded mb-6">
-          <div className="h-1 bg-blue-500 rounded" style={{ width: '80%' }}></div>
+        <div className="w-full h-1 rounded-sm mb-6">
+          <div className="h-1 bg-brand rounded-sm" style={{ width: '80%' }}></div>
         </div>
         <div className="flex items-center gap-2 mb-2">
           <Settings2 className="w-5 h-5" />
@@ -53,8 +53,8 @@ const StudyMethodStepCard: React.FC<StudyMethodStepCardProps> = ({
             <div
               key={index}
               className={
-                ' border rounded p-4 cursor-pointer flex items-start gap-3 ' +
-                (studyMethods.indexOf(option.label) >= 0 ? 'ring-2 ring-blue-500' : '')
+                ' border rounded-sm p-4 cursor-pointer flex items-start gap-3 ' +
+                (studyMethods.indexOf(option.label) >= 0 ? 'ring-2 ring-brand' : '')
               }
               onClick={() => {
                 handleStudyMethodClick(option.label);
@@ -64,7 +64,7 @@ const StudyMethodStepCard: React.FC<StudyMethodStepCardProps> = ({
                 <div
                   className={
                     'w-4 h-4 border  flex items-center justify-center ' +
-                    (studyMethods.indexOf(option.label) >= 0 ? 'bg-blue-500 text-white' : '')
+                    (studyMethods.indexOf(option.label) >= 0 ? 'bg-brand text-brand-foreground' : '')
                   }
                 >
                   {studyMethods.indexOf(option.label) >= 0 && (

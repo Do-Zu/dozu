@@ -78,7 +78,7 @@ export default function ChatModelPicker({ disabled, onChanged }: IChatModelPicke
                             : t('choose')
                     }
                     className={cn(
-                        'h-11 max-w-[45%] shrink-0 gap-1.5 bg-muted px-3.5 text-[13px] [@container(min-width:480px)]:max-w-[55%]',
+                        'h-11 max-w-[45%] shrink-0 gap-1.5 bg-muted px-3.5 text-sm-compact [@container(min-width:480px)]:max-w-[55%]',
                         !current && 'bg-warning-soft text-warning-soft-foreground hover:bg-warning-soft',
                     )}
                 >
@@ -128,7 +128,7 @@ export default function ChatModelPicker({ disabled, onChanged }: IChatModelPicke
                                         );
                                     })}
                                     {error && (
-                                        <p className="px-2 py-1 text-[13px] text-destructive-soft-foreground">
+                                        <p className="px-2 py-1 text-sm-compact text-destructive-soft-foreground">
                                             {error}
                                         </p>
                                     )}
@@ -146,12 +146,12 @@ export default function ChatModelPicker({ disabled, onChanged }: IChatModelPicke
                 </Command>
 
                 {state.modelsFailed && (
-                    <p role="alert" className="p-2 text-[13px] text-destructive-soft-foreground">
+                    <p role="alert" className="p-2 text-sm-compact text-destructive-soft-foreground">
                         {t('loadError')}
                     </p>
                 )}
                 {state.saveError && (
-                    <p role="alert" className="p-2 text-[13px] text-destructive-soft-foreground">
+                    <p role="alert" className="p-2 text-sm-compact text-destructive-soft-foreground">
                         {t('saveError', { message: state.saveError })}
                     </p>
                 )}

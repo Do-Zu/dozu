@@ -98,13 +98,13 @@ const ProgressManager: React.FC = () => {
   const getStatusColor = (status: ProgressStatus) => {
     switch (status) {
       case ProgressStatus.COMPLETED:
-        return 'bg-green-500';
+        return 'bg-success';
       case ProgressStatus.IN_PROGRESS:
-        return 'bg-blue-500';
+        return 'bg-brand';
       case ProgressStatus.FAILED:
-        return 'bg-red-500';
+        return 'bg-destructive';
       default:
-        return 'bg-gray-500';
+        return 'bg-muted-foreground';
     }
   };
 
@@ -119,7 +119,7 @@ const ProgressManager: React.FC = () => {
   if (listError) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-red-500">Error loading progress data</div>
+        <div className="text-destructive">Error loading progress data</div>
       </div>
     );
   }
@@ -250,7 +250,7 @@ const ProgressManager: React.FC = () => {
             </div>
             
             {(createError || updateError) && (
-              <div className="text-red-500 text-sm">
+              <div className="text-destructive text-sm">
                 {createError || updateError}
               </div>
             )}
@@ -277,7 +277,7 @@ const ProgressManager: React.FC = () => {
                         {progress.status.replace('_', ' ')}
                       </Badge>
                     </div>
-                    <div className="text-sm text-gray-600 space-y-1">
+                    <div className="text-sm text-muted-foreground space-y-1">
                       <div>User ID: {progress.userId}</div>
                       <div>Completion: {progress.completionPercentage}%</div>
                       {progress.score && <div>Score: {progress.score}%</div>}
@@ -306,7 +306,7 @@ const ProgressManager: React.FC = () => {
             ))}
             
             {progressList?.length === 0 && (
-              <div className="text-center text-gray-500 py-8">
+              <div className="text-center text-muted-foreground py-8">
                 No progress records found
               </div>
             )}

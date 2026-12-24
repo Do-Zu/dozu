@@ -29,7 +29,7 @@ const ContentRender: React.FC<ContentRenderProps> = ({ content, dataGenerated, s
             case CONTENT_TYPE_GENERATE.MIND_MAP:
                 return <MindmapRenderer data={content.data} setDataGenerated={setDataGenerated} />;
             default:
-                return <div className="p-4 text-center text-gray-500">Unsupported content type: {content.type}</div>;
+                return <div className="p-4 text-center text-muted-foreground">Unsupported content type: {content.type}</div>;
         }
     };
 
@@ -44,7 +44,7 @@ interface FlashcardRendererProps {
 
 const FlashcardRenderer: React.FC<FlashcardRendererProps> = ({ flashcards, setFlashcards }) => {
     if (!flashcards) {
-        return <div className="p-4 text-center text-gray-500">No flashcards generated</div>;
+        return <div className="p-4 text-center text-muted-foreground">No flashcards generated</div>;
     }
 
     return (
@@ -64,7 +64,7 @@ interface QuestionRendererProps {
 
 const QuestionRenderer: React.FC<QuestionRendererProps> = ({ questions, setQuestions }) => {
     if (!questions) {
-        return <div className="p-4 text-center text-gray-500">No quiz questions generated</div>;
+        return <div className="p-4 text-center text-muted-foreground">No quiz questions generated</div>;
     }
 
     return (

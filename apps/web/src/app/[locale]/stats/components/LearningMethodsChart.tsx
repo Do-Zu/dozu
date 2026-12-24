@@ -37,7 +37,7 @@ export function LearningMethodsChart({ methods }: LearningMethodsChartProps) {
   if (error && !methods) {
     return (
       <div className="flex items-center justify-center h-32">
-        <p className="text-red-500 text-sm">Failed to load learning methods data</p>
+        <p className="text-destructive text-sm">Failed to load learning methods data</p>
       </div>
     );
   }

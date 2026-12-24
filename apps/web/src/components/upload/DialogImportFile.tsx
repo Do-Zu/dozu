@@ -62,14 +62,14 @@ const getFileIcon = (fileName: string) => {
     const extension = fileName.split('.').pop()?.toLowerCase();
     switch (extension) {
         case 'pdf':
-            return <File className="h-5 w-5 text-red-500" />;
+            return <File className="h-5 w-5 text-destructive" />;
         case 'doc':
         case 'docx':
-            return <FileImage className="h-5 w-5 text-blue-500" />;
+            return <FileImage className="h-5 w-5 text-brand" />;
         case 'txt':
-            return <FileText className="h-5 w-5 text-gray-500" />;
+            return <FileText className="h-5 w-5 text-muted-foreground" />;
         default:
-            return <File className="h-5 w-5 text-gray-500" />;
+            return <File className="h-5 w-5 text-muted-foreground" />;
     }
 };
 
@@ -486,7 +486,7 @@ export const DialogImportFile: React.FC<FileUploadDialogProps> = ({
                         <div className="space-y-3">
                             <h4 className="text-sm font-medium">
                                 Selected Files ({completedFileCount}/{validFileCount})
-                                {isUploading && <span className="text-blue-600 ml-2">Uploading...</span>}
+                                {isUploading && <span className="text-link ml-2">Uploading...</span>}
                             </h4>
                             <div className="space-y-3 max-h-60 overflow-y-auto">
                                 {files.map((fileItem) => {
@@ -508,9 +508,9 @@ export const DialogImportFile: React.FC<FileUploadDialogProps> = ({
                                             key={fileItem.id}
                                             className={cn(
                                                 'flex items-center justify-between p-3 rounded-lg border',
-                                                fileItem.status === 'completed' && 'border-green-200 bg-green-50',
-                                                fileItem.status === 'pending' && 'border-blue-200 bg-blue-50',
-                                                fileItem.status === 'error' && 'border-red-200 bg-red-50',
+                                                fileItem.status === 'completed' && 'border-success/30 bg-success-soft/50',
+                                                fileItem.status === 'pending' && 'border-info-border bg-info-soft/50',
+                                                fileItem.status === 'error' && 'border-destructive/30 bg-destructive-soft/50',
                                             )}
                                         >
                                             <div className="flex items-center space-x-3 flex-1 min-w-0">
@@ -521,29 +521,29 @@ export const DialogImportFile: React.FC<FileUploadDialogProps> = ({
                                                         {formatFileSize(fileItem.file.size)}
                                                     </p>
                                                     {fileItem.error && (
-                                                        <p className="text-xs text-red-600 mt-1">{fileItem.error}</p>
+                                                        <p className="text-xs text-destructive-text mt-1">{fileItem.error}</p>
                                                     )}
                                                     {fileItem.status === 'completed' && (
-                                                        <p className="text-xs text-green-600 mt-1">
+                                                        <p className="text-xs text-success-text mt-1">
                                                             ✓ Upload completed
                                                         </p>
                                                     )}
                                                     {fileItem.status === 'pending' && (
-                                                        <p className="text-xs text-blue-600 mt-1">Ready to upload</p>
+                                                        <p className="text-xs text-link mt-1">Ready to upload</p>
                                                     )}
                                                 </div>
                                             </div>
 
                                             <div className="flex items-center space-x-2">
                                                 {fileItem.status === 'completed' && (
-                                                    <CheckCircle className="h-4 w-4 text-green-600" />
+                                                    <CheckCircle className="h-4 w-4 text-success-text" />
                                                 )}
                                                 {fileItem.status === 'pending' && (
-                                                    <Cloud className="h-4 w-4 text-blue-600" />
+                                                    <Cloud className="h-4 w-4 text-link" />
                                                 )}
                                                 {fileItem.status === 'error' && (
                                                     <>
-                                                        <AlertCircle className="h-4 w-4 text-red-600" />
+                                                        <AlertCircle className="h-4 w-4 text-destructive-text" />
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"

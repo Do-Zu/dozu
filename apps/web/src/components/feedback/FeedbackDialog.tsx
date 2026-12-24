@@ -180,7 +180,7 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
                                 href="https://discord.gg/dozu"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-green-600 dark:text-green-400 hover:underline"
+                                className="text-success-text hover:underline"
                             >
                                 {t('discordCommunity')}
                             </a>{' '}

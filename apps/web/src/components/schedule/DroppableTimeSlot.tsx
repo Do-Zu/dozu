@@ -23,7 +23,7 @@ const DroppableTimeSlot = ({ hour, children, className }: DroppableTimeSlotProps
             ref={setNodeRef}
             className={cn(
                 'border-t last:border-b relative transition-colors',
-                isOver && 'bg-blue-50 border-blue-200 dark:bg-slate-600 dark:border-blue-900 rounded-sm',
+                isOver && 'bg-info-soft/50 border-info-border rounded-sm',
                 className,
             )}
             style={{ height: HEIGHT_OF_EACH_SESSION_HOUR }}

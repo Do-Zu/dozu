@@ -6,7 +6,7 @@ const ProviderMonogram = ({ kind, className }: { kind: string; className?: strin
     <span
         aria-hidden="true"
         className={cn(
-            'inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] border bg-muted text-[13px] font-semibold',
+            'inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] border bg-muted text-sm-compact font-semibold',
             className,
         )}
     >

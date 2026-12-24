@@ -16,7 +16,7 @@ const COLOR_MAP: Record<QuizRecommendType, string> = {
     learning: 'from-blue-500 to-cyan-500',
     review: 'from-green-500 to-emerald-500',
     weak: 'from-yellow-500 to-orange-500',
-    wrong: 'from-red-500 to-pink-500',
+    wrong: 'from-destructive to-pink-500',
 };
 
 export default function RecommendationCard({ recommendation, onStart }: Props) {

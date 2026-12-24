@@ -93,14 +93,14 @@ export default function LessonChat() {
     return (
         <section ref={sectionRef} className="flex flex-1 flex-col border-t pt-3.5" aria-labelledby="lesson-chat-title">
             <div className="flex min-h-11 items-center justify-between gap-3">
-                <h2 id="lesson-chat-title" className="text-[15px] font-semibold">
+                <h2 id="lesson-chat-title" className="text-md font-semibold">
                     {t('title')}
                 </h2>
                 {inConversation && (
                     <Button
                         type="button"
                         variant="outline"
-                        className="h-11 px-4 text-[13px] text-muted-foreground"
+                        className="h-11 px-4 text-sm-compact text-muted-foreground"
                         disabled={streaming}
                         onClick={() => void store.clear()}
                     >
@@ -133,7 +133,7 @@ export default function LessonChat() {
             )}
 
             {inConversation && (
-                <div className="flex flex-col gap-3.5 pb-4 pt-2 text-[15px] leading-relaxed">
+                <div className="flex flex-col gap-3.5 pb-4 pt-2 text-md leading-relaxed">
                     {messages.map((message) => (
                         <div key={message.id} className="flex flex-col">
                             {message.role === 'user' ? question(message.content) : reply(message.content)}
@@ -185,7 +185,7 @@ export default function LessonChat() {
                     )}
 
                     {sharedPosition !== null && sharedPosition > 0 && sourceKind && (
-                        <p className="text-[13px] text-muted-foreground">
+                        <p className="text-sm-compact text-muted-foreground">
                             {sourceKind === 'video'
                                 ? t('sharedTime', { time: formatVideoTime(sharedPosition) })
                                 : t('sharedPage', { page: sharedPosition })}

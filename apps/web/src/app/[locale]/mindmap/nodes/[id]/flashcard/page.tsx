@@ -53,13 +53,13 @@ const NodePage = () => {
                 //     // topic={{ topicId, name: flashcardsFromResponse!.topicName }}
                 // />
                 flashcards.map((flashcard) => (
-                    <div key={flashcard.flashcardId} className="border rounded-lg p-4 shadow-sm bg-white">
-                        <p className="text-sm text-gray-500 mb-1">
+                    <div key={flashcard.flashcardId} className="border rounded-lg p-4 shadow-sm bg-card">
+                        <p className="text-sm text-muted-foreground mb-1">
                             ID: {flashcard.flashcardId} | Topic: {flashcard.topicId}
                         </p>
                         <p className="font-semibold mb-2">Q: {flashcard.front}</p>
-                        <p className="text-blue-700">A: {flashcard.back}</p>
-                        <p className="text-xs text-gray-400 mt-2">
+                        <p className="text-info-soft-foreground">A: {flashcard.back}</p>
+                        <p className="text-xs text-subtle-foreground mt-2">
                             Created at: {new Date(flashcard.createdAt).toLocaleString()}
                         </p>
                     </div>

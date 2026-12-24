@@ -35,7 +35,7 @@ export function ProgressStatistics() {
     return (
       <Card>
         <CardContent className="p-6 text-center">
-          <p className="text-red-500">Failed to load progress statistics</p>
+          <p className="text-destructive">Failed to load progress statistics</p>
         </CardContent>
       </Card>
     );
@@ -75,7 +75,7 @@ export function ProgressStatistics() {
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-green-500" />
+                <CheckCircle className="h-4 w-4 text-success" />
                 <span className="text-sm">Completed</span>
               </div>
               <span className="text-sm text-muted-foreground">
@@ -88,7 +88,7 @@ export function ProgressStatistics() {
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-yellow-500" />
+                <Clock className="h-4 w-4 text-warning" />
                 <span className="text-sm">In Progress</span>
               </div>
               <span className="text-sm text-muted-foreground">
@@ -101,7 +101,7 @@ export function ProgressStatistics() {
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
-                <Target className="h-4 w-4 text-gray-400" />
+                <Target className="h-4 w-4 text-subtle-foreground" />
                 <span className="text-sm">Not Started</span>
               </div>
               <span className="text-sm text-muted-foreground">
@@ -115,13 +115,13 @@ export function ProgressStatistics() {
         {/* Additional Stats */}
         <div className="grid grid-cols-2 gap-4 pt-4 border-t">
           <div className="text-center">
-            <div className="text-2xl font-semibold text-blue-600">
+            <div className="text-2xl font-semibold text-link">
               {stats.averageScore ? stats.averageScore.toFixed(1) : 'N/A'}
             </div>
             <div className="text-xs text-muted-foreground">Average Score</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-semibold text-green-600">
+            <div className="text-2xl font-semibold text-success-text">
               {Math.round(stats.totalTimeSpent / 3600 * 10) / 10}
             </div>
             <div className="text-xs text-muted-foreground">Total Hours</div>

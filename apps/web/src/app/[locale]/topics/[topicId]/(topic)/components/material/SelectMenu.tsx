@@ -118,7 +118,7 @@ const SelectMenu = ({ refNode }: Props) => {
 
     return (
         <div
-            className="flex flex-row gap-2 rounded-lg border border-gray-200 bg-white/95 p-2 shadow-lg backdrop-blur-sm "
+            className="flex flex-row gap-2 rounded-lg border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-sm "
             style={styleForYoutubeSegment}
         >
             {generateFlashcards}

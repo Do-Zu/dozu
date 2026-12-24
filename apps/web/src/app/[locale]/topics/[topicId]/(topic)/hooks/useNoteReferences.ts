@@ -23,7 +23,7 @@ export function useNoteReferences() {
             }
             
             [data-reference]:hover {
-                background-color: rgba(234, 179, 8, 0.3);
+                background-color: hsl(var(--warning) / 0.3);
                 border-radius: 4px;
             }
             

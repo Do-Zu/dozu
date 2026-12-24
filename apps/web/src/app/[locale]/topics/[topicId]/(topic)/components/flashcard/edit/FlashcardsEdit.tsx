@@ -385,7 +385,7 @@ export default function FlashcardsEdit({
                 {label ? (
                     <div className="flex w-full justify-center px-16 pb-4">
                         <div className="w-full max-w-xl text-center">
-                            <span className="inline-flex items-center rounded-full border border-zinc-200 bg-white px-3 py-1 text-sm font-medium text-zinc-700 shadow-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                            <span className="inline-flex items-center rounded-full border border-border bg-surface-raised px-3 py-1 text-sm font-medium text-body-foreground shadow-sm dark:border-border-strong">
                                 {label}
                             </span>
                         </div>
@@ -462,7 +462,7 @@ export default function FlashcardsEdit({
                                                 variant="outline"
                                                 size="icon"
                                                 onClick={() => handleFlashcardDeleteClick(index)}
-                                                className="text-muted-foreground hover:border-destructive/50 hover:text-red-500 dark:hover:text-red-600"
+                                                className="text-muted-foreground hover:border-destructive/50 hover:text-destructive dark:hover:text-destructive-text"
                                             >
                                                 <Trash2 size={18} />
                                             </Button>
@@ -560,9 +560,9 @@ export default function FlashcardsEdit({
 
             {isGenerating && (
                 <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/30 backdrop-blur-sm">
-                    <div className="flex flex-col items-center rounded-xl bg-white px-6 py-5 shadow-lg">
-                        <div className="mb-3 size-6 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
-                        <p className="font-medium text-gray-800">{tFlashcardEdit('generatingQuiz')}</p>
+                    <div className="flex flex-col items-center rounded-xl bg-card px-6 py-5 shadow-lg">
+                        <div className="mb-3 size-6 animate-spin rounded-full border-4 border-brand border-t-transparent"></div>
+                        <p className="font-medium text-foreground">{tFlashcardEdit('generatingQuiz')}</p>
                         <Button variant="outline" className="mt-3" onClick={stop}>
                             <Square className="mr-2 size-4" />
                             {tStream('stop')}

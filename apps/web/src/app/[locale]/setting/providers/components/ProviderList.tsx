@@ -60,7 +60,7 @@ const ProviderRow = ({ connection, modelsState, onSelectModel, onManage, onRepla
                     </div>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2 [@container(min-width:640px)]:w-[170px] [@container(min-width:640px)]:shrink-0 [@container(min-width:640px)]:flex-col [@container(min-width:640px)]:items-start [@container(min-width:640px)]:gap-1">
-                    <span className="break-all text-[13px]">{modelLabel ?? t('row.noModelYet')}</span>
+                    <span className="break-all text-sm-compact">{modelLabel ?? t('row.noModelYet')}</span>
                     <ProviderStatusPill status={status} />
                 </div>
                 <div className="flex gap-2 [&>button]:flex-1 [@container(min-width:640px)]:min-w-[220px] [@container(min-width:640px)]:shrink-0 [@container(min-width:640px)]:justify-end [@container(min-width:640px)]:[&>button]:flex-none">

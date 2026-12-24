@@ -73,7 +73,7 @@ const EventCard = ({ event, isDragging = false }: EventCardProps) => {
                     <div
                         {...attributes}
                         {...listeners}
-                        className="cursor-grab rounded  opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100"
+                        className="cursor-grab rounded-sm  opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
                     >
                         <GripVertical size={12} />
                     </div>
@@ -82,7 +82,7 @@ const EventCard = ({ event, isDragging = false }: EventCardProps) => {
                         <button
                             type="button"
                             className={cn(
-                                'flex-1 min-w-0 text-xs text-left truncate text-slate-800 dark:text-slate-50',
+                                'flex-1 min-w-0 text-xs text-left truncate text-foreground',
                             )}
                         >
                             {event?.title}

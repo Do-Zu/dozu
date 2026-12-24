@@ -92,7 +92,7 @@ const ProgressDashboard: React.FC = () => {
   if (statsError || dashboardError) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-red-500">{t('error')}</div>
+        <div className="text-destructive">{t('error')}</div>
       </div>
     );
   }
@@ -100,19 +100,19 @@ const ProgressDashboard: React.FC = () => {
   const getContentTypeColor = (type: ContentType) => {
     switch (type) {
       case ContentType.QUIZ:
-        return 'bg-blue-500';
+        return 'bg-brand';
       case ContentType.FLASHCARD:
-        return 'bg-green-500';
+        return 'bg-success';
       // case ContentType.VIDEO:
       //   return 'bg-purple-500';
       // case ContentType.ARTICLE:
       //   return 'bg-orange-500';
       // case ContentType.COURSE:
-      //   return 'bg-indigo-500';
+      //   return 'bg-brand';
       // case ContentType.LESSON:
         // return 'bg-pink-500';
       default:
-        return 'bg-gray-500';
+        return 'bg-muted-foreground';
     }
   };
 
@@ -134,7 +134,7 @@ const ProgressDashboard: React.FC = () => {
             <CardTitle className="text-sm font-medium">{t('completed')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats?.completedContents || 0}</div>
+            <div className="text-2xl font-bold text-success-text">{stats?.completedContents || 0}</div>
             <Progress 
               value={stats ? (stats.completedContents / stats.totalContents) * 100 : 0} 
               className="mt-2" 
@@ -147,7 +147,7 @@ const ProgressDashboard: React.FC = () => {
             <CardTitle className="text-sm font-medium">{t('inProgress')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats?.inProgressContents || 0}</div>
+            <div className="text-2xl font-bold text-link">{stats?.inProgressContents || 0}</div>
           </CardContent>
         </Card>
 
@@ -191,7 +191,7 @@ const ProgressDashboard: React.FC = () => {
               )}
               {/* <div className="flex justify-between items-center">
                 <span>{t('weeklyChange')}</span>
-                <span className={`font-bold ${weeklyComparison?.percentageChange && weeklyComparison.percentageChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                <span className={`font-bold ${weeklyComparison?.percentageChange && weeklyComparison.percentageChange >= 0 ? 'text-success-text' : 'text-destructive-text'}`}>
                   {weeklyComparison?.percentageChange ? (weeklyComparison.percentageChange >= 0 ? '+' : '') + weeklyComparison.percentageChange.toFixed(1) : '0'}%
                 </span>
               </div> */}
@@ -219,7 +219,7 @@ const ProgressDashboard: React.FC = () => {
         <CardContent>
           {dailyStudyLoading ? (
             <div className="flex items-center justify-center h-64">
-              <div className="text-sm text-gray-500">{t('loadingChart')}</div>
+              <div className="text-sm text-muted-foreground">{t('loadingChart')}</div>
             </div>
           ) : (
             <DailyStudyBarChart data={dailyStudy || []} />
@@ -423,8 +423,8 @@ const ProgressDashboard: React.FC = () => {
             .text-2xl { font-size: 1.5rem; }
             .font-bold { font-weight: 700; }
             .font-semibold { font-weight: 600; }
-            .text-green-600 { color: #16a34a; }
-            .text-blue-600 { color: #2563eb; }
+            .text-success-text { color: #16a34a; }
+            .text-link { color: #2563eb; }
             .text-muted-foreground { color: #6b7280; }
             @media print {
               body { margin: 0; }

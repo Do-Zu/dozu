@@ -302,7 +302,7 @@ export default function Pomodoro({
                         variant="ghost"
                         size="icon"
                         onClick={() => setIsOpen((v) => !v)}
-                        className="size-12 rounded-full border backdrop-blur dark:border-white/10 dark:bg-slate-900/70 "
+                        className="size-12 rounded-full border backdrop-blur dark:border-background/10 dark:bg-slate-900/70 "
                         aria-label="Open Pomodoro"
                     >
                         {isCountdown ? (
@@ -317,7 +317,7 @@ export default function Pomodoro({
 
         return (
             <motion.div
-                className="flex items-center justify-center rounded-2xl border p-2 dark:border-white/10  dark:bg-slate-900"
+                className="flex items-center justify-center rounded-2xl border p-2 dark:border-background/10  dark:bg-slate-900"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
             >
@@ -343,7 +343,7 @@ export default function Pomodoro({
                         variant="ghost"
                         size="icon"
                         onClick={() => setIsOpen((v) => !v)}
-                        className="size-9 rounded-full border backdrop-blur dark:border-white/10 dark:bg-slate-800/70 dark:hover:bg-slate-600/70"
+                        className="size-9 rounded-full border backdrop-blur dark:border-background/10 dark:bg-slate-800/70 dark:hover:bg-slate-600/70"
                         aria-label="Open Pomodoro"
                     >
                         {isCountdown ? (
@@ -663,7 +663,7 @@ export default function Pomodoro({
                 transition={{ duration: 0.18 }}
                 className="absolute left-0 top-12 z-[100] w-60"
             >
-                <Card className="rounded-lg border p-2 backdrop-blur dark:border-white/10 dark:bg-slate-900/95">
+                <Card className="rounded-lg border p-2 backdrop-blur dark:border-background/10 dark:bg-slate-900/95">
                     <div className="mb-1 flex items-center justify-between px-1">
                         <span className="text-xs font-semibold text-slate-300">
                             {isBreakTime && breakSpecificEnabled
@@ -718,7 +718,7 @@ export default function Pomodoro({
                                                 e.stopPropagation();
                                                 handleRemoveCustomSound(s.id);
                                             }}
-                                            className="rounded p-1 text-red-300 opacity-0 hover:bg-red-500/20 group-hover:opacity-100"
+                                            className="rounded-sm p-1 text-red-300 opacity-0 hover:bg-destructive/20 group-hover:opacity-100"
                                             aria-label="Remove sound"
                                         >
                                             <Trash2 className="size-3" />
@@ -747,13 +747,13 @@ export default function Pomodoro({
                 transition={{ duration: 0.18 }}
                 className="absolute right-0 top-12 z-[100] w-60"
             >
-                <Card className="space-y-3 rounded-lg border p-3 backdrop-blur dark:border-white/10 dark:bg-slate-900/95">
+                <Card className="space-y-3 rounded-lg border p-3 backdrop-blur dark:border-background/10 dark:bg-slate-900/95">
                     <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-slate-300">{tPomodoro('settings.title')}</span>
                         <span className="text-[10px] text-slate-500">{tPomodoro('settings.version')}</span>
                     </div>
                     <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px] text-slate-300">
+                        <div className="flex items-center justify-between text-2xs text-slate-300">
                             <span>{tPomodoro('settings.volume')}</span>
                             <span>{Math.round(volume * 100)}%</span>
                         </div>
@@ -768,7 +768,7 @@ export default function Pomodoro({
                             aria-label="Ambient volume"
                         />
                     </div>
-                    <label className="flex cursor-pointer select-none items-center gap-2 text-[11px] text-slate-300">
+                    <label className="flex cursor-pointer select-none items-center gap-2 text-2xs text-slate-300">
                         <input
                             type="checkbox"
                             checked={playDuringBreak}
@@ -777,7 +777,7 @@ export default function Pomodoro({
                         />
                         <span>{tPomodoro('settings.playDuringBreak')}</span>
                     </label>
-                    <label className="flex cursor-pointer select-none items-center gap-2 text-[11px] text-slate-300">
+                    <label className="flex cursor-pointer select-none items-center gap-2 text-2xs text-slate-300">
                         <input
                             type="checkbox"
                             checked={breakSpecificEnabled}
@@ -787,7 +787,7 @@ export default function Pomodoro({
                         <span>{tPomodoro('settings.distinctBreakAmbient')}</span>
                     </label>
                     {breakSpecificEnabled && (
-                        <div className="text-[11px] text-slate-400">{tPomodoro('settings.distinctHelp')}</div>
+                        <div className="text-2xs text-slate-400">{tPomodoro('settings.distinctHelp')}</div>
                     )}
                     <button
                         onClick={() => {
@@ -798,7 +798,7 @@ export default function Pomodoro({
                             setBreakSpecificEnabled(false);
                             setIsAmbientPlaying(false);
                         }}
-                        className="mt-1 w-full rounded-md bg-slate-800/60 py-1 text-[11px] text-slate-300 hover:bg-slate-700/60 hover:text-white"
+                        className="mt-1 w-full rounded-md bg-slate-800/60 py-1 text-2xs text-slate-300 hover:bg-slate-700/60 hover:text-background"
                     >
                         {tPomodoro('settings.resetDefaults')}
                     </button>
@@ -888,7 +888,7 @@ export default function Pomodoro({
                 ref={type == 'minute' ? minuteEditRef : hourEditRef}
                 onClick={() => !editTimer[type] && handleClickEditTimer(type)}
                 className={cn(
-                    'rounded-md border dark:border-white/10 dark:bg-slate-800/60 py-2 flex flex-col items-center justify-center transition-all select-none',
+                    'rounded-md border dark:border-background/10 dark:bg-slate-800/60 py-2 flex flex-col items-center justify-center transition-all select-none',
                     editTimer[type] ? 'cursor-pointer ring-1 ring-amber-300/40 shadow-inner' : 'cursor-default',
                 )}
                 style={{ minHeight: '70px' }}
@@ -918,11 +918,11 @@ export default function Pomodoro({
 
         return (
             <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-                <div className="rounded-md border py-2 dark:border-white/10 dark:bg-slate-800/60">
+                <div className="rounded-md border py-2 dark:border-background/10 dark:bg-slate-800/60">
                     <div className="text-2xl font-semibold tracking-tight">{pad2(minutes)}</div>
                     <div className="text-[10px] uppercase text-slate-400">{tPomodoro('timer.minLabel')}</div>
                 </div>
-                <div className="rounded-md border py-2 dark:border-white/10 dark:bg-slate-800/60">
+                <div className="rounded-md border py-2 dark:border-background/10 dark:bg-slate-800/60">
                     <div className="text-2xl font-semibold tracking-tight">{pad2(seconds)}</div>
                     <div className="text-[10px] uppercase text-slate-400">{tPomodoro('timer.secSuffix')}</div>
                 </div>
@@ -1030,7 +1030,7 @@ export default function Pomodoro({
                             transition={{ duration: 0.25 }}
                             className="absolute z-50 mt-2 w-64 "
                         >
-                            <Card className="rounded-3xl border p-3 shadow-xl backdrop-blur dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100">
+                            <Card className="rounded-3xl border p-3 shadow-xl backdrop-blur dark:border-background/10 dark:bg-slate-900/90 dark:text-slate-100">
                                 <div className="relative flex items-center justify-between" ref={panelContainerRef}>
                                     {!isBreakTime && (
                                         <div className="inline-flex items-center rounded-lg p-0.5 dark:bg-slate-800/60">
@@ -1039,7 +1039,7 @@ export default function Pomodoro({
                                                 className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-xs transition ${
                                                     !isCountdown
                                                         ? 'text-sky-300 dark:bg-sky-500/20'
-                                                        : 'text-slate-300 hover:text-white'
+                                                        : 'text-slate-300 hover:text-background'
                                                 }`}
                                                 aria-label="Stopwatch mode"
                                             >
@@ -1050,7 +1050,7 @@ export default function Pomodoro({
                                                 className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-xs transition ${
                                                     isCountdown
                                                         ? 'bg-amber-500/20 text-amber-300'
-                                                        : 'hover:bg-gray-600 dark:text-slate-300 dark:hover:text-white'
+                                                        : 'hover:bg-gray-600 dark:text-slate-300 dark:hover:text-background'
                                                 }`}
                                                 aria-label="Timer mode"
                                             >
@@ -1064,7 +1064,7 @@ export default function Pomodoro({
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={handleProcessRunTimer}
-                                                className="size-8 rounded-full border border-white/10 bg-slate-800/70 hover:bg-slate-700/70"
+                                                className="size-8 rounded-full border border-background/10 bg-slate-800/70 hover:bg-slate-700/70"
                                                 aria-label={isActive && !isPause ? 'Pause' : 'Start'}
                                             >
                                                 {isActive && !isPause ? (
@@ -1081,7 +1081,7 @@ export default function Pomodoro({
                                             }}
                                             aria-label="Ambient sounds"
                                             className={cn(
-                                                'h-8 w-8 flex items-center justify-center rounded-full border border-white/10 bg-slate-800/70 hover:bg-slate-700/70 transition',
+                                                'h-8 w-8 flex items-center justify-center rounded-full border border-background/10 bg-slate-800/70 hover:bg-slate-700/70 transition',
                                                 showSoundPanel && 'ring-1 ring-amber-300/40',
                                             )}
                                         >
@@ -1094,7 +1094,7 @@ export default function Pomodoro({
                                             }}
                                             aria-label="Settings"
                                             className={cn(
-                                                'h-8 w-8 flex items-center justify-center rounded-full border border-white/10 bg-slate-800/70 hover:bg-slate-700/70 transition',
+                                                'h-8 w-8 flex items-center justify-center rounded-full border border-background/10 bg-slate-800/70 hover:bg-slate-700/70 transition',
                                                 showSettingsPanel && 'ring-1 ring-amber-300/40',
                                             )}
                                         >
@@ -1104,7 +1104,7 @@ export default function Pomodoro({
                                             <button
                                                 onClick={toggleAmbientPlay}
                                                 aria-label={isAmbientPlaying ? 'Pause ambient' : 'Play ambient'}
-                                                className="flex size-8 items-center justify-center rounded-full border border-white/10 bg-slate-800/70 transition hover:bg-slate-700/70"
+                                                className="flex size-8 items-center justify-center rounded-full border border-background/10 bg-slate-800/70 transition hover:bg-slate-700/70"
                                             >
                                                 {isAmbientPlaying ? (
                                                     <CirclePause className="size-4 text-slate-100" />

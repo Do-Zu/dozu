@@ -70,13 +70,13 @@ export default function GameStats() {
         >
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Clock className="h-5 w-5 text-blue-600" />
+              <Clock className="h-5 w-5 text-link" />
               {t('time')} 
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600 mb-2">
+              <div className="text-2xl font-bold text-link mb-2">
                 {formatTime(stats.timeElapsed)}
               </div>
               <div className="text-sm text-muted-foreground">
@@ -95,7 +95,7 @@ export default function GameStats() {
         >
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Zap className="h-5 w-5 text-yellow-600" />
+              <Zap className="h-5 w-5 text-warning-text" />
               {t('tips')}
             </CardTitle>
           </CardHeader>
@@ -129,7 +129,7 @@ export default function GameStats() {
         >
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-yellow-600" />
+              <Trophy className="h-5 w-5 text-warning-text" />
               {t('achievements')}
             </CardTitle>
           </CardHeader>

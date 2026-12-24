@@ -38,7 +38,7 @@ export function DailyStudyChart({ stats }: DailyStudyChartProps) {
   if (error && !stats) {
     return (
       <div className="flex items-center justify-center h-[200px]">
-        <p className="text-red-500 text-sm">Failed to load daily study data</p>
+        <p className="text-destructive text-sm">Failed to load daily study data</p>
       </div>
     );
   }
@@ -59,7 +59,7 @@ export function DailyStudyChart({ stats }: DailyStudyChartProps) {
       {chartStats.map((stat, i) => (
         <div key={stat.day} className="flex-1 flex flex-col items-center gap-2">
           <div 
-            className="w-full bg-blue-500 rounded-sm transition-all hover:bg-blue-600" 
+            className="w-full bg-brand rounded-sm transition-all hover:bg-brand-hover" 
             style={{ 
               height: `${(stat.hours / maxBarHeight) * 160}px`,
             }}

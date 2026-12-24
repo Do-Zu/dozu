@@ -247,7 +247,7 @@ export default function FreeTimeSelector({ initialData, onChange }: Props) {
                             >
                                 <thead>
                                     <tr>
-                                        <th className="border border-gray-200 p-3 text-left font-semibold sticky left-0 bg-white z-10">
+                                        <th className="border border-border p-3 text-left font-semibold sticky left-0 bg-background z-10">
                                             <div className="flex items-center gap-2">
                                                 <Calendar className="h-4 w-4 " />
                                                 Date/Time
@@ -256,7 +256,7 @@ export default function FreeTimeSelector({ initialData, onChange }: Props) {
                                         {hours.map((hour) => (
                                             <th
                                                 key={hour}
-                                                className="border border-gray-200 p-2 text-center font-medium min-w-[40px]"
+                                                className="border border-border p-2 text-center font-medium min-w-[40px]"
                                             >
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
@@ -277,8 +277,8 @@ export default function FreeTimeSelector({ initialData, onChange }: Props) {
                                 </thead>
                                 <tbody>
                                     {days.map((day, dayIndex) => (
-                                        <tr key={day} className="hover:bg-gray-50/50 transition-colors">
-                                            <td className="border border-gray-200 p-3 font-semibold  sticky left-0 z-10">
+                                        <tr key={day} className="hover:bg-accent/50 transition-colors">
+                                            <td className="border border-border p-3 font-semibold  sticky left-0 z-10">
                                                 <div className="flex items-center gap-2">
                                                     <div className="w-2 h-2 rounded-full bg-primary/20"></div>
                                                     {day}
@@ -288,11 +288,11 @@ export default function FreeTimeSelector({ initialData, onChange }: Props) {
                                                 <td
                                                     key={hour}
                                                     className={clsx(
-                                                        'border border-gray-200 p-0 cursor-pointer transition-all duration-150 hover:scale-110',
+                                                        'border border-border p-0 cursor-pointer transition-all duration-150 hover:scale-110',
                                                         'relative group min-w-[40px] h-10',
                                                         freeTime[dayIndex][hour]
                                                             ? 'bg-gradient-to-br from-green-400 to-green-500 shadow-sm'
-                                                            : 'bg-white hover:bg-gray-100',
+                                                            : 'bg-background hover:bg-accent',
                                                         isDragging && 'select-none',
                                                     )}
                                                     onMouseDown={() => handleMouseDown(dayIndex, hour)}
@@ -311,7 +311,7 @@ export default function FreeTimeSelector({ initialData, onChange }: Props) {
                                                                 <strong>{day}</strong> - {formatHour(hour)} to{' '}
                                                                 {formatHour(hour + 1)}
                                                             </p>
-                                                            <p className="text-xs text-gray-300">
+                                                            <p className="text-xs text-subtle-foreground">
                                                                 {freeTime[dayIndex][hour]
                                                                     ? 'Selected - Click to deselect'
                                                                     : 'Click to select'}

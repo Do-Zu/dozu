@@ -34,7 +34,7 @@ export default function HeroSection() {
                         <Button
                             variant="ghost"
                             onClick={() => router.push(ROUTES.PROGRESS)}
-                            className="rounded-full border border-slate-500/40 dark:border-white/10 dark:bg-slate-800/60 backdrop-blur hover:opacity-70 dark:text-slate-200 text-sm"
+                            className="rounded-full border border-border-strong dark:border-white/10 dark:bg-muted/60 backdrop-blur hover:opacity-70 dark:text-body-foreground text-sm"
                         >
                             <Library className="mr-2 h-4 w-4" /> Progress
                         </Button>

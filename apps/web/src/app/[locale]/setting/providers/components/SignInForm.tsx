@@ -26,7 +26,7 @@ const SignInForm = ({ preset, isSigningIn }: SignInFormProps) => {
                     <p className="text-muted-foreground">{t('add.signingIn')}</p>
                     {code && (
                         <>
-                            <p className="text-[13px]">{t('add.deviceCode')}</p>
+                            <p className="text-sm-compact">{t('add.deviceCode')}</p>
                             <p className="font-mono text-[28px] font-semibold tracking-[0.12em]">{code.userCode}</p>
                             <a
                                 href={code.verificationUrl}

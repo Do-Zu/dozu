@@ -21,7 +21,7 @@ export function KeyMetricCard({ title, value, unit, change, icon: Icon, topText 
             <div className="text-sm text-muted-foreground">{unit}</div>
           </div>
           {change && (
-            <div className="text-xs text-green-600">{change}</div>
+            <div className="text-xs text-success-text">{change}</div>
           )}
           {topText && (
             <div className="text-xs text-muted-foreground">{topText}</div>

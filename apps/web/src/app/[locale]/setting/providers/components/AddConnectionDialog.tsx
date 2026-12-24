@@ -260,7 +260,7 @@ const AddConnectionDialogBody = ({
                     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto p-4 md:px-6">
                         <div>
                             <h3 className="text-base font-semibold">{preset.displayName}</h3>
-                            <p className="text-[13px] text-muted-foreground">
+                            <p className="text-sm-compact text-muted-foreground">
                                 {t('add.formDescription', { provider: preset.displayName })}
                             </p>
                         </div>

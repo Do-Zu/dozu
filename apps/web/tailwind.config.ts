@@ -24,6 +24,12 @@ const config: Config = {
             },
         },
         extend: {
+            // Size only, no line-height. Register new names in src/lib/utils.ts as well.
+            fontSize: {
+                '2xs': '11px',
+                'sm-compact': '13px',
+                md: '15px',
+            },
             fontFamily: {
                 sans: [
                     'var(--font-primary)',
@@ -45,7 +51,10 @@ const config: Config = {
             colors: {
                 background: 'hsl(var(--background))',
                 foreground: 'hsl(var(--foreground))',
-                border: 'hsl(var(--border))',
+                border: {
+                    DEFAULT: 'hsl(var(--border))',
+                    strong: 'hsl(var(--border-strong))',
+                },
                 input: 'hsl(var(--input))',
                 ring: 'hsl(var(--ring))',
                 card: {
@@ -64,25 +73,46 @@ const config: Config = {
                     DEFAULT: 'hsl(var(--secondary))',
                     foreground: 'hsl(var(--secondary-foreground))',
                 },
+                surface: {
+                    raised: 'hsl(var(--surface-raised))',
+                },
+                'body-foreground': 'hsl(var(--body-foreground))',
+                'subtle-foreground': 'hsl(var(--subtle-foreground))',
+                link: 'hsl(var(--link))',
+                brand: {
+                    DEFAULT: 'hsl(var(--brand))',
+                    hover: 'hsl(var(--brand-hover))',
+                    foreground: 'hsl(var(--brand-foreground))',
+                },
+                gradient: {
+                    from: 'hsl(var(--gradient-from))',
+                    to: 'hsl(var(--gradient-to))',
+                    'from-hover': 'hsl(var(--gradient-from-hover))',
+                    'to-hover': 'hsl(var(--gradient-to-hover))',
+                },
                 destructive: {
                     DEFAULT: 'hsl(var(--destructive))',
+                    text: 'hsl(var(--destructive-text))',
                     foreground: 'hsl(var(--destructive-foreground))',
                     soft: 'hsl(var(--destructive-soft))',
                     'soft-foreground': 'hsl(var(--destructive-soft-foreground))',
                 },
                 success: {
                     DEFAULT: 'hsl(var(--success))',
+                    text: 'hsl(var(--success-text))',
                     foreground: 'hsl(var(--success-foreground))',
                     soft: 'hsl(var(--success-soft))',
                     'soft-foreground': 'hsl(var(--success-soft-foreground))',
                 },
                 warning: {
                     DEFAULT: 'hsl(var(--warning))',
+                    text: 'hsl(var(--warning-text))',
                     foreground: 'hsl(var(--warning-foreground))',
                     soft: 'hsl(var(--warning-soft))',
                     'soft-foreground': 'hsl(var(--warning-soft-foreground))',
                 },
                 info: {
+                    border: 'hsl(var(--info-border))',
                     soft: 'hsl(var(--info-soft))',
                     'soft-foreground': 'hsl(var(--info-soft-foreground))',
                 },
@@ -100,16 +130,6 @@ const config: Config = {
                     '3': 'hsl(var(--chart-3))',
                     '4': 'hsl(var(--chart-4))',
                     '5': 'hsl(var(--chart-5))',
-                },
-                gray: {
-                    '100': 'hsl(var(--muted))',
-                    '500': 'hsl(var(--muted-foreground))',
-                    '900': 'hsl(var(--foreground))',
-                },
-                white: 'hsl(var(--background))',
-                black: 'hsl(var(--foreground))',
-                red: {
-                    '500': 'hsl(var(--destructive))',
                 },
                 sidebar: {
                     DEFAULT: 'hsl(var(--sidebar-background))',
