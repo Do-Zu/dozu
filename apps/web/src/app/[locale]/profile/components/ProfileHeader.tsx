@@ -90,7 +90,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                     )}
                     <Badge 
                       variant="secondary" 
-                      className="text-xs px-3 py-1 font-medium bg-gradient-to-r from-blue-50 to-purple-50 text-blue-700 border-blue-200"
+                      className="text-xs px-3 py-1 font-medium bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 text-info-soft-foreground border-info-border"
                     >
                       Member since {new Date(profileData.joinDate).getFullYear()}
                     </Badge>

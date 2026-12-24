@@ -62,7 +62,7 @@ function ActionsContent() {
                             className="relative"
                         >
                             <Card
-                                className={`max-w-[250px] border-0.5 dark:border-2 dark:border-slate-900/50 px-2 py-6 rounded-[2.5em] shadow-md  group h-full flex flex-col items-center justify-center text-center gap-4 bg-card/50 backdrop-blur-lg overflow-hidden ${
+                                className={`max-w-[250px] border-0.5 dark:border-2 dark:border-border/50 px-2 py-6 rounded-[2.5em] shadow-md  group h-full flex flex-col items-center justify-center text-center gap-4 bg-card/50 backdrop-blur-lg overflow-hidden ${
                                     isDisabled
                                         ? 'opacity-50 cursor-not-allowed'
                                         : 'cursor-pointer dark:hover:shadow-md transition-all hover:border-primary/10 '

@@ -75,9 +75,9 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
     if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) score++;
 
     if (score <= 2) return { score, label: 'Weak', color: 'bg-destructive' };
-    if (score === 3) return { score, label: 'Fair', color: 'bg-yellow-500' };
-    if (score === 4) return { score, label: 'Good', color: 'bg-blue-500' };
-    return { score, label: 'Strong', color: 'bg-green-500' };
+    if (score === 3) return { score, label: 'Fair', color: 'bg-warning' };
+    if (score === 4) return { score, label: 'Good', color: 'bg-brand' };
+    return { score, label: 'Strong', color: 'bg-success' };
   };
 
   const passwordStrength = passwordData.newPassword ? getPasswordStrength(passwordData.newPassword) : null;
@@ -236,10 +236,10 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-foreground">Password strength</span>
               <span className={`text-xs font-bold px-2 py-1 rounded-full ${
-                passwordStrength.score <= 2 ? 'bg-red-100 text-red-700' :
-                passwordStrength.score === 3 ? 'bg-yellow-100 text-yellow-700' :
-                passwordStrength.score === 4 ? 'bg-blue-100 text-blue-700' : 
-                'bg-green-100 text-green-700'
+                passwordStrength.score <= 2 ? 'bg-destructive-soft text-destructive-soft-foreground' :
+                passwordStrength.score === 3 ? 'bg-warning-soft text-warning-soft-foreground' :
+                passwordStrength.score === 4 ? 'bg-info-soft text-info-soft-foreground' : 
+                'bg-success-soft text-success-soft-foreground'
               }`}>
                 {passwordStrength.label}
               </span>
@@ -252,50 +252,50 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
             </div>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                passwordData.newPassword.length >= 8 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-muted'
+                passwordData.newPassword.length >= 8 ? 'bg-success-soft/50' : 'bg-muted'
               }`}>
                 {passwordData.newPassword.length >= 8 ? (
-                  <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400 flex-shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-success-text flex-shrink-0" />
                 ) : (
                   <X className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 )}
-                <span className={passwordData.newPassword.length >= 8 ? 'text-green-700 dark:text-green-300 font-medium' : 'text-muted-foreground'}>
+                <span className={passwordData.newPassword.length >= 8 ? 'text-success-text font-medium' : 'text-muted-foreground'}>
                   8+ characters
                 </span>
               </div>
               <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                /[a-z]/.test(passwordData.newPassword) && /[A-Z]/.test(passwordData.newPassword) ? 'bg-green-50 dark:bg-green-900/20' : 'bg-muted'
+                /[a-z]/.test(passwordData.newPassword) && /[A-Z]/.test(passwordData.newPassword) ? 'bg-success-soft/50' : 'bg-muted'
               }`}>
                 {/[a-z]/.test(passwordData.newPassword) && /[A-Z]/.test(passwordData.newPassword) ? (
-                  <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400 flex-shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-success-text flex-shrink-0" />
                 ) : (
                   <X className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 )}
-                <span className={/[a-z]/.test(passwordData.newPassword) && /[A-Z]/.test(passwordData.newPassword) ? 'text-green-700 dark:text-green-300 font-medium' : 'text-muted-foreground'}>
+                <span className={/[a-z]/.test(passwordData.newPassword) && /[A-Z]/.test(passwordData.newPassword) ? 'text-success-text font-medium' : 'text-muted-foreground'}>
                   Upper & lowercase
                 </span>
               </div>
               <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                /\d/.test(passwordData.newPassword) ? 'bg-green-50 dark:bg-green-900/20' : 'bg-muted'
+                /\d/.test(passwordData.newPassword) ? 'bg-success-soft/50' : 'bg-muted'
               }`}>
                 {/\d/.test(passwordData.newPassword) ? (
-                  <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400 flex-shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-success-text flex-shrink-0" />
                 ) : (
                   <X className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 )}
-                <span className={/\d/.test(passwordData.newPassword) ? 'text-green-700 dark:text-green-300 font-medium' : 'text-muted-foreground'}>
+                <span className={/\d/.test(passwordData.newPassword) ? 'text-success-text font-medium' : 'text-muted-foreground'}>
                   One number
                 </span>
               </div>
               <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                /[!@#$%^&*(),.?":{}|<>]/.test(passwordData.newPassword) ? 'bg-green-50 dark:bg-green-900/20' : 'bg-muted'
+                /[!@#$%^&*(),.?":{}|<>]/.test(passwordData.newPassword) ? 'bg-success-soft/50' : 'bg-muted'
               }`}>
                 {/[!@#$%^&*(),.?":{}|<>]/.test(passwordData.newPassword) ? (
-                  <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400 flex-shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-success-text flex-shrink-0" />
                 ) : (
                   <X className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 )}
-                <span className={/[!@#$%^&*(),.?":{}|<>]/.test(passwordData.newPassword) ? 'text-green-700 dark:text-green-300 font-medium' : 'text-muted-foreground'}>
+                <span className={/[!@#$%^&*(),.?":{}|<>]/.test(passwordData.newPassword) ? 'text-success-text font-medium' : 'text-muted-foreground'}>
                   Special character
                 </span>
               </div>
@@ -327,7 +327,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
               passwordData.confirmPassword && passwordData.newPassword !== passwordData.confirmPassword 
                 ? 'border-destructive focus:border-destructive focus:ring-destructive/20' 
                 : passwordData.confirmPassword && passwordData.newPassword === passwordData.confirmPassword
-                ? 'border-green-500 dark:border-green-400 focus:border-green-500 dark:focus:border-green-400 focus:ring-green-500/20'
+                ? 'border-success focus:border-success focus:ring-success/20'
                 : ''
             }`}
           />
@@ -349,13 +349,13 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
           <div className="flex items-center gap-1.5 text-xs">
             {passwordData.newPassword === passwordData.confirmPassword ? (
               <>
-                <Check className="h-3.5 w-3.5 text-green-600" />
-                <span className="text-green-600 font-medium">Passwords match</span>
+                <Check className="h-3.5 w-3.5 text-success-text" />
+                <span className="text-success-text font-medium">Passwords match</span>
               </>
             ) : (
               <>
-                <X className="h-3.5 w-3.5 text-red-600" />
-                <span className="text-red-600 font-medium">Passwords do not match</span>
+                <X className="h-3.5 w-3.5 text-destructive-text" />
+                <span className="text-destructive-text font-medium">Passwords do not match</span>
               </>
             )}
           </div>
@@ -364,19 +364,19 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onPasswordChange, onClo
 
       {/* Error and Success Messages */}
       {passwordError && (
-        <div className="p-4 bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-destructive rounded-lg shadow-sm animate-in slide-in-from-left duration-300">
+        <div className="p-4 bg-destructive-soft/50 border-l-4 border-destructive rounded-lg shadow-sm animate-in slide-in-from-left duration-300">
           <div className="flex items-start gap-3">
-            <X className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-            <p className="text-sm font-medium text-red-800">{passwordError}</p>
+            <X className="h-5 w-5 text-destructive-text flex-shrink-0 mt-0.5" />
+            <p className="text-sm font-medium text-destructive-soft-foreground">{passwordError}</p>
           </div>
         </div>
       )}
       
       {passwordSuccess && (
-        <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-100/50 border-l-4 border-green-500 rounded-lg shadow-sm animate-in slide-in-from-left duration-300">
+        <div className="p-4 bg-success-soft/50 border-l-4 border-success rounded-lg shadow-sm animate-in slide-in-from-left duration-300">
           <div className="flex items-start gap-3">
-            <Check className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-            <p className="text-sm font-medium text-green-800">{passwordSuccess}</p>
+            <Check className="h-5 w-5 text-success-text flex-shrink-0 mt-0.5" />
+            <p className="text-sm font-medium text-success-soft-foreground">{passwordSuccess}</p>
           </div>
         </div>
       )}

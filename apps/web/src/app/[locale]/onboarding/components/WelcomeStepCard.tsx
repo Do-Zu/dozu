@@ -21,7 +21,7 @@ const WelcomeStepCard: React.FC<WelcomeStepCardProps> = ({ proceed }) => {
             <CardContent className="p-6">
                 <div className="mb-4 text-sm ">Step 1 of 5</div>
                 <div className="w-full h-1  rounded mb-6">
-                    <div className="h-1 bg-blue-500 rounded" style={{ width: '20%' }}></div>
+                    <div className="h-1 bg-brand rounded" style={{ width: '20%' }}></div>
                 </div>
                 <div className="flex justify-center mb-6">
                     <div className=" p-4 rounded-full">

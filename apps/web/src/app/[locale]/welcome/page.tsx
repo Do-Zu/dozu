@@ -101,7 +101,7 @@ const WelcomePage: React.FC = () => {
                             whileInView={{ opacity: 1, scale: 1 }}
                             viewport={viewportOnce}
                             transition={{ duration: 0.6, delay: 0.2 }}
-                            className="mb-6 mt-10 inline-flex items-center gap-2 rounded-full border-2 dark:text-slate-400 px-4 py-2 shadow-sm"
+                            className="mb-6 mt-10 inline-flex items-center gap-2 rounded-full border-2 dark:text-muted-foreground px-4 py-2 shadow-sm"
                         >
                             <Star className="size-4" />
                             <span className="text-sm font-medium ">{t('badge')}</span>
@@ -137,7 +137,7 @@ const WelcomePage: React.FC = () => {
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={viewportOnce}
                             transition={{ duration: 0.8, delay: 0.5 }}
-                            className="mx-auto mb-12 max-w-3xl text-lg leading-relaxed text-gray-600 sm:text-xl lg:text-2xl"
+                            className="mx-auto mb-12 max-w-3xl text-lg leading-relaxed text-muted-foreground sm:text-xl lg:text-2xl"
                         >
                             <TextType
                                 text={t('subtitle')}
@@ -177,7 +177,7 @@ const WelcomePage: React.FC = () => {
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                                 onClick={handleLearnMore}
-                                className="w-full rounded-full border-2 border-gray-200 bg-background px-8 py-4 text-lg font-semibold shadow-sm transition-all hover:bg-gray-50 hover:shadow-md sm:w-auto"
+                                className="w-full rounded-full border-2 border-border bg-background px-8 py-4 text-lg font-semibold shadow-sm transition-all hover:bg-accent hover:shadow-md sm:w-auto"
                             >
                                 <span className="flex items-center justify-center gap-2">
                                     <HelpCircle className="size-5" />
@@ -263,7 +263,7 @@ const WelcomePage: React.FC = () => {
                                     <h2 className="mb-6 text-4xl font-bold text-foreground lg:text-5xl">
                                         {t('sections.features.title') || 'Tính Năng Nổi Bật'}
                                     </h2>
-                                    <p className="text-lg leading-relaxed text-gray-600">
+                                    <p className="text-lg leading-relaxed text-muted-foreground">
                                         {t('sections.features.description') ||
                                             'Khám phá những tính năng độc đáo giúp bạn học tập hiệu quả hơn'}
                                     </p>
@@ -294,7 +294,7 @@ const WelcomePage: React.FC = () => {
                                                     <h3 className="mb-1 text-lg font-semibold text-foreground">
                                                         {feature.title}
                                                     </h3>
-                                                    <p className="text-sm text-gray-600">
+                                                    <p className="text-sm text-muted-foreground">
                                                         {feature.description}
                                                     </p>
                                                 </div>
@@ -341,7 +341,7 @@ const WelcomePage: React.FC = () => {
                                                     <h3 className="mb-4 text-2xl font-bold text-foreground">
                                                         {feature.title}
                                                     </h3>
-                                                    <p className="flex-1 text-base leading-relaxed text-gray-700">
+                                                    <p className="flex-1 text-base leading-relaxed text-body-foreground">
                                                         {feature.description}
                                                     </p>
                                                     <div className="mt-6 border-t border-foreground/10 pt-4">
@@ -379,9 +379,9 @@ const WelcomePage: React.FC = () => {
                                 </div>
                                 <h2 className="mb-4 text-4xl font-bold text-foreground lg:text-5xl">
                                     {t('faq.title.normal')}{' '}
-                                    <span className="italic text-gray-400">{t('faq.title.italic')}</span>
+                                    <span className="italic text-subtle-foreground">{t('faq.title.italic')}</span>
                                 </h2>
-                                <p className="mx-auto max-w-2xl text-lg text-gray-600">{t('faq.subtitle')}</p>
+                                <p className="mx-auto max-w-2xl text-lg text-muted-foreground">{t('faq.subtitle')}</p>
                             </motion.div>
                         </div>
 
@@ -399,7 +399,7 @@ const WelcomePage: React.FC = () => {
                                         <HelpCircle className="size-8 text-foreground" />
                                     </div>
                                     <h3 className="mb-3 text-2xl font-bold text-foreground">{t('faq.contact.title')}</h3>
-                                    <p className="mb-6 text-sm text-gray-600">{t('faq.contact.description')}</p>
+                                    <p className="mb-6 text-sm text-muted-foreground">{t('faq.contact.description')}</p>
                                     <Button
                                         variant="outline"
                                         className="border-foreground/20 transition-colors hover:bg-foreground hover:text-background"
@@ -465,7 +465,7 @@ const WelcomePage: React.FC = () => {
                             {/* Logo & Description */}
                             <div className="md:col-span-4">
                                 <h3 className="mb-4 text-2xl font-bold text-foreground">Dozu</h3>
-                                <p className="mb-6 text-sm leading-relaxed text-gray-600">{t('footer.description')}</p>
+                                <p className="mb-6 text-sm leading-relaxed text-muted-foreground">{t('footer.description')}</p>
                                 <div className="flex gap-3">
                                     <a
                                         href="#"
@@ -505,7 +505,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.features')}
                                         </a>
@@ -513,7 +513,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.pricing')}
                                         </a>
@@ -521,7 +521,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.about')}
                                         </a>
@@ -529,7 +529,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.quickLinks.blog')}
                                         </a>
@@ -544,7 +544,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.helpCenter')}
                                         </a>
@@ -552,7 +552,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.tutorials')}
                                         </a>
@@ -560,7 +560,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.community')}
                                         </a>
@@ -568,7 +568,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.resources.contact')}
                                         </a>
@@ -583,7 +583,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.privacy')}
                                         </a>
@@ -591,7 +591,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.terms')}
                                         </a>
@@ -599,7 +599,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.cookies')}
                                         </a>
@@ -607,7 +607,7 @@ const WelcomePage: React.FC = () => {
                                     <li>
                                         <a
                                             href="#"
-                                            className="text-sm text-gray-600 transition-colors hover:text-foreground"
+                                            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {t('footer.legal.license')}
                                         </a>
@@ -618,7 +618,7 @@ const WelcomePage: React.FC = () => {
                             {/* Newsletter */}
                             <div className="md:col-span-2">
                                 <h4 className="mb-4 font-semibold text-foreground">{t('footer.newsletter.title')}</h4>
-                                <p className="mb-4 text-sm text-gray-600">{t('footer.newsletter.description')}</p>
+                                <p className="mb-4 text-sm text-muted-foreground">{t('footer.newsletter.description')}</p>
                                 <div className="flex gap-2">
                                     <input
                                         type="email"
@@ -634,8 +634,8 @@ const WelcomePage: React.FC = () => {
 
                         {/* Bottom Bar */}
                         <div className="flex flex-col items-center justify-between gap-4 border-t border-foreground/10 pt-8 md:flex-row">
-                            <p className="text-sm text-gray-600">{t('footer.copyright')}</p>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-muted-foreground">{t('footer.copyright')}</p>
+                            <p className="text-sm text-muted-foreground">
                                 {t('footer.madeWith')} <span className="text-destructive">♥</span> {t('footer.by')}
                             </p>
                         </div>
@@ -677,7 +677,7 @@ const FAQItem: React.FC<{ faq: { id: string; question: string; answer: string };
                     isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
                 }`}
             >
-                <div className="px-6 pb-5 pt-2 leading-relaxed text-gray-600">{faq.answer}</div>
+                <div className="px-6 pb-5 pt-2 leading-relaxed text-muted-foreground">{faq.answer}</div>
             </div>
         </motion.div>
     );

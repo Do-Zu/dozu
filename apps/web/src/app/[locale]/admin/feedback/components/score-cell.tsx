@@ -11,7 +11,7 @@ export function ScoreCell({ score, hasImage }: Props) {
             <div
                 title={`Score: ${score}`}
                 className={`inline-flex items-center gap-1 font-semibold tabular-nums
-                    ${score >= 4 ? 'text-amber-600' : score >= 2 ? 'text-sky-600' : 'text-muted-foreground'}
+                    ${score >= 4 ? 'text-warning-text' : score >= 2 ? 'text-link' : 'text-muted-foreground'}
                 `}
             >
                 <span aria-hidden>⭐</span>

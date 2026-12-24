@@ -88,7 +88,7 @@ export default function SetupForm({ onComplete }: Props) {
             </div>
 
             {error && (
-                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <div className="bg-destructive-soft border border-destructive text-destructive-soft-foreground px-4 py-3 rounded">
                     {t('messages.errorOccurred', { error })}
                 </div>
             )}

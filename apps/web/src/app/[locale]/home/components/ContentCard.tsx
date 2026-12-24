@@ -49,11 +49,11 @@ const ContentCard = ({
     return (
         <Card
             onClick={() => onStudy(id)}
-            className="overflow-hidden transition-all duration-200 hover:shadow-md hover:cursor-pointer bg-gray-50"
+            className="overflow-hidden transition-all duration-200 hover:shadow-md hover:cursor-pointer bg-muted/50"
         >
             <CardHeader className="pb-2">
                 <div className="flex justify-between items-start">
-                    <CardTitle className="text-lg font-medium text-gray-800 truncate">{title}</CardTitle>
+                    <CardTitle className="text-lg font-medium text-foreground truncate">{title}</CardTitle>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="h-8 w-8 hover:pointer-events-auto">
@@ -78,7 +78,7 @@ const ContentCard = ({
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="h-[100px] bg-gray-200 rounded-md mb-3 flex items-center justify-center">
+                <div className="h-[100px] bg-muted rounded-md mb-3 flex items-center justify-center">
                     <div className="text-muted-foreground text-sm">{getContentTypeLabel(contentType)} Preview</div>
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground">

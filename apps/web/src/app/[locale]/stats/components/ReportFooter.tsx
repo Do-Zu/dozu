@@ -15,21 +15,21 @@ export function ReportFooter({ onExportPdf, onPrint, onShare, onExport }: Report
       <div className="flex items-center space-x-3">
         <button
           onClick={onExportPdf}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50 border rounded transition-colors"
+          className="inline-flex items-center px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent border rounded transition-colors"
         >
           <FileDown className="h-4 w-4 mr-1.5" />
           PDF
         </button>
         <button
           onClick={onPrint}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50 border rounded transition-colors"
+          className="inline-flex items-center px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent border rounded transition-colors"
         >
           <Printer className="h-4 w-4 mr-1.5" />
           Print
         </button>
         <button
           onClick={onShare}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50 border rounded transition-colors"
+          className="inline-flex items-center px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent border rounded transition-colors"
         >
           <Share2 className="h-4 w-4 mr-1.5" />
           Share

@@ -39,7 +39,7 @@ const SchedulingMethodStepCard: React.FC<SchedulingMethodStepCardProps> = ({  go
       <CardContent className="p-6">
         <div className="mb-4 text-sm">Step 5 of 6</div>
         <div className="w-full h-1 rounded mb-6">
-          <div className="h-1 bg-blue-500 rounded" style={{ width: '83%' }}></div>
+          <div className="h-1 bg-brand rounded" style={{ width: '83%' }}></div>
         </div>
         <div className="flex items-center gap-2 mb-2">
           <CalendarRange className="w-5 h-5" />
@@ -55,7 +55,7 @@ const SchedulingMethodStepCard: React.FC<SchedulingMethodStepCardProps> = ({  go
               className={
                 ' border rounded p-4 cursor-pointer flex items-start gap-3 ' 
                 // +
-                // (studyDuration === option.value ? 'ring-2 ring-blue-500' : '')
+                // (studyDuration === option.value ? 'ring-2 ring-brand' : '')
               }
               onClick={() => {
                 // setStudyDuration(option.value);
@@ -66,7 +66,7 @@ const SchedulingMethodStepCard: React.FC<SchedulingMethodStepCardProps> = ({  go
                   className={
                     ' w-4 h-4 border rounded-full ' 
                     // +
-                    // (studyDuration === option.value ? 'bg-blue-500' : '')
+                    // (studyDuration === option.value ? 'bg-brand' : '')
                   }
                 ></div>
               </div>

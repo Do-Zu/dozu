@@ -45,7 +45,7 @@ const StudyDurationStepCard: React.FC<StudyDurationStepCardProps> = ({
       <CardContent className="p-6">
         <div className="mb-4 text-sm">Step 3 of 5</div>
         <div className="w-full h-1 rounded mb-6">
-          <div className="h-1 bg-blue-500 rounded" style={{ width: '60%' }}></div>
+          <div className="h-1 bg-brand rounded" style={{ width: '60%' }}></div>
         </div>
         <div className="flex items-center gap-2 mb-2">
           <Clock className="w-5 h-5" />
@@ -60,7 +60,7 @@ const StudyDurationStepCard: React.FC<StudyDurationStepCardProps> = ({
               key={index}
               className={
                 ' border rounded p-4 cursor-pointer flex items-start gap-3 ' +
-                (studyDuration === option.value ? 'ring-2 ring-blue-500' : '')
+                (studyDuration === option.value ? 'ring-2 ring-brand' : '')
               }
               onClick={() => {
                 setStudyDuration(option.value);
@@ -70,7 +70,7 @@ const StudyDurationStepCard: React.FC<StudyDurationStepCardProps> = ({
                 <div
                   className={
                     ' w-4 h-4 border rounded-full ' +
-                    (studyDuration === option.value ? 'bg-blue-500' : '')
+                    (studyDuration === option.value ? 'bg-brand' : '')
                   }
                 ></div>
               </div>

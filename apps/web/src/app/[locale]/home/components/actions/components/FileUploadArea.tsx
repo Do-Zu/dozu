@@ -75,12 +75,12 @@ const FileUploadArea: React.FC<FileUploadAreaProps> = ({
                         setIsDragging(false);
                     }}
                 >
-                    <div className="bg-slate-200 dark:bg-slate-600 p-12 rounded-lg border-1 border-dashed text-center">
+                    <div className="bg-muted p-12 rounded-lg border-1 border-dashed text-center">
                         <Upload className="h-20 w-20 mx-auto mb-6" />
                         <h2 className="text-muted-foreground text-2xl font-bold mb-2">
                             Drop your file here
                         </h2>
-                        <p className="text-gray-600">Release to upload</p>
+                        <p className="text-muted-foreground">Release to upload</p>
                     </div>
                 </div>
             )}

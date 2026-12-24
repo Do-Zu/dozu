@@ -40,7 +40,7 @@ const TopicTagStepCard: React.FC<TopicTagStepCardProps> = ({
       <CardContent className="p-6 sm:p-8">
         <div className="mb-4 text-sm">Step 2 of 5</div>
         <div className="w-full h-1 rounded mb-6">
-          <div className="h-1 bg-blue-500 rounded" style={{ width: '40%' }}></div>
+          <div className="h-1 bg-brand rounded" style={{ width: '40%' }}></div>
         </div>
         <h1 className="text-lg sm:text-xl font-semibold flex items-center gap-2 mb-4">
           <BookOpen className="w-5 h-5 " />
@@ -52,7 +52,7 @@ const TopicTagStepCard: React.FC<TopicTagStepCardProps> = ({
         <input
           type="text"
           placeholder="🔍 Search for a topic..."
-          className="w-full px-4 py-2 mb-6 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-4 py-2 mb-6 border rounded focus:outline-none focus:ring-2 focus:ring-brand"
         />
         <div className="mb-6 space-y-2">
           <p className="text-sm">Popular topics:</p>
@@ -62,7 +62,7 @@ const TopicTagStepCard: React.FC<TopicTagStepCardProps> = ({
                 key={topicTag}
                 className={
                   'px-4 py-2 text-sm font-medium border rounded-full ' +
-                  (interestedTopicTags.indexOf(topicTag) >= 0 ? 'ring-2 ring-blue-500' : '')
+                  (interestedTopicTags.indexOf(topicTag) >= 0 ? 'ring-2 ring-brand' : '')
                 }
                 onClick={() => {
                   handleTopicTagClick(topicTag);

@@ -98,9 +98,9 @@ const ProgressManager: React.FC = () => {
   const getStatusColor = (status: ProgressStatus) => {
     switch (status) {
       case ProgressStatus.COMPLETED:
-        return 'bg-green-500';
+        return 'bg-success';
       case ProgressStatus.IN_PROGRESS:
-        return 'bg-blue-500';
+        return 'bg-brand';
       case ProgressStatus.FAILED:
         return 'bg-destructive';
       default:
@@ -277,7 +277,7 @@ const ProgressManager: React.FC = () => {
                         {progress.status.replace('_', ' ')}
                       </Badge>
                     </div>
-                    <div className="text-sm text-gray-600 space-y-1">
+                    <div className="text-sm text-muted-foreground space-y-1">
                       <div>User ID: {progress.userId}</div>
                       <div>Completion: {progress.completionPercentage}%</div>
                       {progress.score && <div>Score: {progress.score}%</div>}
