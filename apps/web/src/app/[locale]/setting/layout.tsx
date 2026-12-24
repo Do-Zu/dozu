@@ -1,13 +1,15 @@
 import { ReactNode } from 'react';
-import SettingSidebar from './components/SettingSidebar';
+import SettingsTabs from './components/SettingsTabs';
 import { TooltipProvider } from '@radix-ui/react-tooltip';
 
 const SettingsLayout = ({ children }: { children: ReactNode }) => {
     return (
         <TooltipProvider>
-            <div className="flex h-full">
-                <SettingSidebar />
-                <div className="w-[85%] p-6 bg-gray-100">{children}</div>
+            <div className="h-full overflow-y-auto">
+                <div className="mx-auto flex w-full max-w-[928px] flex-col gap-4 p-4 md:gap-6 md:px-6 md:pb-12 md:pt-8">
+                    <SettingsTabs />
+                    {children}
+                </div>
             </div>
         </TooltipProvider>
     );

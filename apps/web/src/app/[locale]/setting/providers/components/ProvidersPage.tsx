@@ -1,105 +1,159 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { RadioGroup } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ProviderPreset } from '@/constants/providerPresets';
 import { useProviderConnections } from '@/hooks/ai/useProviderConnections';
 import type { ConnectionView } from '@/types/ai/providerConnection';
+import { splitConnections } from '@/utils/ai/providerView';
 import AddConnectionDialog from './AddConnectionDialog';
-import ConnectionCard from './ConnectionCard';
 import EmptyProvidersState from './EmptyProvidersState';
+import { findManageButton } from './focusTargets';
+import InUseCard from './InUseCard';
+import ManageProviderPanel, { type ConnectionEdit } from './ManageProviderPanel';
+import ProviderList from './ProviderList';
+import ProvidersSkeleton from './ProvidersSkeleton';
 import RemoveConnectionDialog from './RemoveConnectionDialog';
 import SecretStorageBanner from './SecretStorageBanner';
 
 /** Settings > AI Providers: the Learner's Provider Connections, with their models and the default. */
 const ProvidersPage = () => {
     const t = useTranslations('providers');
-    const { connections, secretStorage, modelsByConnection, loading, error, refresh, add, test, testSaved, remove, select } =
-        useProviderConnections();
+    const {
+        connections,
+        secretStorage,
+        modelsByConnection,
+        modelsError,
+        reloadModels,
+        loading,
+        error,
+        refresh,
+        add,
+        test,
+        testSaved,
+        remove,
+        select,
+        update,
+    } = useProviderConnections();
     const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>(false);
     const [initialPreset, setInitialPreset] = useState<ProviderPreset | null>(null);
     const [connectionToRemove, setConnectionToRemove] = useState<ConnectionView | null>(null);
+    const [managed, setManaged] = useState<{ id: string; editing?: ConnectionEdit } | null>(null);
+    // The connection whose "Use" was just pressed.
+    const [usedId, setUsedId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!usedId) return;
+        // The row with that button is gone: follow the connection to the card, unless the focus is elsewhere by now.
+        if (document.activeElement === document.body) findManageButton(usedId)?.focus();
+        setUsedId(null);
+    }, [usedId]);
 
     const isApiKeyDisabled = !secretStorage.available;
-    const defaultConnectionId = connections.find((connection) => connection.isDefault)?.id ?? '';
+    const { inUse, others } = splitConnections(connections);
+    // Looked up each time, so the panel shows the connection as it is now and closes once it is removed.
+    const managedConnection = connections.find((connection) => connection.id === managed?.id) ?? null;
+    const listFailure = modelsError ? { message: modelsError, onRetry: reloadModels } : undefined;
+    const connectionActions = {
+        onSelectModel: select,
+        onManage: ({ id }: ConnectionView) => setManaged({ id }),
+        onReplaceKey: ({ id }: ConnectionView) => setManaged({ id, editing: 'api-key' }),
+    };
+
+    const useFromList = async (connectionId: string, modelId: string) => {
+        const result = await select(connectionId, modelId);
+        if (result.ok) setUsedId(connectionId);
+        return result;
+    };
 
     const openAddDialog = (preset: ProviderPreset | null) => {
         setInitialPreset(preset);
         setIsAddDialogOpen(true);
     };
 
-    // The radio only changes which connection is the default; the model it already has is kept.
-    const handleDefaultChange = async (connectionId: string) => {
-        const connection = connections.find((candidate) => candidate.id === connectionId);
-        if (!connection?.selectedModel) return;
-        await select(connection.id, connection.selectedModel);
-    };
-
     const isFirstLoad = loading && connections.length === 0;
 
     return (
-        <div className="max-w-3xl space-y-6 p-6">
-            <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-4 text-sm md:gap-6">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
                 <div className="space-y-1">
-                    <h1 className="text-xl font-semibold">{t('title')}</h1>
-                    <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
+                    <h2
+                        className="rounded-md text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-xl"
+                        tabIndex={-1}
+                        data-providers-heading
+                    >
+                        {t('title')}
+                    </h2>
+                    <p className="max-w-[560px] text-muted-foreground">{t('subtitle')}</p>
                 </div>
                 {connections.length > 0 && (
-                    <Button type="button" onClick={() => openAddDialog(null)}>
+                    <Button type="button" className="h-11 shrink-0 md:h-10" onClick={() => openAddDialog(null)}>
                         <Plus aria-hidden="true" />
                         {t('addConnection')}
                     </Button>
                 )}
+                {isFirstLoad && <Skeleton className="h-11 shrink-0 rounded-3xl dark:bg-muted md:h-10 md:w-40" />}
             </div>
 
             {!secretStorage.available && <SecretStorageBanner />}
 
             {error && (
-                <Alert variant="destructive">
-                    <AlertDescription className="flex items-center justify-between gap-4">
+                <Alert className="rounded-2xl border-transparent bg-destructive-soft text-destructive-soft-foreground">
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                         <span>{t('loadError')}</span>
-                        <Button type="button" variant="outline" size="sm" onClick={() => void refresh()}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="rounded-3xl bg-transparent"
+                            onClick={() => void refresh()}
+                        >
                             {t('retry')}
                         </Button>
                     </AlertDescription>
                 </Alert>
             )}
 
-            {isFirstLoad && (
-                <div className="space-y-3" aria-busy="true">
-                    <Skeleton className="h-32 w-full" />
-                    <Skeleton className="h-32 w-full" />
-                </div>
-            )}
+            {isFirstLoad && <ProvidersSkeleton />}
 
             {!isFirstLoad && !error && connections.length === 0 && (
                 <EmptyProvidersState onChoosePreset={openAddDialog} isApiKeyDisabled={isApiKeyDisabled} />
             )}
 
-            {connections.length > 0 && (
-                <RadioGroup
-                    value={defaultConnectionId}
-                    onValueChange={(connectionId) => void handleDefaultChange(connectionId)}
-                    aria-label={t('card.defaultFor')}
-                    className="gap-4"
-                >
-                    {connections.map((connection) => (
-                        <ConnectionCard
-                            key={connection.id}
-                            connection={connection}
-                            modelsState={modelsByConnection[connection.id]}
-                            onSelectModel={select}
-                            onTest={testSaved}
-                            onRemove={setConnectionToRemove}
-                        />
-                    ))}
-                </RadioGroup>
+            {inUse && (
+                <InUseCard
+                    // Its error and busy state belong to one connection.
+                    key={inUse.id}
+                    connection={inUse}
+                    modelsState={modelsByConnection[inUse.id]}
+                    listFailure={listFailure}
+                    {...connectionActions}
+                />
             )}
+
+            <ProviderList
+                connections={others}
+                modelsByConnection={modelsByConnection}
+                hasDefault={inUse !== null}
+                {...connectionActions}
+                onSelectModel={useFromList}
+            />
+
+            <ManageProviderPanel
+                connection={managedConnection}
+                modelsByConnection={modelsByConnection}
+                listFailure={listFailure}
+                initialEditing={managed?.editing}
+                onClose={() => setManaged(null)}
+                onUpdate={update}
+                onSelectModel={select}
+                onTest={testSaved}
+                onRemove={setConnectionToRemove}
+            />
 
             <AddConnectionDialog
                 isOpen={isAddDialogOpen}

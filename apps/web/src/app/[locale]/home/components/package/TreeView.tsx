@@ -202,16 +202,19 @@ const TreeView: React.FC<TreeViewProps> = ({ className }) => {
     };
 
     const renderCreatePackage = () => (
-        <div className="px-1 pb-2">
+        <div className="pb-2">
             <Modal
                 isOpen={isCreateOpen}
                 setIsOpen={setIsCreateOpen}
                 title={t('createTitle')}
                 contentStyle="max-w-[520px]"
                 trigger={
-                    <Button size="sm" variant="ghost" className="w-full justify-start gap-2">
-                        <Plus className="h-4 w-4 rounded-full" />
-                        <span className="text-xs">{t('new')}</span>
+                    <Button
+                        variant="ghost"
+                        className="h-10 w-full justify-start gap-2.5 rounded-xl px-2.5 text-muted-foreground [&_svg]:size-[18px]"
+                    >
+                        <Plus />
+                        <span>{t('new')}</span>
                     </Button>
                 }
                 body={
@@ -257,12 +260,12 @@ const TreeView: React.FC<TreeViewProps> = ({ className }) => {
                     const { topics, isFetchingTopic } = safeDestructure(topicsByPackage[pkg.id]);
 
                     return (
-                        <div key={pkg.id} className="rounded-md">
+                        <div key={pkg.id} className="rounded-xl">
                             <DropdownMenu open={pkgMenu === pkg.id} onOpenChange={(o) => !o && setPkgMenu(null)}>
                                 <DropdownMenuTrigger asChild>
                                     <div
                                         className={cn(
-                                            'group flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-accent cursor-pointer',
+                                            'group flex items-center justify-between rounded-xl px-2.5 py-1.5 hover:bg-accent cursor-pointer',
                                         )}
                                         onClick={() => toggle(pkg.id)}
                                         onContextMenu={(e) => {
@@ -382,7 +385,7 @@ const TreeView: React.FC<TreeViewProps> = ({ className }) => {
                                                                 <button
                                                                     type="button"
                                                                     className={cn(
-                                                                        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent',
+                                                                        'flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-accent',
                                                                         selected && 'bg-accent',
                                                                     )}
                                                                     onClick={() =>

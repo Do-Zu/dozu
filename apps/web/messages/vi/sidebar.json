@@ -1,0 +1,17 @@
+{
+    "sidebar": {
+        "main": "Chính",
+        "home": "Trang chủ",
+        "progress": "Tiến độ",
+        "calendar": "Lịch",
+        "packages": "Gói",
+        "feedback": "Phản hồi",
+        "settings": "Cài đặt",
+        "admin": "Quản trị",
+        "toggle": "Ẩn/hiện thanh bên",
+        "menu": "Menu",
+        "close": "Đóng",
+        "sheetTitle": "Thanh bên",
+        "sheetDescription": "Điều hướng của ứng dụng."
+    }
+}
