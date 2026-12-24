@@ -143,7 +143,7 @@ export default function LocalQuizPage() {
                       : (isSelected ? 'border-destructive bg-destructive-soft/50' : 'border-transparent');
 
                     return (
-                      <div key={cIdx} className={`px-3 py-2 rounded border ${style}`}>
+                      <div key={cIdx} className={`px-3 py-2 rounded-sm border ${style}`}>
                         {choice}
                       </div>
                     );

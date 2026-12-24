@@ -36,10 +36,10 @@ export default function PrioritySelector({ subjects: initialSubjects }: Priority
     <div className="space-y-4">
       {subjectList.map((subject, index) => (
         subject.subject &&
-        <div key={index} className="border p-4 rounded shadow-sm space-y-2">
+        <div key={index} className="border p-4 rounded-sm shadow-sm space-y-2">
           <input
             type="text"
-            className="w-full border rounded px-3 py-2"
+            className="w-full border rounded-sm px-3 py-2"
             placeholder="Tên môn học..."
             value={subject.subject}
             onChange={(e) => handleChange(index, 'subject', e.target.value)}
@@ -62,7 +62,7 @@ export default function PrioritySelector({ subjects: initialSubjects }: Priority
             <select
               value={subject.difficulty}
               onChange={(e) => handleChange(index, 'difficulty', e.target.value)}
-              className="border rounded px-2 py-1"
+              className="border rounded-sm px-2 py-1"
             >
               <option value="Dễ">Dễ</option>
               <option value="Trung bình">Trung bình</option>

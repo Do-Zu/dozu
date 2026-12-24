@@ -13,7 +13,7 @@ const ProviderMeta = ({ connection }: { connection: ConnectionView }) => {
     );
 
     return (
-        <p className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
+        <p className="text-sm-compact text-muted-foreground [overflow-wrap:anywhere]">
             {[getKindDisplayName(connection.kind), ...parts].join(' · ')}
         </p>
     );

@@ -352,7 +352,7 @@ export const FeynmanEditor: React.FC<EditorProps> = ({
                     </div>
                     <div className="border-t border-border mt-1 pt-1">
                         <button
-                            className="w-full text-left px-2 py-1.5 text-sm hover:bg-accent text-destructive-text rounded"
+                            className="w-full text-left px-2 py-1.5 text-sm hover:bg-accent text-destructive-text rounded-sm"
                             onClick={handleUnmark}
                         >
                             {tFeynman('removeMark')}

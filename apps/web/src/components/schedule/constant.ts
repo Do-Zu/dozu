@@ -1,6 +1,6 @@
 import { cva } from 'class-variance-authority';
 
-export const dayEventVariants = cva('rounded border-l-4 p-2 text-xs font-bold', {
+export const dayEventVariants = cva('rounded-sm border-l-4 p-2 text-xs font-bold', {
     variants: {
         variant: {
             default: 'border-muted bg-muted/30 text-muted-foreground',

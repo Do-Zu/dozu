@@ -379,7 +379,7 @@ export default function FlashcardsBrowse({
                                                         <img
                                                             src={flashcard.imageUrl}
                                                             alt={t('flashcardAlt')}
-                                                            className="h-auto max-h-48 w-full rounded object-contain"
+                                                            className="h-auto max-h-48 w-full rounded-sm object-contain"
                                                         />
                                                     </div>
                                                 )}

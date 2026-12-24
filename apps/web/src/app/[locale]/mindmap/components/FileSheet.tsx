@@ -76,13 +76,13 @@ const FileSheet = () => {
 
                     {/* Display extraction results */}
                     {/* {extractionResult && !extractionResult.success && (
-                        <div className="p-3 bg-destructive-soft/50 border border-destructive/30 rounded">
+                        <div className="p-3 bg-destructive-soft/50 border border-destructive/30 rounded-sm">
                             <p className="text-destructive-text text-sm">Error: {extractionResult.error}</p>
                         </div>
                     )}
 
                     {extractionResult && extractionResult.success && (
-                        <div className="p-3 bg-success-soft/50 border border-success/30 rounded">
+                        <div className="p-3 bg-success-soft/50 border border-success/30 rounded-sm">
                             <p className="text-success-text text-sm">
                                 Successfully extracted text from {extractionResult.extractedPages.length} pages
                                 {extractionResult.extractedPages.length > 0 &&
@@ -92,7 +92,7 @@ const FileSheet = () => {
                     )}
 
                     {extractedText && (
-                        <div className="max-h-40 overflow-y-auto border p-2 bg-muted/50 rounded">
+                        <div className="max-h-40 overflow-y-auto border p-2 bg-muted/50 rounded-sm">
                             <h4 className="font-bold mb-2">Extracted Text:</h4>
                             <pre className="whitespace-pre-wrap text-sm">{extractedText}</pre>
                         </div>

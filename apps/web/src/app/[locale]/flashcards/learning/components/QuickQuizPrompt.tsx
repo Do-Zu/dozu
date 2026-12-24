@@ -54,7 +54,7 @@ export default function QuickQuizPrompt({
                     </div>
                   </div>
 
-                  <p className="mt-2 text-[15px] leading-6 text-body-foreground dark:text-sky-200/85">
+                  <p className="mt-2 text-md leading-6 text-body-foreground dark:text-sky-200/85">
                     {isHalf
                       ? 'Create a quick quiz based on what you just learned?'
                       : (showCatchUp

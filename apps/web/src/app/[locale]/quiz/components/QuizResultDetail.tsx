@@ -62,7 +62,7 @@ const QuizResultDetail = ({ quizResult }: QuizResultDetailProps) => {
                       <div
                         key={choiceIndex}
                         className={`
-                          rounded px-3 py-2 text-sm border
+                          rounded-sm px-3 py-2 text-sm border
                           ${isCorrect ? 'bg-success-soft border-success text-success-soft-foreground' : ''}
                           ${isWrongSelection ? 'bg-destructive-soft border-destructive text-destructive-soft-foreground' : ''}
                           ${!isCorrect && !isWrongSelection ? 'border-muted text-foreground' : ''}

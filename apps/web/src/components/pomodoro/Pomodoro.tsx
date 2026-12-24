@@ -718,7 +718,7 @@ export default function Pomodoro({
                                                 e.stopPropagation();
                                                 handleRemoveCustomSound(s.id);
                                             }}
-                                            className="rounded p-1 text-red-300 opacity-0 hover:bg-destructive/20 group-hover:opacity-100"
+                                            className="rounded-sm p-1 text-red-300 opacity-0 hover:bg-destructive/20 group-hover:opacity-100"
                                             aria-label="Remove sound"
                                         >
                                             <Trash2 className="size-3" />
@@ -753,7 +753,7 @@ export default function Pomodoro({
                         <span className="text-[10px] text-slate-500">{tPomodoro('settings.version')}</span>
                     </div>
                     <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px] text-slate-300">
+                        <div className="flex items-center justify-between text-2xs text-slate-300">
                             <span>{tPomodoro('settings.volume')}</span>
                             <span>{Math.round(volume * 100)}%</span>
                         </div>
@@ -768,7 +768,7 @@ export default function Pomodoro({
                             aria-label="Ambient volume"
                         />
                     </div>
-                    <label className="flex cursor-pointer select-none items-center gap-2 text-[11px] text-slate-300">
+                    <label className="flex cursor-pointer select-none items-center gap-2 text-2xs text-slate-300">
                         <input
                             type="checkbox"
                             checked={playDuringBreak}
@@ -777,7 +777,7 @@ export default function Pomodoro({
                         />
                         <span>{tPomodoro('settings.playDuringBreak')}</span>
                     </label>
-                    <label className="flex cursor-pointer select-none items-center gap-2 text-[11px] text-slate-300">
+                    <label className="flex cursor-pointer select-none items-center gap-2 text-2xs text-slate-300">
                         <input
                             type="checkbox"
                             checked={breakSpecificEnabled}
@@ -787,7 +787,7 @@ export default function Pomodoro({
                         <span>{tPomodoro('settings.distinctBreakAmbient')}</span>
                     </label>
                     {breakSpecificEnabled && (
-                        <div className="text-[11px] text-slate-400">{tPomodoro('settings.distinctHelp')}</div>
+                        <div className="text-2xs text-slate-400">{tPomodoro('settings.distinctHelp')}</div>
                     )}
                     <button
                         onClick={() => {
@@ -798,7 +798,7 @@ export default function Pomodoro({
                             setBreakSpecificEnabled(false);
                             setIsAmbientPlaying(false);
                         }}
-                        className="mt-1 w-full rounded-md bg-slate-800/60 py-1 text-[11px] text-slate-300 hover:bg-slate-700/60 hover:text-background"
+                        className="mt-1 w-full rounded-md bg-slate-800/60 py-1 text-2xs text-slate-300 hover:bg-slate-700/60 hover:text-background"
                     >
                         {tPomodoro('settings.resetDefaults')}
                     </button>

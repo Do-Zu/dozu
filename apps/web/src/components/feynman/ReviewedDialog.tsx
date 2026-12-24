@@ -86,9 +86,9 @@ export const FeynmanReviewDialog: React.FC<FeynmanReviewDialogProps> = ({
                                                 <div className="font-semibold text-sm">
                                                     {typeof val === 'number' ? `${val}/100` : '—'}
                                                 </div>
-                                                <div className="h-1 mt-1 bg-muted rounded">
+                                                <div className="h-1 mt-1 bg-muted rounded-sm">
                                                     <div
-                                                        className="h-1 bg-primary rounded"
+                                                        className="h-1 bg-primary rounded-sm"
                                                         style={{ width: `${Math.min(100, Math.max(0, val || 0))}%` }}
                                                     />
                                                 </div>

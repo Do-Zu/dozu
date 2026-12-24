@@ -64,7 +64,7 @@ export default function SetupForm({ onComplete }: Props) {
     }
 
     return (
-        <div className="space-y-8 p-6 bg-background rounded shadow">
+        <div className="space-y-8 p-6 bg-background rounded-sm shadow">
             <section>
                 <h2 className="text-xl font-semibold mb-2">{t('freeTime.title')}</h2>
                 <p className="text-sm text-muted-foreground mb-4">{t('freeTime.description')}</p>
@@ -88,7 +88,7 @@ export default function SetupForm({ onComplete }: Props) {
             </div>
 
             {error && (
-                <div className="bg-destructive-soft border border-destructive text-destructive-soft-foreground px-4 py-3 rounded">
+                <div className="bg-destructive-soft border border-destructive text-destructive-soft-foreground px-4 py-3 rounded-sm">
                     {t('messages.errorOccurred', { error })}
                 </div>
             )}

@@ -44,13 +44,13 @@ const ProviderPresetList = ({ groups, selectedId, isLocked, onChoose, className 
                                 disabled={group.isDisabled || isLocked}
                                 onClick={() => onChoose(preset)}
                                 className={cn(
-                                    'flex h-9 w-full items-center gap-2.5 rounded-xl px-2 text-left text-[13px] outline-none ring-inset ring-ring hover:bg-muted focus-visible:ring-2 disabled:opacity-50 disabled:hover:bg-transparent',
+                                    'flex h-9 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm-compact outline-none ring-inset ring-ring hover:bg-muted focus-visible:ring-2 disabled:opacity-50 disabled:hover:bg-transparent',
                                     isSelected && 'bg-muted font-semibold',
                                 )}
                             >
                                 <ProviderMonogram
                                     kind={preset.kind}
-                                    className={cn('size-6 rounded-[8px] text-[11px]', isSelected && 'bg-background')}
+                                    className={cn('size-6 rounded-lg text-2xs', isSelected && 'bg-background')}
                                 />
                                 <span className="truncate">{preset.displayName}</span>
                             </button>

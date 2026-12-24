@@ -29,13 +29,13 @@ export default function ProgressBar({ progress, lastQuiz }: IProgressBarProps) {
     return (
         <section className="px-0.5 pt-4" aria-label={t('label')}>
             {total > 0 && (
-                <div className="flex h-2 gap-[3px] overflow-hidden rounded" aria-hidden>
+                <div className="flex h-2 gap-[3px] overflow-hidden rounded-sm" aria-hidden>
                     {segments.map((segment) => (
                         <span key={segment.key} className={segment.className} style={{ flex: segment.count }} />
                     ))}
                 </div>
             )}
-            <div className="flex flex-wrap gap-x-[18px] gap-y-1 pt-2 text-[13px] text-muted-foreground">
+            <div className="flex flex-wrap gap-x-[18px] gap-y-1 pt-2 text-sm-compact text-muted-foreground">
                 {segments.map((segment) => (
                     <span key={segment.key}>{segment.text}</span>
                 ))}

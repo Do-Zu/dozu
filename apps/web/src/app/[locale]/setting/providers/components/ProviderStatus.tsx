@@ -47,7 +47,7 @@ export const ProviderStatusPill = ({ status }: { status: ProviderStatus | null }
 /** The line that goes with a status that needs explaining. */
 export const ProviderStatusNote = ({ status, className }: { status: ProviderStatus | null; className?: string }) => {
     const t = useTranslations('providers');
-    const text = 'text-[13px]';
+    const text = 'text-sm-compact';
 
     switch (status?.type) {
         case 'needs-reentering':

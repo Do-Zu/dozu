@@ -179,7 +179,7 @@ const Reference = ({
     // Modal body with its own scroll container to prevent layout overflow
     const Body = (
         <div className="mt-4">
-            <div className="p-3 rounded border border-border bg-muted text-foreground/90">
+            <div className="p-3 rounded-sm border border-border bg-muted text-foreground/90">
                 <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{content}</p>
             </div>
 
@@ -190,11 +190,11 @@ const Reference = ({
             )}
 
             {error && !loading && (
-                <div className="mt-4 p-4 rounded border border-destructive/30 bg-destructive-soft/50">
+                <div className="mt-4 p-4 rounded-sm border border-destructive/30 bg-destructive-soft/50">
                     <p className="text-sm text-destructive-text mb-2">{error}</p>
                     <button
                         onClick={() => fetchData()}
-                        className="text-xs px-2 py-1 rounded bg-destructive text-white hover:bg-destructive/90"
+                        className="text-xs px-2 py-1 rounded-sm bg-destructive text-white hover:bg-destructive/90"
                     >
                         {t('retry')}
                     </button>
@@ -229,7 +229,7 @@ const Reference = ({
     const Footer = <div className="flex w-full justify-end gap-2"></div>;
 
     const Cancel = (
-        <Button onClick={() => setOpen(false)} className="text-xs px-3 py-1.5 rounded ">
+        <Button onClick={() => setOpen(false)} className="text-xs px-3 py-1.5 rounded-sm ">
             {t('close')}
         </Button>
     );
@@ -394,7 +394,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
                             </div>
                             {timestamp && (
                                 <span
-                                    className="inline-block mt-2 text-xs px-2 py-1 rounded bg-info-soft/80 text-info-soft-foreground cursor-pointer hover:bg-info-soft"
+                                    className="inline-block mt-2 text-xs px-2 py-1 rounded-sm bg-info-soft/80 text-info-soft-foreground cursor-pointer hover:bg-info-soft"
                                     title={t('startTime')}
                                     onClick={handleReferenceOriginContent}
                                 >
@@ -415,7 +415,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
         >
             {/* similarity score badge */}
             <div className="absolute right-4 top-3">
-                <span className={`text-[11px] px-2.5 py-0.5 rounded-full shadow-sm ${similarityStyles.badge}`}>
+                <span className={`text-2xs px-2.5 py-0.5 rounded-full shadow-sm ${similarityStyles.badge}`}>
                     similarity: {formatSimilarity(similarity)}
                 </span>
             </div>
@@ -454,7 +454,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
 
                             {timestamp && (
                                 <span
-                                    className="inline-block mt-2 text-xs px-2 py-1 rounded bg-info-soft/80 text-info-soft-foreground cursor-pointer hover:bg-info-soft"
+                                    className="inline-block mt-2 text-xs px-2 py-1 rounded-sm bg-info-soft/80 text-info-soft-foreground cursor-pointer hover:bg-info-soft"
                                     title={t('startTime')}
                                     onClick={handleReferenceOriginContent}
                                 >
@@ -504,7 +504,7 @@ function FileReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Refer
                 >
                     {pageNumber > 0 && (
                         <span
-                            className="mt-1 text-sm md:text-[15px] font-semibold text-foreground/60 dark:text-foreground tracking-tight"
+                            className="mt-1 text-sm md:text-md font-semibold text-foreground/60 dark:text-foreground tracking-tight"
                             title={t('pageNumberTitle')}
                         >
                             {t('page', { pageNumber })}
@@ -512,7 +512,7 @@ function FileReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Refer
                     )}
 
                     <span
-                        className={`mt-5 px-3 py-0.5 text-[11px] leading-none rounded-full shadow-sm border ${similarityStyles.badge}`}
+                        className={`mt-5 px-3 py-0.5 text-2xs leading-none rounded-full shadow-sm border ${similarityStyles.badge}`}
                     >
                         similarity: {formatSimilarity(similarity)}
                     </span>
@@ -529,7 +529,7 @@ function FileReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Refer
         >
             {/* similarity badge */}
             <div className="absolute right-4 top-3">
-                <span className={`text-[11px] px-2.5 py-0.5 rounded-full shadow-sm ${similarityStyles.badge}`}>
+                <span className={`text-2xs px-2.5 py-0.5 rounded-full shadow-sm ${similarityStyles.badge}`}>
                     similarity {formatSimilarity(similarity)}
                 </span>
             </div>
@@ -554,7 +554,7 @@ function FileReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Refer
 
             <div className="mt-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <span className="text-[10px] px-2 py-1 rounded bg-foreground/5 border border-border text-muted-foreground">
+                    <span className="text-[10px] px-2 py-1 rounded-sm bg-foreground/5 border border-border text-muted-foreground">
                         {item.contentType}
                     </span>
                 </div>

@@ -73,7 +73,7 @@ const EventCard = ({ event, isDragging = false }: EventCardProps) => {
                     <div
                         {...attributes}
                         {...listeners}
-                        className="cursor-grab rounded  opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+                        className="cursor-grab rounded-sm  opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
                     >
                         <GripVertical size={12} />
                     </div>

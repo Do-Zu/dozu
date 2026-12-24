@@ -12,7 +12,7 @@ const SecretStorageBanner = () => {
         <Alert className="rounded-2xl border-transparent bg-destructive-soft text-destructive-soft-foreground [&>svg]:text-destructive-soft-foreground">
             <ShieldAlert className="size-4" aria-hidden="true" />
             <AlertTitle className="font-semibold leading-snug">{t('secretStorageBanner.title')}</AlertTitle>
-            <AlertDescription className="text-[13px]">{t('secretStorageBanner.description')}</AlertDescription>
+            <AlertDescription className="text-sm-compact">{t('secretStorageBanner.description')}</AlertDescription>
         </Alert>
     );
 };

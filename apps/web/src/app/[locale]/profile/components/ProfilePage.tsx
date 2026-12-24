@@ -185,13 +185,13 @@ const ProfilePage: React.FC = () => {
           <div className="space-x-2">
             <button
               onClick={() => setEditMode(!editMode)}
-              className="bg-brand text-brand-foreground px-4 py-2 rounded hover:bg-brand-hover"
+              className="bg-brand text-brand-foreground px-4 py-2 rounded-sm hover:bg-brand-hover"
             >
               {editMode ? 'Cancel' : 'Edit Profile'}
             </button>
             <button
               onClick={removeAvatar}
-              className="bg-destructive text-white px-4 py-2 rounded hover:bg-destructive/90"
+              className="bg-destructive text-white px-4 py-2 rounded-sm hover:bg-destructive/90"
             >
               Remove Avatar
             </button>
@@ -281,13 +281,13 @@ const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditMode(false)}
-                className="px-4 py-2 text-body-foreground bg-muted rounded hover:bg-border-strong"
+                className="px-4 py-2 text-body-foreground bg-muted rounded-sm hover:bg-border-strong"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-brand text-brand-foreground rounded hover:bg-brand-hover"
+                className="px-4 py-2 bg-brand text-brand-foreground rounded-sm hover:bg-brand-hover"
               >
                 Save Changes
               </button>
@@ -308,7 +308,7 @@ const ProfilePage: React.FC = () => {
           {!showPasswordForm && (
             <button
               onClick={() => setShowPasswordForm(true)}
-              className="bg-brand text-brand-foreground px-4 py-2 rounded hover:bg-brand-hover"
+              className="bg-brand text-brand-foreground px-4 py-2 rounded-sm hover:bg-brand-hover"
             >
               Change Password
             </button>
@@ -320,7 +320,7 @@ const ProfilePage: React.FC = () => {
             <div className="mt-4">
               <button
                 onClick={() => setShowPasswordForm(false)}
-                className="px-4 py-2 text-body-foreground bg-muted rounded hover:bg-border-strong"
+                className="px-4 py-2 text-body-foreground bg-muted rounded-sm hover:bg-border-strong"
               >
                 Cancel
               </button>
@@ -343,7 +343,7 @@ const ProfilePage: React.FC = () => {
                   type="checkbox"
                   checked={value}
                   onChange={(e) => setNotifications({ ...notifications, [key]: e.target.checked })}
-                  className="rounded border-border-strong text-link focus:ring-brand"
+                  className="rounded-sm border-border-strong text-link focus:ring-brand"
                 />
                 <span className="text-sm text-body-foreground">
                   {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
@@ -363,7 +363,7 @@ const ProfilePage: React.FC = () => {
                   type="checkbox"
                   checked={value}
                   onChange={(e) => setPrivacy({ ...privacy, [key]: e.target.checked })}
-                  className="rounded border-border-strong text-link focus:ring-brand"
+                  className="rounded-sm border-border-strong text-link focus:ring-brand"
                 />
                 <span className="text-sm text-body-foreground">
                   {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
@@ -375,7 +375,7 @@ const ProfilePage: React.FC = () => {
 
         <button
           onClick={handleSettingsUpdate}
-          className="bg-brand text-brand-foreground px-4 py-2 rounded hover:bg-brand-hover"
+          className="bg-brand text-brand-foreground px-4 py-2 rounded-sm hover:bg-brand-hover"
         >
           Save Settings
         </button>

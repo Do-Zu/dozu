@@ -20,8 +20,8 @@ const WelcomeStepCard: React.FC<WelcomeStepCardProps> = ({ proceed }) => {
         <Card className="rounded-2xl shadow-lg">
             <CardContent className="p-6">
                 <div className="mb-4 text-sm ">Step 1 of 5</div>
-                <div className="w-full h-1  rounded mb-6">
-                    <div className="h-1 bg-brand rounded" style={{ width: '20%' }}></div>
+                <div className="w-full h-1  rounded-sm mb-6">
+                    <div className="h-1 bg-brand rounded-sm" style={{ width: '20%' }}></div>
                 </div>
                 <div className="flex justify-center mb-6">
                     <div className=" p-4 rounded-full">
@@ -33,7 +33,7 @@ const WelcomeStepCard: React.FC<WelcomeStepCardProps> = ({ proceed }) => {
                     Let's personalize your experience to help you learn more effectively. We'll ask a few questions to
                     understand your learning preferences.
                 </p>
-                <div className=" p-4 text-sm rounded mb-6">
+                <div className=" p-4 text-sm rounded-sm mb-6">
                     This information helps us suggest content and learning methods that match your unique style and
                     goals. You can always change these preferences later.
                 </div>

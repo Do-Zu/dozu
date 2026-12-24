@@ -43,7 +43,7 @@ const monthEventVariants = cva('size-2 rounded-full', {
     },
 });
 
-const dayEventVariants = cva('font-bold border-l-4 rounded p-2 text-xs', {
+const dayEventVariants = cva('font-bold border-l-4 rounded-sm p-2 text-xs', {
     variants: {
         variant: {
             default: 'bg-muted/30 text-muted-foreground border-muted',
@@ -324,7 +324,7 @@ CalendarViewTrigger.displayName = 'CalendarViewTrigger';
 
 //                             {currentEvents.map((event) => {
 //                                 return (
-//                                     <div key={event.id} className="px-1 rounded text-sm flex items-center gap-1">
+//                                     <div key={event.id} className="px-1 rounded-sm text-sm flex items-center gap-1">
 //                                         <div
 //                                             className={cn('shrink-0', monthEventVariants({ variant: event.color }))}
 //                                         ></div>
