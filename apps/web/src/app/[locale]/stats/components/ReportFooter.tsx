@@ -1,5 +1,6 @@
 import React from 'react';
 import { FileDown, Printer, Share2, Download } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface ReportFooterProps {
   onExportPdf: () => void;
@@ -13,34 +14,37 @@ export function ReportFooter({ onExportPdf, onPrint, onShare, onExport }: Report
     <div className="flex items-center justify-between p-4 border-t">
       <span className="text-sm text-muted-foreground">Report generated on June 21, 2025</span>
       <div className="flex items-center space-x-3">
-        <button
+        <Button
           onClick={onExportPdf}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent border rounded-sm transition-colors"
+          variant="outline"
+          className="h-auto gap-0 rounded-sm border-border bg-transparent px-3 py-1.5 font-normal text-muted-foreground hover:text-foreground"
         >
           <FileDown className="h-4 w-4 mr-1.5" />
           PDF
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={onPrint}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent border rounded-sm transition-colors"
+          variant="outline"
+          className="h-auto gap-0 rounded-sm border-border bg-transparent px-3 py-1.5 font-normal text-muted-foreground hover:text-foreground"
         >
           <Printer className="h-4 w-4 mr-1.5" />
           Print
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={onShare}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent border rounded-sm transition-colors"
+          variant="outline"
+          className="h-auto gap-0 rounded-sm border-border bg-transparent px-3 py-1.5 font-normal text-muted-foreground hover:text-foreground"
         >
           <Share2 className="h-4 w-4 mr-1.5" />
           Share
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={onExport}
-          className="inline-flex items-center px-3 py-1.5 text-sm text-primary-foreground bg-primary hover:bg-primary/90 rounded-sm transition-colors"
+          className="h-auto gap-0 rounded-sm px-3 py-1.5 font-normal"
         >
           <Download className="h-4 w-4 mr-1.5" />
           Export
-        </button>
+        </Button>
       </div>
     </div>
   );

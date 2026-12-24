@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Lottie from 'lottie-react';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface ErrorPageFallbackProps {
     error: Error;
@@ -29,13 +30,13 @@ export default function ErrorPageFallback({ error, reset }: ErrorPageFallbackPro
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <button
+                    <Button
                         onClick={reset}
-                        className="inline-flex items-center justify-center gap-2 bg-destructive text-foreground px-5 py-2.5 rounded-md shadow hover:bg-destructive/90 transition"
+                        className="h-auto rounded-md bg-destructive px-5 py-2.5 text-base font-normal text-foreground shadow hover:bg-destructive/90 [&_svg]:size-[18px]"
                     >
                         <RotateCcw size={18} />
                         Thử lại
-                    </button>
+                    </Button>
                     <a
                         href="/"
                         className="inline-flex items-center justify-center gap-2 bg-muted text-foreground px-5 py-2.5 rounded-md shadow hover:bg-muted/70 transition"
