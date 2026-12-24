@@ -43,7 +43,7 @@ const QuizResultDetail = ({ quizResult }: QuizResultDetailProps) => {
             <Card
               key={question.questionId}
               className={`border-2 ${
-                question.userAnswerCorrect ? 'border-green-500' : 'border-destructive'
+                question.userAnswerCorrect ? 'border-success' : 'border-destructive'
               }`}
             >
               <div className="p-4 space-y-2">
@@ -63,8 +63,8 @@ const QuizResultDetail = ({ quizResult }: QuizResultDetailProps) => {
                         key={choiceIndex}
                         className={`
                           rounded px-3 py-2 text-sm border
-                          ${isCorrect ? 'bg-green-100 border-green-400 text-green-900' : ''}
-                          ${isWrongSelection ? 'bg-red-100 border-red-400 text-red-900' : ''}
+                          ${isCorrect ? 'bg-success-soft border-success text-success-soft-foreground' : ''}
+                          ${isWrongSelection ? 'bg-destructive-soft border-destructive text-destructive-soft-foreground' : ''}
                           ${!isCorrect && !isWrongSelection ? 'border-muted text-foreground' : ''}
                         `}
                       >

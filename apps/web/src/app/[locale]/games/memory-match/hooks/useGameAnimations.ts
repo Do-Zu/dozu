@@ -104,5 +104,5 @@ export const animationClasses = {
   cardFlipped: 'rotate-y-180',
   cardMatched: 'animate-pulse',
   gameBoard: 'transition-all duration-300',
-  loadingShimmer: 'animate-pulse bg-gray-200',
+  loadingShimmer: 'animate-pulse bg-muted',
 };

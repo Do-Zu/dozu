@@ -42,7 +42,7 @@ const PaletteButton = ({ nodeId }: PaletteButtonParams) => {
                     {colors.map((color) => (
                         <button
                             key={color}
-                            className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform"
+                            className="w-6 h-6 rounded-full border border-border-strong hover:scale-110 transition-transform"
                             style={{ backgroundColor: color }}
                             onClick={() => {
                                 handleSetColor(color);

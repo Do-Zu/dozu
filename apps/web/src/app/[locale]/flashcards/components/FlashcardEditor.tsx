@@ -632,7 +632,7 @@ const FlashcardEditor = ({
                                     size="icon"
                                     onClick={() => handleDeleteFlashcard(getFlashcardType(flashcard), flashcard.id)}
                                 >
-                                    <Trash2 size={18} className="text-destructive hover:text-red-600" />
+                                    <Trash2 size={18} className="text-destructive hover:text-destructive-text" />
                                 </Button>
                             </div>
                             <div className="flex flex-col gap-4">
@@ -686,8 +686,8 @@ const FlashcardEditor = ({
             {isGenerating && (
                 <div className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm flex flex-col items-center justify-center">
                     <div className="flex flex-col items-center bg-card px-6 py-5 rounded-xl shadow-lg">
-                        <div className="w-6 h-6 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-                        <p className="text-gray-800 font-medium">Generating quiz...</p>
+                        <div className="w-6 h-6 border-4 border-brand border-t-transparent rounded-full animate-spin mb-3"></div>
+                        <p className="text-foreground font-medium">Generating quiz...</p>
                         <Button variant="outline" className="mt-3" onClick={stop}>
                             <Square className="mr-2 size-4" />
                             {tStream('stop')}

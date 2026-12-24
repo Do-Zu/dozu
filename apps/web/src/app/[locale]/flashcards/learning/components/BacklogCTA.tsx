@@ -65,8 +65,8 @@ export default function BacklogCTA({
             }}
           />
 
-          <Sparkles className="h-[15px] w-[15px] text-sky-500 drop-shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
-          <span className="text-[13px] leading-none font-medium text-slate-800 dark:text-sky-100">
+          <Sparkles className="h-[15px] w-[15px] text-brand drop-shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
+          <span className="text-[13px] leading-none font-medium text-foreground dark:text-sky-100">
             You have <span className="font-bold">{count}</span> {label}
           </span>
 

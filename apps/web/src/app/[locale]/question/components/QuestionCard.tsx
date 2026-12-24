@@ -116,7 +116,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
                 {/* Delete */}
                 <Trash2
                     size={15}
-                    className="cursor-pointer text-muted-foreground hover:text-rose-400"
+                    className="cursor-pointer text-muted-foreground hover:text-destructive-text"
                     onClick={() => onDelete(question.id)}
                 />
             </div>

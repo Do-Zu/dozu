@@ -76,14 +76,14 @@ const FileSheet = () => {
 
                     {/* Display extraction results */}
                     {/* {extractionResult && !extractionResult.success && (
-                        <div className="p-3 bg-red-50 border border-red-200 rounded">
-                            <p className="text-red-600 text-sm">Error: {extractionResult.error}</p>
+                        <div className="p-3 bg-destructive-soft/50 border border-destructive/30 rounded">
+                            <p className="text-destructive-text text-sm">Error: {extractionResult.error}</p>
                         </div>
                     )}
 
                     {extractionResult && extractionResult.success && (
-                        <div className="p-3 bg-green-50 border border-green-200 rounded">
-                            <p className="text-green-600 text-sm">
+                        <div className="p-3 bg-success-soft/50 border border-success/30 rounded">
+                            <p className="text-success-text text-sm">
                                 Successfully extracted text from {extractionResult.extractedPages.length} pages
                                 {extractionResult.extractedPages.length > 0 &&
                                     ` (${extractionResult.extractedPages.join(', ')})`}
@@ -92,7 +92,7 @@ const FileSheet = () => {
                     )}
 
                     {extractedText && (
-                        <div className="max-h-40 overflow-y-auto border p-2 bg-gray-50 rounded">
+                        <div className="max-h-40 overflow-y-auto border p-2 bg-muted/50 rounded">
                             <h4 className="font-bold mb-2">Extracted Text:</h4>
                             <pre className="whitespace-pre-wrap text-sm">{extractedText}</pre>
                         </div>

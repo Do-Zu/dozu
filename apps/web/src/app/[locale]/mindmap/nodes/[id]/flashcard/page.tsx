@@ -58,8 +58,8 @@ const NodePage = () => {
                             ID: {flashcard.flashcardId} | Topic: {flashcard.topicId}
                         </p>
                         <p className="font-semibold mb-2">Q: {flashcard.front}</p>
-                        <p className="text-blue-700">A: {flashcard.back}</p>
-                        <p className="text-xs text-gray-400 mt-2">
+                        <p className="text-info-soft-foreground">A: {flashcard.back}</p>
+                        <p className="text-xs text-subtle-foreground mt-2">
                             Created at: {new Date(flashcard.createdAt).toLocaleString()}
                         </p>
                     </div>

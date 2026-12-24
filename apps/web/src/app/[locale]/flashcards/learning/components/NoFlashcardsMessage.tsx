@@ -31,11 +31,11 @@ export default function NoFlashcardsMessage({
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
             <div className="text-center space-y-4">
-                <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center border border-gray-200">
+                <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center border border-border">
                     {isActuallyCompleted ? (
-                        <CheckCircle className="w-8 h-8 text-green-600" aria-hidden="true" />
+                        <CheckCircle className="w-8 h-8 text-success-text" aria-hidden="true" />
                     ) : (
-                        <BookOpen className="w-8 h-8 text-gray-400" aria-hidden="true" />
+                        <BookOpen className="w-8 h-8 text-subtle-foreground" aria-hidden="true" />
                     )}
                 </div>
                 
@@ -45,27 +45,27 @@ export default function NoFlashcardsMessage({
                             {tFlashcardLearning('greatJob')}
                             <span className="text-2xl">🎉</span>
                         </h2>
-                        <p className="text-gray-700 max-w-md">
+                        <p className="text-body-foreground max-w-md">
                             {tFlashcardLearning('flashcardsCompleted')}
                         </p>
                     </>
                 ) : hasNoFlashcards ? (
                     <>
-                        <h2 className="text-2xl font-semibold text-gray-600 flex items-center gap-2">
+                        <h2 className="text-2xl font-semibold text-muted-foreground flex items-center gap-2">
                             <AlertCircle className="w-6 h-6" aria-hidden="true" />
                             {tFlashcardLearning('noFlashcardsAvailable')}
                         </h2>
-                        <p className="text-gray-700 max-w-md">
+                        <p className="text-body-foreground max-w-md">
                             {tFlashcardLearning('noFlashcardsAvailableBody')}
                         </p>
                     </>
                 ) : (
                     <>
-                        <h2 className="text-2xl font-semibold text-gray-600 flex items-center gap-2">
+                        <h2 className="text-2xl font-semibold text-muted-foreground flex items-center gap-2">
                             <BookOpen className="w-6 h-6" aria-hidden="true" />
                             {tFlashcardLearning('noFlashcardsToStudy')}
                         </h2>
-                        <p className="text-gray-700 max-w-md">
+                        <p className="text-body-foreground max-w-md">
                             {tFlashcardLearning('noFlashcardsToStudyBody')}
                         </p>
                     </>
@@ -79,19 +79,19 @@ export default function NoFlashcardsMessage({
                                 <h3 className="text-lg font-semibold text-center">{tFlashcardLearning('sessionSummaryTitle')}</h3>
                                 <div className="grid grid-cols-2 gap-4 text-sm">
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600">{tFlashcardLearning('cardsReviewedLabel')}</span>
+                                        <span className="text-muted-foreground">{tFlashcardLearning('cardsReviewedLabel')}</span>
                                         <span className="font-semibold">{sessionStats.cardsReviewed}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600">{tFlashcardLearning('correctAnswersLabel')}</span>
-                                        <span className="font-semibold text-green-600">{sessionStats.correctAnswers}</span>
+                                        <span className="text-muted-foreground">{tFlashcardLearning('correctAnswersLabel')}</span>
+                                        <span className="font-semibold text-success-text">{sessionStats.correctAnswers}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600">{tFlashcardLearning('pointsEarnedLabel')}</span>
-                                        <span className="font-semibold text-yellow-600">+{sessionStats.pointsEarned}</span>
+                                        <span className="text-muted-foreground">{tFlashcardLearning('pointsEarnedLabel')}</span>
+                                        <span className="font-semibold text-warning-text">+{sessionStats.pointsEarned}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600">{tFlashcardLearning('accuracyLabel')}</span>
+                                        <span className="text-muted-foreground">{tFlashcardLearning('accuracyLabel')}</span>
                                         <span className="font-semibold">
                                             {sessionStats.cardsReviewed > 0 
                                                 ? Math.round((sessionStats.correctAnswers / sessionStats.cardsReviewed) * 100)

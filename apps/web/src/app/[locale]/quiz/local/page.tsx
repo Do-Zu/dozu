@@ -139,8 +139,8 @@ export default function LocalQuizPage() {
                     const isCorrect = cIdx === q.correctIndex;
                     const isSelected = cIdx === q.selectedAnswer;
                     const style =
-                      isCorrect ? 'border-green-500 bg-green-50'
-                      : (isSelected ? 'border-destructive bg-red-50' : 'border-transparent');
+                      isCorrect ? 'border-success bg-success-soft/50'
+                      : (isSelected ? 'border-destructive bg-destructive-soft/50' : 'border-transparent');
 
                     return (
                       <div key={cIdx} className={`px-3 py-2 rounded border ${style}`}>

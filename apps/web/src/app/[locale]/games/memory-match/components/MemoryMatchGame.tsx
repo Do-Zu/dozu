@@ -79,7 +79,7 @@ export default function MemoryMatchGame() {
   if (gameStatus === 'failed') {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-background">
-        <div className="text-yellow-500 text-6xl mb-4">🎯</div>
+        <div className="text-warning text-6xl mb-4">🎯</div>
         <h2 className="text-xl font-semibold mb-2 text-foreground">{t('errorTitle')}</h2>
         <p className="text-muted-foreground mb-4">{t('errorMessage')}</p>
         <Button onClick={() => router.back()}>
