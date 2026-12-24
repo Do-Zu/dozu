@@ -32,35 +32,35 @@ interface IProps {
 const getSimilarityStyles = (s?: number) => {
     if (s == null) {
         return {
-            card: 'border-slate-200 bg-slate-100/70 dark:border-slate-700/70 dark:bg-slate-900/40',
-            badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+            card: 'border-border bg-muted/70',
+            badge: 'bg-muted text-body-foreground',
         };
     }
 
     if (s < 0.4) {
         return {
-            card: 'border-rose-200 bg-rose-300/50 dark:border-rose-900/60 dark:bg-rose-800/20',
-            badge: 'bg-rose-500/10 text-rose-700 border border-rose-200/70 dark:bg-rose-500/20 dark:text-rose-200 dark:border-rose-700/70',
+            card: 'border-destructive/30 bg-destructive-soft',
+            badge: 'bg-destructive/10 text-destructive-soft-foreground border border-destructive/30',
         };
     }
 
     if (s >= 0.4 && s <= 0.5) {
         return {
-            card: 'border-amber-200 bg-amber-100/70 dark:border-amber-900/50 dark:bg-amber-950/30',
-            badge: 'bg-amber-500/10 text-amber-700 border border-amber-200/70 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-700/70',
+            card: 'border-warning/30 bg-warning-soft/70',
+            badge: 'bg-warning/10 text-warning-soft-foreground border border-warning/30',
         };
     }
 
     if (s > 0.5 && s <= 0.65) {
         return {
-            card: 'border-sky-200 bg-sky-200/50 dark:border-sky-900/60 dark:bg-sky-950/40',
-            badge: 'bg-sky-500/10 text-sky-700 border border-sky-200/70 dark:bg-sky-500/20 dark:text-sky-200 dark:border-sky-700/70',
+            card: 'border-info-border bg-info-soft/50',
+            badge: 'bg-brand/10 text-info-soft-foreground border border-info-border/70',
         };
     }
 
     return {
-        card: 'border-emerald-200 bg-emerald-100/70 dark:border-emerald-900/60 dark:bg-emerald-950/30',
-        badge: 'bg-emerald-500/10 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-700/70',
+        card: 'border-success/30 bg-success-soft/70',
+        badge: 'bg-success/10 text-success-soft-foreground border border-success/30',
     };
 };
 
@@ -185,13 +185,13 @@ const Reference = ({
 
             {loading && (
                 <div className="flex justify-center py-10">
-                    <div className="animate-spin h-6 w-6 rounded-full border-2 border-neutral-400 border-t-transparent" />
+                    <div className="animate-spin h-6 w-6 rounded-full border-2 border-border-strong border-t-transparent" />
                 </div>
             )}
 
             {error && !loading && (
-                <div className="mt-4 p-4 rounded border border-red-300 bg-red-50 dark:bg-red-900/30 dark:border-red-700">
-                    <p className="text-sm text-red-700 dark:text-red-300 mb-2">{error}</p>
+                <div className="mt-4 p-4 rounded border border-destructive/30 bg-destructive-soft/50">
+                    <p className="text-sm text-destructive-text mb-2">{error}</p>
                     <button
                         onClick={() => fetchData()}
                         className="text-xs px-2 py-1 rounded bg-destructive text-white hover:bg-destructive/90"
@@ -202,7 +202,7 @@ const Reference = ({
             )}
 
             {!loading && !error && results?.length === 0 && queried && (
-                <p className="mt-4 text-sm text-neutral-500">{t('noResults')}</p>
+                <p className="mt-4 text-sm text-muted-foreground">{t('noResults')}</p>
             )}
 
             <ScrollArea>
@@ -379,7 +379,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
                 <div className={`rounded-lg p-4 transition-colors ${similarityStyles.card}`}>
                     <div className="">
                         <div className="flex-shrink-0">
-                            <p className="text-sm text-slate-900 dark:text-slate-50 leading-relaxed hover:opacity-80">
+                            <p className="text-sm text-foreground leading-relaxed hover:opacity-80">
                                 {displayText}
                             </p>
                         </div>
@@ -394,7 +394,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
                             </div>
                             {timestamp && (
                                 <span
-                                    className="inline-block mt-2 text-xs px-2 py-1 rounded bg-sky-100/80 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 cursor-pointer hover:bg-sky-200/90 dark:hover:bg-sky-800/80"
+                                    className="inline-block mt-2 text-xs px-2 py-1 rounded bg-info-soft/80 text-info-soft-foreground cursor-pointer hover:bg-info-soft"
                                     title={t('startTime')}
                                     onClick={handleReferenceOriginContent}
                                 >
@@ -425,7 +425,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
                     <div className="flex gap-3">
                         <div className="flex-shrink-0">
                             <svg
-                                className="w-5 h-5 text-sky-600 dark:text-sky-400"
+                                className="w-5 h-5 text-link"
                                 fill="currentColor"
                                 viewBox="0 0 20 20"
                             >
@@ -437,7 +437,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
                             </svg>
                         </div>
                         <div className="flex-1">
-                            <p className="text-sm text-slate-900 dark:text-slate-50 leading-relaxed hover:opacity-80">
+                            <p className="text-sm text-foreground leading-relaxed hover:opacity-80">
                                 {displayText}
                             </p>
 
@@ -445,7 +445,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
                                 <div className="mt-2">
                                     <button
                                         onClick={() => setExpanded((e) => !e)}
-                                        className="text-xs underline decoration-dotted text-sky-700 dark:text-sky-300 hover:text-sky-800 dark:hover:text-sky-200"
+                                        className="text-xs underline decoration-dotted text-link hover:text-link/80"
                                     >
                                         {expanded ? t('showLess') : t('showMore')}
                                     </button>
@@ -454,7 +454,7 @@ function YouTubeReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Re
 
                             {timestamp && (
                                 <span
-                                    className="inline-block mt-2 text-xs px-2 py-1 rounded bg-sky-100/80 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 cursor-pointer hover:bg-sky-200/90 dark:hover:bg-sky-800/80"
+                                    className="inline-block mt-2 text-xs px-2 py-1 rounded bg-info-soft/80 text-info-soft-foreground cursor-pointer hover:bg-info-soft"
                                     title={t('startTime')}
                                     onClick={handleReferenceOriginContent}
                                 >
@@ -504,7 +504,7 @@ function FileReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Refer
                 >
                     {pageNumber > 0 && (
                         <span
-                            className="mt-1 text-sm md:text-[15px] font-semibold text-slate-900/60 dark:text-slate-50 tracking-tight"
+                            className="mt-1 text-sm md:text-[15px] font-semibold text-foreground/60 dark:text-foreground tracking-tight"
                             title={t('pageNumberTitle')}
                         >
                             {t('page', { pageNumber })}
@@ -542,7 +542,7 @@ function FileReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Refer
                     >
                         {pageNumber > 0 && (
                             <span
-                                className="text-sm px-3 py-1.5 rounded-full bg-slate-900/5 text-slate-700 dark:bg-slate-50/10 dark:text-slate-100 font-medium"
+                                className="text-sm px-3 py-1.5 rounded-full bg-foreground/5 text-body-foreground dark:bg-foreground/10 font-medium"
                                 title={t('pageNumberTitle')}
                             >
                                 {t('page', { pageNumber })}
@@ -554,7 +554,7 @@ function FileReferenceItem({ item, isShowMore, onClose, triggerShowMore }: Refer
 
             <div className="mt-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <span className="text-[10px] px-2 py-1 rounded bg-slate-900/5 border border-border text-muted-foreground">
+                    <span className="text-[10px] px-2 py-1 rounded bg-foreground/5 border border-border text-muted-foreground">
                         {item.contentType}
                     </span>
                 </div>

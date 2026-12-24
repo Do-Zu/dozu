@@ -462,7 +462,7 @@ export default function FlashcardsEdit({
                                                 variant="outline"
                                                 size="icon"
                                                 onClick={() => handleFlashcardDeleteClick(index)}
-                                                className="text-muted-foreground hover:border-destructive/50 hover:text-destructive dark:hover:text-red-600"
+                                                className="text-muted-foreground hover:border-destructive/50 hover:text-destructive dark:hover:text-destructive-text"
                                             >
                                                 <Trash2 size={18} />
                                             </Button>
@@ -561,8 +561,8 @@ export default function FlashcardsEdit({
             {isGenerating && (
                 <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/30 backdrop-blur-sm">
                     <div className="flex flex-col items-center rounded-xl bg-card px-6 py-5 shadow-lg">
-                        <div className="mb-3 size-6 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
-                        <p className="font-medium text-gray-800">{tFlashcardEdit('generatingQuiz')}</p>
+                        <div className="mb-3 size-6 animate-spin rounded-full border-4 border-brand border-t-transparent"></div>
+                        <p className="font-medium text-foreground">{tFlashcardEdit('generatingQuiz')}</p>
                         <Button variant="outline" className="mt-3" onClick={stop}>
                             <Square className="mr-2 size-4" />
                             {tStream('stop')}

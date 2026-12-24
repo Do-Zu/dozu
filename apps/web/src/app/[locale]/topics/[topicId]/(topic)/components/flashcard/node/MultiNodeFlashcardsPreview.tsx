@@ -189,7 +189,7 @@ export default function MultiNodeFlashcardsPreview({
                                                     onClick={() =>
                                                         handleFlashcardDeleteClick(group.nodeId, flashcard.id)
                                                     }
-                                                    className="text-muted-foreground hover:text-destructive dark:hover:text-red-600 hover:border-destructive/50"
+                                                    className="text-muted-foreground hover:text-destructive dark:hover:text-destructive-text hover:border-destructive/50"
                                                 >
                                                     <Trash2 size={18} />
                                                 </Button>

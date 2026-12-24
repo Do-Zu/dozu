@@ -7,9 +7,9 @@ const Metric = ({ label, value, tone }: { label: string; value: number; tone?: '
     const defaultGradient = 'from-indigo-700 to-cyan-700 dark:from-indigo-300/80 dark:to-cyan-300/80';
     const gradient = tone ? palette[tone] : defaultGradient;
     return (
-        <div className="relative group overflow-hidden rounded-xl border border-slate-200/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/40 backdrop-blur-sm p-3 flex flex-col gap-1">
+        <div className="relative group overflow-hidden rounded-xl border border-border/60 bg-white/60 dark:bg-muted/40 backdrop-blur-sm p-3 flex flex-col gap-1">
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br from-slate-100/80 to-transparent dark:from-white/5" />
-            <span className="text-[0.65rem] uppercase tracking-wide text-slate-500 font-medium dark:text-slate-400/80">
+            <span className="text-[0.65rem] uppercase tracking-wide text-muted-foreground font-medium">
                 {label}
             </span>
             <span className={`text-base font-semibold bg-gradient-to-r ${gradient} bg-clip-text text-transparent`}>

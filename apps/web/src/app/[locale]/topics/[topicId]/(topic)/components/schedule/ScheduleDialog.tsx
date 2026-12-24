@@ -21,7 +21,7 @@ export default function ScheduleDialog({ className }: { className?: string } = {
                     variant="ghost"
                     size="icon"
                     className={cn(
-                        'size-9 rounded-full border backdrop-blur dark:border-white/10 dark:bg-slate-900/70 dark:hover:bg-slate-800/70',
+                        'size-9 rounded-full border backdrop-blur dark:border-white/10 dark:bg-background/70 dark:hover:bg-accent/70',
                         className,
                     )}
                     aria-label="Open schedule"

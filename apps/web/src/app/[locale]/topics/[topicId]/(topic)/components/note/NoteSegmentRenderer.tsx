@@ -58,7 +58,7 @@ export default function NoteSegmentRenderer({ htmlContent }: NoteSegmentRenderer
                             <TooltipTrigger asChild>
                                 <div
                                     onClick={() => handleSegmentClick(segment.reference!)}
-                                    className="group relative cursor-pointer rounded-md p-2 transition-colors hover:bg-yellow-100"
+                                    className="group relative cursor-pointer rounded-md p-2 transition-colors hover:bg-warning-soft"
                                     role="button"
                                     tabIndex={0}
                                     onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -69,7 +69,7 @@ export default function NoteSegmentRenderer({ htmlContent }: NoteSegmentRenderer
                                 >
                                     {/*  eslint-disable-next-line @typescript-eslint/naming-convention */}
                                     <p dangerouslySetInnerHTML={{ __html: segment.text }} className="m-0 inline" />
-                                    <span className="ml-2 text-xs text-blue-500 opacity-0 transition-opacity group-hover:opacity-100">
+                                    <span className="ml-2 text-xs text-brand opacity-0 transition-opacity group-hover:opacity-100">
                                         📌
                                     </span>
                                 </div>

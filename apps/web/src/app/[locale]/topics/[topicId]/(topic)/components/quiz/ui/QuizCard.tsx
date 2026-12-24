@@ -28,27 +28,27 @@ export default function QuizCard({
     // Define color tone for score + performance label
     let performance = {
         label: t('history.card.keepGoing'),
-        badge: 'bg-red-100 text-red-700',
-        scoreColor: 'text-red-600',
+        badge: 'bg-destructive-soft text-destructive-soft-foreground',
+        scoreColor: 'text-destructive-text',
     };
 
     if (percent >= 90)
         performance = {
             label: t('history.card.excellent'),
-            badge: 'bg-green-100 text-green-700',
-            scoreColor: 'text-green-600',
+            badge: 'bg-success-soft text-success-soft-foreground',
+            scoreColor: 'text-success-text',
         };
     else if (percent >= 70)
         performance = {
             label: t('history.card.good'),
-            badge: 'bg-blue-100 text-blue-700',
-            scoreColor: 'text-blue-600',
+            badge: 'bg-info-soft text-info-soft-foreground',
+            scoreColor: 'text-link',
         };
     else if (percent >= 50)
         performance = {
             label: t('history.card.canImprove'),
-            badge: 'bg-amber-100 text-amber-700',
-            scoreColor: 'text-amber-600',
+            badge: 'bg-warning-soft text-warning-soft-foreground',
+            scoreColor: 'text-warning-text',
         };
 
     const reviewed = new Date(timeReviewed).toLocaleString('vi-VN', {

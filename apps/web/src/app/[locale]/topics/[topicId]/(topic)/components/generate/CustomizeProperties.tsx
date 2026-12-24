@@ -47,7 +47,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                 onClick={() => toggleQuestionType(value)}
                 className={cn(
                     'flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm font-medium',
-                    isSelected ? colorClass : 'border-zinc-800 bg-zinc-900/50 text-zinc-400 hover:bg-zinc-800',
+                    isSelected ? colorClass : 'border-zinc-800 bg-zinc-900/50 text-subtle-foreground hover:bg-zinc-800',
                 )}
             >
                 <Icon size={16} />
@@ -64,8 +64,8 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                 className={cn(
                     'flex items-center gap-2 px-4 py-2 rounded-md transition-all text-sm font-medium flex-1 justify-center',
                     isSelected
-                        ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/50'
-                        : 'text-zinc-400 hover:bg-zinc-800 border border-transparent',
+                        ? 'bg-warning/10 text-warning border border-warning/50'
+                        : 'text-subtle-foreground hover:bg-zinc-800 border border-transparent',
                 )}
             >
                 <div className="flex gap-0.5">
@@ -93,13 +93,13 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                             label={t('types.multipleChoice')}
                             value="Multiple Choice"
                             icon={CheckSquare}
-                            colorClass="border-blue-500/50 bg-blue-500/10 text-blue-400"
+                            colorClass="border-brand/50 bg-brand/10 text-brand"
                         />
                         <TypeButton
                             label={t('types.freeResponse')}
                             value="Free Response"
                             icon={FileText}
-                            colorClass="border-green-500/50 bg-green-500/10 text-green-400"
+                            colorClass="border-success/50 bg-success/10 text-success"
                         />
                         <TypeButton
                             label={t('types.trueOrFalse')}
@@ -131,7 +131,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
 
             {/* Number of Questions */}
             <div className="space-y-2">
-                <label className="text-sm font-medium dark:text-zinc-200">{t('numberOfItem.label')}</label>
+                <label className="text-sm font-medium dark:text-body-foreground">{t('numberOfItem.label')}</label>
                 <input
                     type="number"
                     value={numberOfItem}
@@ -145,7 +145,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
 
                         updateOption('numberOfItem', number);
                     }}
-                    className="w-full border  rounded-lg px-4 py-3  focus:outline-none focus:ring-1 focus:ring-zinc-700 placeholder:text-zinc-600"
+                    className="w-full border  rounded-lg px-4 py-3  focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-subtle-foreground"
                 />
             </div>
 
@@ -156,7 +156,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
                     value={focus}
                     onChange={(e) => updateOption('focus', e.target.value)}
                     placeholder={t('focus.placeholder')}
-                    className="w-full  dark:bg-zinc-900/50 border border-zinc-800 rounded-lg px-4 py-3 dark:text-zinc-200 focus:outline-none focus:ring-1 dark:focus:ring-zinc-700 min-h-[100px] resize-none dark:placeholder:text-zinc-600"
+                    className="w-full  dark:bg-background/50 border border-zinc-800 rounded-lg px-4 py-3 dark:text-body-foreground focus:outline-none focus:ring-1 dark:focus:ring-border-strong min-h-[100px] resize-none dark:placeholder:text-subtle-foreground"
                 />
             </div>
         </div>
