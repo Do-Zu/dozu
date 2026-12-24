@@ -19,7 +19,7 @@
 }
 
 .tiptap blockquote {
-    border-left: 3px solid #000;
+    border-left: 3px solid;
     @apply bg-muted text-foreground border-border;
     margin : 1rem 1rem;
     padding: 0rem 1rem;
@@ -35,7 +35,7 @@
 
 .tiptap th,
 .tiptap td {
-    border        : 1px solid #ccc;
+    border        : 1px solid hsl(var(--border-strong));
     padding       : 6px 8px;
     vertical-align: top;
     position      : relative;
@@ -153,7 +153,7 @@
 
         li[data-checked='true']>div>p:first-of-type {
             text-decoration: line-through;
-            color          : #888;
+            color          : hsl(var(--muted-foreground));
         }
 
         input[type='checkbox'] {
@@ -181,19 +181,19 @@
 .tiptap p[data-reference],
 .tiptap .reference-paragraph {
     position        : relative;
-    border-left     : 3px solid #eab308;
+    border-left     : 3px solid hsl(var(--warning));
     padding-left    : 0.75rem;
     padding-right   : 2rem;
     margin          : 0.5rem 0;
     border-radius   : 0 4px 4px 0;
-    background-color: rgba(234, 179, 8, 0.06);
+    background-color: hsl(var(--warning) / 0.06);
     transition      : background-color 0.2s ease;
     cursor          : pointer;
 }
 
 .tiptap p[data-reference]:hover,
 .tiptap .reference-paragraph:hover {
-    background-color: rgba(234, 179, 8, 0.15);
+    background-color: hsl(var(--warning) / 0.15);
 }
 
 .tiptap p[data-reference]::after,

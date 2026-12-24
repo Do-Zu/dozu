@@ -162,7 +162,7 @@ const WelcomePage: React.FC = () => {
                         >
                             <StarBorder
                                 as="button"
-                                color="#3B82F6"
+                                color="hsl(var(--brand))"
                                 speed="5s"
                                 className="w-full rounded-3xl sm:w-auto"
                                 onClick={handleNavigateNextPage}
