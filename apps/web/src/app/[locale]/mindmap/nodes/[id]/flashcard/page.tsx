@@ -22,9 +22,8 @@ const NodePage = () => {
     const params = useParams();
     const nodeId = params.id;
 
-    if (!params?.id) return <div>No node id is provided</div>;
-
     useEffect(() => {
+        if (!nodeId) return;
         const fetchFlashcardsByNode = async () => {
             setIsLoading(true);
             try {
@@ -38,6 +37,8 @@ const NodePage = () => {
         };
         fetchFlashcardsByNode();
     }, [nodeId]);
+
+    if (!params?.id) return <div>No node id is provided</div>;
 
     return (
         <div className="w-full h-full p-4 space-y-4">

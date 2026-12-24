@@ -30,8 +30,34 @@ first; then `node apps/desktop/node_modules/electron/install.js` once, because s
 | `pnpm --filter dozu-desktop smoke:db` | launches the real app on one data folder: second launch, quit, hard kill, damaged database (needs only `tsc`) |
 | `npx turbo run build --filter=dozu-desktop` | the same through turbo; builds `api-services` first |
 | `npx turbo run dev --filter=dozu-desktop` | dev through turbo |
+| `pnpm --filter dozu-desktop package` | unsigned Windows x64 installer `.package/out/Dozu-Setup-<version>.exe`, and the app it installs in `.package/out/win-unpacked` (build first) |
+| `pnpm --filter dozu-desktop smoke:packaged [folder]` | runs the smoke scenario in a packaged `Dozu.exe` (default: `win-unpacked`) |
 
 For live UI editing run `pnpm dev:web` and start the desktop dev with `DOZU_UI_URL=http://localhost:3000`.
+
+## Packaging
+
+`package` needs the build (`apps/api/dist`, `dist/`, `ui/`) and a full `pnpm install`. It fetches the embedding
+model if it is missing, stages the Local Service and the Copilot runtime, and runs `electron-builder`
+(`electron-builder.yml`). Beside `app.asar`, in `resources/`:
+
+| | |
+|---|---|
+| `api/` | the built Local Service with its production dependencies, at the lockfile's versions (`scripts/stage-api.cjs`); only the Windows x64 native binaries |
+| `models/` | the embedding model, since a packaged app fetches nothing at runtime |
+| `copilot/` | the Copilot runtime and its licence (ADR 0011) |
+
+The result is an NSIS installer (per user, no administrator rights, uninstalling keeps the Learner's data) with the
+default Electron icon, unsigned. Still to do in #87: upgrade over an installed version, the Visual C++ runtime (#86),
+an icon, and a choice at uninstall between keeping and deleting the Learner's data.
+
+CI (`.github/workflows/desktop-windows.yml`) is run by hand (Actions > Desktop App (Windows) > Run workflow). It
+packages on `windows-latest`, installs the installer silently, starts the installed app through the smoke scenario,
+uninstalls it, and then creates the tag `v<version>` and a GitHub release holding the installer. The version is typed
+in or defaults to `0.1.<run number>`; the release is a pre-release unless switched off, and "Publish a release" can be
+switched off to build and check only. Typecheck, test and lint run beside the build and are reported in the release
+notes, they do not stop a release. There is no code signing (#91), no auto-update and no secret: the release uses the
+run's own token.
 
 ## The supervisor
 
@@ -80,6 +106,16 @@ Without a login, any local process or web page could call the Local Service, so:
 - **Rule for new code:** anything that reaches the Local Service must send the header. Embedding an API URL in
   `<img>`, `<iframe>`, `<audio>` or `window.open` cannot, so fetch the bytes with the header and use a blob URL.
 
+## YouTube
+
+- **Captions** come from YouTube itself, fetched by the Local Service (`apps/api/src/services/youtube`) through
+  `youtubei.js`. It uses YouTube's undocumented player API, so a change on YouTube's side can break it; no key or
+  third-party service is involved. It needs a connection.
+- **Playback** is a plain `<iframe>` controlled by `postMessage` (`YoutubeEmbedPlayer` in `apps/web`). YouTube's
+  IFrame script is deliberately not loaded: it would run next to the launch token, and the CSP refuses it.
+- **Referer:** YouTube answers "Error 153" to an embed without one, and a page at `app://dozu` sends none, so main
+  adds the app's own to embed requests (`src/window/youtube-referer.ts`).
+
 ## One owner of the database folder, and backups (ADR 0008)
 
 PGlite has no locking and never fsyncs, so three layers protect the data folder:
@@ -108,6 +144,17 @@ does it kill. It waits only for a service that announced support (`dozu:shutdown
 `closeDatabaseOnShutdownMessage(process.parentPort, close)`); one that never registered the handler is killed at once,
 and a quit during start-up leaves the process to `stop()` instead of killing it. `apps/api/src/index.ts` registers the
 handler and closes its HTTP server; when it opens the desktop database it must close that there too.
+
+## Leaving the page while a generation streams
+
+A v4 generation is not kept, so the web page (`useGenerateStream`) cancels `beforeunload` while one streams. Electron
+then blocks the unload silently unless Main answers `will-prevent-unload`: `window/leave-guard.ts` shows a native
+`dialog.showMessageBoxSync` (Stay is the default and Esc; text in the stored locale) and "Leave" calls
+`event.preventDefault()`, which lets the window close. With nothing generating the page has no handler, so close, reload
+and the error page's Quit are never asked. A quit (`app.quit()`, File > Exit) closes the window **first** and only then
+stops the Local Service (`before-quit` in `main.ts`), so "Stay" cancels the quit while the service is still running.
+The dialog is synchronous and blocks Main while open; the stream goes renderer to Local Service directly, so it keeps
+running.
 
 ## Provider secrets (ADR 0010)
 
@@ -142,7 +189,7 @@ The Local Service embeds text itself with `onnxruntime-node` in a worker thread 
 Desktop App starts no Python and no second process for it. Main only tells the service where the model files are:
 
 - **Packaged:** `DOZU_EMBEDDING_MODEL_DIR=<resources>/models/paraphrase-multilingual-MiniLM-L12-v2`
-  (`resolveEmbeddingModelDir` in `src/service/local-service.ts`). Putting the files there is packaging work (#86).
+  (`resolveEmbeddingModelDir` in `src/service/local-service.ts`). `package` puts the files there (see Packaging).
 - **Development:** not set, so the service uses `apps/api/models/…`; fill it once with
   `pnpm --filter api-services model:fetch`.
 - `DOZU_EMBEDDING_MODEL_DIR` in the environment overrides both.

@@ -86,8 +86,7 @@
             "createdAt": "Ngày tạo",
             "updatedAt": "Ngày cập nhật",
             "title": "Tiêu đề",
-            "content": "Nội dung",
-            "noContent": "Chưa có nội dung"
+            "content": "Nội dung"
         },
         "status": {
             "loading": "Đang tải...",
@@ -107,9 +106,6 @@
     },
     "userMenu": {
         "theme": "Giao diện",
-        "language": "Ngôn ngữ",
-        "logout": "Đăng xuất",
-        "logoutFailed": "Đăng xuất thất bại. Vui lòng thử lại.",
-        "logoutError": "Có lỗi xảy ra khi đăng xuất. Vui lòng thử lại sau."
+        "language": "Ngôn ngữ"
     }
 }

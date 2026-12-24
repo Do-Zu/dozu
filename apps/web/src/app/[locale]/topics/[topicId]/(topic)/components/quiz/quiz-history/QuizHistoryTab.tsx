@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 import { quizService } from '@/app/[locale]/quiz/services/quiz.service';
@@ -12,6 +13,8 @@ import { QuizHistoryItem } from '../../../hooks/useQuizWorkspace';
 import FilterBar from '../ui/FilterBar';
 
 export default function QuizHistoryTab() {
+    const t = useTranslations('quiz');
+    const tCommon = useTranslations('common');
     const { topicId } = useTopicWorkspace();
     const {
         history,
@@ -47,16 +50,16 @@ export default function QuizHistoryTab() {
                     try {
                         const quizDetail = await quizService.getQuizById(quiz.quizId);
                         const quizData = quizDetail?.data as { name?: string };
-                        return { ...quiz, quizTitle: quizData?.name ?? `Quiz #${quiz.quizId}` };
+                        return { ...quiz, quizTitle: quizData?.name ?? t('common.quizNumber', { id: quiz.quizId }) };
                     } catch {
-                        return { ...quiz, quizTitle: `Quiz #${quiz.quizId}` };
+                        return { ...quiz, quizTitle: t('common.quizNumber', { id: quiz.quizId }) };
                     }
                 }),
             );
 
             setHistory(historyWithTitles);
         } catch {
-            setError('Failed to load quiz history.');
+            setError(t('history.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -122,14 +125,14 @@ export default function QuizHistoryTab() {
         fetchDetail();
     }, [viewMode, selectedQuizResultId]);
 
-    if (loading) return <div className="py-10 text-center">Loading...</div>;
+    if (loading) return <div className="py-10 text-center">{tCommon('status.loading')}</div>;
     if (error) return <div className="py-10 text-center text-red-500">{error}</div>;
 
     return (
         <div className="w-full h-full flex flex-col min-h-0">
             {viewMode === 'list' && (
                 <>
-                    <h2 className="text-xl font-semibold mb-4">History of Quiz</h2>
+                    <h2 className="text-xl font-semibold mb-4">{t('history.title')}</h2>
 
                     <FilterBar
                         search={search}
@@ -157,11 +160,14 @@ export default function QuizHistoryTab() {
                             disabled={currentPage === 1}
                             onClick={() => setCurrentPage((p) => p - 1)}
                         >
-                            Prev
+                            {t('history.prev')}
                         </Button>
 
                         <span className="text-sm text-muted-foreground">
-                            Page {currentPage} / {Math.max(1, Math.ceil(filteredHistory.length / ITEMS_PER_PAGE))}
+                            {t('history.page', {
+                                current: currentPage,
+                                total: Math.max(1, Math.ceil(filteredHistory.length / ITEMS_PER_PAGE)),
+                            })}
                         </span>
 
                         <Button
@@ -170,7 +176,7 @@ export default function QuizHistoryTab() {
                             disabled={currentPage >= Math.ceil(filteredHistory.length / ITEMS_PER_PAGE)}
                             onClick={() => setCurrentPage((p) => p + 1)}
                         >
-                            Next
+                            {t('history.next')}
                         </Button>
                     </div>
                 </>

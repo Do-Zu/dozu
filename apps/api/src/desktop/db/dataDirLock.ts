@@ -63,10 +63,12 @@ export function defaultProcessStartTime(pid: number): number | undefined {
     try {
         if (pid === process.pid) return Date.now() - process.uptime() * 1000;
         if (process.platform === 'win32') {
+            // PowerShell starts slowly when the machine is busy (over 10 s on a loaded CI runner); an answer that does not
+            // come is read as "cannot tell", which keeps the lock, so a long wait only costs a slower refusal.
             const out = execFileSync(
                 'powershell.exe',
                 ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id ${pid}).StartTime.ToUniversalTime().ToString('o')`],
-                { encoding: 'utf8', timeout: 10_000, windowsHide: true }
+                { encoding: 'utf8', timeout: 30_000, windowsHide: true }
             ).trim();
             const ms = Date.parse(out);
             return Number.isNaN(ms) ? undefined : ms;

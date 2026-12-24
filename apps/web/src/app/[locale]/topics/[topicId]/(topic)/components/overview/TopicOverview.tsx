@@ -1,13 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { formatDate } from '@/utils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { BookCopy, CheckCircle, Clock, Sparkles, SquarePen } from 'lucide-react';
+import { SquarePen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
-import { cn } from '@/lib/utils';
 import { IUpdatingTopic, UpdateTopicModal } from '@/app/[locale]/topics/components/modals/UpdateTopicModal';
 import usePost from '@/hooks/usePost';
 import topicService, { IUpdateTopicPayload } from '@/services/topic/topic.service';
@@ -15,35 +11,31 @@ import { IUpdateTopicResponse } from '@/app/[locale]/topics/types/topic.type';
 import toastHelper from '@/utils/toast.helper';
 import { useValidateTopic } from '@/app/[locale]/topics/hooks/useTopics';
 import { useRequireTopic } from '../../context/useRequireTopic';
-
-interface StatCardProps {
-    icon: React.ReactNode;
-    value: number;
-    label: string;
-    description: string;
-    bgColorClass: string;
-    dotColorClass: string;
-}
-
-const StatCard = ({ icon, value, label, description, bgColorClass, dotColorClass }: StatCardProps) => (
-    <div className={cn('rounded-lg p-4 text-white flex flex-col justify-between h-full', bgColorClass)}>
-        <div className="flex items-center justify-between">
-            <div className={cn('w-3 h-3 rounded-full', dotColorClass)} />
-            <div className="text-2xl font-bold">{value}</div>
-        </div>
-        <div>
-            <div className="font-semibold">{label}</div>
-            <div className="text-xs opacity-80">{description}</div>
-        </div>
-    </div>
-);
+import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
+import { METHOD_LEARNING } from '@/utils/constants/method';
+import useLessonToday from '../../hooks/useLessonToday';
+import { TodayTaskKind } from '../../utils/lessonToday.utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import TodayPanel, { TodayStrip } from './TodayPanel';
+import ProgressBar from './ProgressBar';
+import LessonChat from '../chat/LessonChat';
+import { useLessonChat } from '../../context/LessonChatContext';
 
 export default function TopicOverview() {
     const tCommon = useTranslations('common');
     const tTopic = useTranslations('topic');
+    const tOverview = useTranslations('lessonOverview');
     const topicLabel = tTopic('topic');
 
     const { topic, setTopic } = useRequireTopic();
+    const { setTab, setFlashcardTab, setPendingQuizStart } = useTopicWorkspace();
+    const { state: lessonToday, reload: reloadLessonToday } = useLessonToday();
+
+    // Once a conversation starts, Today folds to one line so that the chat has the room.
+    const { state: chat } = useLessonChat();
+    const inConversation = chat.messages.length > 0 || chat.pending !== null;
+    const [isTodayExpanded, setIsTodayExpanded] = useState<boolean>(false);
+    const isTodayCollapsed = inConversation && !isTodayExpanded;
 
     const validateTopic = useValidateTopic();
     const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
@@ -74,15 +66,41 @@ export default function TopicOverview() {
         }
     }
 
+    // Start opens the tab that owns the session and begins it there: the flashcard learning view starts on mount,
+    // and the Quiz tab picks up the pending-start intent.
+    function handleStart(kind: TodayTaskKind) {
+        if (kind === 'quizDue') {
+            setPendingQuizStart('due');
+            setTab(METHOD_LEARNING.QUIZ);
+            return;
+        }
+        setFlashcardTab('learning');
+        setTab(METHOD_LEARNING.FLASHCARD);
+    }
+
+    function handleGenerateFlashcards() {
+        setFlashcardTab('browse');
+        setTab(METHOD_LEARNING.FLASHCARD);
+    }
+
+    function handleTakeQuiz() {
+        setTab(METHOD_LEARNING.QUIZ);
+    }
+
     return (
-        <div className="container mx-auto py-10 max-w-4xl space-y-8">
-            {/* --- GROUP 1: HEADER --- */}
+        <div className="container mx-auto flex min-h-full max-w-4xl flex-col gap-5 pt-8">
+            {/* --- HEADER --- */}
             <div>
-                <div className="flex items-center gap-4">
-                    <h1 className="text-2xl font-extrabold tracking-tight lg:text-4xl">{topic.name}</h1>
-                    <Button variant="ghost" size="icon" onClick={handleUpdateModalOpen}>
-                        <SquarePen className="h-6 w-6 text-muted-foreground" />
-                        <span className="sr-only">Edit Topic</span>
+                <div className="flex items-start justify-between gap-4">
+                    <h1 className="text-base font-bold leading-snug">{topic.name}</h1>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="-mt-3 size-11 shrink-0"
+                        onClick={handleUpdateModalOpen}
+                    >
+                        <SquarePen className="size-[18px] text-muted-foreground" />
+                        <span className="sr-only">{tOverview('header.editLesson')}</span>
                     </Button>
 
                     <UpdateTopicModal
@@ -94,56 +112,41 @@ export default function TopicOverview() {
                     />
                 </div>
 
-                <p className="text-lg text-muted-foreground mt-2">
-                    {topic.description || tCommon('labels.noDescription')}
-                </p>
-                <p className="text-sm text-muted-foreground mt-4">Created on {formatDate(topic.createdAt)}</p>
+                {topic.description && <p className="-mt-2 text-sm text-muted-foreground">{topic.description}</p>}
             </div>
 
-            <Separator />
+            {/* --- TODAY + PROGRESS --- */}
+            {lessonToday.status === 'loading' && <Skeleton className="h-48 w-full rounded-xl" />}
 
-            {/* --- GROUP 2: STATS OVERVIEW --- */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>Flashcard Stats</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 h-32">
-                        <StatCard
-                            icon={<Sparkles size={20} />}
-                            value={topic.flashcardCounts?.new || 0}
-                            label="New"
-                            description="Cards to learn"
-                            bgColorClass="bg-blue-500"
-                            dotColorClass="bg-blue-300"
-                        />
-                        <StatCard
-                            icon={<Clock size={20} />}
-                            value={topic.flashcardCounts?.learning || 0}
-                            label="Learning"
-                            description="Currently studying"
-                            bgColorClass="bg-red-500"
-                            dotColorClass="bg-red-300"
-                        />
-                        <StatCard
-                            icon={<CheckCircle size={20} />}
-                            value={topic.flashcardCounts?.review || 0}
-                            label="Review"
-                            description="Ready to review"
-                            bgColorClass="bg-green-500"
-                            dotColorClass="bg-green-300"
-                        />
-                        <StatCard
-                            icon={<BookCopy size={20} />}
-                            value={topic.flashcardCounts?.total || 0}
-                            label="Total"
-                            description="All cards in topic"
-                            bgColorClass="bg-gray-700 dark:bg-gray-600"
-                            dotColorClass="bg-gray-400"
-                        />
-                    </div>
-                </CardContent>
-            </Card>
+            {lessonToday.status === 'error' && (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border p-4" role="alert">
+                    <span className="text-sm text-muted-foreground">{tOverview('today.loadError')}</span>
+                    <Button variant="outline" className="h-11 px-5" onClick={reloadLessonToday}>
+                        {tOverview('today.retry')}
+                    </Button>
+                </div>
+            )}
+
+            {lessonToday.status === 'ready' && isTodayCollapsed && (
+                <TodayStrip today={lessonToday.today} onStart={handleStart} onExpand={() => setIsTodayExpanded(true)} />
+            )}
+
+            {lessonToday.status === 'ready' && !isTodayCollapsed && (
+                <>
+                    <TodayPanel
+                        today={lessonToday.today}
+                        now={lessonToday.now}
+                        onStart={handleStart}
+                        onGenerateFlashcards={handleGenerateFlashcards}
+                        onTakeQuiz={handleTakeQuiz}
+                        onCollapse={inConversation ? () => setIsTodayExpanded(false) : undefined}
+                    />
+                    <ProgressBar progress={lessonToday.progress} lastQuiz={lessonToday.lastQuiz} />
+                </>
+            )}
+
+            {/* --- CHAT --- */}
+            <LessonChat />
         </div>
     );
 }

@@ -63,8 +63,9 @@ const OnBoardingPage: React.FC = () => {
   };
 
   const steps: JSX.Element[] = [
-    <WelcomeStepCard proceed={proceed} />,
+    <WelcomeStepCard key="welcome" proceed={proceed} />,
     <TopicTagStepCard
+      key="topic-tags"
       interestedTopicTags={interestedTopicTags}
       proceed={proceed}
       goBack={goBack}
@@ -72,12 +73,14 @@ const OnBoardingPage: React.FC = () => {
       removeTopicTag={removeTopicTag}
     />,
     <StudyDurationStepCard
+      key="study-duration"
       studyDuration={studyDuration}
       proceed={proceed}
       goBack={goBack}
       setStudyDuration={setStudyDuration}
     />,
     <StudyMethodStepCard
+      key="study-methods"
       studyMethods={studyMethods}
       proceed={finishSurvey}
       goBack={goBack}
@@ -85,7 +88,7 @@ const OnBoardingPage: React.FC = () => {
       removeStudyMethod={removeStudyMethod}
     />,
 
-    <OnboardingCompleteCard />,
+    <OnboardingCompleteCard key="complete" />,
   ];
 
   if (loading) {

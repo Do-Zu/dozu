@@ -4,7 +4,6 @@ import { isNilOrEmpty } from '@/utils';
 
 // Default configuration if no specific pattern matches.
 export const defaultLayoutSettings = {
-    isDisplayHeader: true,
     isDisplayFooter: true,
     isDisplaySidebar: true,
     isDisplaySidebarInset: true,
@@ -39,7 +38,6 @@ export function convertPatternToRegex(pattern: string): RegExp {
  * @returns The applicable layout settings.
  */
 export function getLayoutSettings(pathname: string | null): {
-    isDisplayHeader: boolean;
     isDisplayFooter: boolean;
     isDisplaySidebar: boolean;
     isDisplaySidebarInset: boolean;
@@ -54,7 +52,6 @@ export function getLayoutSettings(pathname: string | null): {
 
         if (pattern.test(pathname)) {
             return {
-                isDisplayHeader: config.isDisplayHeader ?? defaultLayoutSettings.isDisplayHeader,
                 isDisplayFooter: config.isDisplayFooter ?? defaultLayoutSettings.isDisplayFooter,
                 isDisplaySidebar: config.isDisplaySidebar ?? defaultLayoutSettings.isDisplaySidebar,
                 isDisplaySidebarInset: config.isDisplaySidebarInset ?? defaultLayoutSettings.isDisplaySidebarInset,

@@ -2,11 +2,10 @@
 
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
-import { TriangleAlert } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ProviderPreset } from '@/constants/providerPresets';
+import PresetNotes from './PresetNotes';
 
 interface ApiKeyFormProps {
     preset: ProviderPreset;
@@ -21,15 +20,9 @@ const ApiKeyForm = ({ preset, apiKey, onApiKeyChange, disabled = false }: ApiKey
     const apiKeyId = useId();
 
     return (
-        <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{t(preset.docsHintKey)}</p>
-            {preset.warningKey && (
-                <Alert>
-                    <TriangleAlert className="size-4" aria-hidden="true" />
-                    <AlertDescription>{t(preset.warningKey)}</AlertDescription>
-                </Alert>
-            )}
-            <div className="space-y-2">
+        <div className="space-y-3.5">
+            <PresetNotes preset={preset} />
+            <div className="space-y-1.5">
                 <Label htmlFor={apiKeyId}>{t('add.apiKey')}</Label>
                 <Input
                     id={apiKeyId}

@@ -66,12 +66,15 @@ const SettingsField = ({
 
 function AnkiSettingsPage() {
     const params = useParams();
-    let { topicId } = params as { topicId: string | number };
-    topicId = Number(topicId);
+    const topicId = Number((params as { topicId: string | number }).topicId);
     if (isNaN(topicId)) {
         return <div>No topic id is provided</div>;
     }
+    // the hooks live in a component of their own, so that none of them comes after the early return above
+    return <AnkiSettings topicId={topicId} />;
+}
 
+function AnkiSettings({ topicId }: { topicId: number }) {
     const tCommon = useTranslations('common');
 
     const {

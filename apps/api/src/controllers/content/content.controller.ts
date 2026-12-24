@@ -1,6 +1,3 @@
-import { Request, Response } from 'express';
-import { contentService } from '@/services/content/content.service';
-import { SuccessResponse } from '@/core/success';
 
 /**
  * Controller class for Content functionality

@@ -22,7 +22,7 @@ export default abstract class SuperMemo<QualityResponse> {
 
     abstract calc() : ISuperMemo2;
 
-    static getNextReview(lastReviewed: Date | string, reviewInterval: number) : string {
+    static getNextReview(_lastReviewed: Date | string, _reviewInterval: number) : string {
         throw new Error('getNextReview() must be implemented by the implementation class');
     };
 }

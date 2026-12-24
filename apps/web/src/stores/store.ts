@@ -1,5 +1,4 @@
 import { configureStore } from '@reduxjs/toolkit';
-import authSlice from './features/auth/authSlice';
 import selectedNodeSlice from './features/mindmap/selectedNodeSlice';
 import inputSetSlice from './features/inputSet/inputSetSlice';
 import pomodoroSlice from './features/pomodoro/pomodoroSlice';
@@ -9,8 +8,6 @@ import packageSlice from './features/package/packageSlice';
 export const makeStore = () => {
     return configureStore({
         reducer: {
-            auth: authSlice,
-
             selectedNodeSlice: selectedNodeSlice,
 
             isEditingMindmapSlice: isEditingMindmapSlice,

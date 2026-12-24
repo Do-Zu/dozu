@@ -1,7 +1,7 @@
 import db from '@/libs/drizzleClient.lib';
 import { demoTable } from '@/models';
 
-export const handleRepositoryDemo = async (param: any) => {
+export const handleRepositoryDemo = async (_param: any) => {
   // query the database or perform some operations
   // to get the data based on the param
   const data = await db.select().from(demoTable);

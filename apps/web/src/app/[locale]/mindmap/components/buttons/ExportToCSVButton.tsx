@@ -44,7 +44,7 @@ const ExportToCSVButton = ({ isPanelExpanded }: ExportToCSVButtonProps) => {
             }
             return outerLeafs;
         };
-        outerLeafs = findOuterLeafs({ nodes, edges, outerLeafs, currNodeId: originNode?.data.nodeId! });
+        outerLeafs = findOuterLeafs({ nodes, edges, outerLeafs, currNodeId: originNode?.data.nodeId as string });
         const retracePaths = ({ edges, outerLeafs }: RetracePathsParams) => {
             let pathArrays: string[][] = [];
             for (let leaf of outerLeafs) {

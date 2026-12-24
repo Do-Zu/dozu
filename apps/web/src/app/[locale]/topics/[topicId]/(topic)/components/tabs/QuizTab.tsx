@@ -1,7 +1,9 @@
 'use client';
 
 import { LayoutGrid, History as HistoryIcon, Edit as EditIcon, HeartPulse } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
+import { useTranslations } from 'next-intl';
+import { FitTabsList, FitTabTrigger } from '../ui/FitTabs';
 import { useMemo, useEffect } from 'react';
 
 import { QuizWorkspaceProvider, useQuizWorkspace } from '../quiz/context/QuizWorkspaceContext';
@@ -20,6 +22,7 @@ function QuizTabContent() {
     const availableQuizTabs: QuizMode[] = useMemo(() => ['generate', 'history', 'edit', 'healthy'], []);
 
     const { quizMode, setQuizMode, doingMode } = useQuizWorkspace();
+    const t = useTranslations('topic.workspace.quizTabs');
 
     useEffect(() => {
         if (!availableQuizTabs.includes(quizMode)) {
@@ -42,42 +45,48 @@ function QuizTabContent() {
     return (
         <div className="relative w-full h-full flex flex-col min-h-0">
             {/* TABS */}
-            <Tabs value={quizMode} onValueChange={handleModeChange} className="w-full flex justify-center mb-4">
-                <TabsList
-                    className="w-[70%] rounded-2xl p-1"
-                    style={{
-                        display: 'grid',
-                        gridTemplateColumns: `repeat(${availableQuizTabs.length}, minmax(0, 1fr))`,
-                    }}
-                >
+            <Tabs
+                value={quizMode}
+                onValueChange={handleModeChange}
+                className="mb-4 flex w-full justify-center [container-type:inline-size]"
+            >
+                <FitTabsList className="w-full rounded-2xl p-1 [@container(min-width:760px)]:w-[70%]">
                     {availableQuizTabs.includes('generate') && (
-                        <TabsTrigger value="generate" className="flex items-center justify-center gap-2 rounded-2xl">
-                            <LayoutGrid className="h-4 w-4" />
-                            <span>Generate Quiz</span>
-                        </TabsTrigger>
+                        <FitTabTrigger
+                            value="generate"
+                            label={t('generate')}
+                            icon={<LayoutGrid className="size-4" />}
+                            active={quizMode === 'generate'}
+                        />
                     )}
 
                     {availableQuizTabs.includes('history') && (
-                        <TabsTrigger value="history" className="flex items-center justify-center gap-2 rounded-2xl">
-                            <HistoryIcon className="h-4 w-4" />
-                            <span>History</span>
-                        </TabsTrigger>
+                        <FitTabTrigger
+                            value="history"
+                            label={t('history')}
+                            icon={<HistoryIcon className="size-4" />}
+                            active={quizMode === 'history'}
+                        />
                     )}
 
                     {availableQuizTabs.includes('edit') && (
-                        <TabsTrigger value="edit" className="flex items-center justify-center gap-2 rounded-2xl">
-                            <EditIcon className="h-4 w-4" />
-                            <span>Edit Questions</span>
-                        </TabsTrigger>
+                        <FitTabTrigger
+                            value="edit"
+                            label={t('edit')}
+                            icon={<EditIcon className="size-4" />}
+                            active={quizMode === 'edit'}
+                        />
                     )}
 
                     {availableQuizTabs.includes('healthy') && (
-                        <TabsTrigger value="healthy" className="flex items-center justify-center gap-2 rounded-2xl">
-                            <HeartPulse className="h-4 w-4" />
-                            <span>Health</span>
-                        </TabsTrigger>
+                        <FitTabTrigger
+                            value="healthy"
+                            label={t('healthy')}
+                            icon={<HeartPulse className="size-4" />}
+                            active={quizMode === 'healthy'}
+                        />
                     )}
-                </TabsList>
+                </FitTabsList>
             </Tabs>
 
             {/* CONTENT */}

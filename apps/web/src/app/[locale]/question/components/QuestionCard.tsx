@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { IQuestion } from '@/app/[locale]/question/types/question.type';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -20,7 +21,13 @@ export interface QuestionCardProps {
     allQuestions: IQuestion[];
 }
 
-const QUESTION_TYPES = ['Multiple Choice', 'True or False', 'Free Response', 'Fill in the blank'] as const;
+// The values are what gets saved; the label keys are what is shown.
+const QUESTION_TYPES = [
+    { value: 'Multiple Choice', labelKey: 'multipleChoice' },
+    { value: 'True or False', labelKey: 'trueOrFalse' },
+    { value: 'Free Response', labelKey: 'freeResponse' },
+    { value: 'Fill in the blank', labelKey: 'fillInTheBlank' },
+] as const;
 
 const QuestionCard: React.FC<QuestionCardProps> = ({
     question,
@@ -33,6 +40,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
     onDelete,
     allQuestions,
 }) => {
+    const t = useTranslations('quiz.editor');
     const isSingleAnswer = question.questionType === 'Free Response' || question.questionType === 'Fill in the blank';
 
     const [duplicateIndexes, setDuplicateIndexes] = useState<number[]>([]);
@@ -83,22 +91,22 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
             <div className="mb-3 flex items-center justify-between">
                 {/* Question type */}
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">Question type</span>
+                    <span className="text-xs font-medium text-muted-foreground">{t('questionType')}</span>
                     <Select
                         value={question.questionType ?? 'Multiple Choice'}
                         onValueChange={(value) => onChangeQuestionType?.(index, value)}
                     >
                         <SelectTrigger className="h-8 w-[150px] rounded-3xl text-xs">
-                            <SelectValue placeholder="Select type" />
+                            <SelectValue placeholder={t('selectType')} />
                         </SelectTrigger>
                         <SelectContent>
-                            {QUESTION_TYPES.map((type) => (
+                            {QUESTION_TYPES.map(({ value, labelKey }) => (
                                 <SelectItem
                                     className="border-border text-sm hover:cursor-pointer hover:bg-muted"
-                                    key={type}
-                                    value={type}
+                                    key={value}
+                                    value={value}
                                 >
-                                    {type}
+                                    {t(`questionTypes.${labelKey}`)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -115,7 +123,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
 
             {/* QUESTION TEXT */}
             <Textarea
-                placeholder="Question Text"
+                placeholder={t('questionText')}
                 value={question.questionText}
                 onChange={(e) => onChangeText(index, e.target.value)}
                 className={isDuplicateQuestion ? 'border-red-500 focus-visible:ring-red-500' : ''}
@@ -128,7 +136,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
                     <Input
                         value={question.choices[0] ?? ''}
                         placeholder={
-                            question.questionType === 'Fill in the blank' ? 'Correct word / phrase' : 'Suggested answer'
+                            question.questionType === 'Fill in the blank' ? t('correctAnswer') : t('suggestedAnswer')
                         }
                         onChange={(e) => {
                             onChangeSingleAnswer?.(index, e.target.value);
@@ -148,7 +156,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
                                 />
                                 <Input
                                     value={choice}
-                                    placeholder={`Choice ${i + 1}`}
+                                    placeholder={t('choice', { number: i + 1 })}
                                     onChange={(e) => onChangeChoice(index, i, e.target.value)}
                                     className={isDuplicateChoice ? 'border-red-500 focus-visible:ring-red-500' : ''}
                                 />

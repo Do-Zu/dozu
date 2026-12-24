@@ -4,6 +4,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Modal } from '@/components/modal/Modal';
 import { Dispatch, SetStateAction, useMemo } from 'react';
 import { ILocalFlashcard } from './edit/FlashcardsEdit';
+import { useTranslations } from 'next-intl';
 
 interface Props {
     isOpen: boolean;
@@ -12,6 +13,8 @@ interface Props {
 }
 
 export default function FlashcardDetailsModal({ isOpen, setIsOpen, flashcard }: Props) {
+    const t = useTranslations('flashcard.details');
+    const tCommon = useTranslations('flashcard.common');
     const { front, back, imageUrl, image } = flashcard;
     const currentImage = useMemo(() => {
         if (image?.type === 'unsplash') return image.data.url;
@@ -23,24 +26,20 @@ export default function FlashcardDetailsModal({ isOpen, setIsOpen, flashcard }: 
         <Modal
             isOpen={isOpen}
             setIsOpen={setIsOpen}
-            title="Flashcard Details"
+            title={t('title')}
             body={
                 <div className="flex flex-col space-y-4 max-h-[80vh] w-full">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-xl">Image</CardTitle>
+                            <CardTitle className="text-xl">{t('image')}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="inline-block rounded-lg overflow-hidden border max-w-full">
                                 {currentImage ? (
-                                    <img
-                                        src={currentImage}
-                                        alt="Flashcard image detail"
-                                        className="max-w-full h-auto"
-                                    />
+                                    <img src={currentImage} alt={t('imageAlt')} className="max-w-full h-auto" />
                                 ) : (
                                     <div className="flex items-center justify-center bg-muted text-muted-foreground w-48 h-32">
-                                        No image yet
+                                        {t('noImage')}
                                     </div>
                                 )}
                             </div>
@@ -51,7 +50,7 @@ export default function FlashcardDetailsModal({ isOpen, setIsOpen, flashcard }: 
 
                     <Card>
                         <CardHeader className="px-3 py-2">
-                            <CardTitle className="text-lg font-semibold">Term</CardTitle>
+                            <CardTitle className="text-lg font-semibold">{tCommon('front')}</CardTitle>
                         </CardHeader>
                         <CardContent className="p-0">
                             <ScrollArea className="h-[150px] w-full rounded-b-lg border-t p-4 bg-secondary/5">
@@ -64,7 +63,7 @@ export default function FlashcardDetailsModal({ isOpen, setIsOpen, flashcard }: 
 
                     <Card>
                         <CardHeader className="px-3 py-2">
-                            <CardTitle className="text-lg font-semibold">Definition</CardTitle>
+                            <CardTitle className="text-lg font-semibold">{tCommon('back')}</CardTitle>
                         </CardHeader>
                         <CardContent className="p-0">
                             <ScrollArea className="h-[150px] w-full rounded-b-lg border-t p-4 bg-secondary/5">

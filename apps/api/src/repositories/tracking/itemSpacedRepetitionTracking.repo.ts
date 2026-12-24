@@ -1,7 +1,7 @@
 import db, { Transaction } from '@/libs/drizzleClient.lib';
 import { IItemType, itemSpacedRepetitionTrackingTable } from '@/models';
 import { ICreateTrackingRecord } from '@/types/tracking/itemSpacedRepetitionTracking.type';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 class ItemSpacedRepetitionTrackingRepo {
     public async initializeTrackingRecords(data: ICreateTrackingRecord[], tx?: Transaction): Promise<void> {
@@ -35,22 +35,6 @@ class ItemSpacedRepetitionTrackingRepo {
         await executor
             .delete(itemSpacedRepetitionTrackingTable)
             .where(eq(itemSpacedRepetitionTrackingTable.topicId, topicId));
-    }
-
-    public async deleteTrackingRecordsByTopicsAndUser(
-        { topicIds, userId }: { topicIds: number[]; userId: number },
-        tx?: Transaction
-    ) {
-        if (topicIds.length === 0) return;
-        const executor = tx ?? db;
-        await executor
-            .delete(itemSpacedRepetitionTrackingTable)
-            .where(
-                and(
-                    inArray(itemSpacedRepetitionTrackingTable.topicId, topicIds),
-                    eq(itemSpacedRepetitionTrackingTable.userId, userId)
-                )
-            );
     }
 }
 

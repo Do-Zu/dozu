@@ -30,11 +30,17 @@ const maxAbs = (a: ArrayLike<number>, b: ArrayLike<number>) => {
     for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i]));
     return m;
 };
-/** The prototype measured min cosine 0.99999992 and max |delta| 6e-8 against these vectors. */
+/**
+ * The prototype measured min cosine 0.99999992 and max |delta| 6e-8 against these vectors on the developer's machine.
+ * The model is int8-quantized, and ONNX Runtime picks its integer matrix kernels from the CPU's instruction sets, so
+ * another CPU rounds differently: GitHub's Windows runner measured cosine 0.9999995 and max |delta| 6.5e-5. The limits
+ * allow that and still fail for anything that changes the meaning of a vector (a wrong token id, a wrong model, a
+ * wrong normalization all move the cosine by far more than 1e-5).
+ */
 const expectSameVector = (actual: ArrayLike<number>, expected: number[]) => {
     expect(actual.length).toBe(EMBEDDING_MODEL.dimensions);
-    expect(dot(actual, expected)).toBeGreaterThan(0.9999999);
-    expect(maxAbs(actual, expected)).toBeLessThan(1e-6);
+    expect(dot(actual, expected)).toBeGreaterThan(0.99999);
+    expect(maxAbs(actual, expected)).toBeLessThan(1e-3);
 };
 const isVietnamese = (text: string) => text.normalize('NFD') !== text;
 

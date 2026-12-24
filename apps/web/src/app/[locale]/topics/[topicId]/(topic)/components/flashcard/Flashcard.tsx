@@ -3,6 +3,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import Reference from '../reference/Reference';
 
 interface FlashcardProps {
@@ -26,6 +27,7 @@ export default function Flashcard({
     className,
     topRightActions,
 }: FlashcardProps) {
+    const t = useTranslations('flashcard.common');
     return (
         <div
             className={cn('relative w-[70%] h-[70%] perspective cursor-pointer select-none', className)}
@@ -51,7 +53,12 @@ export default function Flashcard({
                         <div className="flex flex-col items-center justify-center min-h-full gap-4 text-center">
                             {imageUrl && (
                                 <div className="relative w-full max-h-[250px] min-h-[150px] shrink-0">
-                                    <Image src={imageUrl} alt="Flashcard image" fill className="object-contain" />
+                                    <Image
+                                        src={imageUrl}
+                                        alt={t('flashcardImageAlt')}
+                                        fill
+                                        className="object-contain"
+                                    />
                                 </div>
                             )}
                             <div className="text-lg whitespace-pre-wrap break-words w-full">{back}</div>

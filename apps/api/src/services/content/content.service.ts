@@ -1,5 +1,4 @@
 
-import { contentRepo } from '@/repositories/content/content.repo';
 
 
 /**

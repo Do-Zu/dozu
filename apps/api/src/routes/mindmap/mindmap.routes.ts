@@ -3,13 +3,11 @@ import { registerRoute } from '../register.routes';
 import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
 import { authMiddleware } from '@/middleware/auth.middleware';
 import {
-    addFlashcardsToNodeController,
     deleteMindmapController,
     getAllChildrenOfANodeController,
     getAllNodesOfMindmapController,
     getFlashcardsOfNodeController,
     getProgressOfNodeController,
-    getSingularNodeController,
     getTopicMindmapController,
     saveTopicMindmapController,
     updateFlashcardLinksController,

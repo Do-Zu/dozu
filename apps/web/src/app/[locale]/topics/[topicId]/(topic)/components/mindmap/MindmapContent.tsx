@@ -36,6 +36,7 @@ import MindmapGenerate from './components/MindmapGenerate';
 import RoadmapButtonPanel from '@/app/[locale]/mindmap/components/RoadmapButtonPanel';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import Roadmap from './components/Roadmap';
+import { IGeneratedMindmapReply } from '@/app/[locale]/mindmap/utils/validateMindmapReply';
 
 //set react flow to use custom nodes & edges
 const nodeTypes = {
@@ -225,7 +226,7 @@ const MindmapContent = () => {
     const { resolvedTheme } = useTheme();
     const colorMode = resolvedTheme as ColorMode;
 
-    async function onGenerateSuccess(data: any) {
+    async function onGenerateSuccess(data: IGeneratedMindmapReply) {
         const updatedMindmapData = getUpdatedMindmapData(data.nodes, data.edges);
         const layoutedMindmapData = await getLayoutedElements(
             updatedMindmapData.nodes,
@@ -343,6 +344,7 @@ const MindmapContent = () => {
                                                 setIsGenerating(true);
                                             }}
                                             onSuccess={onGenerateSuccess}
+                                            onFinally={() => setIsGenerating(false)}
                                         />
                                     </div>
                                 </div>

@@ -3,18 +3,31 @@
 import { Textarea } from '@/components/ui/textarea';
 import React, { ChangeEvent, Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 
-import { Edit, FileSearch, ImagePlus, Import, Plus, RefreshCw, Save, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import {
+    Edit,
+    FileSearch,
+    ImagePlus,
+    Import,
+    Plus,
+    RefreshCw,
+    Save,
+    Sparkles,
+    Square,
+    Trash2,
+    Undo2,
+    X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
 import usePost from '@/hooks/usePost';
 import flashcardService from '@/services/flashcard/flashcard.service';
 import toastHelper from '@/utils/toast.helper';
-import { useGenerateFromExisting } from '@/app/[locale]/generate/hooks/useGenerateFromExisting';
+import { useRegenerateFromExisting } from '@/hooks/generate/useRegenerateFromExisting';
 import { buildContentFromFlashcardsForQuiz } from '@/app/[locale]/question/utils/buildGenPayload';
-import ContentGenerationPreview from '@/app/[locale]/generate/components/ContentGenerationPreview';
-import { useContentGeneration } from '@/app/[locale]/generate/hooks/useContentGeneration';
-import { CONTENT_TYPE_GENERATE } from '@/app/[locale]/generate/types';
+import ContentGenerationPreview from '@/components/generative/ContentGenerationPreview';
+import { useContentGeneration } from '@/hooks/generate/useContentGeneration';
+import { CONTENT_TYPE_GENERATE } from '@/types/generate';
 import { handleConvertToQuestionsSubmitted } from '@/app/[locale]/question/utils/handleConvertToQuestionsSubmitted';
 import { postRequest } from '@/api/api';
 import {
@@ -93,10 +106,11 @@ export default function FlashcardsEdit({
     const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
     const [isAddImageModalOpen, setIsAddImageModalOpen] = useState<boolean>(false); // add image modal
     const [selectingFlashcard, setSelectingFlashcard] = useState<ILocalFlashcard | null>();
-    const { regenerate, previewOpen, setPreviewOpen, sseData, sseStatus, loading } = useGenerateFromExisting();
+    const tStream = useTranslations('generate.stream');
+    const { previewOpen, setPreviewOpen, generated, status, isGenerating, stop } = useRegenerateFromExisting();
     const { contentType, dataGenerated, setDataGenerated, isContentReady } = useContentGeneration({
-        sseData,
-        sseStatus,
+        sseData: generated,
+        sseStatus: status,
     });
 
     const { topic } = useRequireTopic();
@@ -229,7 +243,7 @@ export default function FlashcardsEdit({
             url: image.url.small,
             downloadLocation: image.links.download_location,
         };
-        toastHelper.showSuccessMessage('Insert image into card successfully');
+        toastHelper.showSuccessMessage(tFlashcardEdit('imageInserted'));
         setEditingFlashcards((prev) => {
             return prev.map((editingFlashcard) => {
                 return editingFlashcard.id === flashcard.id
@@ -276,18 +290,18 @@ export default function FlashcardsEdit({
     const handleSaveGeneratedToThisTopic = async () => {
         if (!topic) return;
         if (!dataGenerated) {
-            toast({ description: 'No data to save', variant: 'destructive' });
+            toast({ description: tFlashcardEdit('noDataToSave'), variant: 'destructive' });
             return;
         }
 
         if (contentType === CONTENT_TYPE_GENERATE.QUIZ) {
             const batchQuestions = handleConvertToQuestionsSubmitted(dataGenerated as any);
             if (!batchQuestions) {
-                toast({ description: 'There are no valid questions to save.', variant: 'destructive' });
+                toast({ description: tFlashcardEdit('noValidQuestions'), variant: 'destructive' });
                 return;
             }
             await postRequest(`/questions/batch?topicId=${topic.topicId}`, batchQuestions);
-            toast({ description: 'Saved Questions to topic', variant: 'default' });
+            toast({ description: tFlashcardEdit('savedQuestions'), variant: 'default' });
         }
     };
 
@@ -298,15 +312,13 @@ export default function FlashcardsEdit({
         return (
             <div className="min-h-screen bg-muted px-16 py-7">
                 <ContentGenerationPreview
-                    shouldCreateTopic={false}
-                    sseData={sseData}
+                    sseData={generated}
                     dataGenerated={dataGenerated}
                     setDataGenerated={setDataGenerated}
-                    onSave={handleSaveGeneratedToThisTopic}
                 />
                 <div className="mt-4 flex gap-3">
                     <Button onClick={handleSaveGeneratedToThisTopic} disabled={!canSaveGenerated}>
-                        Save to this topic
+                        {tFlashcardEdit('saveToTopic')}
                     </Button>
                     <Button
                         variant="outline"
@@ -315,7 +327,7 @@ export default function FlashcardsEdit({
                             setDataGenerated(null);
                         }}
                     >
-                        Close
+                        {tFlashcardEdit('close')}
                     </Button>
                 </div>
             </div>
@@ -400,7 +412,7 @@ export default function FlashcardsEdit({
                                             className="font-semibold text-muted-foreground hover:text-primary"
                                         >
                                             <Undo2 size={16} className="mr-2" />
-                                            Undo
+                                            {tFlashcardEdit('undo')}
                                         </Button>
                                     </div>
                                 );
@@ -418,10 +430,14 @@ export default function FlashcardsEdit({
                                             </span>
                                             {flashcard.serverInfo?.isUpdated &&
                                             flashcardEditUtils.isFlashcardEditing(flashcards, flashcard) ? (
-                                                <span className="text-sm text-muted-foreground">(editing)</span>
+                                                <span className="text-sm text-muted-foreground">
+                                                    {tFlashcardEdit('editing')}
+                                                </span>
                                             ) : null}
                                             {flashcardEditUtils.isFlashcardNew(flashcard) ? (
-                                                <span className="text-sm text-muted-foreground">(new)</span>
+                                                <span className="text-sm text-muted-foreground">
+                                                    {tFlashcardEdit('new')}
+                                                </span>
                                             ) : null}
                                         </div>
                                         <div className="flex items-center gap-4">
@@ -511,7 +527,7 @@ export default function FlashcardsEdit({
                                 className="w-full border-2 border-dashed py-6 font-semibold text-muted-foreground hover:border-solid hover:border-primary hover:text-primary"
                             >
                                 <Plus size={16} className="mr-2" />
-                                Add below
+                                {tFlashcardEdit('addBelow')}
                             </Button>
                         </div>
                     </div>
@@ -542,11 +558,15 @@ export default function FlashcardsEdit({
                 />
             ) : null}
 
-            {loading && (
+            {isGenerating && (
                 <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/30 backdrop-blur-sm">
                     <div className="flex flex-col items-center rounded-xl bg-white px-6 py-5 shadow-lg">
                         <div className="mb-3 size-6 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
-                        <p className="font-medium text-gray-800">Generating quiz...</p>
+                        <p className="font-medium text-gray-800">{tFlashcardEdit('generatingQuiz')}</p>
+                        <Button variant="outline" className="mt-3" onClick={stop}>
+                            <Square className="mr-2 size-4" />
+                            {tStream('stop')}
+                        </Button>
                     </div>
                 </div>
             )}

@@ -1,4 +1,3 @@
-import { Request } from 'express';
 import type { NotificationSettings, PrivacySettings } from '@/models/user.model';
 
 // Extend Express Request to include user

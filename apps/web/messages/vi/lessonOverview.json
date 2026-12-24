@@ -1,0 +1,105 @@
+{
+    "lessonOverview": {
+        "header": {
+            "editLesson": "Sửa bài học"
+        },
+        "today": {
+            "title": "Hôm nay",
+            "toDo": "Còn {count} việc",
+            "allCaughtUp": "Đã hoàn thành hết",
+            "nothingDue": "Chưa có gì đến hạn",
+            "nextReview": "Lần ôn tiếp theo {when}",
+            "whenToday": "hôm nay",
+            "whenTomorrow": "ngày mai",
+            "whenDate": "vào {date}",
+            "laterToday": "Còn {count} mục nữa trong hôm nay",
+            "start": "Bắt đầu",
+            "done": "Xong",
+            "optional": "Tùy chọn",
+            "overdue": "{count} quá hạn",
+            "tasks": {
+                "reviewFlashcards": "Ôn {count, plural, other {# thẻ ghi nhớ}}",
+                "answerQuiz": "Trả lời {count, plural, other {# câu hỏi quiz}}",
+                "learnNew": "Học {count, plural, other {# thẻ mới}}",
+                "flashcardsDone": "Ôn thẻ ghi nhớ",
+                "quizDone": "Câu hỏi quiz",
+                "newCardsNone": "Thẻ mới"
+            },
+            "empty": {
+                "title": "Bắt đầu bài học này",
+                "description": "Tạo thẻ hoặc làm quiz để có những việc đầu tiên.",
+                "generateFlashcards": "Tạo thẻ ghi nhớ",
+                "takeQuiz": "Làm quiz"
+            },
+            "loadError": "Không tải được việc cần làm hôm nay.",
+            "retry": "Thử lại",
+            "collapsed": "Hôm nay: {summary}",
+            "expand": "Xem việc hôm nay",
+            "collapse": "Ẩn việc hôm nay"
+        },
+        "progress": {
+            "label": "Tiến độ thẻ ghi nhớ",
+            "reviewed": "{count} đã ôn",
+            "due": "{count} đến hạn",
+            "notStarted": "{count} chưa học",
+            "lastQuiz": "Quiz gần nhất {correct}/{total}"
+        },
+        "quizStart": {
+            "name": "Câu hỏi đến hạn - {time}",
+            "description": "Các câu hỏi đến hạn ôn ({count}).",
+            "noneDue": "Hiện chưa có câu hỏi nào đến hạn.",
+            "failed": "Không thể bắt đầu quiz."
+        },
+        "chat": {
+            "title": "Hỏi về bài học này",
+            "you": "Bạn",
+            "assistant": "Trợ lý",
+            "clear": "Xóa",
+            "clearFailed": "Không xóa được cuộc trò chuyện.",
+            "loading": "Đang tải cuộc trò chuyện",
+            "loadError": "Không tải được phần trò chuyện.",
+            "retry": "Thử lại",
+            "unavailable": "Chưa hỗ trợ trò chuyện cho loại bài học này.",
+            "placeholder": "Hỏi về bài học này…",
+            "send": "Gửi",
+            "stop": "Dừng",
+            "thinking": "Đang đọc bài học…",
+            "prompts": {
+                "summarize": {
+                    "label": "Tóm tắt",
+                    "question": "Tóm tắt bài học này."
+                },
+                "explain": {
+                    "label": "Giải thích đơn giản",
+                    "question": "Giải thích bài học này bằng lời lẽ đơn giản."
+                },
+                "testMe": {
+                    "label": "Kiểm tra tôi",
+                    "question": "Hãy kiểm tra tôi về bài học này."
+                }
+            },
+            "general": "Kiến thức chung, không lấy từ bài học",
+            "sharedTime": "Câu hỏi được gửi kèm vị trí video {time}",
+            "sharedPage": "Câu hỏi được gửi kèm trang {page}",
+            "seek": "Phát video từ {time}",
+            "goToPage": "Đến trang {page}",
+            "page": "tr. {page}",
+            "model": {
+                "chip": "Mô hình: {provider} {model}. Đổi mô hình",
+                "choose": "Chọn mô hình",
+                "selected": "Đang chọn",
+                "search": "Tìm mô hình…",
+                "loading": "Đang tải danh sách mô hình…",
+                "empty": "Không tìm thấy mô hình",
+                "manage": "Thêm hoặc quản lý nhà cung cấp",
+                "shared": "Cũng dùng cho thẻ ghi nhớ, quiz và sơ đồ tư duy",
+                "loadError": "Không tải được danh sách mô hình.",
+                "saveError": "Không đổi được mô hình: {message}"
+            },
+            "connect": {
+                "message": "Kết nối một nhà cung cấp AI để trò chuyện về bài học này.",
+                "action": "Kết nối nhà cung cấp"
+            }
+        }
+    }
+}

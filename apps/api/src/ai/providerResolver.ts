@@ -1,4 +1,5 @@
 import { BadRequest, ServiceUnavailable } from '@/core/error';
+import { withStreamErrorCode } from './errors';
 import { createLanguageModel, defaultCapabilities } from './languageModel';
 import { listProviderModels } from './providerModels';
 import type { ConnectionWithModels, ModelSelection, ProviderConnection, ProviderResolver, ResolvedModel } from './types';
@@ -15,7 +16,7 @@ export function createEmptyProviderResolver(): ProviderResolver {
         },
 
         async resolve(): Promise<ResolvedModel> {
-            throw new ServiceUnavailable('No AI provider is set up yet');
+            throw withStreamErrorCode(new ServiceUnavailable('No AI provider is set up yet'), 'no_provider');
         },
     };
 }
@@ -30,7 +31,7 @@ export function createStaticProviderResolver(connection: ProviderConnection, mod
 
         async resolve(selection?: ModelSelection): Promise<ResolvedModel> {
             if (selection && selection.connectionId !== connection.id) {
-                throw new BadRequest(`Unknown connection "${selection.connectionId}"`);
+                throw withStreamErrorCode(new BadRequest(`Unknown connection "${selection.connectionId}"`), 'no_provider');
             }
             const chosen = selection?.modelId ?? modelId;
             return {

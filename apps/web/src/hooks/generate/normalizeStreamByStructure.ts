@@ -35,6 +35,28 @@ export interface NormalizedLLMResponse<T = string> {
 export type ItemExtractor<T> = (rawItem: string, index: number) => T | null | undefined;
 
 /**
+ * Removes the markdown code fence a model may wrap JSON in (```json ... ```), so the JSON can be parsed. The Local
+ * Service accepts fenced replies, so the web has to as well. Works on a partial reply too: the opening fence is
+ * dropped as soon as it has arrived, and the closing one only if it is there. Text without a fence is only trimmed.
+ */
+export function stripCodeFences(text: string): string {
+    return text
+        .trim()
+        .replace(/^```[\w-]*[ \t]*\r?\n?/, '')
+        .replace(/\r?\n?```$/, '')
+        .trim();
+}
+
+/**
+ * The complete items of a (maybe partial) JSON array reply: the objects whose closing brace has arrived. Used to keep
+ * what a stopped or failed generation already produced. Empty when the reply is not an array or has none yet.
+ */
+export function extractCompleteItems(reply: string): Record<string, unknown>[] {
+    const text = stripCodeFences(reply);
+    return text.startsWith('[') ? extractCompleteObjectsFromStream(text) : [];
+}
+
+/**
  * Normalizes raw LLM output into a list of strings.
  * Use `normalizeAndExtract` for type-safe structured extraction.
  */
@@ -92,7 +114,7 @@ export function normalizeAndExtract<T>(input: unknown, extractor: ItemExtractor<
 
     // Handle JSON string (complete or streaming/partial)
     if (typeof input === 'string') {
-        const trimmed = input.trim();
+        const trimmed = stripCodeFences(input);
 
         // Try complete JSON array first
         if (looksLikeJsonArray(trimmed)) {

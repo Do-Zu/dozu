@@ -38,9 +38,6 @@ const MindmapButtonsPanel = () => {
         onEdgesChange,
         isSaving,
         saveMindmap,
-        sseData,
-        sseStatus,
-        isProcessingRegisterGenerate,
     } = useMindMapContext();
 
     const { fitView } = useReactFlow();

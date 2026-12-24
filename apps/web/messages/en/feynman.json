@@ -22,6 +22,7 @@
         "reviewing": "Review…",
         "writeReviewSteps": "Write → Review",
         "loadingGenerate": "Generating questions & hints…",
+        "stopped": "Generation stopped. You can generate again.",
         "remarkableJargon": "Complex words are underlined. Select text to mark it as jargon with a chosen underline color.",
         "removeMark": "Remove remark",
         "slogan": "The system will analyze and suggest complex words or specialized terms that need your explanation.",

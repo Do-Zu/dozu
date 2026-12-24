@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, ipcMain, net, protocol, safeStorage, session, shell, utilityProcess } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, safeStorage, session, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -7,6 +7,7 @@ import { platformFor } from './platform';
 import { APP_ORIGIN, contentSecurityPolicy, createAppResolver, parseByteRange } from './protocol/app-protocol';
 import { handleSecretRequest } from './secrets/secret-channel';
 import { createSecretVault } from './secrets/secret-vault';
+import { resolveCopilotRuntimePath } from './service/copilot-runtime';
 import { SIGN_IN_PROVIDERS } from './signin';
 import { createSignInController } from './signin/signin-controller';
 import { registerSignInIpc } from './signin/signin-ipc';
@@ -16,8 +17,10 @@ import { LocaleStore } from './settings/locale-store';
 import { SidecarSupervisor } from './supervisor/sidecar-supervisor';
 import { SidecarInfo, SidecarStoppedError } from './supervisor/types';
 import { errorPage, startingPage } from './window/error-page';
+import { createLeaveGuard } from './window/leave-guard';
 import { launchConfigFor } from './window/launch-config';
 import { isAllowedNavigation } from './window/navigation';
+import { withAppReferer, YOUTUBE_EMBED_URLS } from './window/youtube-referer';
 
 const LOCALES = ['en', 'vi'] as const;
 const DEFAULT_LOCALE = 'en';
@@ -61,7 +64,9 @@ if (!gotLock) {
 
 let supervisor: SidecarSupervisor | null = null;
 let win: BrowserWindow | null = null;
-let quitting = false;
+let stoppingForQuit = false; // the Local Service is being stopped for a quit
+let stoppedForQuit = false; // it is stopped: the next quit goes through
+let quitRequested = false; // a quit is waiting for the window to close (the page may ask the Learner first)
 let localeStore: LocaleStore;
 let secretVault: SignInVault; // built once the app is ready; only this process decrypts Provider secrets (ADR 0010)
 
@@ -145,6 +150,18 @@ function createWindow(): BrowserWindow {
         if (/^https:\/\//.test(url)) void shell.openExternal(url);
         return { action: 'deny' };
     });
+    // The page cancels `beforeunload` while a generation streams (the result is not saved). Without an answer here
+    // Electron silently keeps the page, so the window could not be closed: ask the Learner instead.
+    w.webContents.on(
+        'will-prevent-unload',
+        createLeaveGuard({
+            getLocale: () => localeStore.get(),
+            showMessageBox: (options) => dialog.showMessageBoxSync(w, options),
+            onStay: () => {
+                quitRequested = false; // a quit waiting on this window is cancelled
+            },
+        }),
+    );
     w.webContents.on('will-navigate', (e, url) => {
         if (isAllowedNavigation(url, devUiUrl)) return;
         e.preventDefault();
@@ -176,6 +193,7 @@ async function startLocalService(): Promise<void> {
             dataDir,
             log,
             embeddingModelDir: resolveEmbeddingModelDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }),
+            copilotRuntimePath: resolveCopilotRuntimePath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }),
             extraOrigins: devUiUrl ? [new URL(devUiUrl).origin] : [],
             // the Local Service asks for Provider secrets here (never in its env or arguments); nothing reaches the renderer
             onMessage: async (message, reply) => {
@@ -219,13 +237,25 @@ async function stopLocalService() {
 }
 
 app.on('before-quit', (e) => {
-    if (quitting) return;
+    if (stoppedForQuit) return;
     e.preventDefault();
-    quitting = true;
-    void stopLocalService().finally(() => app.quit());
+    if (stoppingForQuit) return; // app.quit() runs again when the Local Service is stopped
+    // Close the window first: if a generation is streaming, the page asks the Learner (see leave-guard.ts) and a "stay"
+    // cancels the quit before the Local Service is stopped under it.
+    const w = win;
+    if (w && !w.isDestroyed()) {
+        quitRequested = true;
+        w.close();
+        return;
+    }
+    stoppingForQuit = true;
+    void stopLocalService().finally(() => {
+        stoppedForQuit = true;
+        app.quit();
+    });
 });
 app.on('window-all-closed', () => {
-    if (platform.quitWhenAllWindowsClosed) app.quit();
+    if (platform.quitWhenAllWindowsClosed || quitRequested) app.quit();
 });
 
 // The preload asks for the Local Service address and the per-launch token. Answered for the Dozu UI's top frame only,
@@ -279,9 +309,14 @@ if (gotLock) {
         });
         log(`Dozu starting; data dir ${dataDir}; platform ${platform.id}`);
         registerAppProtocol(() => supervisor?.info().baseUrl ?? '');
-        // only the UI may use the camera/microphone (recording a material); nothing else is granted
+        // only the UI may use the camera/microphone (recording a material) and write to the clipboard
+        // (copy buttons; reading it is not granted); nothing else is granted
+        const uiPermissions = ['media', 'clipboard-sanitized-write'];
         session.defaultSession.setPermissionRequestHandler((wc, permission, cb) =>
-            cb(permission === 'media' && wc.getURL().startsWith(APP_ORIGIN + '/')),
+            cb(uiPermissions.includes(permission) && wc.getURL().startsWith(APP_ORIGIN + '/')),
+        );
+        session.defaultSession.webRequest.onBeforeSendHeaders({ urls: YOUTUBE_EMBED_URLS }, (details, callback) =>
+            callback({ requestHeaders: withAppReferer(details.requestHeaders) }),
         );
         showStatus(startingPage());
         await startLocalService();

@@ -39,12 +39,11 @@ describe('the API client in the Desktop App', () => {
         expect(config.headers['x-dozu-launch-token']).toBe('launch-tok');
     });
 
-    it('never calls /auth/refresh-token after a 401: it just rejects the error', async () => {
+    it('just rejects a 401: there is no sign-in to refresh, and nothing stored is touched', async () => {
         const axios = await loadAxios('desktop');
         const error = { config: {}, response: { status: 401, data: { message: 'nope' } } };
         await expect(handlers(axios, 'response')[0].rejected(error)).rejects.toBe(error);
-        expect(error.config).not.toHaveProperty('_retry'); // no refresh round-trip was started
-        expect(store.user).toContain('old-token'); // and does not rewrite or clear any stored login
+        expect(store.user).toContain('old-token');
     });
 });
 
@@ -56,9 +55,9 @@ describe('the API client in the Website', () => {
         expect(config.headers['x-dozu-launch-token']).toBeUndefined();
     });
 
-    it('still attaches the stored token', async () => {
+    it('sends no Authorization header either, even if an old token is left in localStorage', async () => {
         const axios = await loadAxios('website');
         const config = await handlers(axios, 'request')[0].fulfilled({ headers: {}, data: {} });
-        expect(config.headers.Authorization).toBe('Bearer old-token');
+        expect(config.headers.Authorization).toBeUndefined();
     });
 });

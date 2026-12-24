@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import useFetch from '@/hooks/useFetch';
 import LoadingPage from '@/app/loading';
 import DataStatus from '@/components/errors/DataStatus';
@@ -27,6 +28,7 @@ interface IQuestionsWithTopicName {
 }
 
 export default function QuizEditTab() {
+    const t = useTranslations('quiz.edit');
     const { topicId, topic } = useTopicWorkspace();
 
     const { generatedQuestionsForEdit, setGeneratedQuestionsForEdit } = useQuizWorkspace();
@@ -57,7 +59,7 @@ export default function QuizEditTab() {
                     shouldShowSaveButton={true}
                     questions={generatedQuestionsForEdit}
                     setQuestions={setGeneratedQuestionsForEdit}
-                    topic={{ topicId, name: topic?.name || 'Questions' }}
+                    topic={{ topicId, name: topic?.name || t('defaultTopicName') }}
                 />
             </div>
         );
@@ -74,7 +76,7 @@ export default function QuizEditTab() {
                 shouldShowSaveButton={true}
                 questions={questions}
                 setQuestions={setQuestions}
-                topic={{ topicId, name: questionsExisted!.topicName || topic?.name || 'Questions' }}
+                topic={{ topicId, name: questionsExisted!.topicName || topic?.name || t('defaultTopicName') }}
             />
         </div>
     );

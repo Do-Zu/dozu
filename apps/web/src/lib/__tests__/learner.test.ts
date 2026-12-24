@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEARNER_ID, defaultLearnerUser, learnerStartPath, learnerUserType, userFromLearner } from '../learner';
+import { LEARNER_ID, defaultLearnerUser, learnerStartPath, userFromLearner } from '../learner';
 
 describe('the Learner as the signed-in user', () => {
     it('is always the one local Learner, with no token and no admin role', () => {
@@ -48,18 +48,15 @@ describe('the Learner as the signed-in user', () => {
     });
 });
 
-describe('where the Desktop App opens', () => {
+describe('where the app opens', () => {
     it('goes to home for an onboarded Learner', () => {
         const user = defaultLearnerUser();
-        expect(learnerUserType(user)).toBe('onboarded_user');
         expect(learnerStartPath(user)).toBe('/home');
     });
 
     it('goes to onboarding on first run, never to a welcome, sign-in or sign-up page', () => {
         const user = userFromLearner({ isNewUser: true, hasCompletedOnboarding: false });
-        expect(learnerUserType(user)).toBe('new_user');
         expect(learnerStartPath(user)).toBe('/onboarding');
-        expect(learnerUserType({ ...user, isNewUser: false })).toBe('returning_user');
         expect(learnerStartPath({ ...user, isNewUser: false })).toBe('/onboarding');
     });
 });

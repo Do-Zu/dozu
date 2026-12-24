@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 interface QuizFooterNavigatorProps {
     hasPrev: boolean;
     hasNext: boolean;
@@ -17,6 +19,9 @@ export default function QuizFooterNavigator({
     onSubmit,
     isLastQuestion,
 }: QuizFooterNavigatorProps) {
+    const t = useTranslations('quiz.doing');
+    const tCommon = useTranslations('common');
+
     return (
         <div className="w-full flex justify-between items-center mt-6 pt-4 border-t border-border">
             {/* Prev Button */}
@@ -27,7 +32,7 @@ export default function QuizFooterNavigator({
                     ${hasPrev ? 'bg-muted hover:bg-accent cursor-pointer' : 'bg-muted/50 opacity-50 cursor-not-allowed'}
                 `}
             >
-                ← Back
+                ← {tCommon('actions.back')}
             </button>
 
             {/* Next or Submit */}
@@ -39,7 +44,7 @@ export default function QuizFooterNavigator({
                         ${hasNext ? '' : 'opacity-50 cursor-not-allowed'}
                     `}
                 >
-                    Next →
+                    {t('next')}
                 </button>
             )}
 
@@ -49,7 +54,7 @@ export default function QuizFooterNavigator({
                     onClick={onSubmit}
                     className="px-4 py-2 text-sm rounded-md bg-destructive text-white hover:bg-destructive/90 transition"
                 >
-                    Submit
+                    {t('submit')}
                 </button>
             )}
         </div>

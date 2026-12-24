@@ -17,6 +17,4 @@ export interface ProviderPreset {
     warningKey?: string;
     /** Where the Learner sees what this connection has used, when the Provider has such a page. */
     manageUsageUrl?: string;
-    /** For a Provider whose use the Learner must be told about: a notice after signing in and a label on the card. */
-    planNotice?: { titleKey: string; bodyKey: string; badgeKey: string };
 }

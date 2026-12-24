@@ -28,9 +28,11 @@ interface IQuestionsWithTopicName {
 const Page = () => {
     const params = useParams();
     if (!params?.topicId) return <div>No topic id is provided</div>;
+    // the hooks live in a component of their own, so that none of them comes after the early return above
+    return <EditQuestions topicId={params.topicId as string} />;
+};
 
-    const { topicId } = params as { topicId: string };
-
+const EditQuestions = ({ topicId }: { topicId: string }) => {
     const {
         data: questionsExisted,
         loading,

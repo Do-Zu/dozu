@@ -5,7 +5,7 @@ import { streakProgressService } from '@/services/progress/streakProgress.servic
 import { QuestionHealthData } from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/types/questionHealth.type';
 import { ApiResponse } from '@/api/type';
 
-type QuizType = 'initial' | 'new' | 'learning' | 'review' | 'wrong' | 'weak';
+type QuizType = 'initial' | 'new' | 'learning' | 'review' | 'wrong' | 'weak' | 'due';
 
 type InitialConfig = {
     limit?: number;

@@ -8,7 +8,7 @@ const MAX_LISTED_MODELS = 6;
 
 interface ConnectionTestResultMessageProps {
     result: ConnectionTestResult;
-    /** Lists the first few models found. The card shows only the count. */
+    /** Lists the first few models found. The Manage panel shows only the count. */
     showModels?: boolean;
 }
 
@@ -18,7 +18,7 @@ const ConnectionTestResultMessage = ({ result, showModels = false }: ConnectionT
 
     if (!result.ok) {
         return (
-            <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+            <p role="alert" className="flex items-start gap-2 text-sm text-destructive-soft-foreground">
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>{t('card.testFailed', { message: result.error.message })}</span>
             </p>
@@ -29,7 +29,7 @@ const ConnectionTestResultMessage = ({ result, showModels = false }: ConnectionT
     const hiddenCount = result.models.length - listedModels.length;
 
     return (
-        <div role="status" className="space-y-1 text-sm text-green-700">
+        <div role="status" className="space-y-1 text-sm text-success-soft-foreground">
             <p className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>{t('card.testOk', { count: result.models.length })}</span>

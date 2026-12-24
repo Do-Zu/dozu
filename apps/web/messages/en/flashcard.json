@@ -2,7 +2,10 @@
     "flashcard": {
         "common": {
             "front": "Term",
-            "back": "Definition"
+            "back": "Definition",
+            "close": "Close",
+            "flashcards": "Flashcards",
+            "flashcardImageAlt": "Flashcard image"
         },
         "edit": {
             "import": "Import",
@@ -10,7 +13,18 @@
             "addCards": "Add Cards",
             "messages": {
                 "noFlashcardChanges": "No changes detected. Please make some edits to your flashcards."
-            }
+            },
+            "undo": "Undo",
+            "addBelow": "Add below",
+            "editing": "(editing)",
+            "new": "(new)",
+            "saveToTopic": "Save to this topic",
+            "close": "Close",
+            "generatingQuiz": "Generating quiz...",
+            "imageInserted": "Insert image into card successfully",
+            "noDataToSave": "No data to save",
+            "noValidQuestions": "There are no valid questions to save.",
+            "savedQuestions": "Saved Questions to topic"
         },
         "study": {
             "studyOptions": "Study Options",
@@ -33,7 +47,9 @@
                 "wrongEasy": "Wrong (Easy)",
                 "hard": "Hard",
                 "good": "Good",
-                "perfect": "Perfect"
+                "perfect": "Perfect",
+                "again": "Again",
+                "easy": "Easy"
             },
             "showAnswer": "Show answer",
             "flashcardsRemaining": "flashcards remaining",
@@ -43,14 +59,19 @@
             "reviewKnowledge": "Review your knowledge.",
             "noFlashcardsAvailable": "No Flashcards Available",
             "noFlashcardsToStudy": "No Flashcards to Study",
-            "noFlashcardsAvailableBody": "There are no flashcards available for learning at the moment. Please check back later or contact your teacher.",
+            "noFlashcardsAvailableBody": "There are no flashcards available for learning at the moment. Add flashcards to a topic, then come back to study them.",
             "noFlashcardsToStudyBody": "You don't have any flashcards scheduled for review right now. Come back later when new cards are available.",
             "sessionSummaryTitle": "Session Summary",
             "cardsReviewedLabel": "Cards Reviewed:",
             "correctAnswersLabel": "Correct Answers:",
             "pointsEarnedLabel": "Points Earned:",
             "accuracyLabel": "Accuracy:",
-            "goBack": "Go Back"
+            "goBack": "Go Back",
+            "keyShortcut": "Key shortcut: {key}",
+            "newCards": "New cards",
+            "learningCards": "Learning cards",
+            "reviewCards": "Review cards",
+            "generatingQuiz": "Generating quiz…"
         },
         "import": {
             "title": "Import your data",
@@ -61,7 +82,160 @@
                 "importSuccess": "Add Flashcards from Text successfully"
             },
             "importCsv": {
-                "importSuccess": "Add Flashcards from CSV successfully"
+                "importSuccess": "Add Flashcards from CSV successfully",
+                "invalidTermDefinition": "Invalid CSV file, please provide term and definition",
+                "invalidFile": "Invalid CSV file, please import again"
+            },
+            "methods": {
+                "text": "Text",
+                "file": "File"
+            },
+            "preview": {
+                "title": "Preview",
+                "front": "Front",
+                "back": "Back"
+            }
+        },
+        "browse": {
+            "allCount": "All ({count})",
+            "markCount": "Mark ({count})",
+            "noFlashcardsFound": "No flashcards found.",
+            "closeSidebar": "Close sidebar",
+            "openSidebar": "Open sidebar",
+            "previousFlashcard": "Previous flashcard",
+            "nextFlashcard": "Next flashcard",
+            "frontWithIndex": "{index} Front",
+            "backLabel": "Back",
+            "flashcardAlt": "Flashcard",
+            "cardView": "Card view",
+            "listView": "List view"
+        },
+        "details": {
+            "title": "Flashcard Details",
+            "image": "Image",
+            "imageAlt": "Flashcard image detail",
+            "noImage": "No image yet"
+        },
+        "image": {
+            "modalTitle": "Add your own image to a flashcard",
+            "fastSearch": "Fast search",
+            "upload": "Upload",
+            "search": "Search",
+            "searchingImages": "Searching images",
+            "noImagesFound": "No images found, please try again.",
+            "chooseFile": "Please choose an image file before submit."
+        },
+        "node": {
+            "noFlashcardsFound": "No Flashcards Found",
+            "noFlashcardsBody": "Please generate or add some flashcards to this node to begin studying.",
+            "selectedNode": "Your selected node",
+            "nodeFallback": "Node {id}",
+            "createSuccess": "Create flashcards successfully.",
+            "linkSuccess": "Link flashcards to node successfully",
+            "noFlashcardsInTopic": "There is no flashcard in this topic. Let's generate some.",
+            "generateButton": "Flashcards",
+            "generateTooltip": "Generate flashcards",
+            "reference": {
+                "select": "Select",
+                "startSegment": "Start Segment",
+                "endSegment": "End Segment",
+                "noSegment": "No segment yet",
+                "segmentTooltip": "Click to preview content for this segment.",
+                "pageStartIndex": "Page Start Index",
+                "pageEndIndex": "Page End Index",
+                "pagePlaceholder": "E.g. 1",
+                "noPageIndex": "No page index yet",
+                "pageTooltip": "Click to preview content for this page.",
+                "unsupportedSegments": "This type of segments is not yet supported"
+            }
+        },
+        "settings": {
+            "title": "Anki Settings",
+            "subtitle": "Customize your spaced repetition learning schedule.",
+            "error": "Something went wrong. Please try again.",
+            "chooseProfile": "Choose a setting profile for this topic.",
+            "chooseProfileHint": "You can view or edit it anytime.",
+            "selectProfile": "Select a profile",
+            "defaultProfileLabel": "{name} (Used as your default setting for all topics)",
+            "manageProfile": "Manage profile",
+            "createProfile": "Create new profile",
+            "updateSuccess": "Update setting successfully",
+            "createSuccess": "Create setting successfully",
+            "deleteSuccess": "Delete setting successfully",
+            "defaultNotFound": "Cannot find the default setting, please try again.",
+            "resetToDefault": "Reset to Default",
+            "saveChanges": "Save changes",
+            "groups": {
+                "newCards": {
+                    "title": "New Cards",
+                    "description": "Settings for cards you are learning for the first time."
+                },
+                "reviews": {
+                    "title": "Reviews",
+                    "description": "Settings for cards you are reviewing over time."
+                },
+                "lapses": {
+                    "title": "Lapses",
+                    "description": "Settings for when you forget a review card and it enters the relearning phase."
+                },
+                "limits": {
+                    "title": "Limits",
+                    "description": "Daily limits for your study sessions."
+                }
+            },
+            "fields": {
+                "learningSteps": {
+                    "label": "Learning Steps",
+                    "description": "Intervals in minutes for learning new cards. e.g., '1, 10, 60'"
+                },
+                "graduatingInterval": {
+                    "label": "Graduating Interval",
+                    "description": "Days to wait before seeing a card again after it graduates from the learning phase."
+                },
+                "easyInterval": {
+                    "label": "Easy Interval",
+                    "description": "Days to wait if you press 'Easy' on a new card."
+                },
+                "startingEase": {
+                    "label": "Starting Ease",
+                    "description": "The initial easiness factor for new cards (in percent)."
+                },
+                "easyBonus": {
+                    "label": "Easy Bonus",
+                    "description": "An extra multiplier applied to the interval when you rate a card 'Easy'."
+                },
+                "intervalModifier": {
+                    "label": "Interval Modifier",
+                    "description": "A multiplier applied to all calculated intervals."
+                },
+                "hardInterval": {
+                    "label": "Hard Interval",
+                    "description": "Multiplier for the next interval when you rate a card 'Hard'."
+                },
+                "minimumInterval": {
+                    "label": "Minimum Interval",
+                    "description": "The minimum number of days for a review interval."
+                },
+                "maximumInterval": {
+                    "label": "Maximum Interval",
+                    "description": "The maximum number of days for a review interval."
+                },
+                "relearningSteps": {
+                    "label": "Relearning Steps",
+                    "description": "Intervals in minutes for relearning a forgotten card."
+                },
+                "newInterval": {
+                    "label": "New Interval",
+                    "description": "Percentage of the previous interval to set after a lapse."
+                },
+                "newCardsPerDay": {
+                    "label": "New Cards per Day",
+                    "description": "The maximum number of new cards to introduce each day."
+                },
+                "maximumReviewsPerDay": {
+                    "label": "Maximum Reviews per Day",
+                    "description": "The maximum number of review cards to show each day."
+                }
             }
         }
     }

@@ -1,0 +1,229 @@
+{
+    "quiz": {
+        "types": {
+            "initial": "Toàn bộ",
+            "new": "Mới",
+            "learning": "Đang học",
+            "review": "Ôn tập",
+            "weak": "Yếu",
+            "wrong": "Sai"
+        },
+        "typeDescriptions": {
+            "initial": "Tất cả câu hỏi hiện có",
+            "new": "Chưa luyện tập",
+            "learning": "Đang tiến hành",
+            "review": "Đến hạn ôn",
+            "weak": "Cần luyện thêm",
+            "wrong": "Đã trả lời sai"
+        },
+        "common": {
+            "quizNumber": "Quiz #{id}"
+        },
+        "generate": {
+            "title": "Quiz cho \"{name}\"",
+            "titleFallback": "Quiz",
+            "guide": "Hướng dẫn Quiz",
+            "creating": "Đang tạo quiz của bạn...",
+            "empty": {
+                "title": "Chủ đề này chưa có câu hỏi nào",
+                "description": "Dùng AI để tạo bộ câu hỏi quiz từ nội dung của chủ đề này, sau đó xem lại trong trình chỉnh sửa và lưu vào cơ sở dữ liệu."
+            },
+            "noneGenerated": "AI chưa tạo được câu hỏi nào.",
+            "cannotCreate": {
+                "title": "Không thể tạo quiz",
+                "noQuestions": "Không có câu hỏi nào.",
+                "viewGuide": "Xem hướng dẫn quiz"
+            },
+            "defaultName": "Quiz {type} - {time}",
+            "defaultDescription": "Tạo tự động ({count} câu hỏi).",
+            "started": {
+                "title": "Đã bắt đầu quiz",
+                "description": "Chúc bạn may mắn!"
+            },
+            "createFailed": "Không thể tạo quiz",
+            "recommendation": {
+                "badge": "Đề xuất",
+                "title": "Quiz {type} phù hợp nhất với bạn lúc này",
+                "meta": "{count} câu hỏi · Cá nhân hóa theo tiến trình của bạn",
+                "start": "Bắt đầu ngay"
+            },
+            "create": {
+                "title": "Tạo Quiz — Loại: {type}",
+                "namePlaceholder": "Tên quiz",
+                "initialOptions": "Tùy chọn quiz toàn bộ",
+                "questionCount": "Số câu hỏi",
+                "maxPlaceholder": "Tối đa {max} câu hỏi",
+                "countPlaceholder": "Nhập số câu hỏi",
+                "invalidNumber": "Vui lòng nhập một số hợp lệ",
+                "limitRange": "Giới hạn phải nằm trong khoảng từ 1 đến {max}",
+                "shuffle": "Xáo trộn câu hỏi",
+                "save": "Lưu Quiz"
+            },
+            "statistics": {
+                "totalQuizzes": "Tổng số quiz",
+                "averageScore": "Điểm trung bình (%)",
+                "perfectScores": "Số lần đạt điểm tối đa",
+                "avgQuestions": "Số câu hỏi TB/quiz",
+                "dataset": "Thống kê quiz"
+            }
+        },
+        "doing": {
+            "exit": "Thoát quiz ✕",
+            "confidenceRequired": {
+                "title": "Chọn mức độ tự tin của bạn",
+                "description": "Vì bạn đã trả lời đúng, hãy chọn mức độ tự tin của mình trước khi tiếp tục."
+            },
+            "completed": {
+                "title": "Đã hoàn thành quiz",
+                "description": "Bài quiz của bạn đã được nộp."
+            },
+            "submitFailed": {
+                "title": "Nộp bài thất bại",
+                "description": "Vui lòng thử lại."
+            },
+            "progress": "Câu hỏi {current} / {total}",
+            "next": "Tiếp →",
+            "submit": "Nộp bài",
+            "confirm": {
+                "title": "Bạn chưa hoàn thành tất cả câu hỏi",
+                "description": "Bạn mới trả lời {answered}/{total} câu hỏi. Bạn có chắc muốn nộp bài ngay bây giờ không?",
+                "cancel": "Hủy",
+                "submitting": "Đang nộp bài...",
+                "submitAnyway": "Vẫn nộp bài"
+            },
+            "question": {
+                "hint": "Gợi ý cho tôi",
+                "markFailed": "Không thể chấm điểm",
+                "answerPlaceholder": "Nhập câu trả lời của bạn...",
+                "blankPlaceholder": "Nhập từ còn thiếu...",
+                "evaluating": "Đang chấm điểm..."
+            },
+            "confidence": {
+                "prompt": "Bạn tự tin đến đâu?",
+                "recognized": {
+                    "label": "Nhận ra",
+                    "description": "Bạn nhận ra khái niệm này nhưng vẫn chưa chắc chắn."
+                },
+                "understood": {
+                    "label": "Hiểu",
+                    "description": "Bạn hiểu khái niệm này và trả lời một cách tự tin."
+                },
+                "mastered": {
+                    "label": "Thành thạo",
+                    "description": "Bạn đã nắm vững hoàn toàn khái niệm này."
+                }
+            },
+            "feedback": {
+                "correct": "Chính xác!",
+                "close": "Gần đúng.",
+                "incorrect": "Chưa đúng.",
+                "score": "Điểm:",
+                "suggestedAnswer": "Đáp án gợi ý",
+                "correctAnswer": "Đáp án đúng",
+                "explanation": "Giải thích"
+            }
+        },
+        "filter": {
+            "search": "Tìm kiếm...",
+            "score": "Điểm",
+            "allScores": "Tất cả điểm",
+            "high": "Cao (90%+)",
+            "medium": "Trung bình (70–89)",
+            "low": "Thấp (<70)",
+            "sort": "Sắp xếp",
+            "newest": "Mới nhất",
+            "oldest": "Cũ nhất"
+        },
+        "history": {
+            "title": "Lịch sử Quiz",
+            "loadFailed": "Không thể tải lịch sử quiz.",
+            "prev": "Trước",
+            "next": "Sau",
+            "page": "Trang {current} / {total}",
+            "empty": "Bạn chưa làm bài quiz nào.",
+            "detailLoading": "Đang tải chi tiết quiz...",
+            "detailEmpty": "Không có chi tiết quiz.",
+            "detailTitle": "Chi tiết Quiz",
+            "card": {
+                "excellent": "Xuất sắc",
+                "good": "Làm tốt lắm",
+                "canImprove": "Có thể cải thiện",
+                "keepGoing": "Cố gắng lên",
+                "correct": "Đúng {correct}/{total}",
+                "score": "{percent}% điểm",
+                "reviewedOn": "Ôn lúc: {time}"
+            }
+        },
+        "health": {
+            "title": "Sức khỏe câu hỏi",
+            "subtitle": "Phân tích độ ổn định khi học và hiệu quả lặp lại ngắt quãng",
+            "copyForAi": "Sao chép cho AI",
+            "copied": "Đã sao chép báo cáo sức khỏe câu hỏi. Hãy dán vào LLM của bạn .",
+            "empty": "Không có câu hỏi nào khớp với bộ lọc này.",
+            "filters": {
+                "all": "tất cả"
+            },
+            "levels": {
+                "critical": "nguy cấp",
+                "weak": "yếu",
+                "fair": "khá",
+                "healthy": "khỏe mạnh",
+                "mastered": "thành thạo"
+            },
+            "statuses": {
+                "untracked": "chưa theo dõi",
+                "new": "mới",
+                "learning": "đang học",
+                "review": "ôn tập",
+                "relearning": "học lại"
+            },
+            "card": {
+                "status": "Trạng thái: {status}",
+                "score": "Điểm: {score}",
+                "ef": "EF: {value}",
+                "reps": "Số lần lặp: {value}",
+                "nextReview": "Lần ôn tiếp theo: {value}",
+                "why": "Vì sao có mức sức khỏe này?"
+            }
+        },
+        "import": {
+            "title": "Nhập câu hỏi",
+            "tabText": "Văn bản",
+            "tabFile": "Tệp CSV",
+            "placeholder": "Câu hỏi | Lựa chọn 1 | Lựa chọn 2 | Lựa chọn 3 | ... | Chỉ số đáp án đúng",
+            "preview": "Xem trước",
+            "save": "Lưu câu hỏi đã nhập",
+            "question": "Câu hỏi",
+            "choices": "Lựa chọn",
+            "correct": "Đáp án đúng"
+        },
+        "edit": {
+            "defaultTopicName": "Câu hỏi"
+        },
+        "editor": {
+            "questionsCount": "{count} câu hỏi",
+            "import": "Nhập",
+            "save": "Lưu",
+            "addMore": "+ Thêm câu hỏi",
+            "noQuestionsTitle": "Không có câu hỏi để lưu",
+            "noQuestionsDescription": "Hãy thêm ít nhất một câu hỏi trước khi lưu.",
+            "invalidTitle": "Phát hiện câu hỏi không hợp lệ",
+            "invalidDescription": "Hãy đảm bảo mỗi câu hỏi có nội dung, ít nhất hai đáp án không trống và không trùng nhau, và chỉ số đáp án đúng hợp lệ.",
+            "saved": "Đã lưu câu hỏi thành công",
+            "saveError": "Lỗi khi lưu câu hỏi",
+            "noGenerated": "AI không tạo được câu hỏi nào.",
+            "questionType": "Loại câu hỏi",
+            "selectType": "Chọn loại",
+            "questionText": "Nội dung câu hỏi",
+            "correctAnswer": "Từ / cụm từ đúng",
+            "suggestedAnswer": "Đáp án gợi ý",
+            "choice": "Lựa chọn {number}",
+            "questionTypes": {
+                "multipleChoice": "Trắc nghiệm",
+                "trueOrFalse": "Đúng hoặc Sai",
+                "freeResponse": "Tự luận",
+                "fillInTheBlank": "Điền vào chỗ trống"
+            }
+        }
+    }
+}

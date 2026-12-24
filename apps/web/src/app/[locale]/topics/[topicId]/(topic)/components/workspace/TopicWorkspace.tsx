@@ -4,7 +4,8 @@ import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Maximize, Minimize } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { useTranslations } from 'next-intl';
 import { TopicWorkspaceTabValue } from '../../types';
 import LearningMaterial from '../material/LearningMaterial';
 import { ITopic } from '@/app/[locale]/topics/types/topic.type';
@@ -14,6 +15,7 @@ import topicService from '@/services/topic/topic.service';
 import { isEmpty } from '@/utils';
 import flashcardUtils from '../../utils/flashcard.utils';
 import { ActiveDot } from '../ui/ActiveDot';
+import { FitTabsList, FitTabTrigger } from '../ui/FitTabs';
 import {
     clearHiddenNodes,
     clearNodeSelection,
@@ -28,6 +30,7 @@ import ScheduleDialog from '../schedule/ScheduleDialog';
 
 export default function TopicWorkspace(): JSX.Element {
     const tabs = TOPIC_WORKSPACE_TABS;
+    const t = useTranslations('topic.workspace.tabs');
 
     const {
         topic,
@@ -92,7 +95,7 @@ export default function TopicWorkspace(): JSX.Element {
     if (isEmpty(topic)) return <DataStatus variant="empty" />;
 
     return (
-        <div className="h-screen w-full overflow-hidden rounded-lg border bg-background">
+        <div className="h-full w-full overflow-hidden rounded-lg border bg-background">
             <ResizablePanelGroup direction="horizontal" className="h-full min-h-0">
                 <ResizablePanel defaultSize={35} minSize={35} className={isLearningContentFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full flex-col p-4">
@@ -108,32 +111,27 @@ export default function TopicWorkspace(): JSX.Element {
                 <ResizablePanel defaultSize={65} minSize={35} className={isPdfViewerFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full min-h-0 flex-col overflow-hidden">
                         <Tabs value={tab} onValueChange={handleTabChange} className="flex min-h-0 flex-1 flex-col">
-                            <div className="flex shrink-0 items-center justify-between px-6 py-4">
+                            {/* a narrow panel gives the tabs a row of their own */}
+                            <div className="relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-4 [container-type:inline-size]">
                                 <div className="flex items-center gap-2">
                                     <ScheduleDialog />
                                     <Pomodoro className="mx-0" />
                                 </div>
 
-                                <div className="flex flex-1 justify-center px-4">
-                                    <TabsList
-                                        className="w-full max-w-4xl rounded-2xl"
-                                        style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
-                                        }}
-                                    >
-                                        {tabs.map((t) => (
-                                            <TabsTrigger
-                                                key={t.value}
-                                                value={t.value}
-                                                className="flex items-center gap-2 rounded-2xl text-sm"
+                                <div className="order-last flex min-w-0 basis-full justify-center [@container(min-width:640px)]:order-none [@container(min-width:640px)]:grow [@container(min-width:640px)]:basis-0">
+                                    <FitTabsList className="w-full max-w-4xl rounded-2xl">
+                                        {tabs.map(({ value, labelKey, icon }) => (
+                                            <FitTabTrigger
+                                                key={value}
+                                                value={value}
+                                                label={t(labelKey)}
+                                                icon={icon}
+                                                active={tab === value}
                                             >
-                                                {tab === t.value && <ActiveDot isActive />}
-                                                {t.icon}
-                                                <span className="whitespace-nowrap">{t.label}</span>
-                                            </TabsTrigger>
+                                                {tab === value && <ActiveDot isActive />}
+                                            </FitTabTrigger>
                                         ))}
-                                    </TabsList>
+                                    </FitTabsList>
                                 </div>
 
                                 <Button variant="ghost" size="icon" onClick={handleScreenModeToggle}>

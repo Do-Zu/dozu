@@ -157,7 +157,7 @@ export class GenerativeService extends BaseGenerativeService {
             if (record.state === 'succeeded') {
                 sseManager.sendEvent(
                     jobId,
-                    { ...(record.result as object), type: record.type, statusCode: HTTP_STATUS.OK },
+                    { data: record.result, type: record.type, statusCode: HTTP_STATUS.OK },
                     false
                 );
                 logger.info(`SSE result delivered for job ${jobId}`);

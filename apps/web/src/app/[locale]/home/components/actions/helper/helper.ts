@@ -32,6 +32,15 @@ export const extractYouTubeVideoId = (url: string): string | null => {
     return null;
 };
 
+/** The Local Service says why YouTube gave no transcript (errorCode youtube_*); anything else keeps our wording. */
+export const transcriptErrorMessage = (error: unknown): string => {
+    const data = (error as { response?: { data?: { errorCode?: string; message?: string } } } | null)?.response?.data;
+
+    return data?.errorCode?.startsWith('youtube_') && data.message
+        ? data.message
+        : 'Failed to fetch transcript. This video might not have captions available or might be private.';
+};
+
 export const isYouTubeUrl = (url: string): boolean => {
     return !isEmpty(extractYouTubeVideoId(url));
 };

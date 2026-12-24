@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProviderPreset } from '@/constants/providerPresets';
 import { getDozuBridge } from '@/lib/desktop-target';
+import PresetNotes from './PresetNotes';
 
 interface SignInFormProps {
     preset: ProviderPreset;
@@ -18,20 +19,20 @@ const SignInForm = ({ preset, isSigningIn }: SignInFormProps) => {
     useEffect(() => getDozuBridge()?.signIn?.onCode(setCode), []);
 
     return (
-        <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{t(preset.docsHintKey)}</p>
+        <div className="space-y-3.5">
+            <PresetNotes preset={preset} />
             {isSigningIn && (
-                <div role="status" className="space-y-2 text-sm">
+                <div role="status" className="space-y-2 rounded-2xl border px-4 py-3.5">
                     <p className="text-muted-foreground">{t('add.signingIn')}</p>
                     {code && (
                         <>
-                            <p>{t('add.deviceCode')}</p>
-                            <p className="font-mono text-2xl font-semibold tracking-widest">{code.userCode}</p>
+                            <p className="text-[13px]">{t('add.deviceCode')}</p>
+                            <p className="font-mono text-[28px] font-semibold tracking-[0.12em]">{code.userCode}</p>
                             <a
                                 href={code.verificationUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="break-all underline"
+                                className="block break-all underline"
                             >
                                 {code.verificationUrl}
                             </a>

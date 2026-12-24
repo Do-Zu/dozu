@@ -10,6 +10,7 @@ import DefaultGenerateButton from '../../generate/DefaultGenerateButton';
 import toastHelper from '@/utils/toast.helper';
 import nodeFlashcardsGenerateUtils from '../../../utils/flashcard/nodeFlashcardsGenerate.utils';
 import { toast } from '@/hooks/use-toast';
+import { useTranslations } from 'next-intl';
 
 interface Props {
     nodes: AppNode[];
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export default function MultiNodeGeneratePanel({ nodes, nodeIds, onSuccess }: Props) {
+    const t = useTranslations('flashcard.node');
     const { isVisible, prepareGeneratedData, onHandleBeforeGenerate, onError } = useMultiNodeFlashcardsGenerate({
         nodes,
         nodeIds,
@@ -54,10 +56,10 @@ export default function MultiNodeGeneratePanel({ nodes, nodeIds, onSuccess }: Pr
                         onClick={() => onGenerateClick(startGenerate)}
                     >
                         <Layers className="h-4 w-4" />
-                        Flashcards
+                        {t('generateButton')}
                     </Button>
                 </TooltipTrigger>
-                <TooltipContent side="top">Generate flashcards</TooltipContent>
+                <TooltipContent side="top">{t('generateTooltip')}</TooltipContent>
             </Tooltip>
         );
     }

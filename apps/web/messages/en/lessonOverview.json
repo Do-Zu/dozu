@@ -1,0 +1,105 @@
+{
+    "lessonOverview": {
+        "header": {
+            "editLesson": "Edit lesson"
+        },
+        "today": {
+            "title": "Today",
+            "toDo": "{count} to do",
+            "allCaughtUp": "All caught up",
+            "nothingDue": "Nothing due",
+            "nextReview": "Next review {when}",
+            "whenToday": "today",
+            "whenTomorrow": "tomorrow",
+            "whenDate": "on {date}",
+            "laterToday": "{count} more later today",
+            "start": "Start",
+            "done": "Done",
+            "optional": "Optional",
+            "overdue": "{count} overdue",
+            "tasks": {
+                "reviewFlashcards": "Review {count, plural, one {# flashcard} other {# flashcards}}",
+                "answerQuiz": "Answer {count, plural, one {# quiz question} other {# quiz questions}}",
+                "learnNew": "Learn {count, plural, one {# new card} other {# new cards}}",
+                "flashcardsDone": "Flashcard reviews",
+                "quizDone": "Quiz questions",
+                "newCardsNone": "New cards"
+            },
+            "empty": {
+                "title": "Start this lesson",
+                "description": "Create cards or take a quiz to get your first tasks.",
+                "generateFlashcards": "Generate flashcards",
+                "takeQuiz": "Take a quiz"
+            },
+            "loadError": "Could not load today's tasks.",
+            "retry": "Try again",
+            "collapsed": "Today: {summary}",
+            "expand": "Show today's tasks",
+            "collapse": "Hide today's tasks"
+        },
+        "progress": {
+            "label": "Flashcard progress",
+            "reviewed": "{count} reviewed",
+            "due": "{count} due",
+            "notStarted": "{count} not started",
+            "lastQuiz": "Last quiz {correct}/{total}"
+        },
+        "quizStart": {
+            "name": "Due questions - {time}",
+            "description": "Questions due for review ({count}).",
+            "noneDue": "No questions are due right now.",
+            "failed": "Could not start the quiz."
+        },
+        "chat": {
+            "title": "Ask about this lesson",
+            "you": "You",
+            "assistant": "Assistant",
+            "clear": "Clear",
+            "clearFailed": "Could not clear the conversation.",
+            "loading": "Loading the conversation",
+            "loadError": "Could not load the chat.",
+            "retry": "Try again",
+            "unavailable": "Chat is not available for this kind of lesson yet.",
+            "placeholder": "Ask about this lesson…",
+            "send": "Send",
+            "stop": "Stop",
+            "thinking": "Reading the lesson…",
+            "prompts": {
+                "summarize": {
+                    "label": "Summarize",
+                    "question": "Summarize this lesson."
+                },
+                "explain": {
+                    "label": "Explain simply",
+                    "question": "Explain this lesson in simple words."
+                },
+                "testMe": {
+                    "label": "Test me",
+                    "question": "Test me on this lesson."
+                }
+            },
+            "general": "General knowledge, not from this lesson",
+            "sharedTime": "Video at {time} is shared with your question",
+            "sharedPage": "Page {page} is shared with your question",
+            "seek": "Play the video from {time}",
+            "goToPage": "Go to page {page}",
+            "page": "p. {page}",
+            "model": {
+                "chip": "Model: {provider} {model}. Change model",
+                "choose": "Choose a model",
+                "selected": "Selected",
+                "search": "Search models…",
+                "loading": "Loading models…",
+                "empty": "No model found",
+                "manage": "Add or manage providers",
+                "shared": "Also used for flashcards, quizzes and mind maps",
+                "loadError": "Could not load the model list.",
+                "saveError": "Could not change the model: {message}"
+            },
+            "connect": {
+                "message": "Connect an AI provider to chat about this lesson.",
+                "action": "Connect provider"
+            }
+        }
+    }
+}

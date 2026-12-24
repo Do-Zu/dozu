@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useRouter } from 'next/navigation';
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 
-import { Edit, ImagePlus, Import, Save, Trash2 } from 'lucide-react';
+import { Edit, ImagePlus, Import, Save, Square, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     IFlashcardBatchResult,
@@ -14,7 +14,7 @@ import {
     IFlashcardUpdateInput,
     IImageSaveInput,
 } from '../types/flashcard.type';
-import { IFlashcardsFromSSE, IGenerateFlashcardItem } from '../../generate/types';
+import { IFlashcardsFromSSE, IGenerateFlashcardItem } from '@/types/generate';
 import BackButton from './BackButton';
 import { toast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
@@ -27,11 +27,11 @@ import FlashcardImportModal from '../../topics/[topicId]/(topic)/components/flas
 import { IFlashcardPreview } from '../../topics/[topicId]/(topic)/components/flashcard/import/FlashcardPreview';
 import ImagesPreviewModal, { IUnspashImage } from './ImagesPreview';
 import { IFlashcard as IFlashcardType } from '../types/flashcard.type';
-import { useGenerateFromExisting } from '@/app/[locale]/generate/hooks/useGenerateFromExisting';
+import { useRegenerateFromExisting } from '@/hooks/generate/useRegenerateFromExisting';
 import { buildContentFromFlashcardsForQuiz } from '@/app/[locale]/question/utils/buildGenPayload';
-import ContentGenerationPreview from '@/app/[locale]/generate/components/ContentGenerationPreview';
-import { useContentGeneration } from '@/app/[locale]/generate/hooks/useContentGeneration';
-import { CONTENT_TYPE_GENERATE } from '@/app/[locale]/generate/types';
+import ContentGenerationPreview from '@/components/generative/ContentGenerationPreview';
+import { useContentGeneration } from '@/hooks/generate/useContentGeneration';
+import { CONTENT_TYPE_GENERATE } from '@/types/generate';
 import { handleConvertToQuestionsSubmitted } from '@/app/[locale]/question/utils/handleConvertToQuestionsSubmitted';
 import { postRequest } from '@/api/api';
 
@@ -224,10 +224,12 @@ const FlashcardEditor = ({
     const [isAddImageModalOpen, setIsAddImageModalOpen] = useState<boolean>(false);
     const [selectingFlashcard, setSelectingFlashcard] = useState<IFlashcard | null>();
     const [imagesPreview, setImagesPreview] = useState<IUnspashImage[] | null>(null);
-    const { regenerate, previewOpen, setPreviewOpen, sseData, sseStatus, loading } = useGenerateFromExisting();
+    const tStream = useTranslations('generate.stream');
+    const { regenerate, previewOpen, setPreviewOpen, generated, status, isGenerating, stop } =
+        useRegenerateFromExisting();
     const { contentType, dataGenerated, setDataGenerated, isContentReady } = useContentGeneration({
-        sseData,
-        sseStatus,
+        sseData: generated,
+        sseStatus: status,
     });
 
     const { loading: batchLoading, execute: batchFlashcards } = usePost<
@@ -548,11 +550,9 @@ const FlashcardEditor = ({
         return (
             <div className="px-[4rem] py-7 bg-muted min-h-screen">
                 <ContentGenerationPreview
-                    shouldCreateTopic={false}
-                    sseData={sseData}
+                    sseData={generated}
                     dataGenerated={dataGenerated}
                     setDataGenerated={setDataGenerated}
-                    onSave={handleSaveGeneratedToThisTopic}
                 />
                 <div className="mt-4 flex gap-3">
                     <Button onClick={handleSaveGeneratedToThisTopic} disabled={!canSaveGenerated}>
@@ -589,7 +589,7 @@ const FlashcardEditor = ({
                     <Button
                         className="flex flex-row items-center"
                         onClick={handleGenerateQuiz}
-                        disabled={!hasAnyValidFlashcard(flashcards) || loading}
+                        disabled={!hasAnyValidFlashcard(flashcards) || isGenerating}
                     >
                         Generate Quiz
                     </Button>
@@ -683,11 +683,15 @@ const FlashcardEditor = ({
                 loading={searchImagesLoading}
                 handleSaveClick={handleSaveImageClick}
             />
-            {loading && (
+            {isGenerating && (
                 <div className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm flex flex-col items-center justify-center">
                     <div className="flex flex-col items-center bg-white px-6 py-5 rounded-xl shadow-lg">
                         <div className="w-6 h-6 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
                         <p className="text-gray-800 font-medium">Generating quiz...</p>
+                        <Button variant="outline" className="mt-3" onClick={stop}>
+                            <Square className="mr-2 size-4" />
+                            {tStream('stop')}
+                        </Button>
                     </div>
                 </div>
             )}

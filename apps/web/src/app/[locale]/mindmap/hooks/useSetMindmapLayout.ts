@@ -14,20 +14,7 @@ import { mindmapLayoutElkOptions } from '../constants';
 
 export function useSetMindmapLayout() {
     const { fitView } = useReactFlow();
-    const {
-        topicId,
-        nodes,
-        edges,
-        setNodes,
-        setEdges,
-        onNodesChange,
-        onEdgesChange,
-        isSaving,
-        saveMindmap,
-        sseData,
-        sseStatus,
-        isProcessingRegisterGenerate,
-    } = useMindMapContext();
+    const { nodes, edges, setNodes, setEdges } = useMindMapContext();
     const onLayout = useCallback(
         ({ direction, useInitialNodes = false }: { direction: string; useInitialNodes?: boolean }) => {
             const opts = { 'elk.direction': direction, ...mindmapLayoutElkOptions };

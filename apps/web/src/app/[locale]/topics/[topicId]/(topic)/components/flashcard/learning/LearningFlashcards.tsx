@@ -8,7 +8,8 @@ import { QuizCard, useQuizMilestones } from '@/app/[locale]/flashcards/learning/
 import { useUserTrackingContext } from '@/contexts/tracking/UserTrackingContext';
 import useFetch from '@/hooks/useFetch';
 import flashcardService, { IFlashcardReviewByAnkiPayload } from '@/services/flashcard/flashcard.service';
-import { useGenerateFromExisting } from '@/app/[locale]/generate/hooks/useGenerateFromExisting';
+import { useRegenerateFromExisting } from '@/hooks/generate/useRegenerateFromExisting';
+import { Square } from 'lucide-react';
 import usePost from '@/hooks/usePost';
 import toastHelper from '@/utils/toast.helper';
 import { isAfter } from 'date-fns';
@@ -62,16 +63,17 @@ export default function LearningFlashcards() {
         saveCurrentLearningSession,
     } = useUserTrackingContext();
 
-    // gen & SSE
-    const { regenerate, sseData, sseStatus, loading } = useGenerateFromExisting();
+    // generation (v4 stream)
+    const tStream = useTranslations('generate.stream');
+    const { regenerate, generated, status, isGenerating, stop } = useRegenerateFromExisting();
 
     // milestones 50% + 100%
     const q = useQuizMilestones({
         topicId: topicId.toString(),
         regenerate,
-        sseData,
-        sseStatus,
-        loading,
+        generated,
+        status,
+        isStreaming: isGenerating,
         chunkRatio: 0.5,
     });
 
@@ -285,7 +287,13 @@ export default function LearningFlashcards() {
 
             {q.isGenerating && (
                 <div className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm flex items-center justify-center">
-                    <div className="rounded-xl bg-white px-6 py-5 shadow-lg">Generating quiz…</div>
+                    <div className="flex flex-col items-center gap-3 rounded-xl bg-white px-6 py-5 shadow-lg">
+                        <div>{tFlashcardLearning('generatingQuiz')}</div>
+                        <Button variant="outline" onClick={stop}>
+                            <Square className="mr-2 size-4" />
+                            {tStream('stop')}
+                        </Button>
+                    </div>
                 </div>
             )}
 

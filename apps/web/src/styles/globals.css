@@ -9,10 +9,7 @@
         --font-geist  : var(--font-geist);
         --font-sans   : var(--font-primary), 'Geist', 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, 'Noto Sans',
             sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-        --header-height    : 10vh;
-        --max-header-height: 75px;
         --footer-height    : 0vh;
-        --main-height      : calc(100vh - var(--header-height) - var(--footer-height));
 
         /* Language-specific font optimization */
         --font-vietnamese: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans', sans-serif;

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ProviderPreset } from '@/constants/providerPresets';
+import PresetNotes from './PresetNotes';
 
 interface LocalAddressFormProps {
     preset: ProviderPreset;
@@ -29,9 +30,9 @@ const LocalAddressForm = ({
     const apiKeyId = useId();
 
     return (
-        <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{t(preset.docsHintKey)}</p>
-            <div className="space-y-2">
+        <div className="space-y-3.5">
+            <PresetNotes preset={preset} />
+            <div className="space-y-1.5">
                 <Label htmlFor={baseUrlId}>{t('add.baseUrl')}</Label>
                 <Input
                     id={baseUrlId}
@@ -46,7 +47,7 @@ const LocalAddressForm = ({
                 />
                 <p className="text-xs text-muted-foreground">{t('add.baseUrlHelp')}</p>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
                 <Label htmlFor={apiKeyId}>{t('add.optionalApiKey')}</Label>
                 <Input
                     id={apiKeyId}

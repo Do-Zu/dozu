@@ -12,27 +12,20 @@ import {
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, ChevronDown, Check, Loader2 } from 'lucide-react';
+import { ChevronDown, Check, Loader2 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
-import usePost from '@/hooks/usePost';
-import { toast } from '@/hooks/use-toast';
-import LoadingPage from '@/app/loading';
 import { useRouter } from 'next/navigation';
-import { useAppDispatch } from '@/stores/hooks';
-import { logout } from '@/stores/features/auth/authSlice';
 import { ROUTES } from '@/utils/constants/routes';
 import { cn } from '@/lib/utils';
-import { IS_DESKTOP_TARGET } from '@/lib/desktop-target';
 import { useLanguageSwitcher } from '@/hooks/useLanguageSwitcher';
 import { THEMES } from '@/utils/constants/themes';
 import { useTranslations } from 'next-intl';
 
 export function UserMenu() {
     const t = useTranslations('userMenu');
-    const dispatch = useAppDispatch();
     const router = useRouter();
-    const { user, isAuthenticated, clearAuthData } = useAuth();
+    const { user } = useAuth();
     const { setTheme, theme } = useTheme();
     const [mounted, setMounted] = useState(false);
     const [showThemeOptions, setShowThemeOptions] = useState(false);
@@ -41,32 +34,6 @@ export function UserMenu() {
     const displayName = user?.fullName || user?.username || 'User';
 
     useEffect(() => setMounted(true), []);
-
-    const { execute, loading } = usePost<any, any>('/auth/logout', 'POST', {
-        onError: () => toast({ description: t('logoutFailed') }),
-        onSuccess: () => {
-            clearAuthData();
-        },
-    });
-
-    const handleLogout = async () => {
-        try {
-            await execute({});
-            clearAuthData();
-            dispatch(logout());
-            router.replace(ROUTES.LOGIN);
-        } catch (error) {
-            toast({
-                description: t('logoutError'),
-            });
-        }
-    };
-
-    if (loading) return <LoadingPage isOverlay={true} />;
-
-    if (!isAuthenticated || !user) {
-        return null;
-    }
 
     // Get user initials for avatar fallback
     const getInitials = () => {
@@ -88,7 +55,7 @@ export function UserMenu() {
     const selectedLang = LANGS.find((l) => l.code === currentLang);
 
     return (
-        <div className="flex flex-col gap-2 w-full p-4">
+        <div className="flex w-full flex-col">
             <DropdownMenu
                 onOpenChange={(open) => {
                     if (!open) {
@@ -99,23 +66,23 @@ export function UserMenu() {
             >
                 <DropdownMenuTrigger asChild>
                     <button
+                        aria-label={displayName}
+                        title={displayName}
                         className={cn(
-                            'flex items-center gap-2 w-full rounded-lg px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm',
-                            'group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:hover:bg-transparent',
+                            'flex h-11 w-full items-center gap-2.5 rounded-xl px-2.5 text-left transition-colors hover:bg-muted',
+                            'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-[10px] group-data-[collapsible=icon]:px-0',
                         )}
                     >
-                        <Avatar className="h-8 w-8 flex-shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9">
-                            <AvatarImage src={user.avatarUrl} alt={displayName} />
-                            <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-sm font-semibold">
+                        <Avatar className="size-7 shrink-0">
+                            <AvatarImage src={user.avatarUrl} alt="" />
+                            <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
                                 {getInitials()}
                             </AvatarFallback>
                         </Avatar>
-                        <div className="flex-1 text-left min-w-0 group-data-[collapsible=icon]:hidden">
-                            <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
-                                {displayName}
-                            </div>
-                        </div>
-                        <ChevronDown className="h-4 w-4 text-slate-500 flex-shrink-0 group-data-[collapsible=icon]:hidden" />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium group-data-[collapsible=icon]:hidden">
+                            {displayName}
+                        </span>
+                        <ChevronDown className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56" side="top" sideOffset={8}>
@@ -197,18 +164,6 @@ export function UserMenu() {
                                 </DropdownMenuItem>
                             );
                         })}
-                    {!IS_DESKTOP_TARGET && (
-                        <>
-                            <DropdownMenuItem
-                                onClick={handleLogout}
-                                className="cursor-pointer text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400"
-                            >
-                                <LogOut className="mr-2 h-4 w-4" />
-                                {t('logout')}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                        </>
-                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

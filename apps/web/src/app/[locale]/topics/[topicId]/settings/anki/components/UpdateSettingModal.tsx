@@ -15,12 +15,21 @@ interface Props {
     loading?: boolean;
 }
 
-export default function UpdateSettingModal({ isOpen, setIsOpen, setting, onSubmit, loading }: Props) {
+export default function UpdateSettingModal(props: Props) {
+    // the hooks live in a component of their own, so that none of them comes after an early return
+    if (!props.setting) return null;
+    return <UpdateSettingModalContent {...props} setting={props.setting} />;
+}
+
+function UpdateSettingModalContent({
+    isOpen,
+    setIsOpen,
+    setting,
+    onSubmit,
+    loading,
+}: Props & { setting: NonNullable<Props['setting']> }) {
     const tCommon = useTranslations('common');
 
-    if (!setting) {
-        return null;
-    }
     const { ankiSettingId, name: nameSelected } = setting;
 
     const [name, setName] = useState<string>('');

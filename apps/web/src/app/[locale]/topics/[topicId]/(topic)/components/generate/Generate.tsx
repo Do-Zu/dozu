@@ -1,8 +1,8 @@
 import { ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { GenerateProvider, useGenerateContext } from '../../context/GenerateContext';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Square } from 'lucide-react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
-import { ImportMethod } from '@/app/[locale]/generate/constants/resource';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { CustomizeProperties } from '@/app/[locale]/topics/[topicId]/(topic)/components/generate/CustomizeProperties';
@@ -20,8 +20,6 @@ interface IProps<TRes> {
     /** Optional custom trigger element (e.g., a Button). If omitted, a default "Generate" button is used. */
     trigger?: (startGenerate: IStartGenerateFn) => ReactNode;
     customGenerateTrigger?: (startGenerate: IStartGenerateFn) => ReactNode;
-    /** Import method used by the generator. Defaults to 'text'. */
-    method?: ImportMethod;
     /** Required type describing what to generate (domain-specific). */
     type: IGenerateType;
     /** Optional custom UI when "generating" (after request sent). Overrides the default spinner. */
@@ -49,10 +47,7 @@ interface IProps<TRes> {
     onFinally?: () => void;
 }
 
-const DEFAULT_METHOD = 'text';
-
 function GenerateContent<TRes>({
-    method = DEFAULT_METHOD,
     type,
     trigger,
     customGenerateTrigger,
@@ -70,8 +65,9 @@ function GenerateContent<TRes>({
     const { contentTextOrigin } = useTopicWorkspace();
 
     const { options } = useGenerateContext();
+    const t = useTranslations('generate.stream');
 
-    const { isGenerating, finalData, error, execute } = useGenerateStream<TRes>({
+    const { isGenerating, status, text, items, error, execute, stop, retry, reset } = useGenerateStream<TRes>({
         onSuccess,
         onError,
         validateGeneratedData,
@@ -84,7 +80,7 @@ function GenerateContent<TRes>({
 
             if (isNilOrEmpty(content)) {
                 toast({
-                    description: 'No content prepared',
+                    description: t('noContent'),
                 });
                 return;
             }
@@ -94,12 +90,7 @@ function GenerateContent<TRes>({
                 ...customOptions,
             };
 
-            await execute({
-                content,
-                method,
-                type,
-                options: mergedOptions,
-            });
+            await execute({ content, type, options: mergedOptions });
         } catch (error) {
             onFallBack?.(error);
         } finally {
@@ -116,18 +107,63 @@ function GenerateContent<TRes>({
         </div>
     );
 
-    if (isGenerating) {
-        if (previewComponent) {
-            return <>{previewComponent(finalData)}</>;
+    // What a stopped or failed generation already produced is not thrown away: the Learner may use it.
+    const keptItems = items.length > 0 && (status === 'stopped' || status === 'error');
+    const applyKeptItems = () => {
+        const kept = items as unknown as TRes;
+        const checked = validateGeneratedData ? validateGeneratedData(kept) : null;
+        if (checked && !checked.ok) {
+            onError?.(checked.error);
+            return;
         }
+        onSuccess?.(checked?.ok ? checked.data : kept);
+        reset();
+    };
 
-        return generateNode ? generateNode : <LoadingDefault title="Generating..." />;
+    if (isGenerating) {
+        return (
+            <div className="flex w-full flex-col items-center gap-3">
+                {previewComponent
+                    ? previewComponent(text)
+                    : (generateNode ?? <LoadingDefault title={t('generating')} />)}
+                <Button variant="outline" className="rounded-2xl" onClick={stop}>
+                    <Square className="mr-2 size-4" />
+                    {t('stop')}
+                </Button>
+            </div>
+        );
     }
 
-    if (!isGenerating && error) {
+    if (status === 'error' || keptItems) {
         return (
-            <div className="flex min-h-24 w-full items-center justify-center py-4">
-                <DataStatus variant="error" />
+            <div className="flex min-h-24 w-full flex-col items-center justify-center gap-3 py-4">
+                {status === 'error' ? (
+                    <DataStatus
+                        variant="error"
+                        centered={false}
+                        title={t('errorTitle')}
+                        description={error?.message}
+                        action={{ label: t('retry'), onClick: () => void retry() }}
+                    />
+                ) : (
+                    <p className="text-sm text-muted-foreground">{t('stoppedKept')}</p>
+                )}
+                {keptItems && (
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">{t('keptItems', { count: items.length })}</span>
+                        <Button className="rounded-2xl" onClick={applyKeptItems}>
+                            {t('useItems')}
+                        </Button>
+                        {status === 'stopped' && (
+                            <Button variant="outline" className="rounded-2xl" onClick={() => void retry()}>
+                                {t('retry')}
+                            </Button>
+                        )}
+                        <Button variant="ghost" className="rounded-2xl" onClick={reset}>
+                            {t('dismiss')}
+                        </Button>
+                    </div>
+                )}
             </div>
         );
     }
@@ -136,7 +172,7 @@ function GenerateContent<TRes>({
     // To customize label/appearance, pass a "trigger" node.
     const defaultTrigger = (
         <Button onClick={() => handleStartGenerate()} className="rounded-2xl">
-            Generate
+            {t('start')}
         </Button>
     );
 
@@ -173,7 +209,6 @@ function GenerateContent<TRes>({
  * Usage:
  * <Generate<MyPayload>
  *   type="flashcard"
- *   method="text"
  *   trigger={<Button>Generate Flashcards</Button>}
  *   onHandleBeforeGenerate={() => { validate/save form
  *   onSuccess={(data) => {/* handle success }}

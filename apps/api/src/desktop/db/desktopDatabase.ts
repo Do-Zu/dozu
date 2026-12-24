@@ -81,7 +81,7 @@ const isTransientOpenError = (error: unknown): boolean => {
     const e = error as { code?: unknown; message?: unknown; cause?: unknown } | null;
     if (!e) return false;
     if (typeof e.code === 'string' && TRANSIENT_CODES.has(e.code)) return true;
-    if (typeof e.message === 'string' && /(EBUSY|EPERM|EACCES|ENOSPC|EMFILE|ENFILE|ENOMEM|EAGAIN)|out of memory|no space left|being used by another process/i.test(e.message)) return true;
+    if (typeof e.message === 'string' && /\b(EBUSY|EPERM|EACCES|ENOSPC|EMFILE|ENFILE|ENOMEM|EAGAIN)\b|out of memory|no space left|being used by another process/i.test(e.message)) return true;
     return e.cause ? isTransientOpenError(e.cause) : false;
 };
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));

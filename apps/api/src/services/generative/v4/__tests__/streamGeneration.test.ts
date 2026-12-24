@@ -52,6 +52,14 @@ describe('stream generation (v4): the Learner’s Provider to the UI, nothing in
         expect(stream.mock.calls[1][2]).toMatchObject({ temperature: 0.3, topP: 0.5 });
     });
 
+    it('never retries a failed Provider call by itself, as the Provider may bill each request', async () => {
+        const { service, stream } = setup();
+
+        await collect(service.start({ content: 'c', type: 'flashcard' }));
+
+        expect(stream.mock.calls[0][2]).toMatchObject({ maxRetries: 0 });
+    });
+
     it('hands the abort signal and the Learner’s chosen model to the Provider call', async () => {
         const { service, stream } = setup();
         const controller = new AbortController();

@@ -20,6 +20,32 @@ const connection = (over: Partial<ProviderConnection>): ProviderConnection => ({
 });
 
 describe('listProviderModels', () => {
+    it('leaves out models that cannot chat: embeddings, speech, images, moderation', async () => {
+        const chat = ['gpt-5', 'gpt-4o-search-preview', 'llama3.2-vision', 'qwen2.5:7b', 'llava'];
+        const other = [
+            'text-embedding-3-small',
+            'nomic-embed-text:latest',
+            'embeddinggemma',
+            'all-minilm:latest',
+            'bge-m3',
+            'tts-1',
+            'gpt-4o-mini-transcribe',
+            'whisper-1',
+            'gpt-4o-audio-preview',
+            'gpt-realtime',
+            'dall-e-3',
+            'gpt-image-1',
+            'sora-2',
+            'omni-moderation-latest',
+            'davinci-002',
+        ];
+        const fetch = fetchReturning({ data: [...chat, ...other].map(id => ({ id })) });
+
+        const models = await listProviderModels(connection({ kind: 'openai' }), fetch);
+
+        expect(models.map(model => model.id)).toEqual(chat);
+    });
+
     it('reads the model list of an OpenAI-compatible runner at its own address, with no key when it has none', async () => {
         const fetch = fetchReturning({ data: [{ id: 'llama3' }, { id: 'qwen2.5' }] });
 

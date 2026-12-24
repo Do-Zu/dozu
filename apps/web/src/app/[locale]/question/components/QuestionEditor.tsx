@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Save, Import } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -11,7 +12,7 @@ import { IQuestion } from '@/app/[locale]/question/types/question.type';
 import { handleConvertToQuestionsSubmitted } from '@/app/[locale]/question/utils/handleConvertToQuestionsSubmitted';
 import { ROUTES } from '@/utils/constants/routes';
 import QuestionCard from '../components/QuestionCard';
-import { CONTENT_TYPE_GENERATE } from '@/app/[locale]/generate/types';
+import { CONTENT_TYPE_GENERATE } from '@/types/generate';
 import { useOptionalQuizWorkspace } from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/context/QuizWorkspaceContext';
 import QuestionImportModal from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/import/QuestionImportModal';
 import { IQuestionPreview } from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/import/QuestionPreview';
@@ -67,6 +68,7 @@ const QuestionEditor = ({
     setQuestions,
     topic,
 }: Props) => {
+    const t = useTranslations('quiz.editor');
     const router = useRouter();
     const [isImportOpen, setIsImportOpen] = useState(false);
 
@@ -224,8 +226,8 @@ const QuestionEditor = ({
     const handleOnClickSave = async () => {
         if (!Array.isArray(questions) || questions.length === 0) {
             toast({
-                title: 'No questions to save',
-                description: 'Please add at least one question before saving.',
+                title: t('noQuestionsTitle'),
+                description: t('noQuestionsDescription'),
                 variant: 'destructive',
             });
             return;
@@ -233,9 +235,8 @@ const QuestionEditor = ({
 
         if (!hasAllValidQuestions(questions)) {
             toast({
-                title: 'Invalid questions detected',
-                description:
-                    'Please make sure every question has a title, at least two non-empty and unique answers, and a valid correct answer index.',
+                title: t('invalidTitle'),
+                description: t('invalidDescription'),
                 variant: 'destructive',
             });
             return;
@@ -245,7 +246,7 @@ const QuestionEditor = ({
 
         try {
             await postRequest(`/questions/batch?topicId=${topic?.topicId}`, dataSubmitted);
-            toast({ title: 'Questions saved successfully' });
+            toast({ title: t('saved') });
             setGeneratedQuestionsForEdit?.(null);
             quizWorkspace?.setQuizMode('generate');
             quizWorkspace?.setHasAnyQuestions(true);
@@ -260,7 +261,7 @@ const QuestionEditor = ({
             }
         } catch (err) {
             console.error(err);
-            toast({ title: 'Error saving questions', variant: 'destructive' });
+            toast({ title: t('saveError'), variant: 'destructive' });
         }
     };
 
@@ -336,7 +337,9 @@ const QuestionEditor = ({
                     <div className="flex items-center gap-4">
                         {shouldShowBackButton && <BackButton />}
                         <div className="flex flex-col">
-                            <span className="mt-1 text-xs text-muted-foreground">{totalRealQuestions} questions</span>
+                            <span className="mt-1 text-xs text-muted-foreground">
+                                {t('questionsCount', { count: totalRealQuestions })}
+                            </span>
                         </div>
                     </div>
 
@@ -348,7 +351,7 @@ const QuestionEditor = ({
                                 onSuccess={(generated) => {
                                     if (!Array.isArray(generated) || generated.length === 0) {
                                         toast({
-                                            description: 'No questions generated from AI.',
+                                            description: t('noGenerated'),
                                             variant: 'destructive',
                                         });
                                         return;
@@ -364,14 +367,14 @@ const QuestionEditor = ({
                         {/* Import questions */}
                         <Button onClick={() => setIsImportOpen(true)} className="hover:opacity-80">
                             <Import size={18} />
-                            <p>Import</p>
+                            <p>{t('import')}</p>
                         </Button>
 
                         {/* Save */}
                         {shouldShowSaveButton && (
                             <Button onClick={handleOnClickSave} className="flex items-center gap-2 hover:opacity-80">
                                 <Save size={16} />
-                                <span className="hidden sm:inline">Save</span>
+                                <span className="hidden sm:inline">{t('save')}</span>
                             </Button>
                         )}
                     </div>
@@ -405,7 +408,7 @@ const QuestionEditor = ({
                                 variant="outline"
                                 className="w-full border-2 border-dashed py-6 font-semibold text-muted-foreground hover:border-solid hover:border-primary hover:text-primary"
                             >
-                                + Add more questions
+                                {t('addMore')}
                             </Button>
                         </div>
                     </div>

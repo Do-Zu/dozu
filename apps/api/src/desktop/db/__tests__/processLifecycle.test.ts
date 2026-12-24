@@ -8,27 +8,42 @@ import { DATA_DIR_LOCK_FILENAME } from '@/desktop/db/dataDirLock';
 jest.setTimeout(240_000);
 
 const apiRoot = path.resolve(__dirname, '..', '..', '..', '..');
-const tsx = path.join(apiRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 const fixture = path.join(__dirname, 'fixtures', 'owner.ts');
 
 interface Owner {
     child: ChildProcessWithoutNullStreams;
     output: () => string;
     lastAcked: () => number;
+    /** The topic names the database held when this process opened it. */
+    found: () => string[];
     exited: Promise<number | null>;
 }
 
 const startOwner = (dataDir: string, mode: 'write' | 'once'): Owner => {
-    const child = spawn(process.execPath, [tsx, fixture, dataDir, mode], { cwd: apiRoot });
+    // tsx as a loader, not its CLI: the CLI runs the script in a second process, so a SIGKILL would hit the wrapper
+    // and leave the real writer running for a while.
+    const child = spawn(process.execPath, ['--import', 'tsx', fixture, dataDir, mode], { cwd: apiRoot });
     let text = '';
     child.stdout.on('data', d => (text += String(d)));
     child.stderr.on('data', d => (text += String(d)));
-    const exited = new Promise<number | null>(resolve => child.on('exit', code => resolve(code)));
+    // 'close', not 'exit': it fires only once stdout is drained, so every ack the process sent has been read.
+    const exited = new Promise<number | null>(resolve => child.on('close', code => resolve(code)));
     const lastAcked = () => {
         const all = [...text.matchAll(/acked (\d+)/g)];
         return all.length ? Number(all[all.length - 1][1]) : 0;
     };
-    return { child, output: () => text, lastAcked, exited };
+    const found = (): string[] => JSON.parse(/^found (.*)$/m.exec(text)?.[1] ?? 'null');
+    return { child, output: () => text, lastAcked, found, exited };
+};
+
+/**
+ * The writer commits t1, t2, ... one at a time and acknowledges each before starting the next. After a hard kill the
+ * database must therefore hold every acknowledged topic exactly once, plus at most the one commit that was in flight.
+ */
+const expectEveryAckedCommit = (names: string[], acked: number) => {
+    expect([acked, acked + 1]).toContain(names.length);
+    const numbers = names.map(name => Number(name.slice(1))).sort((a, b) => a - b);
+    expect(numbers).toEqual(names.map((_, index) => index + 1)); // no gap, no duplicate
 };
 
 const until = async (condition: () => boolean, ms = 90_000) => {
@@ -68,15 +83,14 @@ describe('real processes on one data folder (non-ASCII path)', () => {
         await until(() => first.lastAcked() >= before + 20); // still writing, unharmed
         first.child.kill('SIGKILL');
         await first.exited;
-        const acknowledged = first.lastAcked();
 
         const verify = await openDesktopDatabase({ dataDir, backup: false });
         try {
-            const { rows } = await verify.client.query<{ n: number; max: number }>(
-                `select count(*)::int as n, max(substring(name from 2)::int)::int as max from topics`
+            const { rows } = await verify.client.query<{ name: string }>(`select name from topics`);
+            expectEveryAckedCommit(
+                rows.map(row => row.name),
+                first.lastAcked()
             );
-            expect(rows[0].n).toBe(acknowledged); // no acknowledged commit lost, none duplicated
-            expect(rows[0].max).toBe(acknowledged);
         } finally {
             await verify.close();
         }
@@ -96,7 +110,8 @@ describe('real processes on one data folder (non-ASCII path)', () => {
         await until(() => relaunch.lastAcked() > acknowledged);
 
         expect(relaunch.output()).toMatch(/opened pid=\d+ recoveredStaleLock=true/);
-        // the relaunch counted the rows it found and continued from there
-        expect(relaunch.output()).toContain(`acked ${acknowledged + 1}`);
+        expectEveryAckedCommit(relaunch.found(), acknowledged);
+        // and it carried on writing from there
+        expect(relaunch.output()).toContain(`acked ${relaunch.found().length + 1}`);
     });
 });

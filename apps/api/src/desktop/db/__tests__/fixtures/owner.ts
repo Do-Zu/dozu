@@ -1,5 +1,7 @@
-// Test fixture: a stand-in Local Service. Opens the database, then inserts a topic every few ms and prints
-// "acked <n>" after each committed insert. Run through tsx by processLifecycle.test.ts; not a test itself.
+// Test fixture: a stand-in Local Service. Opens the database, prints "found <topic names>" for what it holds, then
+// inserts a topic every few ms and prints "acked <n>" after each committed insert. Run with tsx's loader by
+// processLifecycle.test.ts; not a test itself.
+import fs from 'node:fs';
 import { openDesktopDatabase } from '@/desktop/db/desktopDatabase';
 
 const dataDir = process.argv[2];
@@ -11,11 +13,15 @@ const dataDir = process.argv[2];
     );
     const [{ user_id }] = (await database.client.query<{ user_id: number }>(`select user_id from users limit 1`)).rows;
     console.log(`opened pid=${process.pid} recoveredStaleLock=${database.recoveredStaleLock}`);
-    let n = (await database.client.query<{ n: number }>(`select count(*)::int as n from topics`)).rows[0].n;
+    const { rows } = await database.client.query<{ name: string }>(`select name from topics`);
+    console.log(`found ${JSON.stringify(rows.map(row => row.name))}`);
+    let n = rows.length;
     const writeForever = async () => {
         for (;;) {
             await database.client.query(`insert into topics (user_id, name) values ($1, $2)`, [user_id, `t${++n}`]);
-            console.log(`acked ${n}`);
+            // Synchronous, so the ack has left this process before the next insert starts: a hard kill can leave at
+            // most one commit that was never acknowledged.
+            fs.writeSync(1, `acked ${n}\n`);
             await new Promise(resolve => setTimeout(resolve, 5));
         }
     };
