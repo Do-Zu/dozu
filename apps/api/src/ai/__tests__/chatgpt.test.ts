@@ -222,7 +222,8 @@ describe('ChatGPT errors', () => {
         replies = [failed(code, 'half')];
 
         const error = await (async () => {
-            for await (const _delta of setup().stream('SHORT_SUMMARY', 'summarise'));
+            const reply = setup().stream('SHORT_SUMMARY', 'summarise');
+            while (!(await reply.next()).done);
         })().catch(e => e);
 
         expect(streamErrorCodeOf(error)).toBe(expected);
