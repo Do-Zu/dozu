@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import PlanUsageLine from '@/components/ai/PlanUsageLine';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
@@ -37,7 +38,8 @@ export default function LessonChat() {
     const { state: model, store: modelStore } = useChatModel();
     // none on the Website test build, which has no saved providers: the chat then shows no model
     const hasConnections = (model.connections?.length ?? 0) > 0;
-    const canSend = !model.saving && (!hasConnections || currentChatModel(model.connections) !== null);
+    const chatModel = currentChatModel(model.connections);
+    const canSend = !model.saving && (!hasConnections || chatModel !== null);
 
     // Every visit: the provider may have been connected, or the model changed in Settings, since.
     useEffect(() => {
@@ -225,6 +227,13 @@ export default function LessonChat() {
                                 onSend={ask}
                                 onStop={() => store.stop()}
                             />
+                            {chatModel && (
+                                <PlanUsageLine
+                                    kind={chatModel.connection.kind}
+                                    layout="spread"
+                                    className="px-1 pt-2 text-xs"
+                                />
+                            )}
                         </>
                     ) : (
                         <div className="rounded-xl border border-dashed p-5 text-center">

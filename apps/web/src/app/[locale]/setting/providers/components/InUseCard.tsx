@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import PlanUsageLine from '@/components/ai/PlanUsageLine';
 import type {
     ConnectionModelsState,
     ModelListFailure,
@@ -90,6 +91,9 @@ const InUseCard = ({
                         hideListError
                     />
                 </div>
+            )}
+            {connection.status === 'ok' && (
+                <PlanUsageLine kind={connection.kind} layout="inline" className="w-full border-t pt-3.5 text-[13px]" />
             )}
         </section>
     );
