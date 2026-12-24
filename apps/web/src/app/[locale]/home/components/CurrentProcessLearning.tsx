@@ -107,7 +107,7 @@ const CurrentProcessLearning: React.FC<CurrentProcessLearningProps> = () => {
 
     if (loading) {
         return (
-            <Card className="mx-auto mb-8 mt-2 min-h-[200px] w-full max-w-full border-0 shadow-xl sm:max-w-[480px]">
+            <Card className="mx-auto mb-8 mt-2 min-h-[200px] w-full max-w-full border-0 bg-muted-foreground shadow-xl dark:bg-muted sm:max-w-[480px]">
                 <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
