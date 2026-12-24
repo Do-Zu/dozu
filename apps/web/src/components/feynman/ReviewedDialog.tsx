@@ -113,7 +113,7 @@ export const FeynmanReviewDialog: React.FC<FeynmanReviewDialogProps> = ({
                                             <ul className="space-y-1">
                                                 {review.feedback.strengths.map((s, i) => (
                                                     <li key={i} className="text-xs flex items-start gap-1">
-                                                        <CheckCircle2 className="h-3.5 w-3.5 text-green-500 shrink-0 mt-0.5" />
+                                                        <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0 mt-0.5" />
                                                         <span>{s}</span>
                                                     </li>
                                                 ))}
@@ -126,7 +126,7 @@ export const FeynmanReviewDialog: React.FC<FeynmanReviewDialogProps> = ({
                                             <ul className="space-y-1">
                                                 {review.feedback.improvements.map((s, i) => (
                                                     <li key={i} className="text-xs flex items-start gap-1">
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500 mt-1" />
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-warning mt-1" />
                                                         <span>{s}</span>
                                                     </li>
                                                 ))}

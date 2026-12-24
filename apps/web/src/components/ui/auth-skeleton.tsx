@@ -65,21 +65,21 @@ export default function AuthSkeleton({ className = '' }: AuthSkeletonProps) {
                 {/* Authentication Icon with Animation */}
                 <motion.div variants={iconVariants} className="flex justify-center">
                     <div className="relative">
-                        <div className="absolute inset-0 bg-blue-500 rounded-full blur-xl opacity-20 animate-pulse"></div>
+                        <div className="absolute inset-0 bg-brand rounded-full blur-xl opacity-20 animate-pulse"></div>
                         <div className="relative bg-surface-raised p-6 rounded-full shadow-lg border border-info-border">
-                            <Shield className="w-12 h-12 text-blue-600 dark:text-blue-400" />
+                            <Shield className="w-12 h-12 text-link" />
                         </div>
                     </div>
                 </motion.div>
 
                 {/* Loading Text */}
                 <motion.div variants={itemVariants} className="space-y-4">
-                    <p className="text-gray-600 dark:text-gray-400">.{dots}</p>
+                    <p className="text-muted-foreground">.{dots}</p>
                 </motion.div>
 
                 {/* Progress Indicator */}
                 <motion.div variants={itemVariants} className="space-y-4">
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+                    <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
                         <motion.div
                             className="h-2 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full"
                             initial={{ width: '0%' }}
@@ -95,15 +95,15 @@ export default function AuthSkeleton({ className = '' }: AuthSkeletonProps) {
                     <div className="flex justify-center space-x-6 text-sm">
                         <motion.div
                             variants={itemVariants}
-                            className="flex items-center space-x-2 text-blue-600 dark:text-blue-400"
+                            className="flex items-center space-x-2 text-link"
                         >
                             <User className="w-4 h-4" />
                             <span>Authenticating</span>
                         </motion.div>
-                        <ArrowRight className="w-4 h-4 text-gray-400" />
+                        <ArrowRight className="w-4 h-4 text-subtle-foreground" />
                         <motion.div
                             variants={itemVariants}
-                            className="flex items-center space-x-2 text-muted-foreground dark:text-gray-400"
+                            className="flex items-center space-x-2 text-muted-foreground"
                         >
                             <Shield className="w-4 h-4" />
                             <span>Redirecting</span>

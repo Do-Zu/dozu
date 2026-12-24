@@ -336,13 +336,13 @@ export const FeynmanEditor: React.FC<EditorProps> = ({
                     style={{ left: selectionMenu.x, top: selectionMenu.y }}
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="px-2 pb-2 text-xs font-medium text-gray-600 dark:text-gray-300">Mark as jargon</div>
+                    <div className="px-2 pb-2 text-xs font-medium text-muted-foreground">Mark as jargon</div>
                     <div className="flex items-center gap-2 px-2 pb-2">
                         {JARGON_COLORS.map((c) => (
                             <button
                                 key={c.decorationClass}
                                 title={c.name}
-                                className="w-6 h-6 rounded-full border border-gray-300 dark:border-gray-600 hover:scale-105 transition"
+                                className="w-6 h-6 rounded-full border border-border-strong hover:scale-105 transition"
                                 style={{}}
                                 onClick={() => handleMarkColor(c.decorationClass)}
                             >
@@ -350,9 +350,9 @@ export const FeynmanEditor: React.FC<EditorProps> = ({
                             </button>
                         ))}
                     </div>
-                    <div className="border-t border-gray-200 dark:border-gray-700 mt-1 pt-1">
+                    <div className="border-t border-border mt-1 pt-1">
                         <button
-                            className="w-full text-left px-2 py-1.5 text-sm hover:bg-accent dark:hover:bg-gray-700 text-red-600 dark:text-red-400 rounded"
+                            className="w-full text-left px-2 py-1.5 text-sm hover:bg-accent text-destructive-text rounded"
                             onClick={handleUnmark}
                         >
                             {tFeynman('removeMark')}

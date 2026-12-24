@@ -31,7 +31,7 @@ export default function ErrorPageFallback({ error, reset }: ErrorPageFallbackPro
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                     <button
                         onClick={reset}
-                        className="inline-flex items-center justify-center gap-2 bg-red-600 text-foreground px-5 py-2.5 rounded-md shadow hover:bg-red-700 transition"
+                        className="inline-flex items-center justify-center gap-2 bg-destructive text-foreground px-5 py-2.5 rounded-md shadow hover:bg-destructive/90 transition"
                     >
                         <RotateCcw size={18} />
                         Thử lại

@@ -39,29 +39,29 @@ const GeneratingSkeleton: React.FC<GeneratingSkeletonProps> = ({ fileName, progr
                         </div>
                     </div>
                     <h3 className="text-xl font-semibold text-foreground  mb-2">{t('title')}</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">{t('subtitle')}</p>
+                    <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
                 </div>
 
                 {fileName && (
-                    <div className="flex items-center space-x-3 mb-6 p-3 bg-gray-50 dark:bg-slate-700 rounded-lg">
-                        <FileText className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                    <div className="flex items-center space-x-3 mb-6 p-3 bg-muted/50 rounded-lg">
+                        <FileText className="h-5 w-5 text-brand flex-shrink-0" />
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate">{fileName}</p>
-                            <p className="text-xs text-muted-foreground dark:text-gray-400">{t('file.processing')}</p>
+                            <p className="text-xs text-muted-foreground">{t('file.processing')}</p>
                         </div>
                     </div>
                 )}
 
                 <div className="space-y-4 mb-6">
                     <div className="flex items-center space-x-3">
-                        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                        <div className="w-6 h-6 bg-success rounded-full flex items-center justify-center">
                             <Zap className="h-3 w-3 text-white" />
                         </div>
-                        <span className="text-sm text-gray-600 dark:text-gray-400">{t('steps.extracted')}</span>
+                        <span className="text-sm text-muted-foreground">{t('steps.extracted')}</span>
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+                        <div className="w-6 h-6 bg-brand rounded-full flex items-center justify-center">
                             <Loader2 className="h-3 w-3 text-white animate-spin" />
                         </div>
                         <span className="text-sm text-foreground dark:to-blue-600 font-medium">
@@ -70,29 +70,29 @@ const GeneratingSkeleton: React.FC<GeneratingSkeletonProps> = ({ fileName, progr
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <div className="w-6 h-6 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center">
+                        <div className="w-6 h-6 bg-border-strong rounded-full flex items-center justify-center">
                             <div className="w-2 h-2 bg-muted-foreground rounded-full"></div>
                         </div>
-                        <span className="text-sm text-gray-400 dark:text-muted-foreground">{t('steps.creatingVisual')}</span>
+                        <span className="text-sm text-subtle-foreground dark:text-muted-foreground">{t('steps.creatingVisual')}</span>
                     </div>
                 </div>
                 {/* Animated Dots */}
                 <div className="text-center">
                     <div className="inline-flex space-x-1">
                         <div
-                            className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"
+                            className="w-2 h-2 bg-brand rounded-full animate-bounce"
                             style={{ animationDelay: '0ms' }}
                         ></div>
                         <div
-                            className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"
+                            className="w-2 h-2 bg-brand rounded-full animate-bounce"
                             style={{ animationDelay: '150ms' }}
                         ></div>
                         <div
-                            className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"
+                            className="w-2 h-2 bg-brand rounded-full animate-bounce"
                             style={{ animationDelay: '300ms' }}
                         ></div>
                     </div>
-                    <p className="text-xs text-muted-foreground dark:text-gray-400 mt-2">{t('footer.wait')}</p>
+                    <p className="text-xs text-muted-foreground mt-2">{t('footer.wait')}</p>
                 </div>
             </div>
         </div>

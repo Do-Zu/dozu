@@ -39,13 +39,13 @@ export default function SubjectListInput({ subjects, onSubjectChange }: SubjectL
             type="text"
             value={subject.subject}
             onChange={(e) => handleChange(index, 'subject', e.target.value)} 
-            className="flex-1 border border-gray-300 rounded px-3 py-2"
+            className="flex-1 border border-border-strong rounded px-3 py-2"
             placeholder="Tên môn học..."
           />
           <button
             type="button"
             onClick={() => handleRemove(index)}
-            className="text-destructive hover:text-red-700"
+            className="text-destructive hover:text-destructive-text"
             disabled={subjects.length === 1}
           >
             ✕
@@ -55,7 +55,7 @@ export default function SubjectListInput({ subjects, onSubjectChange }: SubjectL
       <button
         type="button"
         onClick={handleAdd}
-        className="text-blue-600 hover:underline text-sm"
+        className="text-link hover:underline text-sm"
       >
         + Thêm môn học
       </button>

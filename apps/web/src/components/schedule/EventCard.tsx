@@ -82,7 +82,7 @@ const EventCard = ({ event, isDragging = false }: EventCardProps) => {
                         <button
                             type="button"
                             className={cn(
-                                'flex-1 min-w-0 text-xs text-left truncate text-slate-800 dark:text-slate-50',
+                                'flex-1 min-w-0 text-xs text-left truncate text-foreground',
                             )}
                         >
                             {event?.title}

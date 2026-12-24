@@ -156,7 +156,7 @@ export default function DataStatus({
                         </motion.div>
                     </motion.div>
 
-                    <p className="text-gray-800 dark:text-gray-400 max-w-md">
+                    <p className="text-foreground max-w-md">
                         {title || (variant === 'error' ? 'Something went wrong' : 'No data found')}
                     </p>
                 </CardHeader>
