@@ -128,7 +128,7 @@ Both the Website model and the desktop migration change (`pnpm db:generate:deskt
 
 | Table | Change |
 | --- | --- |
-| `quizzes` | add `type`, nullable |
+| `quizzes` | add `type` and `client_key`, both nullable, `client_key` unique |
 | `quiz_result` | add `finished_at`, nullable. Fill existing rows from `time_reviewed`. |
 | `question_result` | add `user_answer_text`, nullable, for typed answers |
 
@@ -140,9 +140,9 @@ Both the Website model and the desktop migration change (`pnpm db:generate:deskt
 | --- | --- |
 | `GET /quiz/next?topicId&type&length` | The chosen questions, already shuffled, whether the lesson has any, and the next review date |
 | `GET /quiz/counts?topicId` | Count per type, in one call. Today the tab makes seven. |
-| `POST /quiz/answers` | Save one answer. Without a `quizId` it also creates the quiz from `topicId`, `type` and `questionsCount`. Returns `quizId`, `quizResultId` and whether the quiz is finished. |
+| `POST /quiz/answers` | Save one answer. The client makes a random `quizKey` for each quiz and sends it with `topicId`, `type` and `questionsCount` on every answer. The first answer with a new key creates the quiz. Returns `quizId`, `quizResultId` and whether the quiz is finished. A right answer without a confidence is refused. |
 
-Saving an answer is one transaction: the answer, the quiz counts and the question's review date. Sending the same answer to the same quiz again changes nothing and returns the same result. When an answer completes the quiz, points and progress are recorded once, after the transaction.
+Saving an answer is one transaction: the answer, the quiz counts and the question's review date. Sending the same answer again, the first one included, changes nothing and returns the same result, so a retry after a lost reply is safe. When an answer completes the quiz, points and progress are recorded once, after the transaction.
 
 `POST /quiz/create`, `POST /quiz/submit`, `GET /quiz/recommend` and `GET /quiz/statistics` go once nothing calls them. The profile uses the statistics service directly, so that stays. The Overview uses `GET /quiz/generate` to list question ids, so that stays too, without its `shuffle` setting.
 
