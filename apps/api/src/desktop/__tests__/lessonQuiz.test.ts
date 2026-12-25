@@ -319,17 +319,27 @@ describe('GET /quiz/counts', () => {
     });
 });
 
-describe('the endpoints the current screen uses', () => {
-    it('use the same Weak rule', async () => {
-        const topicId = await createLesson();
-        const weak = await answeredBefore(topicId, { easinessFactor: '1.50', repetitionNumber: 1 });
-        await answeredBefore(topicId, { easinessFactor: '1.50', repetitionNumber: 2 });
+describe('GET /quiz/generate', () => {
+    it('lists every question of the lesson for the Overview, whatever its state', async () => {
+        const { topicId, resting, fresh, weak, wrong, dueReview } = await mixedLesson();
+        await mixedLesson();
 
-        const generated = await get(`/generate?topicId=${topicId}&type=weak`);
-        const recommended = await get(`/recommend?topicId=${topicId}`);
+        const { status, data: questions } = await get(`/generate?topicId=${topicId}&type=initial`);
 
-        expect(generated.data.map((q: { questionId: number }) => q.questionId)).toEqual([weak]);
-        expect(recommended.data.counts.weak).toBe(1);
+        expect(status).toBe(200);
+        expect(ids({ questions })).toEqual(sorted(resting, fresh, weak, wrong, dueReview));
+    });
+});
+
+describe('the endpoints of the old quiz screen', () => {
+    it.each([
+        ['POST', '/create'],
+        ['POST', '/submit'],
+        ['GET', '/recommend?topicId=1'],
+        ['GET', '/statistics?topicId=1'],
+        ['GET', '/1'],
+    ])('are gone: %s %s', async (method, route) => {
+        expect((await fetch(`${apiUrl}${route}`, { method })).status).toBe(404);
     });
 });
 
@@ -390,6 +400,12 @@ const progressFor = (topicId: number) =>
     query(
         sql`select status, score, metadata->'answers' as answers from progress where topic_id = ${topicId} and content_type = 'quiz'`
     );
+
+/** What the profile reads, straight from the service. */
+const statisticsOf = async (topicId: number) => {
+    const { quizService } = await import('@/services/quiz/quiz.service');
+    return quizService.getQuizStatistics(topicId);
+};
 
 /** Makes the database itself refuse a write, to see what the rest of the request leaves behind. */
 const refuseInserts = async (table: string, condition: string) => {
@@ -688,13 +704,13 @@ describe('reading past quizzes', () => {
         const [first, second, third] = await addQuestions(topicId, 3);
         const unfinished = await startQuiz(topicId, 2).answer({ questionId: first, correct: false });
 
-        expect((await get(`/statistics?topicId=${topicId}`)).data.totalQuizzes).toBe(0);
+        expect((await statisticsOf(topicId)).totalQuizzes).toBe(0);
         expect([await pointsFor(unfinished.data.quizId), await progressFor(topicId)]).toEqual([[], []]);
 
         await startQuiz(topicId, 1).answer({ questionId: second, correct: true });
         await startQuiz(topicId, 3).answer({ questionId: third, correct: false });
 
-        expect((await get(`/statistics?topicId=${topicId}`)).data).toEqual({
+        expect(await statisticsOf(topicId)).toEqual({
             totalQuizzes: 1,
             averageScore: 100,
             perfectScoreCount: 1,
@@ -702,17 +718,20 @@ describe('reading past quizzes', () => {
         });
     });
 
-    it('counts a quiz submitted by the current screen as finished', async () => {
+    it('shows a quiz from before quizzes had a type under its saved name, and counts it', async () => {
         const topicId = await createLesson();
         const questionId = await addQuestion(topicId);
-        const { data: created } = await post('/create', { topicId, name: 'Old style' });
+        const [{ quiz_id: quizId }] = await query<{ quiz_id: number }>(
+            sql`insert into quizzes (topic_id, name) values (${topicId}, 'Old style') returning quiz_id`
+        );
+        await query(sql`
+            insert into quiz_result
+                (quiz_id, user_id, correct_answers_count, questions_count, time_reviewed, finished_at)
+            values (${quizId}, 1, 1, 1, now(), now())`);
+        await query(sql`
+            insert into question_result (quiz_id, question_id, user_id, correct, user_answer_index, answered_at)
+            values (${quizId}, ${questionId}, 1, true, 0, now())`);
 
-        const submitted = await post('/submit', {
-            quizId: created.quizId,
-            results: [{ questionId, correct: true, userAnswerIndex: 0, confidence: 2 }],
-        });
-
-        expect(submitted.status).toBe(201);
         expect((await get(`/history?topicId=${topicId}`)).data).toEqual([
             expect.objectContaining({
                 name: 'Old style',
@@ -721,11 +740,6 @@ describe('reading past quizzes', () => {
                 finishedAt: expect.any(String),
             }),
         ]);
-        expect((await get(`/statistics?topicId=${topicId}`)).data.totalQuizzes).toBe(1);
-        expect(await pointsFor(created.quizId)).toEqual([{ points: 30 }]);
-        expect(await progressFor(topicId)).toEqual([expect.objectContaining({ status: 'completed', score: 100 })]);
-        expect(await trackingOf(questionId)).toEqual([
-            { status: 'learning', easiness_factor: '2.50', repetition_number: 1 },
-        ]);
+        expect((await statisticsOf(topicId)).totalQuizzes).toBe(1);
     });
 });

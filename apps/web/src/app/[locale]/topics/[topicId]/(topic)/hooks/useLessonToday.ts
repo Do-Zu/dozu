@@ -51,7 +51,7 @@ export default function useLessonToday() {
                 const [dueCards, flashcards, questionsResponse, historyResponse] = await Promise.all([
                     flashcardService.getDueAnkiCardsForTopic(topicId),
                     flashcardService.getFlashcardsForTopic(topicId),
-                    quizService.generateQuiz(String(topicId), 'initial', { shuffle: false }),
+                    quizService.generateQuiz(String(topicId)),
                     quizService.getQuizHistory(String(topicId)),
                 ]);
                 // The learning endpoint above has created the missing rows; only now are all the rows there.
