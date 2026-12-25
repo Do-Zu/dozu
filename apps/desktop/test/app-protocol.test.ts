@@ -8,7 +8,8 @@ const files = [
     'en/topics/_/settings/anki.html', 'en/topics/_/settings/anki.txt',
     'en/topics/new.html',
     'vi/home.html',
-    'en/quiz/_/history/_.html', 'en/quiz/_.html',
+    // No page has two ids today; this invented pair keeps that case covered.
+    'en/books/_/pages/_.html', 'en/books/_.html',
     '_next/static/chunks/app.js', 'pdf.worker.min.mjs',
 ];
 
@@ -65,7 +66,7 @@ describe('app protocol resolver', () => {
     it('handles nested and multi-id shells', () => {
         const { resolve } = make();
         expect(resolve(u('/en/topics/42/settings/anki'))).toMatchObject({ via: 'page-shell', file: expect.stringContaining('anki.html') });
-        expect(resolve(u('/en/quiz/7/history/9'))).toMatchObject({ via: 'page-shell', file: expect.stringContaining('history') });
+        expect(resolve(u('/en/books/7/pages/9'))).toMatchObject({ via: 'page-shell', file: expect.stringContaining('pages') });
     });
 
     it('serves static assets with the right type', () => {
