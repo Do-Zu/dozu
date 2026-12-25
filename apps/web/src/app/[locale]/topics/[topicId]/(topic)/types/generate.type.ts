@@ -1,8 +1,11 @@
+import type { ICommonGenerateOptions } from '@/hooks/generate/type';
 import { CustomNodeData, IMindmapGenerateOptions } from '@/types/mindmap/mindmap.type';
 import { IResponseFlashCardGenerate } from '../hooks/useFlashCardWorkSpace';
 import { TypeMethodLearning } from '@/utils/constants/method';
 
 export interface ICustomOptions {
+    /** Used instead of the options chosen in "customize". */
+    commonGenerateOptions?: ICommonGenerateOptions;
     nodesData?: NodesData;
     mindmapGenerateOptions?: IMindmapGenerateOptions;
 }
