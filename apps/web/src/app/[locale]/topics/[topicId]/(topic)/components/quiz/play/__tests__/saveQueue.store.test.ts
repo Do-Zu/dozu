@@ -79,28 +79,31 @@ describe('the queue of unsaved answers', () => {
         expect(listener).toHaveBeenCalled();
     });
 
-    it.each([offline(), httpError(500), httpError(503), httpError(429), httpError(408)])('retries %s with growing waits', async (error) => {
-        const { queue, service } = queueWith();
-        queue.push(body(1));
-        queue.push(body(2));
+    it.each([offline(), httpError(500), httpError(503), httpError(429), httpError(408)])(
+        'retries %s with growing waits',
+        async (error) => {
+            const { queue, service } = queueWith();
+            queue.push(body(1));
+            queue.push(body(2));
 
-        await service.fail(error);
-        expect(queue.getSnapshot().a).toEqual({ unsaved: 2, failed: 0, retrying: true });
-        await wait(999);
-        expect(service.calls).toEqual([1]);
-        await wait(1);
-        expect(service.calls).toEqual([1, 1]);
+            await service.fail(error);
+            expect(queue.getSnapshot().a).toEqual({ unsaved: 2, failed: 0, retrying: true });
+            await wait(999);
+            expect(service.calls).toEqual([1]);
+            await wait(1);
+            expect(service.calls).toEqual([1, 1]);
 
-        await service.fail(error);
-        await wait(1999);
-        expect(service.calls).toEqual([1, 1]);
-        await wait(1);
-        expect(service.calls).toEqual([1, 1, 1]);
+            await service.fail(error);
+            await wait(1999);
+            expect(service.calls).toEqual([1, 1]);
+            await wait(1);
+            expect(service.calls).toEqual([1, 1, 1]);
 
-        await service.reply();
-        expect(service.calls).toEqual([1, 1, 1, 2]);
-        expect(queue.getSnapshot().a).toEqual({ unsaved: 1, failed: 0, retrying: false });
-    });
+            await service.reply();
+            expect(service.calls).toEqual([1, 1, 1, 2]);
+            expect(queue.getSnapshot().a).toEqual({ unsaved: 1, failed: 0, retrying: false });
+        },
+    );
 
     it('never waits longer than 30 seconds, and never gives up', async () => {
         const { queue, service } = queueWith();
