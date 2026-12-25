@@ -1,6 +1,6 @@
 # Lesson quiz: fewer clicks, no setup popup
 
-Status: design approved 2026-12-25, not built. A "lesson" is a `topic` in code.
+Status: design and rules approved 2026-12-25. Being built in three parts, see "Delivery". A "lesson" is a `topic` in code.
 
 Design canvas (private): https://claude.ai/artifact/BKYRY7UsgFpRnyZhcqBuyM
 Eleven frames: question (playable), right answer, wrong answer, typed answer, check failed, type menu, results, nothing left to study, no questions, history, narrow panel. All questions and numbers on it are made up. Where this document and the canvas differ, this document wins; see "Differences from the canvas".
@@ -194,8 +194,8 @@ From reading the code on 2026-12-25; none of this has been run.
 - Generated questions are saved with `POST /questions/batch`. The mapping from generated items is duplicated in `QuizGenerateTab.tsx` and `QuestionEditor.tsx`; share it. The generator asks for 20 questions by default.
 - The answer check is `POST /feynman/compare/similarity`. Today a failed call is counted as wrong.
 
-## Decided while writing, not yet confirmed
+## Confirmed after writing
 
-- The Weak rule, and leaving out questions answered today.
-- Wording and score of typed answers, under "Differences from the canvas".
-- Open: whether a typed answer marked wrong should offer "I was right". The check compares meaning loosely, so a short right answer may be rejected. Not included for now.
+Confirmed 2026-12-25: the Weak rule, leaving out questions answered today, and the wording of typed answers under "Differences from the canvas".
+
+Left out for now: an "I was right" button on typed answers marked wrong. The check compares meaning loosely, so a short right answer may be rejected.
