@@ -1,6 +1,6 @@
 # Lesson quiz: fewer clicks, no setup popup
 
-Status: design and rules approved 2026-12-25. Being built in three parts, see "Delivery". A "lesson" is a `topic` in code.
+Status: design and rules approved 2026-12-25. Built, in the three parts under "Delivery". A "lesson" is a `topic` in code.
 
 Design canvas (private): https://claude.ai/artifact/BKYRY7UsgFpRnyZhcqBuyM
 Eleven frames: question (playable), right answer, wrong answer, typed answer, check failed, type menu, results, nothing left to study, no questions, history, narrow panel. All questions and numbers on it are made up. Where this document and the canvas differ, this document wins; see "Differences from the canvas".
@@ -139,12 +139,12 @@ Both the Website model and the desktop migration change (`pnpm db:generate:deskt
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /quiz/next?topicId&type&length` | The chosen questions, already shuffled, whether the lesson has any, and the next review date |
-| `GET /quiz/counts?topicId` | Count per type, in one call. Today the tab makes seven. |
+| `GET /quiz/counts?topicId` | Count per type, in one call. |
 | `POST /quiz/answers` | Save one answer. The client makes a random `quizKey` for each quiz and sends it with `topicId`, `type` and `questionsCount` on every answer. The first answer with a new key creates the quiz. Returns `quizId`, `quizResultId` and whether the quiz is finished. A right answer without a confidence is refused. |
 
 Saving an answer is one transaction: the answer, the quiz counts and the question's review date. Sending the same answer again, the first one included, changes nothing and returns the same result, so a retry after a lost reply is safe. When an answer completes the quiz, points and progress are recorded once, after the transaction.
 
-`POST /quiz/create`, `POST /quiz/submit`, `GET /quiz/recommend` and `GET /quiz/statistics` go once nothing calls them. The profile uses the statistics service directly, so that stays. The Overview uses `GET /quiz/generate` to list question ids, so that stays too, without its `shuffle` setting.
+`POST /quiz/create`, `POST /quiz/submit`, `GET /quiz/recommend`, `GET /quiz/statistics` and `GET /quiz/:quizId` are gone. `getQuizStatistics` stays for the profile, which calls the service directly. The Overview uses `GET /quiz/generate?type=initial` to list question ids, so that stays too, with no other type and no `shuffle` setting.
 
 ## Bugs this fixes
 

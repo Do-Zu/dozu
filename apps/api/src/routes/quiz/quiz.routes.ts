@@ -3,9 +3,6 @@ import { quizController } from '@/controllers/quiz/quiz.controller';
 import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
 import {
     validateQuizGenerateQuery,
-    validateQuizSubmit,
-    validateQuizCreate,
-    validateQuizRecommendQuery,
     validateQuizNextQuery,
     validateQuizCountsQuery,
     validateQuizAnswer,
@@ -22,14 +19,9 @@ router.use(authMiddleware);
 router.get('/next', validateQuizNextQuery(), quizController.handleGetNextQuiz);
 router.get('/counts', validateQuizCountsQuery(), quizController.handleGetQuizCounts);
 router.post('/answers', validateQuizAnswer(), quizController.handleSaveAnswer);
-router.get('/statistics', validateTopicId(), quizController.handleGetQuizStatistics);
 router.get('/generate', validateQuizGenerateQuery(), quizController.handleGenerateQuiz);
-router.post('/submit', validateQuizSubmit(), quizController.handleSubmitQuiz);
-router.post('/create', validateQuizCreate(), quizController.handleCreateQuiz);
-router.get('/recommend', validateQuizRecommendQuery(), quizController.handleGetQuizRecommendation);
 router.get('/history', validateTopicId(), quizController.handleGetQuizHistory);
 router.get('/history/:quizResultId', quizController.handleGetQuizResultDetail);
-router.get('/:quizId', quizController.handleGetQuizById);
 
 registerRoute('/quiz', router, {
     description: 'Generate quiz by topic and type',

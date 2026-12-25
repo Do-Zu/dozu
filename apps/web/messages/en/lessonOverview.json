@@ -44,12 +44,6 @@
             "notStarted": "{count} not started",
             "lastQuiz": "Last quiz {correct}/{total}"
         },
-        "quizStart": {
-            "name": "Due questions - {time}",
-            "description": "Questions due for review ({count}).",
-            "noneDue": "No questions are due right now.",
-            "failed": "Could not start the quiz."
-        },
         "chat": {
             "title": "Ask about this lesson",
             "you": "You",

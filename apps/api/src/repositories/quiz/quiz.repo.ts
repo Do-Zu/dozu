@@ -4,10 +4,8 @@ import { itemSpacedRepetitionTrackingTable } from '@/models/tracking/itemSpacedR
 import { questionResultTable } from '@/models/quiz/questionResult.model';
 import { quizResultTable } from '@/models/quiz/quizResult.model';
 import { quizzesTable } from '@/models/quiz/quiz.model';
-import { IQuizResultPayload } from '@/types/quiz/quiz.type';
 import { eq, and, lte, lt, gte, sql, desc, count, isNotNull } from 'drizzle-orm';
 import { startOfDay } from 'date-fns';
-import { QuizCreateDto } from '@/dtos/quiz/quiz.dto';
 
 const questionSelect = {
     questionId: questionsTable.questionId,
@@ -32,119 +30,6 @@ const weakCondition = and(
 class QuizRepo {
     async getInitialQuiz(topicId: number) {
         return db.select().from(questionsTable).where(eq(questionsTable.topicId, topicId));
-    }
-
-    async getReviewQuiz(topicId: number, userId: number) {
-        return db
-            .select(questionSelect)
-            .from(questionsTable)
-            .innerJoin(
-                itemSpacedRepetitionTrackingTable,
-                eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId)
-            )
-            .where(
-                and(
-                    eq(itemSpacedRepetitionTrackingTable.topicId, topicId),
-                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                    eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                    eq(itemSpacedRepetitionTrackingTable.status, 'review'),
-                    lte(itemSpacedRepetitionTrackingTable.nextReview, new Date().toISOString())
-                )
-            );
-    }
-
-    /**
-     * Every question the learner has answered before whose next review is now or earlier, whatever its status
-     * (learning, review or relearning). The Overview "Today" panel counts these, so this is what Start serves.
-     */
-    async getDueQuiz(topicId: number, userId: number) {
-        return db
-            .select(questionSelect)
-            .from(questionsTable)
-            .innerJoin(
-                itemSpacedRepetitionTrackingTable,
-                eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId)
-            )
-            .where(
-                and(
-                    eq(questionsTable.topicId, topicId),
-                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                    eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                    lte(itemSpacedRepetitionTrackingTable.nextReview, new Date().toISOString())
-                )
-            );
-    }
-
-    async getWeakQuiz(topicId: number, userId: number) {
-        return db
-            .select(questionSelect)
-            .from(questionsTable)
-            .innerJoin(
-                itemSpacedRepetitionTrackingTable,
-                eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId)
-            )
-            .where(
-                and(
-                    eq(itemSpacedRepetitionTrackingTable.topicId, topicId),
-                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                    eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                    weakCondition
-                )
-            );
-    }
-
-    async getNewQuiz(topicId: number, userId: number) {
-        return db
-            .select()
-            .from(questionsTable)
-            .where(
-                and(
-                    eq(questionsTable.topicId, topicId),
-                    sql`NOT EXISTS (
-                    SELECT 1
-                    FROM ${itemSpacedRepetitionTrackingTable} sr
-                    WHERE sr.item_id = ${questionsTable.questionId}
-                          AND sr.user_id = ${userId}
-                          AND sr.type = 'question'
-                )`
-                )
-            );
-    }
-
-    async getLearningQuiz(topicId: number, userId: number) {
-        return db
-            .select(questionSelect)
-            .from(questionsTable)
-            .innerJoin(
-                itemSpacedRepetitionTrackingTable,
-                eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId)
-            )
-            .where(
-                and(
-                    eq(itemSpacedRepetitionTrackingTable.topicId, topicId),
-                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                    eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                    eq(itemSpacedRepetitionTrackingTable.status, 'learning')
-                )
-            );
-    }
-
-    async getWrongQuiz(topicId: number, userId: number) {
-        return db
-            .select(questionSelect)
-            .from(questionsTable)
-            .innerJoin(
-                itemSpacedRepetitionTrackingTable,
-                eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId)
-            )
-            .where(
-                and(
-                    eq(itemSpacedRepetitionTrackingTable.topicId, topicId),
-                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                    eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                    eq(itemSpacedRepetitionTrackingTable.status, 'relearning')
-                )
-            );
     }
 
     /**
@@ -225,78 +110,6 @@ class QuizRepo {
             .from(questionsTable)
             .where(and(eq(questionsTable.questionId, questionId), eq(questionsTable.topicId, topicId)));
         return !!found;
-    }
-
-    async createQuizWithQuestions({ topicId, name, description }: QuizCreateDto) {
-        const [quiz] = await db
-            .insert(quizzesTable)
-            .values({ topicId, name, description })
-            .returning({ quizId: quizzesTable.quizId });
-
-        return quiz.quizId;
-    }
-
-    async getQuizById(quizId: number) {
-        const result = await db.query.quizzesTable.findFirst({
-            where: eq(quizzesTable.quizId, quizId),
-            columns: {
-                quizId: true,
-                name: true,
-                description: true,
-            },
-        });
-
-        return result ?? null;
-    }
-
-    async saveQuizAndQuestionResults(
-        userId: number,
-        quizId: number,
-        results: IQuizResultPayload[],
-        correctAnswersCount: number
-    ) {
-        // Insert into quiz_result table
-        const [inserted] = await db
-            .insert(quizResultTable)
-            .values({
-                quizId,
-                userId,
-                correctAnswersCount,
-                questionsCount: results.length,
-                timeReviewed: new Date(),
-                finishedAt: new Date(), // the whole quiz is submitted at once
-            })
-            .returning({ quizResultId: quizResultTable.quizResultId });
-
-        // Insert the results of each question into question_result
-        const questionResults = results.map(r => ({
-            quizId,
-            questionId: r.questionId,
-            userId,
-            correct: r.correct,
-            userAnswerIndex: r.userAnswerIndex,
-            answeredAt: new Date(),
-        }));
-
-        await db.insert(questionResultTable).values(questionResults);
-
-        return inserted.quizResultId;
-    }
-
-    async getTopicIdByQuestionId(questionId: number): Promise<number> {
-        const record = await db.query.questionsTable.findFirst({
-            columns: { topicId: true },
-            where: eq(questionsTable.questionId, questionId),
-        });
-        return record?.topicId ?? -1;
-    }
-
-    async getTopicIdByQuizId(quizId: number): Promise<number> {
-        const record = await db.query.quizzesTable.findFirst({
-            columns: { topicId: true },
-            where: eq(quizzesTable.quizId, quizId),
-        });
-        return record?.topicId ?? -1;
     }
 
     async getQuizHistoryByTopic(topicId: number, userId: number) {
@@ -425,76 +238,6 @@ class QuizRepo {
             averageScore,
             perfectScoreCount,
             averageQuestionsPerQuiz,
-        };
-    }
-
-    async getQuizTypeCounts(topicId: number, userId: number) {
-        const now = new Date().toISOString();
-
-        const baseJoin = db
-            .select({ count: sql<number>`count(*)` })
-            .from(itemSpacedRepetitionTrackingTable)
-            .innerJoin(questionsTable, eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId));
-
-        const [wrong] = await baseJoin.where(
-            and(
-                eq(questionsTable.topicId, topicId),
-                eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                eq(itemSpacedRepetitionTrackingTable.status, 'relearning')
-            )
-        );
-
-        const [review] = await baseJoin.where(
-            and(
-                eq(questionsTable.topicId, topicId),
-                eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                eq(itemSpacedRepetitionTrackingTable.status, 'review'),
-                lte(itemSpacedRepetitionTrackingTable.nextReview, now)
-            )
-        );
-
-        const [weak] = await baseJoin.where(
-            and(
-                eq(questionsTable.topicId, topicId),
-                eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                weakCondition
-            )
-        );
-
-        const [learning] = await baseJoin.where(
-            and(
-                eq(questionsTable.topicId, topicId),
-                eq(itemSpacedRepetitionTrackingTable.userId, userId),
-                eq(itemSpacedRepetitionTrackingTable.type, 'question'),
-                eq(itemSpacedRepetitionTrackingTable.status, 'learning')
-            )
-        );
-
-        const [newCount] = await db
-            .select({ count: sql<number>`count(*)` })
-            .from(questionsTable)
-            .where(
-                and(
-                    eq(questionsTable.topicId, topicId),
-                    sql`NOT EXISTS (
-                    SELECT 1
-                    FROM ${itemSpacedRepetitionTrackingTable} sr
-                    WHERE sr.item_id = ${questionsTable.questionId}
-                      AND sr.user_id = ${userId}
-                      AND sr.type = 'question'
-                )`
-                )
-            );
-
-        return {
-            wrong: Number(wrong?.count ?? 0),
-            review: Number(review?.count ?? 0),
-            weak: Number(weak?.count ?? 0),
-            learning: Number(learning?.count ?? 0),
-            new: Number(newCount?.count ?? 0),
         };
     }
 }

@@ -1,9 +1,6 @@
 import validator from '@/core/validations/validator';
 import {
     quizGenerateSchema,
-    quizSubmitSchema,
-    quizCreateSchema,
-    quizRecommendSchema,
     quizNextSchema,
     quizCountsSchema,
     quizAnswerSchema,
@@ -14,24 +11,6 @@ export const validateQuizGenerateQuery = () =>
     selector: 'query',
     schema: quizGenerateSchema 
 });
-
-export const validateQuizSubmit = () =>
-  validator.validate({
-    selector: 'body',
-    schema: quizSubmitSchema,
-  });
-
-export const validateQuizCreate = () =>
-  validator.validate({ 
-    selector: 'body',
-    schema: quizCreateSchema 
-  });  
-
-export const validateQuizRecommendQuery = () =>
-    validator.validate({
-        selector: 'query',
-        schema: quizRecommendSchema,
-    });  
 
 export const validateQuizNextQuery = () =>
     validator.validate({

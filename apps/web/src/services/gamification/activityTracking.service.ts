@@ -91,22 +91,6 @@ class ActivityTrackingService {
     }
 
     /**
-     * Track quiz completion
-     */
-    async trackQuizCompletion(quizId: number, score: number, duration: number): Promise<void> {
-        await this.trackActivity({
-            type: ActivityType.QUIZ_COMPLETION,
-            timestamp: Date.now(),
-            metadata: {
-                quizId,
-                score,
-                duration,
-                pointsEarned: this.calculateQuizPoints(score),
-            },
-        });
-    }
-
-    /**
      * Track mindmap interaction
      */
     async trackMindmapInteraction(topicId: number, duration: number): Promise<void> {
@@ -231,10 +215,6 @@ class ActivityTrackingService {
     // Points calculation methods
     private calculateFlashcardPoints(score: number): number {
         return Math.round(score * 10); // 0-100 score -> 0-1000 points
-    }
-
-    private calculateQuizPoints(score: number): number {
-        return Math.round(score * 20); // 0-100 score -> 0-2000 points
     }
 
     private calculateLessonPoints(score: number): number {

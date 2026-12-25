@@ -1,9 +1,8 @@
 import { quizRepo } from '@/repositories/quiz/quiz.repo';
-import { QuizGenerateDto, QuizCreateDto, QuizNextDto, QuizAnswerDto, LessonQuizType } from '@/dtos/quiz/quiz.dto';
+import { QuizGenerateDto, QuizNextDto, QuizAnswerDto, LessonQuizType } from '@/dtos/quiz/quiz.dto';
 import { pickSmartMix } from '@/utils/quiz/smartMix';
 import { applySM2ForQuestion } from '@/utils/quiz/quizSm2Helper';
 import { fisherYatesShuffle } from '@/utils/quiz/shuffle';
-import { IQuizResultPayload } from '@/types/quiz/quiz.type';
 import { BadRequest } from '@/core/error';
 import { ContentType } from '@/types/progress/progress.type';
 import { progressService } from '@/services/progress/progress.service';
@@ -179,71 +178,9 @@ class QuizService {
         }
     }
 
-    async handleGenerateQuiz(dto: QuizGenerateDto, userId: number) {
-        const { topicId, type, initialConfig } = dto;
-        switch (type) {
-            case 'initial': {
-                let questions = await quizRepo.getInitialQuiz(topicId);
-
-                const shouldShuffle = initialConfig?.shuffle ?? true;
-                if (shouldShuffle) {
-                    questions = fisherYatesShuffle(questions);
-                }
-
-                if (initialConfig?.limit) {
-                    questions = questions.slice(0, initialConfig.limit);
-                }
-
-                return questions;
-            }
-            case 'review':
-                return quizRepo.getReviewQuiz(topicId, userId);
-            case 'due':
-                return quizRepo.getDueQuiz(topicId, userId);
-            case 'weak':
-                return quizRepo.getWeakQuiz(topicId, userId);
-            case 'new':
-                return quizRepo.getNewQuiz(topicId, userId);
-            case 'learning': {
-                return quizRepo.getLearningQuiz(topicId, userId);
-            }
-            case 'wrong':
-                return quizRepo.getWrongQuiz(topicId, userId);
-            default:
-                throw new Error('Invalid quiz type');
-        }
-    }
-
-    async handleCreateQuiz(data: QuizCreateDto) {
-        return await quizRepo.createQuizWithQuestions(data);
-    }
-
-    async getQuizById(quizId: number) {
-        const result = await quizRepo.getQuizById(quizId);
-        if (!result) throw new BadRequest('Quiz not found');
-        return result;
-    }
-
-    async handleSubmitQuiz(userId: number, quizId: number, results: IQuizResultPayload[]) {
-        const correctAnswersCount = results.filter(r => r.correct).length;
-
-        // Record quiz results and each question
-        const quizResultId = await quizRepo.saveQuizAndQuestionResults(userId, quizId, results, correctAnswersCount);
-
-        // Get topicId for this quiz
-        const topicId = await quizRepo.getTopicIdByQuizId(quizId);
-        if (topicId !== -1) {
-            await this.recordQuizCompletion(userId, topicId, quizId, correctAnswersCount, results.length);
-        }
-
-        // SM-2 for each question
-        for (const result of results) {
-            const questionTopicId = await quizRepo.getTopicIdByQuestionId(result.questionId);
-            if (questionTopicId === -1) continue;
-
-            await applySM2ForQuestion(db, userId, result.questionId, questionTopicId, result.correct, result.confidence);
-        }
-        return quizResultId;
+    async handleGenerateQuiz({ topicId, initialConfig }: QuizGenerateDto) {
+        const questions = await quizRepo.getInitialQuiz(topicId);
+        return initialConfig?.limit ? questions.slice(0, initialConfig.limit) : questions;
     }
 
     async handleGetQuizHistory(topicId: number, userId: number) {
@@ -259,37 +196,6 @@ class QuizService {
     async getQuizStatistics(topicId: number) {
         return await quizRepo.getQuizStatistics(topicId);
     }
-
-    async getQuizRecommendation(topicId: number, userId: number) {
-    const counts = await quizRepo.getQuizTypeCounts(topicId, userId);
-
-    let recommendedType: 'wrong' | 'review' | 'weak' | 'learning' | 'new' | null = null;
-    let reason = '';
-
-    if (counts.wrong > 0) {
-        recommendedType = 'wrong';
-        reason = 'You recently answered some questions incorrectly';
-    } else if (counts.review > 0) {
-        recommendedType = 'review';
-        reason = 'Some questions are scheduled for review';
-    } else if (counts.weak > 0) {
-        recommendedType = 'weak';
-        reason = 'You have weak questions that need more practice';
-    } else if (counts.learning > 0) {
-        recommendedType = 'learning';
-        reason = 'Continue your learning progress';
-    } else if (counts.new > 0) {
-        recommendedType = 'new';
-        reason = 'New questions are ready to learn';
-    }
-
-    return {
-        recommendedType,
-        reason,
-        counts,
-    };
-}
-
 }
 
 export const quizService = new QuizService();

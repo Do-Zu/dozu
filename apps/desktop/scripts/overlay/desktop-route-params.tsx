@@ -5,9 +5,6 @@ import { useParams as nextUseParams, usePathname } from 'next/navigation';
 
 // [pattern, names of the captured groups]
 const PATTERNS: [RegExp, string[]][] = [
-    [/^\/[^/]+\/quiz\/([^/]+)\/history\/([^/]+)/, ['topicId', 'quizResultId']],
-    [/^\/[^/]+\/quiz\/([^/]+)\/result\/([^/]+)/, ['topicId', 'quizResultId']],
-    [/^\/[^/]+\/quiz\/((?!local)[^/]+)/, ['topicId']],
     [/^\/[^/]+\/topics\/([^/]+)/, ['topicId']],
     [/^\/[^/]+\/mindmap\/nodes\/([^/]+)/, ['id']],
     [/^\/[^/]+\/mindmap\/view\/([^/]+)/, ['topicId']],

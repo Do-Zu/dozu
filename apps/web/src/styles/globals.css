@@ -90,39 +90,6 @@
         }
     }
 
-    /* Quiz — slide animation for question transition */
-    @keyframes slideLeft {
-        0% {
-            opacity  : 0;
-            transform: translateX(40px);
-        }
-
-        100% {
-            opacity  : 1;
-            transform: translateX(0);
-        }
-    }
-
-    @keyframes slideRight {
-        0% {
-            opacity  : 0;
-            transform: translateX(-40px);
-        }
-
-        100% {
-            opacity  : 1;
-            transform: translateX(0);
-        }
-    }
-
-    .animate-slide-left {
-        animation: slideLeft 0.25s ease-out;
-    }
-
-    .animate-slide-right {
-        animation: slideRight 0.25s ease-out;
-    }
-
     /* Hide scrollbar but keep scrolling functionality */
     .scrollbar-hide {
         /* Firefox */
