@@ -3,7 +3,14 @@ import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import { SuccessResponse } from '@/core/success';
 import { quizService } from '@/services/quiz/quiz.service';
 import topicService from '@/services/topic/topic.service';
-import { QuizGenerateDto, QuizRecommendDto, QuizSubmitDto } from '@/dtos/quiz/quiz.dto';
+import {
+    QuizGenerateDto,
+    QuizRecommendDto,
+    QuizSubmitDto,
+    QuizNextDto,
+    QuizCountsDto,
+    QuizAnswerDto,
+} from '@/dtos/quiz/quiz.dto';
 import { BadRequest } from '@/core/error';
 
 class QuizController {
@@ -19,6 +26,36 @@ class QuizController {
 
         const questions = await quizService.handleGenerateQuiz(dto, userId);
         SuccessResponse.ok(res, questions);
+    }
+
+    async handleGetNextQuiz(req: Request, res: Response): Promise<void> {
+        const userId = getUserIdFromRequest(req);
+        const dto = req.validated?.query as QuizNextDto;
+
+        const isExisted = await topicService.doesTopicExist(dto.topicId);
+        if (!isExisted) throw new BadRequest('Topic does not exist');
+
+        SuccessResponse.ok(res, await quizService.getNextQuiz(dto, userId));
+    }
+
+    async handleGetQuizCounts(req: Request, res: Response): Promise<void> {
+        const userId = getUserIdFromRequest(req);
+        const { topicId } = req.validated?.query as QuizCountsDto;
+
+        const isExisted = await topicService.doesTopicExist(topicId);
+        if (!isExisted) throw new BadRequest('Topic does not exist');
+
+        SuccessResponse.ok(res, await quizService.getLessonCounts(topicId, userId));
+    }
+
+    async handleSaveAnswer(req: Request, res: Response): Promise<void> {
+        const userId = getUserIdFromRequest(req);
+        const dto = req.validated?.body as QuizAnswerDto;
+
+        const isExisted = await topicService.doesTopicExist(dto.topicId);
+        if (!isExisted) throw new BadRequest('Topic does not exist');
+
+        SuccessResponse.ok(res, await quizService.saveAnswer(userId, dto));
     }
 
     async handleCreateQuiz(req: Request, res: Response): Promise<void> {

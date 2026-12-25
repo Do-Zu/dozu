@@ -6,6 +6,9 @@ import {
     validateQuizSubmit,
     validateQuizCreate,
     validateQuizRecommendQuery,
+    validateQuizNextQuery,
+    validateQuizCountsQuery,
+    validateQuizAnswer,
 } from '@/middleware/validations/quiz.validation';
 import { validateTopicId } from '@/middleware/validations/flashcard.validation';
 import { registerRoute } from '@/routes/register.routes';
@@ -16,6 +19,9 @@ globalAsyncHandler(router);
 
 router.use(authMiddleware);
 
+router.get('/next', validateQuizNextQuery(), quizController.handleGetNextQuiz);
+router.get('/counts', validateQuizCountsQuery(), quizController.handleGetQuizCounts);
+router.post('/answers', validateQuizAnswer(), quizController.handleSaveAnswer);
 router.get('/statistics', validateTopicId(), quizController.handleGetQuizStatistics);
 router.get('/generate', validateQuizGenerateQuery(), quizController.handleGenerateQuiz);
 router.post('/submit', validateQuizSubmit(), quizController.handleSubmitQuiz);
