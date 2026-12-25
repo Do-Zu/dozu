@@ -224,6 +224,114 @@
                 "freeResponse": "Free Response",
                 "fillInTheBlank": "Fill in the blank"
             }
+        },
+        "play": {
+            "types": {
+                "smart": "Smart mix",
+                "all": "All questions",
+                "new": "New",
+                "learning": "Learning",
+                "review": "Review",
+                "weak": "Weak",
+                "wrong": "Wrong",
+                "due": "Due questions"
+            },
+            "typeDescriptions": {
+                "smart": "What needs you most",
+                "all": "Everything in this lesson",
+                "new": "Not answered yet",
+                "learning": "Answered, not solid yet",
+                "review": "Due again now",
+                "weak": "You often miss these",
+                "wrong": "Missed last time"
+            },
+            "length": {
+                "count": "{count} questions",
+                "all": "All"
+            },
+            "position": "{current} of {total}",
+            "menu": {
+                "history": "History",
+                "more": "More",
+                "edit": "Edit questions",
+                "health": "Question health"
+            },
+            "question": {
+                "practice": "Practice run, nothing is saved",
+                "back": "Back",
+                "hint": "Hint",
+                "next": "Next",
+                "check": "Check",
+                "checking": "Checking...",
+                "correct": "Correct",
+                "wrong": "Not quite",
+                "guessed": "I guessed",
+                "markedAsGuess": "Marked as a guess",
+                "why": "Why?",
+                "yourAnswer": "Your answer",
+                "suggestedAnswer": "Suggested answer",
+                "blankPlaceholder": "Type the missing word",
+                "freePlaceholder": "Type your answer",
+                "theAnswerIs": "The answer is {answer}.",
+                "checkFailed": "Couldn't check this one. Does your answer match?",
+                "selfRight": "Yes, I was right",
+                "selfWrong": "No, I was wrong",
+                "rightChoice": "Correct answer",
+                "wrongChoice": "Your answer, not correct"
+            },
+            "results": {
+                "score": "{correct} of {total} right",
+                "answered": "{answered} of {total} answered",
+                "answeredRight": "{count} right",
+                "practice": "Practice run, nothing was saved",
+                "another": "Another quiz",
+                "retryWrong": "Retry {count, plural, one {# wrong one} other {# wrong ones}}",
+                "showAll": "Show all {count} questions",
+                "showMissed": "Show missed only",
+                "yourAnswer": "Your answer:",
+                "rightAnswer": "Right answer:",
+                "notStored": "Your answer was not saved",
+                "unsaved": "{count, plural, one {# answer is not saved yet.} other {# answers are not saved yet.}}",
+                "retrySave": "Retry",
+                "failed": "{count, plural, one {# answer could not be saved.} other {# answers could not be saved.}}"
+            },
+            "caughtUp": {
+                "title": "All caught up",
+                "today": "Your next review is today.",
+                "tomorrow": "Your next review is tomorrow.",
+                "date": "Your next review is on {date}.",
+                "practice": "Practice anyway"
+            },
+            "empty": {
+                "title": "No questions yet",
+                "description": "AI writes them from this lesson, then your quiz starts.",
+                "create": "Create 10 questions",
+                "write": "Write my own",
+                "saving": "Saving your questions...",
+                "saveFailed": "Could not save the questions. They are still here.",
+                "retrySave": "Retry",
+                "nothingSaved": "None of the questions could be saved.",
+                "noneGenerated": "No questions generated from AI."
+            },
+            "load": {
+                "loading": "Loading the quiz",
+                "error": "Could not load the quiz.",
+                "retry": "Retry"
+            },
+            "history": {
+                "title": "History",
+                "backToQuiz": "Back to quiz",
+                "backToHistory": "Back to history",
+                "loading": "Loading",
+                "error": "Could not load the history.",
+                "resultError": "Could not load this quiz.",
+                "empty": "No quiz has been taken yet.",
+                "today": "Today, {time}",
+                "yesterday": "Yesterday, {time}",
+                "date": "{date}, {time}",
+                "score": "{correct} of {total}",
+                "answered": "{answered} of {total} answered"
+            }
         }
     }
 }

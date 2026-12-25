@@ -224,6 +224,114 @@
                 "freeResponse": "Tự luận",
                 "fillInTheBlank": "Điền vào chỗ trống"
             }
+        },
+        "play": {
+            "types": {
+                "smart": "Trộn thông minh",
+                "all": "Tất cả câu hỏi",
+                "new": "Mới",
+                "learning": "Đang học",
+                "review": "Ôn tập",
+                "weak": "Yếu",
+                "wrong": "Sai",
+                "due": "Câu hỏi đến hạn"
+            },
+            "typeDescriptions": {
+                "smart": "Những câu bạn cần nhất",
+                "all": "Mọi câu trong bài học này",
+                "new": "Chưa trả lời",
+                "learning": "Đã trả lời, chưa vững",
+                "review": "Đã đến hạn ôn lại",
+                "weak": "Bạn hay sai những câu này",
+                "wrong": "Lần trước trả lời sai"
+            },
+            "length": {
+                "count": "{count} câu hỏi",
+                "all": "Tất cả"
+            },
+            "position": "{current}/{total}",
+            "menu": {
+                "history": "Lịch sử",
+                "more": "Thêm",
+                "edit": "Sửa câu hỏi",
+                "health": "Sức khỏe câu hỏi"
+            },
+            "question": {
+                "practice": "Lượt luyện tập, không lưu lại",
+                "back": "Quay lại",
+                "hint": "Gợi ý",
+                "next": "Tiếp",
+                "check": "Kiểm tra",
+                "checking": "Đang chấm điểm...",
+                "correct": "Chính xác",
+                "wrong": "Chưa đúng",
+                "guessed": "Tôi đoán",
+                "markedAsGuess": "Đã đánh dấu là đoán",
+                "why": "Vì sao?",
+                "yourAnswer": "Câu trả lời của bạn",
+                "suggestedAnswer": "Đáp án gợi ý",
+                "blankPlaceholder": "Nhập từ còn thiếu",
+                "freePlaceholder": "Nhập câu trả lời của bạn",
+                "theAnswerIs": "Đáp án là {answer}.",
+                "checkFailed": "Không chấm được câu này. Câu trả lời của bạn có khớp không?",
+                "selfRight": "Có, tôi đúng",
+                "selfWrong": "Không, tôi sai",
+                "rightChoice": "Đáp án đúng",
+                "wrongChoice": "Bạn đã chọn, chưa đúng"
+            },
+            "results": {
+                "score": "Đúng {correct}/{total}",
+                "answered": "Đã trả lời {answered}/{total}",
+                "answeredRight": "Đúng {count} câu",
+                "practice": "Lượt luyện tập, không lưu lại",
+                "another": "Làm quiz khác",
+                "retryWrong": "Làm lại {count, plural, other {# câu sai}}",
+                "showAll": "Xem cả {count} câu hỏi",
+                "showMissed": "Chỉ xem câu sai",
+                "yourAnswer": "Câu trả lời của bạn:",
+                "rightAnswer": "Đáp án đúng:",
+                "notStored": "Câu trả lời của bạn không được lưu",
+                "unsaved": "{count, plural, other {Còn # câu trả lời chưa lưu được.}}",
+                "retrySave": "Thử lại",
+                "failed": "{count, plural, other {Không lưu được # câu trả lời.}}"
+            },
+            "caughtUp": {
+                "title": "Đã hoàn thành hết",
+                "today": "Lần ôn tiếp theo là hôm nay.",
+                "tomorrow": "Lần ôn tiếp theo là ngày mai.",
+                "date": "Lần ôn tiếp theo vào {date}.",
+                "practice": "Vẫn luyện tập"
+            },
+            "empty": {
+                "title": "Chưa có câu hỏi nào",
+                "description": "AI soạn câu hỏi từ bài học này, rồi quiz của bạn bắt đầu.",
+                "create": "Tạo 10 câu hỏi",
+                "write": "Tự viết",
+                "saving": "Đang lưu câu hỏi của bạn...",
+                "saveFailed": "Không lưu được câu hỏi. Các câu hỏi vẫn còn đây.",
+                "retrySave": "Thử lại",
+                "nothingSaved": "Không lưu được câu hỏi nào.",
+                "noneGenerated": "AI chưa tạo được câu hỏi nào."
+            },
+            "load": {
+                "loading": "Đang tải quiz",
+                "error": "Không tải được quiz.",
+                "retry": "Thử lại"
+            },
+            "history": {
+                "title": "Lịch sử",
+                "backToQuiz": "Quay lại quiz",
+                "backToHistory": "Quay lại lịch sử",
+                "loading": "Đang tải",
+                "error": "Không thể tải lịch sử quiz.",
+                "resultError": "Không tải được bài quiz này.",
+                "empty": "Bạn chưa làm bài quiz nào.",
+                "today": "Hôm nay, {time}",
+                "yesterday": "Hôm qua, {time}",
+                "date": "{date}, {time}",
+                "score": "{correct}/{total}",
+                "answered": "Đã trả lời {answered}/{total}"
+            }
         }
     }
 }
