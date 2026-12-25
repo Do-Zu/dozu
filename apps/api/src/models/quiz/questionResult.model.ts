@@ -1,4 +1,4 @@
-import { pgTable, integer, boolean, primaryKey, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, integer, boolean, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { quizzesTable } from './quiz.model';
 import { questionsTable } from './question.model';
 import { usersTable } from '../user.model';
@@ -21,6 +21,9 @@ export const questionResultTable = pgTable(
     correct: boolean('correct').notNull(),
     
     userAnswerIndex: integer('user_answer_index'),
+
+    // What the Learner typed, for fill in the blank and free response.
+    userAnswerText: text('user_answer_text'),
 
     answeredAt: timestamp('answered_at', { withTimezone: true }).defaultNow(),
   },

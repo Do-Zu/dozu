@@ -43,6 +43,13 @@
       "when": 1797952130824,
       "tag": "0005_lesson_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798212217011,
+      "tag": "0006_quiz_answers",
+      "breakpoints": true
     }
   ]
 }

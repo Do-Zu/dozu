@@ -240,3 +240,46 @@ describe('a migration that fails', () => {
         ).toEqual([{ t: null }]);
     });
 });
+
+describe('upgrading a database that was stopped at migration 0005', () => {
+    const upTo0005 = (): string => {
+        const folder = path.join(dataDir, '..', `dozu-migrations-0005-${path.basename(dataDir)}`);
+        copyFolder(DESKTOP_MIGRATIONS_FOLDER, folder);
+        const journalPath = path.join(folder, 'meta', '_journal.json');
+        const journal = JSON.parse(fs.readFileSync(journalPath, 'utf8'));
+        journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx <= 5);
+        fs.writeFileSync(journalPath, JSON.stringify(journal));
+        return folder;
+    };
+
+    it('marks every quiz result taken before as finished, at the time it was reviewed', async () => {
+        const old = upTo0005();
+        try {
+            const before = await launch(old);
+            await before.client.exec(`
+                insert into users (email, username, password_hash) values ('learner@local', 'learner', 'x');
+                insert into topics (user_id, name) values (1, 'Spanish');
+                insert into quizzes (topic_id, name) values (1, 'Old quiz');
+                insert into quiz_result (quiz_id, user_id, correct_answers_count, questions_count, time_reviewed)
+                values (1, 1, 3, 4, '2026-01-02T03:04:05Z'), (1, 1, 1, 4, null);
+            `);
+            await closeAll();
+        } finally {
+            fs.rmSync(old, { recursive: true, force: true });
+        }
+
+        const upgraded = await launch();
+
+        expect(
+            await rows(
+                upgraded,
+                `select finished_at = timestamptz '2026-01-02T03:04:05Z' as at_review, finished_at is not null as finished
+                 from quiz_result order by quiz_result_id`
+            )
+        ).toEqual([
+            { at_review: true, finished: true },
+            { at_review: false, finished: true },
+        ]);
+        expect(await rows(upgraded, `select type, client_key from quizzes`)).toEqual([{ type: null, client_key: null }]);
+    });
+});

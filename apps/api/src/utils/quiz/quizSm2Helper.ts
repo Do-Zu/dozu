@@ -1,5 +1,5 @@
 import { itemSpacedRepetitionTrackingTable } from '@/models/tracking/itemSpacedRepetitionTracking.model';
-import db from '@/libs/drizzleClient.lib';
+import type { Database, Transaction } from '@/libs/drizzleClient.lib';
 import { eq, and } from 'drizzle-orm';
 import SuperMemo2 from '@/services/spaced-repetition-system/super-memo-2/superMemo2.service';
 
@@ -16,6 +16,7 @@ function mapQuizAnswerToQuality(
 }
 
 export async function applySM2ForQuestion(
+  tx: Database | Transaction,
   userId: number,
   questionId: number,
   topicId: number,
@@ -25,7 +26,7 @@ export async function applySM2ForQuestion(
   const now = new Date();
   const quality = mapQuizAnswerToQuality(correct, confidence);
 
-  const existing = await db.query.itemSpacedRepetitionTrackingTable.findFirst({
+  const existing = await tx.query.itemSpacedRepetitionTrackingTable.findFirst({
     where: and(
       eq(itemSpacedRepetitionTrackingTable.userId, userId),
       eq(itemSpacedRepetitionTrackingTable.itemId, questionId),
@@ -38,7 +39,7 @@ export async function applySM2ForQuestion(
     const sm2 = new SuperMemo2(2.5, 0, 0, quality).calc();
     const nextReview = SuperMemo2.getNextReview(now, sm2.reviewInterval);
 
-    await db.insert(itemSpacedRepetitionTrackingTable).values({
+    await tx.insert(itemSpacedRepetitionTrackingTable).values({
       userId,
       itemId: questionId,
       topicId,
@@ -81,7 +82,7 @@ export async function applySM2ForQuestion(
       break;
   }
 
-  await db
+  await tx
     .update(itemSpacedRepetitionTrackingTable)
     .set({
       easinessFactor: sm2.easinessFactor,
