@@ -3,10 +3,20 @@
 import { createContext, ReactNode, useContext } from 'react';
 import useQuizWorkspaceState, { QuizWorkspaceState } from '../../../hooks/useQuizWorkspace';
 
-const QuizWorkspaceContext = createContext<QuizWorkspaceState | null>(null);
+type QuizWorkspaceValue = QuizWorkspaceState & {
+    /** The question editor has saved. */
+    onQuestionsSaved?: () => void;
+};
 
-export function QuizWorkspaceProvider({ children }: { children: ReactNode }) {
-    const value = useQuizWorkspaceState();
+const QuizWorkspaceContext = createContext<QuizWorkspaceValue | null>(null);
+
+interface IProps {
+    children: ReactNode;
+    onQuestionsSaved?: () => void;
+}
+
+export function QuizWorkspaceProvider({ children, onQuestionsSaved }: IProps) {
+    const value = { ...useQuizWorkspaceState(), onQuestionsSaved };
     return <QuizWorkspaceContext.Provider value={value}>{children}</QuizWorkspaceContext.Provider>;
 }
 
@@ -20,5 +30,5 @@ export function useQuizWorkspace() {
 
 //Hook can be used even without provider, just return null
 export function useOptionalQuizWorkspace() {
-    return useContext(QuizWorkspaceContext); // QuizWorkspaceState | null
+    return useContext(QuizWorkspaceContext); // QuizWorkspaceValue | null
 }

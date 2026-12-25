@@ -212,13 +212,13 @@ export interface ILastQuizScore {
     total: number;
 }
 
-/** The most recent quiz result of the lesson, or null when none was taken. */
+/** The most recent finished quiz of the lesson, or null when none was. */
 export function getLastQuizScore(
-    history: { correctAnswersCount: number; questionsCount: number; timeReviewed: string }[],
+    history: { correctAnswersCount: number; questionsCount: number; timeReviewed: string; finishedAt: string | null }[],
 ): ILastQuizScore | null {
     let latest: (typeof history)[number] | null = null;
     for (const item of history) {
-        if (item.questionsCount <= 0) continue;
+        if (item.questionsCount <= 0 || item.finishedAt === null) continue;
         if (latest === null || new Date(item.timeReviewed) > new Date(latest.timeReviewed)) latest = item;
     }
     return latest && { correct: latest.correctAnswersCount, total: latest.questionsCount };

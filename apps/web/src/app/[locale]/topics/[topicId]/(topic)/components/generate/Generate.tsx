@@ -20,6 +20,8 @@ interface IProps<TRes> {
     /** Optional custom trigger element (e.g., a Button). If omitted, a default "Generate" button is used. */
     trigger?: (startGenerate: IStartGenerateFn) => ReactNode;
     customGenerateTrigger?: (startGenerate: IStartGenerateFn) => ReactNode;
+    /** Leaves out the "customize" control that flashcard and quiz generators otherwise have. */
+    withoutCustomize?: boolean;
     /** Required type describing what to generate (domain-specific). */
     type: IGenerateType;
     /** Optional custom UI when "generating" (after request sent). Overrides the default spinner. */
@@ -51,6 +53,7 @@ function GenerateContent<TRes>({
     type,
     trigger,
     customGenerateTrigger,
+    withoutCustomize,
     generateNode,
     previewComponent,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -177,6 +180,7 @@ function GenerateContent<TRes>({
     );
 
     const renderCustomize = () => {
+        if (withoutCustomize) return null;
         if (type === 'flashcard' || type === 'quiz' || type === MultiNodeGenerateEnum.MULTI_NODE_FLASHCARD)
             return (
                 <CustomizeProperties

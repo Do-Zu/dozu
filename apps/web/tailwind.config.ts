@@ -232,6 +232,10 @@ const config: Config = {
                     from: { height: 'var(--radix-collapsible-content-height)' },
                     to: { height: '0' },
                 },
+                'quiz-advance': {
+                    from: { transform: 'scaleX(0)' },
+                    to: { transform: 'scaleX(1)' },
+                },
             },
             animation: {
                 'accordion-down': 'accordion-down 0.2s ease-out',
@@ -243,6 +247,8 @@ const config: Config = {
                 'slide-out-left': 'slide-out-left 0.5s ease-out forwards',
                 'collapsible-down': 'collapsible-down 0.2s ease-out',
                 'collapsible-up': 'collapsible-up 0.2s ease-out',
+                // the duration is set where it is used
+                'quiz-advance': 'quiz-advance linear forwards',
             },
         },
     },

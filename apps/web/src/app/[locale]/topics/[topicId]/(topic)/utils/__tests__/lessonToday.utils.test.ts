@@ -227,10 +227,18 @@ describe('last quiz score', () => {
 
     it('takes the most recent result whatever the order', () => {
         const history = [
-            { correctAnswersCount: 9, questionsCount: 10, timeReviewed: at(10) },
-            { correctAnswersCount: 7, questionsCount: 10, timeReviewed: at(20) },
-            { correctAnswersCount: 3, questionsCount: 10, timeReviewed: at(15) },
+            { correctAnswersCount: 9, questionsCount: 10, timeReviewed: at(10), finishedAt: at(10) },
+            { correctAnswersCount: 7, questionsCount: 10, timeReviewed: at(20), finishedAt: at(20) },
+            { correctAnswersCount: 3, questionsCount: 10, timeReviewed: at(15), finishedAt: at(15) },
         ];
         expect(getLastQuizScore(history)).toEqual({ correct: 7, total: 10 });
+    });
+
+    it('skips a quiz left unfinished', () => {
+        const unfinished = { correctAnswersCount: 1, questionsCount: 10, timeReviewed: at(21), finishedAt: null };
+        const finished = { correctAnswersCount: 8, questionsCount: 10, timeReviewed: at(12), finishedAt: at(12) };
+
+        expect(getLastQuizScore([unfinished, finished])).toEqual({ correct: 8, total: 10 });
+        expect(getLastQuizScore([unfinished])).toBeNull();
     });
 });
