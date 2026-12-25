@@ -312,7 +312,7 @@ const QuestionEditor = ({
         <div className="flex h-full flex-col bg-muted">
             {/* HEADER */}
             <div className="sticky top-0 z-40 w-full border-b bg-background shadow-sm">
-                <div className="flex items-center justify-between px-16 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-[min(5%,4rem)] py-4">
                     <div className="flex items-center gap-4">
                         {shouldShowBackButton && <BackButton />}
                         <div className="flex flex-col">
@@ -322,7 +322,7 @@ const QuestionEditor = ({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                         {/* Generate AI */}
                         {!isPreviewMode && (
                             <Generate<IGeneratedQuizItem[]>
@@ -362,7 +362,7 @@ const QuestionEditor = ({
 
             {/* BODY SCROLLABLE */}
             <div className="h-full overflow-y-auto pb-8">
-                <div className="px-16 py-7">
+                <div className="px-[min(5%,4rem)] py-7">
                     <div className="grid grid-cols-12 gap-6">
                         {questions
                             .filter((q) => !q.serverInfo?.isDeleted)
