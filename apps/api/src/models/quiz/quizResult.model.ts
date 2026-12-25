@@ -13,4 +13,6 @@ export const quizResultTable = pgTable('quiz_result', {
     correctAnswersCount: integer('correct_answers_count'),
     questionsCount: integer('questions_count'),
     timeReviewed: timestamp('time_reviewed', { withTimezone: true }).defaultNow(),
+    // When the last planned question was answered; null while the quiz is unfinished.
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
 });

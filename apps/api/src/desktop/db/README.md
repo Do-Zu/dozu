@@ -4,7 +4,7 @@ PGlite (ADR 0008), opened in-process by `openDesktopDatabase()` and run before t
 
 ## Table accounting: 47 tables, 34 kept, 13 left out on purpose
 
-Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql`, `0002_provider_connections.sql` and `0005_lesson_chat.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings` and `0004_saved_schedule_sessions.sql` changes `schedules`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
+Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql`, `0002_provider_connections.sql` and `0005_lesson_chat.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings`, `0004_saved_schedule_sessions.sql` changes `schedules` and `0006_quiz_answers.sql` changes `quizzes`, `quiz_result` and `question_result`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
 
 | Left out (13) | Why |
 |---|---|
@@ -40,6 +40,10 @@ The schedule is generated from what is due and the Learner's free time. When the
 ## Lesson chat
 
 `lesson_chat_messages` (migration `0005`) holds the one saved conversation of each lesson: a row per message, `user` or `assistant`, in id order. A question and its reply are inserted together once the reply has arrived (or with what had arrived when the Learner stopped it); a failed reply saves neither. Deleting a topic deletes its conversation.
+
+## Lesson quiz
+
+A quiz is saved one answer at a time (`POST /quiz/answers`), and migration `0006` added what that needs. `quizzes.type` is the quiz type the Learner chose and `quizzes.client_key` (unique) is the random key the client makes for each quiz, so a repeated first answer finds the quiz instead of making another. The `quiz_result` row is created with the first answer: `questions_count` is the planned number, `correct_answers_count` the number right so far, `time_reviewed` the latest answer, and `finished_at` is set when the last planned question is answered. The number answered is the count of `question_result` rows, whose `user_answer_text` holds a typed answer. The answer, the counts and the question's review date are written in one transaction. The migration marks every earlier result finished at its `time_reviewed`; earlier quizzes have no `type`. The Website has the same columns in its models.
 
 ## Vectors
 
