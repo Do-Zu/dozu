@@ -10,7 +10,6 @@ export const ROUTES = Object.freeze({
     FLASHCARDS_EDIT: (topicId: string | number) => `/flashcards/edit/${topicId}`,
     FLASHCARDS_BROWSE: (topicId: string | number) => `/flashcards/browse/${topicId}`,
     FLASHCARDS_LEARNING: (topicId: string | number) => `/flashcards/learning/${topicId}`,
-    QUIZ_DASBOARD: (topicId: string | number) => `/quiz/${topicId}/quiz-type`,
     SETTING_SCHEDULE_SETUP: '/setting/schedule-setup',
     SETTING_PROVIDERS: '/setting/providers',
     UNAUTHORIZED: '/unauthorized',
@@ -41,7 +40,6 @@ export const ROUTES = Object.freeze({
 
     MINDMAP_EDIT: (topicId: string | number) => `/mindmap/${topicId}`,
 
-    QUIZ_START: (topicId: string | number) => `/quiz/${topicId}/quiz-type`,
     QUIZ_EDIT: (topicId: string | number) => `/question/edit/${topicId}`,
 
     // ======================= GAMES ========================
