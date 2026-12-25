@@ -21,12 +21,6 @@
                 "edit": "Edit",
                 "settings": "Settings",
                 "games": "Games"
-            },
-            "quizTabs": {
-                "generate": "Generate Quiz",
-                "history": "History",
-                "edit": "Edit Questions",
-                "healthy": "Health"
             }
         },
         "reference": {
