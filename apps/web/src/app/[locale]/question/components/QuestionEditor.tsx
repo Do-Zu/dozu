@@ -18,6 +18,7 @@ import QuestionImportModal from '@/app/[locale]/topics/[topicId]/(topic)/compone
 import { IQuestionPreview } from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/import/QuestionPreview';
 import Generate from '@/app/[locale]/topics/[topicId]/(topic)/components/generate/Generate';
 import type { IGeneratedQuizItem } from '@/app/[locale]/question/types/question.type';
+import { mapGeneratedToQuestions } from '@/app/[locale]/topics/[topicId]/(topic)/components/quiz/play/generatedQuestions.utils';
 import { Input } from '@/components/ui/input';
 
 const questionsJump = 3;
@@ -294,28 +295,6 @@ const QuestionEditor = ({
             if (hasDuplicateChoices) return false;
 
             return true;
-        });
-    };
-
-    const mapGeneratedToQuestions = (generated: IGeneratedQuizItem[]): IQuestion[] => {
-        return generated.map((item, index) => {
-            const options: string[] = Array.isArray(item.o) ? [...item.o] : [];
-
-            const normalizedOptions = options.slice(0, 4);
-            while (normalizedOptions.length < 4) {
-                normalizedOptions.push('');
-            }
-
-            return {
-                id: index,
-                questionText: item.q ?? '',
-                choices: normalizedOptions,
-                correctIndex:
-                    typeof item.idx === 'number' && item.idx >= 0 && item.idx < normalizedOptions.length ? item.idx : 0,
-                questionType: item.type,
-                hint: item.hint,
-                explain: item.explain,
-            } as IQuestion;
         });
     };
 

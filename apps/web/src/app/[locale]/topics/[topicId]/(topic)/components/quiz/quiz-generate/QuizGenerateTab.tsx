@@ -21,7 +21,8 @@ import { useQuizWorkspace } from '../context/QuizWorkspaceContext';
 import { IQuizStatistics } from '../../../hooks/useQuizWorkspace';
 import QuizDoingPanel from '../quiz-generate/quiz-doing/QuizDoingPanel';
 import Generate from '../../generate/Generate';
-import type { IGeneratedQuizItem, IQuestion } from '@/app/[locale]/question/types/question.type';
+import type { IGeneratedQuizItem } from '@/app/[locale]/question/types/question.type';
+import { mapGeneratedToQuestions } from '../play/generatedQuestions.utils';
 import RecommendationCard from '../quiz-generate/RecommendationCard';
 import { useQuizRecommendation } from '../quiz-generate/hooks/useQuizRecommendation';
 import { stat } from 'fs';
@@ -317,29 +318,6 @@ export default function QuizGenerateTab({ canGenerateByAI = true }: { canGenerat
     if (statsError) return <DataStatus variant="error" title={statsError} />;
 
     const showOnlyGenerator = hasAnyQuestions === false;
-
-    // helper: map from AI → IQuestion[]
-    const mapGeneratedToQuestions = (generated: IGeneratedQuizItem[]): IQuestion[] => {
-        return generated.map((item, index) => {
-            const options: string[] = Array.isArray(item.o) ? [...item.o] : [];
-
-            const normalizedOptions = options.slice(0, 4);
-            while (normalizedOptions.length < 4) {
-                normalizedOptions.push('');
-            }
-
-            return {
-                id: index,
-                questionText: item.q ?? '',
-                choices: normalizedOptions,
-                correctIndex:
-                    typeof item.idx === 'number' && item.idx >= 0 && item.idx < normalizedOptions.length ? item.idx : 0,
-                questionType: item.type,
-                hint: item.hint,
-                explain: item.explain,
-            } as IQuestion;
-        });
-    };
 
     return (
         <div className="relative w-full h-full">
