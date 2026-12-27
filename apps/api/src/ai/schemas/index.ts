@@ -1,5 +1,8 @@
 import { z } from 'zod/v4';
 import type { TYPE_PROMPT } from '@/utils/prompt';
+import { boardSchema, explanationSchema, objectionSchema } from './whiteboard';
+
+export * from './whiteboard';
 
 /**
  * What a generation type must return. The shapes are the ones the prompts in `utils/prompt` ask for and the web
@@ -82,6 +85,9 @@ const SPECS: Partial<Record<TYPE_PROMPT, StructuredSpec>> = {
     MIND_MAP: objectOf('mind map', mindmap),
     FEYNMAN_QUESTION: objectOf('feynman questions', feynmanQuestion),
     FEYNMAN_REVIEW: objectOf('feynman review', feynmanReview),
+    WHITEBOARD_BOARD: objectOf('whiteboard board', boardSchema),
+    WHITEBOARD_OBJECTION: objectOf('whiteboard objection', objectionSchema),
+    WHITEBOARD_EXPLANATION: objectOf('whiteboard explanation check', explanationSchema),
 };
 
 /** The spec for a generation type, or `undefined` when its reply is plain text (the summary). */
