@@ -43,6 +43,8 @@ interface Case {
     subject: string;
     lang: BoardLanguage;
     kind: string;
+    /** `pdf` when the lines are labelled with pages (`[p. 4] text`); default `video` (`[12:24] text`). */
+    format?: 'video' | 'pdf';
     lesson: string;
     passage: string;
     confusion?: string;
@@ -79,7 +81,9 @@ budget.ledger = join(out, '..', 'ledger.jsonl');
 const cwd = mkdtempSync(join(tmpdir(), 'whiteboard-eval-'));
 
 const unitsOf = (passage: string): LessonUnit[] =>
-    passage.split('\n').flatMap(line => {
+    passage.split('\n').flatMap((line): LessonUnit[] => {
+        const pdf = /^\[p\.\s*(\d+)\]\s*(.*)$/.exec(line);
+        if (pdf) return [{ page: Number(pdf[1]), text: pdf[2] }];
         const match = /^\[(?:(\d+):)?(\d+):(\d{2})\]\s*(.*)$/.exec(line);
         return match ? [{ start: Number(match[1] ?? 0) * 3600 + Number(match[2]) * 60 + Number(match[3]), text: match[4] }] : [];
     });
@@ -194,13 +198,13 @@ async function runCase(c: Case) {
     const answerRecord: Record<string, unknown> = { question: c.question.text, outright: c.question.outright };
     try {
         answerRecord.learnerFacts = factsFor(c, shownBoard);
-        const parser = createAnswerParser({ kind: 'video', partIds: board.parts.map(p => p.id) });
+        const parser = createAnswerParser({ kind: c.format ?? 'video', partIds: board.parts.map(p => p.id) });
         const parts: AnswerPart[] = [];
         let raw = '';
         await timed(answerStep, async () => {
             const stream = client(`${c.id}:answer`, answerStep).stream(
                 'WHITEBOARD_ANSWER',
-                answerPrompt({ title: c.lesson, kind: 'video', excerpts: c.passage, board: promptBoard, slotFilled: false, learner: factsFor(c, shownBoard), history: [], question: c.question.text }),
+                answerPrompt({ title: c.lesson, kind: c.format ?? 'video', excerpts: c.passage, board: promptBoard, slotFilled: false, learner: factsFor(c, shownBoard), history: [], question: c.question.text }),
                 { system: ANSWER_SYSTEM_PROMPT }
             );
             for await (const delta of stream) {
