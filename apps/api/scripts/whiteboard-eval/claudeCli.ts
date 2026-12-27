@@ -140,6 +140,8 @@ const baseArgs = (model: string, system: string) => [
     '--no-session-persistence',
     '--system-prompt',
     system,
+    // optional: how much the model may think (`low`, `medium`, `high`), to measure what thinking costs. Not set in the normal runs.
+    ...(process.env.EVAL_EFFORT ? ['--effort', process.env.EVAL_EFFORT] : []),
 ];
 
 function note(request: CliRequest) {
