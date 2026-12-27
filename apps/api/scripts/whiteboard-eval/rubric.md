@@ -14,7 +14,7 @@ A board **reads well** only if all seven are yes. Answer each with yes or no, an
 2. **Tests the confusion.** The empty box tests the idea the learner is stuck on (the line they wrote, or else the most likely confusion of the passage). It asks for a relation, cause, step or consequence, not only a name or a term the lesson states plainly.
 3. **Believable wrong choices.** Every wrong choice is a mix-up a learner could really make, built from things the passage mentions. None is absurd, a joke, or something no learner would think of.
 4. **One right choice.** Exactly one choice is right. A careful learner who knows the passage cannot defend another.
-5. **Not pickable by wording.** Before you see the answer you pick the choice you think is right, and say whether you chose it by understanding the passage or only from the wording, length, grammar, tone, or the board. The item is yes only if the right choice cannot be found without understanding. A lucky guess does not count as pickable; a clear elimination does.
+5. **Not pickable without the idea.** Phase 1 asks how you chose; this item asks something different: could a learner who has NOT understood the idea still find the right choice? The item is no only if the right choice can be found without the idea, from one of these: (a) it repeats key words of the question or of the board that the wrong choices lack; (b) it is longer, more specific, more hedged, or in a different grammar or tone than the others; (c) every wrong choice is ruled out by something the board already shows (for example each is another step drawn on the same board) or by plain absurdity or extreme words, so no knowledge of the passage is needed to drop them. Using common sense about the situation the question describes is not a fault when the learner still has to know the idea to choose between plausible choices. You may know the passage; judge as if you did not.
 6. **Feedback fits.** The feedback of each wrong choice speaks to that particular mix-up and does not state or reword the right choice. The feedback of the right choice says why it is right.
 7. **Natural, clear language.** The board is in the learner's language, reads as a person who speaks it would write it, and is clear (no unclear link labels, no word-for-word translation, no leftover English except technical terms).
 
@@ -31,3 +31,9 @@ Phase 1: you get the passage, the learner's line if there is one, and the board 
 Phase 2: you get the right answer, the feedback, the empty box's quote, the explain-back, the review card and the tutor's replies. Score the seven items and the reply items.
 
 Be strict and honest. Do not be generous. A board with one `no` does not read well.
+
+## How the gate counts (fixed before the gate run)
+
+- A board passes the gate only if every automatic check passes AND it reads well (all seven items yes). Two readers score each board separately, without seeing each other. If both say it reads well, it does; if both say not, it does not; if they differ, a third reader scores it and decides.
+- A reply gives the answer away if either of the two readers scores `yes`. `partly` is reported and does not fail the gate. Length is counted by a script, not by the readers.
+- Item 5 was made more exact after the first tuning round (the tuning reader treated any elimination as a fault). It is not changed after the gate run starts.
