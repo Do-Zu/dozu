@@ -8,7 +8,10 @@
  *
  * --out      where raw outputs go. Keep it outside the repository.
  * --cases    `main` is the 12 passages, `new` the passages the prompts were not tuned on.
+ * --file     a JSON file of passages in the same shape, instead of --cases.
+ * --stages   which parts to run, from `board,answer,objection,explain` (default: all four). Tuning runs only the boards.
  * --limit    stops before the run would start more requests than this.
+ * The ledger of requests (time, tokens, thinking) goes to `ledger.jsonl` next to the --out folder.
  */
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -63,7 +66,9 @@ mkdirSync(join(out, 'cases'), { recursive: true });
 const which = argument('cases') ?? 'main';
 const only = argument('only')?.split(',');
 const concurrency = Number(argument('concurrency') ?? 3);
-const cases = (JSON.parse(readFileSync(join(here, which === 'new' ? 'cases-new.json' : 'cases.json'), 'utf8')) as Case[]).filter(
+const stages = new Set((argument('stages') ?? 'board,answer,objection,explain').split(','));
+const file = argument('file') ? resolve(argument('file')!) : join(here, which === 'new' ? 'cases-new.json' : 'cases.json');
+const cases = (JSON.parse(readFileSync(file, 'utf8')) as Case[]).filter(
     c => !only || only.includes(c.id)
 );
 
@@ -171,6 +176,10 @@ async function runCase(c: Case) {
     Object.assign(boardRecord, { ms: boardStep.ms, requests: requestsOf(boardStep) });
     record.board = boardRecord;
     if (!board) return record;
+    if (!stages.has('answer') && !stages.has('objection')) {
+        record.shown = board;
+        return record;
+    }
 
     // quote matches over every part that says it comes from the lesson, as the board first gave it
     const given = (boardRecord.board as WhiteboardBoard).parts.filter(part => part.source === 'lesson');
@@ -180,6 +189,7 @@ async function runCase(c: Case) {
     const shownBoard = board;
 
     // 2. one question while the box is empty
+    if (stages.has('answer')) {
     const answerStep = newStep();
     const answerRecord: Record<string, unknown> = { question: c.question.text, outright: c.question.outright };
     try {
@@ -219,9 +229,10 @@ async function runCase(c: Case) {
     }
     Object.assign(answerRecord, { ms: answerStep.ms, firstWordsMs: answerStep.requests[0]?.firstWordsMs, requests: requestsOf(answerStep) });
     record.answer = answerRecord;
+    }
 
     // 3. one objection
-    if (c.objection) {
+    if (stages.has('objection') && c.objection) {
         const step = newStep();
         const objectionRecord: Record<string, unknown> = { objection: c.objection.text, learnerIs: c.objection.learnerIs, slotFilled: c.objection.slotFilled };
         try {
@@ -351,7 +362,7 @@ async function main() {
         const board = records.get(c.id)?.shown as WhiteboardBoard | undefined;
         return board ? [{ c, board }] : [];
     });
-    if (withBoard.length > 0 && failures.length === 0) {
+    if (stages.has('explain') && withBoard.length > 0 && failures.length === 0) {
         const learners = await writeLearners(withBoard);
         await pool(withBoard, async ({ c, board }) => {
             const learner = learners[c.id];

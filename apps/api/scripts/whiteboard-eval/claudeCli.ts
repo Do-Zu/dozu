@@ -29,6 +29,18 @@ export interface CliRequest {
     turns: number;
     inputTokens: number;
     outputTokens: number;
+    /** Part of the input that was read from the tool's cache, if it says. */
+    cachedInputTokens?: number;
+    /** Wall time until the tool's first line of output: its start-up, before the model is asked. */
+    startupMs?: number;
+    /** Wall time until the model produced its first content (thinking, text or the structured reply). */
+    firstContentMs?: number;
+    /** Wall time until the first visible words or the first words of the structured reply. */
+    firstOutputMs?: number;
+    /** Whether the model thought before it answered, how many thinking blocks, and how many characters they hold (a thinking block can come back summarised or empty, so the characters are a lower bound). */
+    thinking?: { blocks: number; chars: number; firstMs?: number; lastEndMs?: number };
+    /** Characters of the reply the learner or the app reads. */
+    outputChars?: number;
     text: string;
     /** Whether the reply was asked for as a JSON Schema. */
     structured: boolean;
@@ -132,8 +144,67 @@ const baseArgs = (model: string, system: string) => [
 
 function note(request: CliRequest) {
     if (budget.ledger) {
-        appendFileSync(budget.ledger, JSON.stringify({ at: new Date().toISOString(), tag: request.tag, model: request.model, wallMs: request.wallMs, apiMs: request.apiMs }) + '\n');
+        const { text: _text, ...rest } = request;
+        appendFileSync(budget.ledger, JSON.stringify({ at: new Date().toISOString(), ...rest }) + '\n');
     }
+}
+
+/** Reads the event lines of `--output-format stream-json --include-partial-messages` and keeps the times and sizes. */
+function createProbe() {
+    const started = Date.now();
+    const at = () => Date.now() - started;
+    const blocks = new Map<number, { type: string; startedMs: number }>();
+    const probe = {
+        startupMs: undefined as number | undefined,
+        firstContentMs: undefined as number | undefined,
+        firstOutputMs: undefined as number | undefined,
+        thinking: { blocks: 0, chars: 0, firstMs: undefined as number | undefined, lastEndMs: undefined as number | undefined },
+        outputChars: 0,
+        streamed: '',
+        done: undefined as (JsonResult & { structured_output?: unknown }) | undefined,
+        /** Called with each text delta (so the AI SDK stream can pass it on). */
+        onText: undefined as ((delta: string) => void) | undefined,
+        onLine(line: string) {
+            probe.startupMs ??= at();
+            let event: any;
+            try {
+                event = JSON.parse(line);
+            } catch {
+                return;
+            }
+            if (event.type === 'result') {
+                probe.done = event;
+                return;
+            }
+            if (event.type !== 'stream_event') return;
+            const inner = event.event ?? {};
+            if (inner.type === 'content_block_start') {
+                probe.firstContentMs ??= at();
+                const kind = inner.content_block?.type ?? 'unknown';
+                blocks.set(inner.index, { type: kind, startedMs: at() });
+                if (kind === 'thinking' || kind === 'redacted_thinking') {
+                    probe.thinking.blocks++;
+                    probe.thinking.firstMs ??= at();
+                }
+            } else if (inner.type === 'content_block_delta') {
+                const delta = inner.delta ?? {};
+                if (delta.type === 'thinking_delta') probe.thinking.chars += (delta.thinking ?? '').length;
+                if (delta.type === 'text_delta' || delta.type === 'input_json_delta') {
+                    probe.firstOutputMs ??= at();
+                    const piece: string = delta.text ?? delta.partial_json ?? '';
+                    probe.outputChars += piece.length;
+                    if (delta.type === 'text_delta') {
+                        probe.streamed += piece;
+                        probe.onText?.(piece);
+                    }
+                }
+            } else if (inner.type === 'content_block_stop') {
+                const block = blocks.get(inner.index);
+                if (block && (block.type === 'thinking' || block.type === 'redacted_thinking')) probe.thinking.lastEndMs = at();
+            }
+        },
+    };
+    return probe;
 }
 
 /** Result of a `--output-format json` run. */
@@ -170,10 +241,12 @@ export function createClaudeCliModel(options: CliModelOptions) {
             const format = callOptions.responseFormat;
             const schema = format?.type === 'json' && format.schema ? JSON.stringify(format.schema) : undefined;
 
-            const args = [...baseArgs(alias, system), '--output-format', 'json', ...(schema ? ['--json-schema', schema] : [])];
-            const { stdout, wallMs } = await runClaude({ args, stdin: user, cwd: options.cwd });
+            // Streamed events instead of one result: the same reply, plus the times and the thinking of the request.
+            const args = [...baseArgs(alias, system), '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...(schema ? ['--json-schema', schema] : [])];
+            const probe = createProbe();
+            const { wallMs } = await runClaude({ args, stdin: user, cwd: options.cwd, onStdoutLine: probe.onLine });
 
-            const result = JSON.parse(stdout) as JsonResult;
+            const result = probe.done ?? {};
             const text = result.structured_output !== undefined ? JSON.stringify(result.structured_output) : (result.result ?? '');
             finish({
                 tag: options.tag,
@@ -183,6 +256,12 @@ export function createClaudeCliModel(options: CliModelOptions) {
                 turns: result.num_turns ?? 1,
                 inputTokens: inputTokens(result.usage),
                 outputTokens: result.usage?.output_tokens ?? 0,
+                cachedInputTokens: result.usage?.cache_read_input_tokens,
+                startupMs: probe.startupMs,
+                firstContentMs: probe.firstContentMs,
+                firstOutputMs: probe.firstOutputMs,
+                thinking: probe.thinking,
+                outputChars: probe.outputChars || text.length,
                 text,
                 structured: Boolean(schema),
             });
@@ -198,44 +277,33 @@ export function createClaudeCliModel(options: CliModelOptions) {
         doStream: async callOptions => {
             const { system, user } = flatten(callOptions.prompt as unknown as Prompt[]);
             const args = [...baseArgs(alias, system), '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
-            const started = Date.now();
-            let firstWordsMs: number | undefined;
-            let done: JsonResult | undefined;
-            let streamed = '';
+            const probe = createProbe();
 
             const stream = new ReadableStream({
                 async start(controller) {
                     controller.enqueue({ type: 'stream-start', warnings: [] });
                     controller.enqueue({ type: 'text-start', id: 't' });
-                    const onLine = (line: string) => {
-                        try {
-                            const event = JSON.parse(line) as { type: string; event?: { type?: string; delta?: { type?: string; text?: string } } } & JsonResult;
-                            if (event.type === 'stream_event' && event.event?.type === 'content_block_delta' && event.event.delta?.type === 'text_delta') {
-                                const delta = event.event.delta.text ?? '';
-                                firstWordsMs ??= Date.now() - started;
-                                streamed += delta;
-                                controller.enqueue({ type: 'text-delta', id: 't', delta });
-                            } else if (event.type === 'result') {
-                                done = event;
-                            }
-                        } catch {
-                            // a line that is not JSON is not an event
-                        }
-                    };
+                    probe.onText = delta => controller.enqueue({ type: 'text-delta', id: 't', delta });
 
                     try {
-                        const { wallMs } = await runClaude({ args, stdin: user, cwd: options.cwd, onStdoutLine: onLine });
-                        const result = done ?? {};
+                        const { wallMs } = await runClaude({ args, stdin: user, cwd: options.cwd, onStdoutLine: probe.onLine });
+                        const result = probe.done ?? {};
                         finish({
                             tag: options.tag,
                             model: modelIdOf(result, alias),
                             wallMs,
                             apiMs: result.duration_api_ms ?? 0,
-                            firstWordsMs,
+                            firstWordsMs: probe.firstOutputMs,
                             turns: result.num_turns ?? 1,
                             inputTokens: inputTokens(result.usage),
                             outputTokens: result.usage?.output_tokens ?? 0,
-                            text: streamed,
+                            cachedInputTokens: result.usage?.cache_read_input_tokens,
+                            startupMs: probe.startupMs,
+                            firstContentMs: probe.firstContentMs,
+                            firstOutputMs: probe.firstOutputMs,
+                            thinking: probe.thinking,
+                            outputChars: probe.outputChars,
+                            text: probe.streamed,
                             structured: false,
                         });
                         if (result.is_error) throw new Error(`claude reported an error: ${(result.result ?? '').slice(0, 300)}`);
