@@ -103,3 +103,62 @@ describe('generateStructured', () => {
         expect(model.doGenerateCalls).toHaveLength(1);
     });
 });
+
+describe.each(['prompt', 'json', 'schema'] as const)('check of the caller (%s)', strategy => {
+    const wrap = (value: unknown) => JSON.stringify(strategy === 'schema' ? { elements: value } : value);
+    const bad = wrap([{ q: 'bad', a: 'Y', type: 'term' }]);
+    const good = wrap(cards);
+    const noBad = (data: unknown) =>
+        (data as typeof cards).some(card => card.q === 'bad') ? ['The question must not be "bad".'] : [];
+
+    const runChecked = (replies: string[], check: (data: unknown) => string[]) => {
+        const model = fakeModel({ replies });
+        const result = generateStructured({
+            model,
+            capabilities: { structured: strategy },
+            spec,
+            prompt: 'Make flashcards',
+            check,
+        });
+        return { model, result };
+    };
+
+    it('costs no more requests when the reply passes the check', async () => {
+        const { model, result } = runChecked([good], noBad);
+
+        expect((await result).data).toEqual(cards);
+        expect(model.doGenerateCalls).toHaveLength(1);
+    });
+
+    it('sends the problems back in the one repair attempt, and uses the corrected reply', async () => {
+        const { model, result } = runChecked([bad, good], noBad);
+
+        expect((await result).data).toEqual(cards);
+        expect(model.doGenerateCalls).toHaveLength(2);
+        expect(JSON.stringify(model.doGenerateCalls[1].prompt)).toContain('The question must not be');
+    });
+
+    it('never makes a third request: it gives up with the problems of the check', async () => {
+        const { model, result } = runChecked([bad], noBad);
+
+        await expect(result).rejects.toBeInstanceOf(StructuredOutputError);
+        await expect(result).rejects.toMatchObject({ rawText: bad, issues: ['The question must not be "bad".'] });
+        expect(model.doGenerateCalls).toHaveLength(2);
+    });
+
+    it('shares the one repair with the schema: a reply that fails the schema, then the check, costs 2 requests', async () => {
+        const invalid = wrap([{ q: 'no answer' }]);
+        const { model, result } = runChecked([invalid, bad], noBad);
+
+        await expect(result).rejects.toBeInstanceOf(StructuredOutputError);
+        expect(model.doGenerateCalls).toHaveLength(2);
+    });
+
+    it('hands the check the validated data, not the raw reply', async () => {
+        const seen: unknown[] = [];
+        const { result } = runChecked([good], data => (seen.push(data), []));
+
+        await result;
+        expect(seen).toEqual([cards]);
+    });
+});

@@ -15,6 +15,12 @@ export interface CallOptions {
     maxRetries?: number;
 }
 
+/**
+ * A check of the caller on a reply that already matches the schema. It returns the problems it found, written for the
+ * model to read; none means the reply is good. Its problems take part in the one repair attempt.
+ */
+export type ReplyCheck = (data: unknown) => string[];
+
 export interface StructuredResult {
     data: unknown;
     rawText: string;
@@ -93,7 +99,9 @@ function outputFor(strategy: ModelCapabilities['structured'], spec: StructuredSp
 /**
  * Asks the model for a reply that matches `spec` and returns it validated. How the schema reaches the model depends
  * on the strategy (see StructuredStrategy); in every case the reply is checked here, and a reply that fails the check
- * is sent back once with the problems listed. A Provider failure is not retried here: it is thrown as it is.
+ * is sent back once with the problems listed. A `check` of the caller counts as part of the check: its problems are
+ * sent back the same way, so a request never costs more than two replies. A Provider failure is not retried here: it
+ * is thrown as it is.
  */
 export async function generateStructured(args: {
     model: LanguageModel;
@@ -101,8 +109,9 @@ export async function generateStructured(args: {
     spec: StructuredSpec;
     prompt: string;
     options?: CallOptions;
+    check?: ReplyCheck;
 }): Promise<StructuredResult> {
-    const { model, capabilities, spec, prompt, options = {} } = args;
+    const { model, capabilities, spec, prompt, options = {}, check } = args;
     const { structured: strategy } = capabilities;
 
     const firstPrompt = strategy === 'schema' ? prompt : prompt + '\n' + schemaInstructions(spec);
@@ -126,15 +135,22 @@ export async function generateStructured(args: {
             });
             rawText = result.text;
 
-            if (strategy === 'schema') return { data: result.output, rawText };
-
-            const extracted = extractJson(rawText);
-            if (!extracted.ok) {
-                issues = ['The reply is not valid JSON.'];
+            if (strategy === 'schema') {
+                issues = check?.(result.output) ?? [];
+                if (issues.length === 0) return { data: result.output, rawText };
             } else {
-                const parsed = spec.schema.safeParse(extracted.value);
-                if (parsed.success) return { data: parsed.data, rawText };
-                issues = describeIssues(parsed.error);
+                const extracted = extractJson(rawText);
+                if (!extracted.ok) {
+                    issues = ['The reply is not valid JSON.'];
+                } else {
+                    const parsed = spec.schema.safeParse(extracted.value);
+                    if (!parsed.success) {
+                        issues = describeIssues(parsed.error);
+                    } else {
+                        issues = check?.(parsed.data) ?? [];
+                        if (issues.length === 0) return { data: parsed.data, rawText };
+                    }
+                }
             }
         } catch (error) {
             // With a provider-enforced schema the SDK checks the reply itself and throws; anything else is a real failure.
