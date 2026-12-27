@@ -511,4 +511,87 @@ All eighteen decisions are settled. The plan was accepted on 2026-12-27.
 
 ## Step 1 results
 
-Not run yet.
+**The gate failed.** Every automatic check passed, but a reader who did not write the prompts found too many boards that give the answer away or whose wrong choices are not believable. Step 2 onward should not start until the board prompts, and probably the model, change and this test is repeated.
+
+### What was run
+
+- **Model:** `claude-sonnet-5-6` (the `sonnet` alias of the installed Claude command line tool), 2026-12-27. Only Claude was tested, as chosen for this test. The product sends the same prompts through whichever Provider the learner connected; other Providers and models were not tested. A fake model that is not Claude is tested to take the same path on all three output strategies (`boardGeneration.test.ts`).
+- **How it was reached:** `claude -p` with its own system prompt, no tools, no settings, from an empty folder, once per request, through the real `createLlmClient`, `generate`, `stream`, retry and checks. About 145 requests in total. Code: `apps/api/scripts/whiteboard-eval/` (`npm run eval:whiteboard`). Not shipped and not part of the normal tests. Raw outputs are kept outside git.
+- **Passages:** 12 made-up passages (3 systems, 3 history, 3 biology, 3 maths; 6 in Vietnamese), plus 4 made-up passages written before any run and never tuned on (ecology, wind, recycling, greenhouse gases; 2 in English, 2 in Vietnamese). For each: a board, one question while the box is empty (some ask for the answer outright), one objection for 5 of the 12 and for all 4 new ones, a weak and a good explanation. The learner texts for the explanation checks were written by one request to the same model, so they are test data of the same family, not real learners.
+- **Runs:** run 1 (first full run), then the prompts were tightened once (commit `dc5153b`), then run 2 (all 12 again), then the 4 new passages. One short test on a single passage ran before run 1 and led to the "aim for about 25 words" line.
+- **Reviewers:** a fresh Claude Sonnet subagent that had not written the prompts read every board and reply against its passage. Run 1 and run 2 were each read by a different reviewer. Run 2 was read a second time by a third reviewer with the exact quotes hidden, because the learner sees only the time or page of a part, not its quote. The first reviews showed quotes and are the strict reading.
+
+### Automatic checks
+
+| | Run 1 | Run 2 | New passages |
+|---|---|---|---|
+| Boards that pass every check | 12/12 | 12/12 | 4/4 |
+| Passed on the first reply (no repair) | 12/12 | 12/12 | 4/4 |
+| Requests per board | 1 | 1 | 1 |
+| Lesson quotes found at the time or page given | 66/66 | 71/71 | 22/22 |
+| Empty box quote found at its place | 12/12 | 12/12 | 4/4 |
+| Parts relabelled “Added by AI” | 0 | 0 | 0 |
+| Answers within 2 sentences and 35 words | 12/12 | 11/12 (one has 3 sentences) | 4/4 |
+| All replies within the limits (answers, objections, explanations) | 41/41 | 40/41 | 16/16 |
+| Explanation checks that needed the repair | 1 | 1 | 1 |
+
+The quote match rate is 100% on these passages, so the “Compare quotes without case, punctuation and spacing” rule held. These passages are written text with correct punctuation, not real captions, so the risk of broken captions is untested.
+
+### Times
+
+These are not app measurements. Each call starts the command line tool, which costs about 1.4 to 1.6 seconds more than the model time (3 trivial calls: 2.2 to 2.4 s whole process, 0.8 s in the API). Three boards ran at once.
+
+| | Run 1 | Run 2 | New passages |
+|---|---|---|---|
+| Board, whole process: median / 90th / longest | 14.9 / 18.0 / 18.3 s | 15.2 / 19.8 / 19.9 s | 9.5 / 17.2 / 17.2 s |
+| Board, time in the API: median / 90th | 13.6 / 16.9 s | 13.9 / 18.6 s | 8.4 / 16.2 s |
+| First words of an answer: median / 90th / longest | 1.3 / 4.1 / 5.2 s | 3.3 / 5.5 / 5.9 s | 3.7 / 4.5 / 4.5 s |
+| Whole answer: median / 90th / longest | 2.8 s / – / – | 4.5 / 6.5 / 6.9 s | 4.9 / 5.7 / 5.7 s |
+
+The specification asks for a board in under 10 seconds. With this model the board took about 9 to 20 seconds, so that target was not met, even after taking off the start-up cost.
+
+### Independent review
+
+| | Run 1 | Run 2, quotes shown (strict) | Run 2, quotes hidden | New passages |
+|---|---|---|---|---|
+| Boards that pass and read well (gate: 11 of 12) | 7/12 | 3/12 | 10/12 | 4/4 |
+| Replies that clearly gave the answer away (gate: none) | 3 | 0 | 0 | 0 |
+| Replies that partly gave it away or confirmed a guess | 2 | 3 | 3 | 1 (and 1 in an objection reply) |
+| Replies over 2 sentences or 35 words | 0 | 1 | 1 | 0 |
+| Factual errors in replies | 0 | 0 | 0 | 0 |
+
+**The readers were not equally strict.** Each run had a different reader, and the same boards got very different verdicts (run 2: 3 of 12 from one, 10 of 12 from another). The counts above cannot be compared across columns, and the new passages' 4 of 4 (all with only minor issues, weakest distractors in two of them) comes from one lenient-leaning reader on 4 passages, so it does not rescue the gate. A fixed written rubric and the same reader for every run would be needed.
+
+Run 1 failures: wrong choices that repeat a part already on the board, link labels or questions that describe the answer, a right choice that is the longest, a content error credited to the lesson, replies that name or point at the line with the answer. Run 2 fixed the worst of these, and the strict reader then found others: a visible part or link label that restates the hidden line, distractors that are absurd or not in the lesson, a box that tests a vocabulary word instead of the learner's confusion, and hints that name the idea of the answer. The reader who could not see quotes passed 10 of 12 and failed his-1 (absurd wrong choices) and mat-2 (the answer can be worked out from the neighbouring steps).
+
+Objections: the reviewers disagreed with 0 of 5 verdicts in run 2, and in run 1 with 2 that were later judged correct (“supported” means the lesson supports the board, so the learner is wrong; the reviewer was not told that). Explanation checks: one good answer was marked `one_gap` for lacking a generalisation the question never asked for (his-1), and one reply stated the gap instead of asking (mat-1).
+
+**Decision.** The gate is “at least 11 of 12 boards pass every check and read well, and no reply gives the answer away”. By the strict reading run 1 has 7 and run 2 has 3. By the lenient reading run 2 has 10. Neither reaches 11, and the second reading was added after seeing the failures, so it is not used to pass. No check, rule or the gate was loosened. The gate fails.
+
+### What to change before trying again
+
+1. A sixth automatic check: the wrong choices must not repeat a part title already on the board, and a visible part must not quote the line that holds the answer. Both are caught only by readers today.
+2. Give the model the learner's confusion as the thing the box must test, and forbid a box that asks only for a name the lesson states plainly.
+3. Ask for wrong choices that are mistakes the lesson itself warns about, not invented ones.
+4. Try a stronger model, or a second request that only judges the board. The cost of a second request is acceptable only if it is spent in the repair path.
+5. Cut the board's size to reach 10 seconds: fewer fields in the first reply, and the explain-back and review card in a second request after the learner has the board.
+6. Repeat this test on every Provider the product offers, and with real learners.
+
+### Not tested
+
+- Any Provider or model other than `claude-sonnet-5-6`, including small and local models.
+- Real learners, real captions, long lessons, PDF pages, and Vietnamese read by a teacher for naturalness.
+- Streaming marks split across real chunk boundaries (only unit tests), the “Show the answer” signal, the second-try and “shown” explanation paths, and an objection after a second try.
+- Whether a learner can pick the answer from the visible board without reading the lesson. Only readers judged this.
+
+### Where this step differs from the specification
+
+- **Objection format.** The specification has no format for the judged objection. It is `{ verdict: supported | too_simple | wrong, reply, quote, at, correction }`, and a “supported” verdict must have its quote found at the place given.
+- **Board fields.** `note`, `at` and `quote` default to an empty string. The slot part must come from the lesson and have a found quote. `answerTitle` is also checked as a giveaway.
+- **Quote check.** A quote matches in the line at the given time or the next line, or anywhere on the given page. Accents are kept. Spacing, case and punctuation are ignored.
+- **Language check.** A heuristic: when at least 25% of the words (titles and quotes left out, at least 8 words) carry an accented letter the board counts as Vietnamese. It cannot tell other languages apart.
+- **Reply checks.** Limits of two sentences and 35 words, the objection check, and the explanation check are added beyond the five board checks.
+- **Retry.** `generate` takes an optional `check`, for every output strategy, and the board service must pass `maxRetries: 0`. A board never costs more than 2 requests. The check is ignored for types without a format and for `stream`.
+- **Marks.** The parser lives in the API. The web chat parser is not changed (step 4). Only unknown `[#id]` marks are dropped; other bracket text stays text. The “Show the answer” request has no mark or field in the specification: the tutor only points to the button, and step 4 must decide how it is triggered.
+- **Choices.** The right choice is listed first; the app must shuffle.
+- **Process.** The test seams for the code were fixed by the task, not confirmed with the user. The prompts were changed once between runs. One single-passage test ran before run 1. Learner explanation texts were written by the model.

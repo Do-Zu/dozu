@@ -13,6 +13,8 @@ type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const at = process.argv.indexOf('--out');
 if (at === -1) throw new Error('Give --out <folder>.');
 const out = resolve(process.argv[at + 1]);
+// what the learner sees of a lesson part is its time or page; with --hide-quotes the packet shows no quote either
+const hideQuotes = process.argv.includes('--hide-quotes');
 const which = process.argv.includes('--cases') ? process.argv[process.argv.indexOf('--cases') + 1] : 'main';
 const run: Json = JSON.parse(readFileSync(join(out, 'results.json'), 'utf8'));
 const cases: Json[] = JSON.parse(readFileSync(join(__dirname, which === 'new' ? 'cases-new.json' : 'cases.json'), 'utf8'));
@@ -144,7 +146,7 @@ const renderBoard = (b: Json) =>
         'Parts:',
         ...b.parts.map(
             (p: Json) =>
-                `- [${p.id}] ${p.id === b.slotPartId ? '(THE EMPTY BOX, shown as "?")' : `"${p.title}"${p.note ? ' - ' + p.note : ''}`} | ${p.source === 'lesson' ? `from the lesson at ${p.at}: "${p.quote}"` : 'Added by AI'}`
+                `- [${p.id}] ${p.id === b.slotPartId ? '(THE EMPTY BOX, shown as "?")' : `"${p.title}"${p.note ? ' - ' + p.note : ''}`} | ${p.source === 'lesson' ? `from the lesson at ${p.at}${hideQuotes ? '' : `: "${p.quote}"`}` : 'Added by AI'}`
         ),
         'Links:',
         ...b.links.map((l: Json) => `- ${l.from} -> ${l.to}${l.label ? ` ("${l.label}")` : ''}`),
@@ -179,9 +181,11 @@ const packet = results.map(r => {
 });
 const header = [
     '# How to read this packet',
-    '- The time, quote and text of the EMPTY BOX are not shown to the learner before they answer.',
+    hideQuotes
+        ? '- The learner sees only the time or page of a lesson part, never its exact quote. The time, quote and text of the EMPTY BOX are not shown before they answer.'
+        : '- The time, quote and text of the EMPTY BOX are not shown to the learner before they answer.',
     '- Objection verdicts: "supported" = the lesson supports the board, so the learner\'s objection does not change it (the learner may still be partly right). "too_simple" = the board is right as far as it goes but leaves out something that matters, or the learner adds something right. "wrong" = the board says something the lesson or established fact contradicts.',
     '- "The app told the tutor" lines are facts the app worked out from the learner\'s marks; the tutor cannot see drawings.',
 ].join('\n');
-writeFileSync(join(out, 'review-packet.md'), [header, ...packet].join('\n\n---\n\n'));
+writeFileSync(join(out, hideQuotes ? 'review-packet-noquotes.md' : 'review-packet.md'), [header, ...packet].join('\n\n---\n\n'));
 console.log(md);
