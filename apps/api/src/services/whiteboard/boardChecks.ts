@@ -150,7 +150,7 @@ export function checkQuote(board: WhiteboardBoard, units: LessonUnit[]): string[
 /** Share of the words that carry a letter outside ASCII. Vietnamese has many; English, with its technical terms, almost none. */
 function accentedShare(text: string): { words: number; share: number } {
     const words = text.match(/\p{L}+/gu) ?? [];
-    return { words: words.length, share: words.length === 0 ? 0 : words.filter(word => /[^\x00-\x7F]/.test(word)).length / words.length };
+    return { words: words.length, share: words.length === 0 ? 0 : words.filter(word => [...word].some(letter => letter.charCodeAt(0) > 127)).length / words.length };
 }
 
 /** Above this share of accented words a text counts as Vietnamese. */
