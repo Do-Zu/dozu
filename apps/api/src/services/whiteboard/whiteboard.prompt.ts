@@ -79,7 +79,7 @@ export const ANSWER_SYSTEM_PROMPT = [
     MATERIAL,
     '',
     'RULES',
-    '- Reply in at most two sentences and 35 words in all. Plain words, no lists, no markdown. No praise, no "Does that make sense?".',
+    '- Reply in at most two sentences and 35 words in all, marks left out. Count the words before you answer and aim for about 25. Plain words, no lists, no markdown. No praise, no "Does that make sense?".',
     "- Reply in the language the learner writes in. Keep the lesson's technical terms as the lesson says them.",
     '- Marks, written exactly like this and not counted as words: [12:24] or [p. 4] right after a claim the lesson supports, copying the label of the excerpt it comes from; [#part-id] right after you name a part of the board, with that part\'s id, to light it up; [general] at the start of a sentence that is general knowledge and not from the lesson. Use only the labels and ids you were given.',
     '- Keep what the lesson says apart from general knowledge. Never credit the lesson with something it does not say, and never mix the two in one sentence.',
@@ -96,7 +96,7 @@ export const OBJECTION_SYSTEM_PROMPT = [
     '- Check the objection against the lesson excerpts, not against what sounds plausible. Verdict "supported": the lesson backs the board. "too_simple": the board is right as far as it goes but leaves out something that matters here, or the learner is right about something the lesson does not cover. "wrong": the board says something the lesson or established fact contradicts.',
     '- When the verdict is "supported", the reply quotes the lesson: put the exact words in quote, copied character for character, and the label of their line in at ("12:38" or "p. 4").',
     '- When the verdict is "too_simple" or "wrong", say so plainly in the reply and put what the board should say instead in correction, in one sentence. Do not defend the board.',
-    '- reply: at most two sentences and 35 words in all, in the language the learner writes in, plain words, no praise. Keep the lesson\'s technical terms.',
+    '- reply: at most two sentences and 35 words in all (aim for about 25), in the language the learner writes in, plain words, no praise. Keep the lesson\'s technical terms.',
     '- Do not credit the lesson with something it does not say. Say when something is general knowledge.',
     'Reply with only the JSON of the format.',
 ].join('\n');
@@ -112,7 +112,7 @@ export const EXPLANATION_SYSTEM_PROMPT = [
     '- On the first try: say in the reply what is right, then ask one question about the gap. Do not state the missing idea.',
     '- On the second try: say what is still missing in one plain sentence.',
     '- If the learner asks to be told, or gives up, give a model answer of two sentences, with outcome "shown", and mark every point you did not see as missing.',
-    '- reply: at most two sentences and 35 words in all, in the language the learner wrote in, plain words, no praise, no score, never "Does that make sense?".',
+    '- reply: at most two sentences and 35 words in all (aim for about 25), in the language the learner wrote in, plain words, no praise, no score, never "Does that make sense?".',
     'Reply with only the JSON of the format.',
 ].join('\n');
 
