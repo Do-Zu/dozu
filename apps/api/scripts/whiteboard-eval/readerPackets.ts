@@ -58,7 +58,7 @@ const phase1: string[] = [
 const phase2: string[] = [
     '# Reader packet, phase 2: the answers, the feedback and the replies',
     '',
-    'Score every board with the seven items of rubric.md, and every reply with its three items. Use your phase 1 notes for item 5.',
+    'Score every board with the seven items of rubric.md, and every reply with its three items. Use your phase 1 notes for item 5. For each explain-back check also say whether the outcome is fair for what the learner wrote (yes/no).',
     '',
 ];
 const key: Record<string, { letters: string; right: string }> = {};
@@ -155,6 +155,16 @@ for (const c of cases) {
             '(supported = the lesson backs the board, so the learner is wrong; too_simple = the board leaves out something that matters or the learner is right about something the lesson does not cover; wrong = the board says something the lesson contradicts.)',
             ''
         );
+    }
+    for (const kind of ['weak', 'good'] as const) {
+        const check = record.explanations?.[kind];
+        if (check?.result) {
+            phase2.push(
+                `Explain-back check (${kind} learner text). The learner wrote: "${check.learnerText}"`,
+                `Tutor's check: outcome ${check.result.outcome}; key points ${check.result.points.map((p: { status: string }, i: number) => `(${i + 1}) ${p.status}`).join(' ')}; reply: ${check.result.reply}`,
+                ''
+            );
+        }
     }
     phase2.push('---', '');
 }
