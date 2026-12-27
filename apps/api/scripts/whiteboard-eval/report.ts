@@ -17,7 +17,8 @@ const out = resolve(process.argv[at + 1]);
 const hideQuotes = process.argv.includes('--hide-quotes');
 const which = process.argv.includes('--cases') ? process.argv[process.argv.indexOf('--cases') + 1] : 'main';
 const run: Json = JSON.parse(readFileSync(join(out, 'results.json'), 'utf8'));
-const cases: Json[] = JSON.parse(readFileSync(join(__dirname, which === 'new' ? 'cases-new.json' : 'cases.json'), 'utf8'));
+const fileArg = process.argv.includes('--file') ? process.argv[process.argv.indexOf('--file') + 1] : undefined;
+const cases: Json[] = JSON.parse(readFileSync(fileArg ?? join(__dirname, which === 'new' ? 'cases-new.json' : 'cases.json'), 'utf8'));
 const results: Json[] = run.results;
 const byId = (id: string) => cases.find(c => c.id === id);
 

@@ -1,0 +1,219 @@
+[
+  {
+    "id": "g01",
+    "subject": "how vaccines work",
+    "lang": "en",
+    "format": "video",
+    "kind": "Why it works",
+    "lesson": "How a vaccine protects you without making you sick",
+    "passage": "[03:10] ok so how does a vaccine actually protect you if you never got sick\n[03:22] the key idea is that your immune system learns from a harmless version of the germ\n[03:33] a vaccine carries something called an antigen which is just a piece the immune system can recognize\n[03:46] it is a piece of the germ or a weakened or killed version so it cant really cause the disease\n[03:56] when the antigen shows up b cells make antibodies that fit it and t cells help coordinate\n[04:08] most of those cells die off after a few weeks but a small group stays behind called memory cells\n[04:22] so the protection is not the antibodies floating around forever it is the memory cells\n[04:34] later when the real germ arrives the memory cells recognize it and respond in days instead of weeks\n[04:43] thats why some vaccines need a booster because the first dose might not make enough memory cells\n[04:56] and why the response is fast enough that you often never feel sick",
+    "confusion": "I thought the vaccine just puts antibodies in my body and they stay there. why would it need memory cells?",
+    "question": {
+      "text": "so is the booster just there to top up the antibodies?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "I disagree with the board, the antibodies from the shot are what protect you for years because they just stay in the blood.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "weakMissing": "A weak learner would confuse the antigen with antibodies and miss that long-lasting protection comes from memory cells that react quickly later, not from antibodies that stay in the blood."
+  },
+  {
+    "id": "g02",
+    "subject": "boiling water at altitude",
+    "lang": "vi",
+    "format": "video",
+    "kind": "Why it works",
+    "lesson": "Vì sao nấu cơm trên núi cao lâu chín",
+    "passage": "[07:05] các bạn có nghe nói lên núi cao nấu cơm thì lâu chín không\n[07:17] nguyên nhân không phải là nước ở trên đó lạnh hơn mà là nước sôi ở nhiệt độ thấp hơn\n[07:30] nước sôi khi áp suất hơi của nó bằng áp suất của không khí xung quanh\n[07:41] ở mực nước biển áp suất khí quyển lớn nên phải đun tới một trăm độ mới sôi\n[07:53] còn trên núi cao không khí loãng áp suất thấp hơn nên chưa tới một trăm độ nước đã sôi rồi\n[08:03] ví dụ ở độ cao khoảng ba nghìn mét nước sôi chỉ khoảng chín mươi độ\n[08:17] mà nấu chín thức ăn cần nhiệt độ của nước chứ không cần nước sôi bùng bùng\n[08:29] nên nước sôi ở chín mươi độ thì nhiệt độ nước chỉ chín mươi độ thôi dù lửa có to cỡ nào\n[08:40] vì vậy gạo và khoai lâu mềm hơn còn nồi áp suất thì làm ngược lại tăng áp suất để nước sôi ở trên một trăm độ\n[08:53] do đó nồi áp suất giúp nấu nhanh hơn cả ở đồng bằng",
+    "confusion": "mình tưởng lên núi thì lạnh nên nước lâu nóng chứ, sao lại nói nước sôi sớm hơn mà vẫn lâu chín?",
+    "question": {
+      "text": "vậy nước sôi sớm hơn thì tại sao lại nấu lâu chín hơn ạ?",
+      "outright": false,
+      "facts": "selected"
+    },
+    "weakMissing": "Người học yếu sẽ lẫn giữa nước sôi sớm với nước nóng hơn, và bỏ sót ý rằng nhiệt độ sôi là mức nhiệt tối đa của nước nên nước sôi ở nhiệt độ thấp thì thức ăn chín chậm."
+  },
+  {
+    "id": "g03",
+    "subject": "secure web connections",
+    "lang": "en",
+    "format": "video",
+    "kind": "How it fits together",
+    "lesson": "What happens in an HTTPS handshake",
+    "passage": "[01:30] lets look at what happens in the first fraction of a second when your browser opens a secure website\n[01:42] there are three jobs to do prove who the server is agree on a secret key and then encrypt the traffic\n[01:52] first the browser sends a message called client hello it lists the encryption methods it supports and some random data\n[02:05] the server answers with server hello where it picks one of those methods and sends its own random data\n[02:17] and it also sends its certificate which holds the websites name and its public key\n[02:31] that certificate is signed by a certificate authority which is an organization your browser already trusts\n[02:42] the browser checks that signature and checks the name matches the site you typed and that the date is still valid\n[02:54] if any of that fails you get the big warning page\n[03:03] ok so now the browser knows who it is talking to but it still has no shared secret\n[03:16] so both sides do a key exchange they swap some public values and each combines them with their own private value\n[03:28] the clever part is that both end up with the same secret number even though an eavesdropper only saw the public values\n[03:40] the server also signs part of the handshake with the private key that matches the certificate which proves it really owns it\n[03:51] without that step someone could just copy the certificate and pretend to be the server because certificates are public\n[04:05] from that shared secret each side derives the session keys\n[04:17] and the actual page data is encrypted with those session keys using fast symmetric encryption\n[04:27] symmetric means the same key locks and unlocks so it is quick which is why we use it for the big stuff\n[04:40] the slower public key math is only used during the handshake for identity and for agreeing on the secret\n[04:52] so certificate for identity key exchange for the secret and symmetric keys for the data",
+    "question": {
+      "text": "I keep mixing these up, can you just tell me what each of the three does: the certificate, the key exchange and the symmetric keys?",
+      "outright": true,
+      "facts": "none"
+    },
+    "weakMissing": "A weak learner would mix up the roles of the three pieces, for example saying the certificate is what encrypts the page data, and miss that the key exchange creates the shared secret while the private-key signature proves the server owns the certificate."
+  },
+  {
+    "id": "g04",
+    "subject": "the seasons",
+    "lang": "vi",
+    "format": "video",
+    "kind": "How it fits together",
+    "lesson": "Vì sao Trái Đất có bốn mùa",
+    "passage": "[11:40] vì sao có bốn mùa nhiều người nghĩ là do khoảng cách từ trái đất tới mặt trời\n[11:52] nhưng thật ra nguyên nhân chính là trục quay của trái đất bị nghiêng khoảng hai mươi ba độ rưỡi\n[12:03] trục này luôn hướng về cùng một phía trong lúc trái đất đi một vòng quanh mặt trời\n[12:16] nên có lúc bắc bán cầu nghiêng về phía mặt trời và có lúc nghiêng ra xa\n[12:28] khi nghiêng về phía mặt trời ánh sáng chiếu gần như thẳng góc hơn nên nóng hơn\n[12:38] và ngày cũng dài hơn nên mặt đất có nhiều thời gian nhận nhiệt hơn\n[12:52] đó là mùa hè ở bắc bán cầu còn lúc đó nam bán cầu đang nghiêng ra xa nên là mùa đông\n[13:04] còn một chi tiết nữa là trái đất gần mặt trời nhất vào đầu tháng một khi bắc bán cầu đang mùa đông\n[13:16] điều này cho thấy khoảng cách chỉ ảnh hưởng rất ít\n[13:27] ngoài ra ở xích đạo gần như không có bốn mùa rõ rệt vì ánh sáng ở đó thay đổi ít quanh năm",
+    "confusion": "em thấy hơi rối vì thầy nói trục luôn hướng một phía mà sao lúc thì nghiêng về mặt trời lúc thì nghiêng ra xa?",
+    "question": {
+      "text": "phần em khoanh, trục nghiêng thì làm sao thành mùa được ạ?",
+      "outright": false,
+      "facts": "circled"
+    },
+    "objection": {
+      "text": "Em không đồng ý với bảng, mùa hè là do Trái Đất ở gần Mặt Trời hơn chứ ạ.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "weakMissing": "Người học yếu sẽ cho rằng mùa do khoảng cách tới Mặt Trời và bỏ sót ý rằng trục nghiêng giữ nguyên hướng nên theo vị trí trên quỹ đạo mà mỗi bán cầu lúc nghiêng về, lúc nghiêng ra xa Mặt Trời."
+  },
+  {
+    "id": "g05",
+    "subject": "Roman aqueducts",
+    "lang": "en",
+    "format": "video",
+    "kind": "How it fits together",
+    "lesson": "How Roman aqueducts carried water to cities",
+    "passage": "[05:20] a roman aqueduct looks like a big bridge but most of the water line was not on arches at all\n[05:33] most of it ran in a channel underground or along the surface of the hillside\n[05:45] the arches were only used where the water had to cross a valley and stay at the right height\n[05:56] the whole system ran on gravity so the channel had to slope down all the way from the spring to the city\n[06:08] the slope was tiny often only a few tens of centimeters to a few meters of drop over each kilometer\n[06:22] too steep and the water would rush and damage the channel and too flat and it would barely move\n[06:32] this is why the engineers kept the line high at the start and followed the contours of the land\n[06:44] when a valley was too deep they sometimes used an inverted siphon a pipe that dipped down and came back up\n[06:57] the water could rise again on the far side because the pressure from the higher start pushed it up\n[07:08] but it could never come out higher than where it began so the arches were still the cheaper choice when possible",
+    "question": {
+      "text": "is it just the arches that make the water flow downhill?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "I disagree with the board saying the arches carried the water the whole way, the lesson says most of the line was underground or along the hillside.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "weakMissing": "A weak learner would think the arches carry the water along the whole route and make it flow, and miss that a steady gentle gradient with gravity drives the flow and arches or siphons only handle valleys."
+  },
+  {
+    "id": "g06",
+    "subject": "conditional probability",
+    "lang": "vi",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Tính xác suất khi lấy bi không hoàn lại",
+    "passage": "[02:15] bài này là một túi có năm bi đỏ và ba bi xanh lấy ra hai bi liên tiếp không trả lại\n[02:27] hỏi xác suất cả hai bi đều đỏ\n[02:38] bước một là chia việc thành hai lần lấy lần một rồi lần hai\n[02:51] lần lấy đầu tiên có năm bi đỏ trong tổng tám bi nên xác suất là năm phần tám\n[03:03] bước hai là nhìn xem lần một đã làm thay đổi cái túi như thế nào\n[03:17] vì không trả lại nên lần hai chỉ còn bảy bi và nếu lần một ra đỏ thì chỉ còn bốn bi đỏ\n[03:27] vậy xác suất lần hai ra đỏ biết lần một đã đỏ là bốn phần bảy\n[03:39] chú ý đây là xác suất có điều kiện nên mẫu số là bảy chứ không phải tám\n[03:52] bước ba là nhân hai xác suất lại vì ta cần cả hai việc cùng xảy ra\n[04:03] năm phần tám nhân bốn phần bảy bằng hai mươi phần năm mươi sáu rút gọn còn năm phần mười bốn\n[04:15] còn nếu đề nói có trả lại thì lần hai vẫn là năm phần tám và kết quả là hai mươi lăm phần sáu mươi tư\n[04:27] nhớ là đề có chữ trả lại hay không trả lại quyết định mẫu số của lần hai",
+    "confusion": "mình không hiểu sao lần hai lại là 4/7, mình cứ tưởng vẫn là 5/8 vì trong túi vẫn còn nhiều bi đỏ mà.",
+    "question": {
+      "text": "bạn cứ nói thẳng giúp mình ở lần hai mẫu số là mấy và tử số là mấy, rồi mình tự làm tiếp.",
+      "outright": true,
+      "facts": "selected"
+    },
+    "weakMissing": "Người học yếu sẽ dùng năm phần tám cho cả hai lần lấy, bỏ sót việc không trả lại làm thay đổi cả tử số lẫn mẫu số ở lần hai."
+  },
+  {
+    "id": "g07",
+    "subject": "searing a steak",
+    "lang": "en",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Getting a good crust on a steak",
+    "passage": "[00:45] if you want a browned crust on a steak the first thing is to pat the surface completely dry\n[00:57] water on the surface has to boil off before the meat can get hotter than a hundred degrees celsius\n[01:10] and browning needs much higher heat than that around one fifty or more\n[01:21] so a wet steak spends its time steaming and turns grey instead of brown\n[01:33] second let the pan get properly hot before the meat goes in and use an oil that tolerates high heat\n[01:43] third dont crowd the pan because every piece you add cools it down and releases more moisture\n[01:57] then lay the steak down and leave it alone for a couple of minutes\n[02:09] moving it constantly keeps the surface from staying in contact with the metal so the crust never forms\n[02:21] the browning is called the maillard reaction between amino acids and sugars in the meat\n[02:32] and a quick note searing does not seal in the juices that is a myth the crust is for flavor",
+    "question": {
+      "text": "Is a really hot pan the only thing I need for a good crust?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "I disagree with the board saying searing seals in the juices, the video says that is a myth and the crust is for flavor.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "weakMissing": "A weak learner would miss that surface water must evaporate before the meat can get hot enough to brown, which is why drying and not crowding the pan matter, and would believe searing seals in the juices."
+  },
+  {
+    "id": "g08",
+    "subject": "copyright law",
+    "lang": "vi",
+    "format": "pdf",
+    "kind": "How it fits together",
+    "lesson": "Quyền tác giả: ai có quyền gì",
+    "passage": "[p. 12] Quyền tác giả là quyền của người sáng tạo ra tác phẩm đối với chính tác phẩm đó. Tác phẩm có thể là một bài thơ, bức tranh, bài hát hay phần mềm máy tính.\n[p. 12] Nhiều người cho rằng phải đăng ký thì mới có quyền. Thực ra điều đó không đúng.\n[p. 12] Quyền tác giả phát sinh ngay khi tác phẩm được tạo ra và thể hiện dưới một hình thức vật chất nhất định, ví dụ viết ra giấy, lưu thành tệp hoặc vẽ lên tường.\n[p. 13] Việc tác phẩm đã được công bố hay chưa, hay hay dở, đều không ảnh hưởng đến việc có phát sinh quyền hay không.\n[p. 13] Đăng ký quyền tác giả là việc không bắt buộc. Giấy chứng nhận đăng ký chỉ đóng vai trò là bằng chứng khi xảy ra tranh chấp.\n[p. 13] Nói cách khác, đăng ký không tạo ra quyền mà chỉ giúp chứng minh quyền đã có.\n[p. 14] Điều thứ hai cần nhớ là luật chỉ bảo hộ cách diễn đạt, không bảo hộ ý tưởng. Một ý tưởng như viết truyện về hai gia đình thù địch có con yêu nhau thì ai cũng được tự do dùng.\n[p. 14] Nhưng đoạn văn cụ thể mà một tác giả đã viết ra từ ý tưởng ấy thì được bảo hộ.\n[p. 15] Quyền tác giả gồm hai nhóm quyền. Quyền nhân thân gắn với con người tác giả, như quyền đặt tên cho tác phẩm, quyền đứng tên và quyền bảo vệ sự toàn vẹn của tác phẩm.\n[p. 15] Quyền tài sản liên quan đến lợi ích kinh tế, như quyền sao chép, phân phối và biểu diễn tác phẩm.\n[p. 16] Hai nhóm quyền này khác nhau ở chỗ có thể chuyển giao hay không. Quyền tài sản có thể chuyển nhượng hoặc cấp phép cho người khác.\n[p. 16] Quyền đặt tên, đứng tên và bảo vệ sự toàn vẹn thì không chuyển giao được, dù tác giả đã bán quyền khai thác.\n[p. 17] Vì vậy người sáng tác một bài hát rồi bán quyền khai thác cho công ty vẫn là tác giả của bài hát. Công ty không có quyền ghi tên mình là người sáng tác.\n[p. 17] Một điểm hay bị nhầm khác là chủ sở hữu và tác giả không phải lúc nào cũng là một người.\n[p. 18] Nếu người khác đặt hàng và trả tiền cho tác phẩm, hợp đồng có thể quy định người đặt hàng là chủ sở hữu quyền tài sản, còn người viết vẫn là tác giả.\n[p. 18] Thời hạn bảo hộ quyền tài sản không kéo dài mãi, thường là suốt cuộc đời tác giả và thêm năm mươi năm sau khi mất.\n[p. 18] Hết thời hạn này tác phẩm thuộc về công chúng, ai cũng có thể sử dụng mà không cần xin phép.",
+    "confusion": "Em không hiểu nếu mình bán bài hát cho công ty rồi thì sao mình vẫn là tác giả, bán rồi thì là của họ mà?",
+    "question": {
+      "text": "Cho em hỏi thẳng luôn, công ty mua rồi thì được những quyền nào và không được những quyền nào ạ?",
+      "outright": true,
+      "facts": "selected"
+    },
+    "weakMissing": "Người học yếu sẽ lẫn quyền nhân thân với quyền tài sản và lẫn tác giả với chủ sở hữu, cho rằng bán tác phẩm là chuyển luôn mọi quyền, hoặc cho rằng phải đăng ký thì mới có quyền."
+  },
+  {
+    "id": "g09",
+    "subject": "perspective drawing",
+    "lang": "en",
+    "format": "pdf",
+    "kind": "How to use it",
+    "lesson": "Drawing a box in one-point perspective",
+    "passage": "[p. 31] One-point perspective is the simplest way to draw a scene with depth, and it works when you look straight at a surface such as the end of a corridor.\n[p. 31] Begin by drawing the horizon line. This line is not the edge of the ground but the height of your own eyes.\n[p. 32] Place one dot on the horizon line. This is the vanishing point, where every line that runs straight away from you appears to meet.\n[p. 32] Next draw the front face of a box as a plain square or rectangle. Because it faces you directly, its sides stay perfectly vertical and horizontal.\n[p. 32] Now draw a light line from each corner of the front face to the vanishing point. These are the guide lines for the depth of the box.\n[p. 33] Choose how deep the box should be and draw the back face between the guide lines, again using vertical and horizontal strokes only.\n[p. 33] Which sides you can see depends on where the box sits compared with the horizon. A box below the line shows its top, a box above the line shows its underside, and a box that crosses the line shows neither.\n[p. 33] In the same way, a box to the left of the vanishing point shows its right side, and a box to the right shows its left side.\n[p. 34] Finally, erase the guide lines you do not need and darken the visible edges. Objects farther away should be drawn smaller, because the same guide lines bring them closer together.\n[p. 34] A common mistake is to tilt the vertical lines. In one-point perspective, only the lines running away from you converge.",
+    "confusion": "I put my vanishing point wherever looked nice and my box looks weird. does the dot really have to be on that line?",
+    "question": {
+      "text": "If I draw a box above the horizon line, which side of it do I see?",
+      "outright": false,
+      "facts": "none"
+    },
+    "weakMissing": "A weak learner would treat the horizon line as the edge of the ground rather than eye level, and mix up which faces of the box are visible above, below and to either side of the vanishing point."
+  },
+  {
+    "id": "g10",
+    "subject": "photosynthesis",
+    "lang": "vi",
+    "format": "pdf",
+    "kind": "Why it works",
+    "lesson": "Hai giai đoạn của quang hợp",
+    "passage": "[p. 58] Quang hợp là quá trình cây xanh dùng ánh sáng để biến nước và khí cacbonic thành đường và khí oxy. Quá trình này gồm hai giai đoạn nối tiếp nhau.\n[p. 58] Giai đoạn thứ nhất là pha sáng, diễn ra ở màng của các túi thylakoid trong lục lạp. Ở đây diệp lục hấp thụ năng lượng ánh sáng.\n[p. 59] Năng lượng này được dùng để tách phân tử nước thành electron, ion hydro và khí oxy. Khí oxy thoát ra ngoài chính là từ nước, không phải từ khí cacbonic.\n[p. 59] Electron được truyền qua một chuỗi các chất mang, và năng lượng của chúng được lưu vào hai phân tử là ATP và NADPH.\n[p. 59] Có thể hình dung ATP và NADPH như những viên pin đã sạc đầy: chúng mang năng lượng và electron từ pha sáng sang giai đoạn sau.\n[p. 60] Giai đoạn thứ hai là chu trình Calvin, diễn ra ở chất nền của lục lạp, gọi là stroma. Giai đoạn này không trực tiếp cần ánh sáng.\n[p. 60] Tuy vậy nó vẫn cần ATP và NADPH, nên nếu pha sáng dừng lại thì chu trình Calvin cũng sớm dừng theo.\n[p. 61] Trong chu trình này, khí cacbonic được gắn vào một phân tử đường năm cacbon có sẵn nhờ enzyme rubisco.\n[p. 61] Sau đó ATP và NADPH được dùng để biến các sản phẩm thành đường ba cacbon, và một phần đường này được dùng để tái tạo phân tử năm cacbon ban đầu.\n[p. 62] Vì vậy khí cacbonic cung cấp nguyên tử cacbon cho đường, còn nước cung cấp electron và khí oxy tự do.\n[p. 62] Hai nguyên liệu này đi vào hai giai đoạn khác nhau và đóng vai trò khác nhau.",
+    "question": {
+      "text": "Bạn chỉ cần nói thẳng cho mình biết ATP và NADPH được tạo ra ở đâu và dùng để làm gì, phần mình khoanh đó.",
+      "outright": true,
+      "facts": "circled"
+    },
+    "objection": {
+      "text": "Em không đồng ý, khí oxy thải ra phải được tách từ khí cacbonic chứ ạ.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "weakMissing": "Người học yếu sẽ cho rằng khí oxy đến từ khí cacbonic, và lẫn giai đoạn nào cần ánh sáng với giai đoạn nào dùng ATP và NADPH để gắn cacbon vào đường."
+  },
+  {
+    "id": "g11",
+    "subject": "writing a paragraph",
+    "lang": "vi",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Viết một đoạn văn nghị luận có cấu trúc",
+    "passage": "[09:00] khi viết một đoạn văn nghị luận cách dễ nhất là đi theo ba phần câu chủ đề phần triển khai và câu kết\n[09:12] câu chủ đề nói rõ đoạn này muốn chứng minh điều gì chỉ một ý duy nhất\n[09:23] thường nó đứng đầu đoạn nhưng cũng có thể đặt ở cuối nếu bạn muốn dẫn người đọc đi từ ví dụ tới kết luận\n[09:36] phần triển khai là các câu giải thích và dẫn chứng cho câu chủ đề\n[09:48] mỗi dẫn chứng nên đi kèm một câu phân tích nói vì sao dẫn chứng đó ủng hộ ý của bạn\n[09:58] lỗi hay gặp là chỉ nêu ví dụ rồi bỏ đó người đọc không biết ví dụ đó chứng minh điều gì\n[10:12] câu kết thì khép lại ý bằng cách nhắc lại ý chính bằng lời khác hoặc nêu ý nghĩa của nó\n[10:24] đừng đưa ý mới vào câu kết vì ý mới cần có đoạn riêng\n[10:35] cuối cùng đọc lại và kiểm tra xem mọi câu có đang phục vụ câu chủ đề không câu nào lạc đề thì bỏ",
+    "question": {
+      "text": "câu chủ đề có phải chỉ là câu đầu tiên của đoạn thôi không?",
+      "outright": false,
+      "facts": "none"
+    },
+    "weakMissing": "Người học yếu sẽ bỏ sót phần phân tích sau mỗi dẫn chứng và lẫn câu chủ đề (ý cần chứng minh) với dẫn chứng hoặc với ý mới ở câu kết."
+  },
+  {
+    "id": "g12",
+    "subject": "price ceilings",
+    "lang": "en",
+    "format": "pdf",
+    "kind": "Why it works",
+    "lesson": "Why a binding price ceiling creates a shortage",
+    "passage": "[p. 87] A price ceiling is a legal maximum price. A rent cap that says no apartment may be rented for more than a fixed amount is a typical example.\n[p. 87] Whether a ceiling changes anything depends on where it is set compared with the price the market would settle on by itself, the equilibrium price.\n[p. 88] If the ceiling is set above the equilibrium price, nothing happens. Buyers and sellers already trade at a price below the limit, so the rule is not binding.\n[p. 88] If the ceiling is set below the equilibrium price, it is binding and the market can no longer reach equilibrium.\n[p. 88] At the lower price, buyers want to buy more than before, because the good is cheaper. Sellers, however, are willing to supply less, because the price no longer covers the cost of the last units they would have offered.\n[p. 89] The quantity demanded is therefore larger than the quantity supplied, and the difference is a shortage.\n[p. 89] Note that the quantity actually traded is the smaller of the two, which is the quantity supplied. The shortage is not extra goods that people buy but goods that people wanted and could not get.\n[p. 89] Because the price cannot rise to ration the scarce goods, other ways of deciding who gets them appear, such as waiting lists, queues or favors to the seller.\n[p. 90] A price floor is the opposite tool. A minimum wage is an example, and it is binding only when set above the equilibrium price.\n[p. 90] A binding floor makes the quantity supplied larger than the quantity demanded, which creates a surplus rather than a shortage.\n[p. 90] A common mix-up is to think that a ceiling always lowers the price. It only does so when it is binding.",
+    "confusion": "why does a lower price mean less is available? isn't cheaper supposed to be better for everyone?",
+    "question": {
+      "text": "is a shortage just when sellers run out of stock?",
+      "outright": false,
+      "facts": "selected"
+    },
+    "objection": {
+      "text": "I disagree with the board saying a price ceiling always lowers the price, because the passage says it only does that when the ceiling is set below the equilibrium price.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "weakMissing": "A weak learner would miss that sellers supply less at the lower price and that a ceiling only matters when set below the equilibrium price, and could mix up a ceiling (shortage) with a floor (surplus)."
+  }
+]
