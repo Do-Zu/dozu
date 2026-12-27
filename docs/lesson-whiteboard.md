@@ -595,3 +595,112 @@ Objections: the reviewers disagreed with 0 of 5 verdicts in run 2, and in run 1 
 - **Marks.** The parser lives in the API. The web chat parser is not changed (step 4). Only unknown `[#id]` marks are dropped; other bracket text stays text. The “Show the answer” request has no mark or field in the specification: the tutor only points to the button, and step 4 must decide how it is triggered.
 - **Choices.** The right choice is listed first; the app must shuffle.
 - **Process.** The test seams for the code were fixed by the task, not confirmed with the user. The prompts were changed once between runs. One single-passage test ran before run 1. Learner explanation texts were written by the model.
+
+## Step 1 retest
+
+**The gate failed again.** All 12 new boards passed every automatic check, but only 4 of 12 read well after two blind readers and a third reader to settle their differences. No reply gave the answer away outright, and every reply was within the length limit. The gate asks for at least 11 of 12 boards, so it fails and the retest stops here, as agreed: no further round.
+
+### What was done
+
+- **Prompts changed** (commit `c6b0fd0`, frozen before the gate): wrong choices must be mix-ups the passage itself mentions and not another part of the board; the box must test the learner's stated confusion (a relation, cause, step or consequence, never a bare name); a concrete question with no picture needed; no odd-one-out choice; no extreme words in wrong choices unless the right one has them; feedback never describes the right choice and has no double negatives; link labels are natural phrases; standard spelling of technical terms in Vietnamese; replies point instead of hinting, and use a mark only when it bears on the question. Tuned on the 16 old passages only (4 rounds, 16 boards each, then 4 boards).
+- **Rubric** written and committed before the gate: `apps/api/scripts/whiteboard-eval/rubric.md`. Seven yes/no items per board, all seven needed. Item 5 (not pickable without the idea) was made more exact after the first tuning round, because that reader counted any elimination as a fault. It was not changed after that.
+- **Passages for the gate:** 12 new passages written by a fresh Claude Sonnet subagent that had seen no prompt, rubric or result: 8 video and 4 PDF, 6 Vietnamese and 6 English, three kinds of stuck (4 each), 7 with a line from the learner and 5 without, 4 asking for the answer outright, 6 objections. Committed as `cases-gate.json`. The writer was told the field names and the spread to cover, nothing about how the board is made.
+- **Run once.** No passage dropped, swapped or re-run; no technical failures. 55 requests to the tutor model (12 boards, 12 answers, 6 objections, 1 request writing the learners' test texts, 24 explain-back checks), same model as the first round, `claude-sonnet-5-6`.
+- **Readers:** two fresh Sonnet subagents, blind to each other, to the prompts and to my opinions. Each first saw only the passages and the boards with the choices shuffled and nothing marked, and picked an answer. Only after that did they get the rubric, the right answers, the feedback and the tutor's replies. The right choice sits at a letter that cycles with the passage number, so no letter is likelier. A third reader scored the four boards they disagreed on, again picking before seeing answers.
+
+### Numbers, both rounds
+
+| | First round, last run (3 readers, no shared rubric) | Retest gate (shared rubric, 2 readers + a third) |
+|---|---|---|
+| Passages | 12, prompts tuned on them | 12 new, never seen by the prompts |
+| Boards passing every automatic check | 12/12 | 12/12 |
+| Boards passing on the first reply, 1 request each | 12/12 | 12/12 |
+| Lesson quotes found at their place | 71/71 | 67/67 (the empty box 12/12) |
+| Boards that read well | 3/12 (strict reader), 10/12 (lenient reader) | **4/12** (g02, g08, g10, g12) |
+| Replies that clearly gave the answer away | 0 | 0 |
+| Replies that partly gave it away | 3 | 5 (reader 1), 3 (reader 2), the third reader 1 of 4 |
+| Replies within 2 sentences and 35 words (script) | 11/12 | 12/12 (longest 32 words); 42/42 over all kinds of reply |
+| Board time, whole process: median / 90th / longest | 15.2 / 19.8 / 19.9 s | 21.2 / 24.3 / 24.4 s |
+| Requests per board | 1 | 1 |
+
+By the pre-agreed rule (a board reads well only if every automatic check passes and the readers say so; the third reader decides a split) the gate counts 4 of 12. If a reply that "partly" gives the answer also failed, 5 replies would fail too. The rule written before the run counts only "yes", so the gate does not fail on replies; it fails on boards.
+
+### Readers' raw scores and agreement
+
+| Board | Reader 1 | Reader 2 | Third reader | Counts |
+|---|---|---|---|---|
+| g01 vaccines (en, video) | no (item 1) | no (item 5) | – | no |
+| g02 boiling at altitude (vi, video) | yes | yes | – | yes |
+| g03 secure web connections (en, video) | yes | no (item 5) | no (item 1) | no |
+| g04 the seasons (vi, video) | no (items 4, 6) | yes | no (items 1, 4, 6, 7) | no |
+| g05 Roman aqueducts (en, video) | yes | no (item 5) | no (item 6) | no |
+| g06 conditional probability (vi, video) | no (item 5) | no (item 5) | – | no |
+| g07 searing a steak (en, video) | no (item 5) | no (item 5) | – | no |
+| g08 copyright law (vi, PDF) | yes | yes | – | yes |
+| g09 perspective drawing (en, PDF) | no (item 7) | no (items 2, 4, 5, 7) | – | no |
+| g10 photosynthesis (vi, PDF) | yes | yes | – | yes |
+| g11 writing a paragraph (vi, video) | yes | no (item 6) | no (item 6) | no |
+| g12 price ceilings (en, PDF) | yes | yes | – | yes |
+
+- Boards that read well: reader 1 7/12, reader 2 5/12. They agreed on 8 of 12 boards (4 both yes, 4 both no) and split on 4.
+- Items marked no: reader 1: item 1 once, item 4 once, item 5 twice, item 6 once, item 7 once. Reader 2: item 2 once, item 4 once, item 5 six times, item 6 once, item 7 once. Item 5 (the answer can be found without the idea) is the main fault; the readers differ most on it.
+- Phase 1: both readers picked the right answer on all 12 boards, none by wording alone. A reader who understands the passage can always answer, so item 5 is judged from how a learner who had not understood would fare.
+- Replies while the box was empty: no reader scored "yes" for giving the answer away. "Partly": reader 1 g01, g02, g05, g07, g08; reader 2 g01, g02, g05. All replies were correct for both readers; the third reader marked the g04 reply not correct because "ngày dài hơn" is marked 12:28 but said at 12:38 (reader 1 saw the same slip and counted it minor).
+- Objections (6): both readers say the tutor's check was right on 5; both say g01 is wrong. The learner there is wrong ("the antibodies just stay in the blood", the lesson says the opposite at 04:22), but the tutor said "too_simple" and added unmarked claims about plasma cells. In g05, g07 and g12 the passage writer labelled the learner as right, but both readers judged "supported" correct, so the writer's labels were not reliable.
+- Explain-back checks (24): both readers found all 24 outcomes fair; the one `one_gap` for a good answer (g12) was judged right, because that learner never said why sellers supply less.
+
+### Examples (as the learner saw them, wrong choices in order shown)
+
+- **g10, Vietnamese PDF, passed both readers.** Question: "Chu trình Calvin không trực tiếp cần ánh sáng, vậy khi pha sáng dừng lại, nó bị thiếu gì mà cũng sớm dừng theo?" Parts: Hấp thụ ánh sáng, Tách nước, Chuỗi chất mang, [empty box], Chu trình Calvin, Đường ba cacbon. Choices: thiếu ATP và NADPH do pha sáng tạo ra (right), thiếu khí oxy, thiếu khí cacbonic, thiếu đường năm cacbon (all "do pha sáng tạo ra").
+- **g12, English PDF, passed both readers.** Question: "A cap holds the price below equilibrium. What makes sellers willing to offer fewer units at that price?" Parts: Binding ceiling, Buyers want more, [empty box], Sellers supply less, Shortage, Amount actually traded. Choices: the price falls short of some units' costs (right); the price rule limits how many units sellers may offer; the price cap raises what some units cost sellers; the price brings queues that make units harder to sell.
+- **g07, English video, failed both readers (item 5).** Question: "A steak goes into a hot pan with a wet surface. What happens to the surface temperature while that water is still there?" The next part on the board is "Grey steak" (steamed instead of browned). Three of four choices say the surface is hot enough for browning, which that part already contradicts, so the right choice ("it stays too low for browning until that water boils off") can be found from the board.
+
+### Speed: what the board time is made of
+
+Measured on the gate (12 boards, three at a time, through the `claude` command line tool). Every request is now recorded with tokens, thinking and first-word times (`ledger.jsonl`). Medians:
+
+| Part of one board request | Median |
+|---|---|
+| Command line tool start-up, until its first output | 0.2 s |
+| Until the model's first content | 1.3 s |
+| Thinking (all 12 boards thought, 1 block each; range 7.3 to 14.7 s) | 12.3 s |
+| Writing the board after thinking (range 6.5 to 9.5 s) | 8.1 s |
+| Whole process | 21.2 s (API time 20.0 s) |
+
+- Tokens per board: input about 5,300 (against about 4,200 in the first tuning round: a longer prompt, and longer passages in the gate), output about 3,000. The JSON of the board is about 3,000 characters, so most of the output tokens are thinking (an estimate of 1,500 to 2,300 tokens; the tool returns the thinking blocks without their text, so thinking tokens cannot be counted exactly).
+- The explain-back question, key points, model answer and review card are 27% of the characters of the board, so about 2 s of the 8 s of writing and about 10% of the board time. The board itself is 46%, the choices with feedback 26%.
+- The first round's boards took 15 s because they thought less: thinking appeared in 11 of 16 boards of the first tuning round, in 10 of 16 in the second, in 16 of 16 in the third, and in all 12 of the gate, as the prompt asked for more checks. More rules in the prompt cost thinking time. The prompt could be shortened, but at a cost in quality that was not measured.
+- Tried to turn thinking off, on the same 4 boards each time: `MAX_THINKING_TOKENS=0` had no effect (all four still thought for 7 to 18 s; whole process 16.7 to 24.9 s); `--effort low` shortened it a little (thinking 8.9 to 9.5 s, whole process 16.8 to 20.0 s, median about 18 s against about 21 s for the same passages by default). No way to switch thinking off was found in this tool. The quality at low effort was not tested.
+- Estimates for a direct API call (not measured): no tool start-up, so about 1 s less than the whole-process time, about 19 to 20 s with the same thinking; with thinking switched off, the writing time suggests about 8 to 9 s, with unknown effect on quality. Splitting the board in two requests would remove about 2 s from the first one and add a second request; thinking does not shrink, so the gain is small. Not done: it changes when requests are sent, which is the user's decision.
+- Answers while the box is empty: median 4.7 s whole process, first words after 3.5 s. Objection 4.8 s, explain-back check 3.4 s.
+- The 10 s target is reported, not part of the pass mark. It was not met.
+
+### What the boards still get wrong
+
+1. **The board gives away its box.** The part after the box, the question, or a link label already contradicts three of the four wrong choices (g07, g06, g03, g05, g01). Readers call this item 5. It is structural: a box in a chain of steps always has neighbours, and any wrong choice that is wrong because of a neighbour is eliminated without the idea.
+2. **A wrong choice that is also true** (g04 B says the axis leans differently to the Sun over the year, which is the effect being explained) and a choice whose feedback states the idea of the right one (g05 C, g11 A and D).
+3. **A box that tests a plainly stated fact** instead of the learner's confusion (g09).
+4. **Loose citations**: a time a few seconds early (g03, g04, g05, g07) and inferences credited to the lesson (g01). The quote check allows the next line, so it cannot catch these.
+5. **A wrong objection verdict** (g01) with claims not marked as general knowledge.
+
+### What to change before another attempt
+
+- Decide whether the bar fits. Eleven of twelve boards unanimously pass seven strict items, judged by readers who differ on whether a board reads well (8 of 12 agreed). The tuning rounds reached 11 of 16 on the passages the prompts were tuned on, with a single reader, and 4 of 12 on new ones, so tuning on a few passages helped less than it appeared to.
+- A judging request after the board (a reader's job, on a stronger model if possible) would catch problems such as g04 B. It costs one more request and about 5 to 10 s, and that request may run only in the repair path.
+- Ask for the box at a point where the neighbours do not decide it (for example the first or last part of a chain), and for wrong choices that are wrong for a reason the lesson gives.
+- Try other Providers and models. Only one model was tested; the learner's own Provider may be better or worse.
+
+### Not tested
+
+- Any Provider or model other than `claude-sonnet-5-6`, and low or high effort on quality.
+- Real learners; Vietnamese read by a teacher; real captions and long lessons beyond 20 lines; PDFs of more than 4 pages; streaming marks split across real chunk boundaries; the "Show the answer" button (named "Xem đáp án" in the prompt, which is an assumption of this step); the second try and "shown" explain-back paths; objections after the box is filled.
+- The reader's rubric has been used by Claude readers only. No person scored a board.
+
+### Where this retest differs from the brief
+
+- Each reader's work counts as two requests in the budget (picks, then scores); 179 of 200 were used: 167 to the tutor model (112 tuning, 55 gate) and 12 subagent requests (4 tuning readers, 1 check reader, 1 passage writer, 6 gate-reader requests).
+- The gate run also made the explain-back checks (24 requests) and the learner texts (1); the brief named boards and replies. They are reported, but not part of the gate.
+- Reader 3 scored only the four boards the first two disagreed on. The tuning readers saw the rubric together with the two packets, with the picks written first, and the first tuning reader did not have the exact item 5 wording (added after round 1).
+- The tuning rounds ran the boards of the 16 old passages four times; in rounds 3 and 4 also the replies, and a last check on 4 boards. One 4-board run was spent on each of the two ways of turning thinking off.
+- Phase 2 adds a score for the objection and explain-back checks, which the rubric file does not contain; the readers were asked in their messages.
+- The "Show the answer" button is named in the answer prompt in English and Vietnamese ("Xem đáp án"). The Vietnamese label is a guess for step 4 to confirm.
