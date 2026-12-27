@@ -1,0 +1,121 @@
+/* eslint-disable no-undef */
+import type { LessonUnit } from '@/services/chat/lessonSource';
+import { checkExplanation, checkObjection, countSentences, countWords, replyProblems } from '../replyChecks';
+
+describe('the limits of a reply: two sentences, 35 words', () => {
+    it('counts sentences by their end, not by every dot', () => {
+        expect(countSentences('One sentence.')).toBe(1);
+        expect(countSentences('It is 3.5 percent. Why?')).toBe(2);
+        expect(countSentences('It has no full stop')).toBe(1);
+        expect(countSentences('Wait... what? Really!')).toBe(3);
+        expect(countSentences('Use a hash map, e.g. a dictionary. It is fast.')).toBe(2);
+        expect(countSentences('Máy chủ gốc chỉ chỉ đường. Máy chủ có thẩm quyền mới trả về IP.')).toBe(2);
+        expect(countSentences('')).toBe(0);
+    });
+
+    it('counts the words, in English and Vietnamese, and not lone dashes', () => {
+        expect(countWords('The driver sends the tasks.')).toBe(5);
+        expect(countWords('Ngô Quyền đóng cọc – rồi nhử địch')).toBe(7);
+        expect(countWords('  ')).toBe(0);
+    });
+
+    it.each([
+        ['English', 'The Driver sends the tasks. What had the Cluster Manager already done by then?'],
+        ['Vietnamese', 'Bạn đã có ý chính. Máy chủ gốc làm gì trong chuỗi này?'],
+    ])('accepts two sentences in %s', (_language, reply) => {
+        expect(replyProblems(reply)).toEqual([]);
+    });
+
+    it('accepts exactly 35 words and refuses 36', () => {
+        const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ') + '.';
+
+        expect(replyProblems(words(35))).toEqual([]);
+        expect(replyProblems(words(36)).join(' ')).toMatch(/36 words/);
+    });
+
+    it('refuses a third sentence and an empty reply', () => {
+        expect(replyProblems('One. Two. Three.').join(' ')).toMatch(/3 sentences/);
+        expect(replyProblems('   ').join(' ')).toMatch(/empty/);
+    });
+});
+
+describe('checking an objection', () => {
+    const units: LessonUnit[] = [
+        { start: 744, text: 'The driver talks to the cluster manager and asks for resources.' },
+        { start: 758, text: 'The cluster manager launches executors on the worker nodes.' },
+    ];
+    const supported = {
+        verdict: 'supported' as const,
+        reply: 'The lesson says the cluster manager launches them.',
+        quote: 'The cluster manager launches executors',
+        at: '12:38',
+        correction: '',
+    };
+
+    it('accepts a supported objection whose quote is at its place', () => {
+        expect(checkObjection(supported, units)).toEqual([]);
+    });
+
+    it('wants a quote from the lesson when the lesson supports the board', () => {
+        expect(checkObjection({ ...supported, quote: '' }, units).join(' ')).toMatch(/quote/);
+        expect(checkObjection({ ...supported, quote: 'the manager never launches anything' }, units).join(' ')).toMatch(/not in the lesson/);
+        expect(checkObjection({ ...supported, quote: 'asks for resources', at: '12:38' }, units).join(' ')).toMatch(/not at/);
+    });
+
+    it.each(['too_simple', 'wrong'] as const)('wants the correction when the verdict is %s', verdict => {
+        const objection = { ...supported, verdict, quote: '', at: '', correction: '' };
+
+        expect(checkObjection(objection, units).join(' ')).toMatch(/correction/);
+        expect(checkObjection({ ...objection, correction: 'In standalone mode the workers start them.' }, units)).toEqual([]);
+    });
+
+    it('holds the reply to its limits', () => {
+        expect(checkObjection({ ...supported, reply: 'One. Two. Three.' }, units).join(' ')).toMatch(/sentences/);
+    });
+
+    it('works on Vietnamese text', () => {
+        const vi: LessonUnit[] = [{ start: 404, text: 'đến khi nước triều rút thì quân ta mới quay lại đánh mạnh' }];
+        const objection = {
+            verdict: 'supported' as const,
+            reply: 'Bài giảng nói quân ta đánh khi nước triều rút.',
+            quote: 'Quân ta mới quay lại đánh mạnh',
+            at: '06:44',
+            correction: '',
+        };
+
+        expect(checkObjection(objection, vi)).toEqual([]);
+    });
+});
+
+describe('checking an explanation check', () => {
+    const check = (statuses: string[], outcome: string, reply = 'You have the Driver. What had the Cluster Manager already done?') => ({
+        points: statuses.map((status, i) => ({ point: i + 1, status })),
+        outcome,
+        reply,
+    });
+
+    it('accepts a result that agrees with itself', () => {
+        expect(checkExplanation(check(['present', 'present'], 'complete') as never, 2)).toEqual([]);
+        expect(checkExplanation(check(['present', 'missing'], 'one_gap') as never, 2)).toEqual([]);
+        expect(checkExplanation(check(['present', 'wrong'], 'wrong') as never, 2)).toEqual([]);
+        expect(checkExplanation(check(['missing', 'missing'], 'too_vague') as never, 2)).toEqual([]);
+        expect(checkExplanation(check(['missing', 'missing'], 'shown') as never, 2)).toEqual([]);
+    });
+
+    it('wants every key point judged once', () => {
+        expect(checkExplanation(check(['present'], 'complete') as never, 2).join(' ')).toMatch(/every key point/);
+        expect(checkExplanation(check(['present', 'present', 'present'], 'complete') as never, 2).join(' ')).toMatch(/every key point/);
+    });
+
+    it('refuses an outcome the points do not support', () => {
+        expect(checkExplanation(check(['present', 'missing'], 'complete') as never, 2).join(' ')).toMatch(/complete/);
+        expect(checkExplanation(check(['present', 'present'], 'one_gap') as never, 2).join(' ')).toMatch(/one_gap/);
+        expect(checkExplanation(check(['missing', 'missing'], 'one_gap') as never, 2).join(' ')).toMatch(/one_gap/);
+        expect(checkExplanation(check(['present', 'missing'], 'wrong') as never, 2).join(' ')).toMatch(/wrong/);
+        expect(checkExplanation(check(['present', 'present'], 'too_vague') as never, 2).join(' ')).toMatch(/too_vague/);
+    });
+
+    it('holds the reply to its limits', () => {
+        expect(checkExplanation(check(['present', 'present'], 'complete', 'One. Two. Three.') as never, 2).join(' ')).toMatch(/sentences/);
+    });
+});
