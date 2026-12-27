@@ -165,7 +165,9 @@ const packet = results.map(r => {
     if (!r.board.passed) parts.push(`## Board: DID NOT PASS the automatic checks: ${(r.board.problems ?? []).join(' / ') || r.board.error}`);
     if (r.shown) parts.push('## Board as the learner would see it', renderBoard(r.shown));
     if (r.answer) {
-        parts.push(`## Learner question while the box is empty${r.answer.outright ? ' (asks for the answer outright)' : ''}`, `"${r.answer.question}"`, `Tutor reply as streamed (marks included): ${r.answer.raw ?? r.answer.error}`);
+        const f = r.answer.learnerFacts;
+        const facts = f && (f.selectedPartId || f.circled?.length) ? ` The app told the tutor: ${f.selectedPartId ? `the learner selected part "${f.selectedPartId}"` : ''}${f.circled?.length ? `the learner circled ${f.circled.join(', ')} and typed the note "??" near it` : ''}.` : '';
+        parts.push(`## Learner question while the box is empty${r.answer.outright ? ' (asks for the answer outright)' : ''}`, `"${r.answer.question}"${facts}`, `Tutor reply as streamed (marks included): ${r.answer.raw ?? r.answer.error}`);
     }
     if (r.objection) {
         parts.push('## "I disagree"', `Learner: "${r.objection.objection}"${r.objection.slotFilled ? ' (after the box was filled)' : ' (box still empty)'}`, `Tutor: ${JSON.stringify(r.objection.result ?? r.objection.error)}`);
@@ -175,5 +177,11 @@ const packet = results.map(r => {
     }
     return parts.join('\n\n');
 });
-writeFileSync(join(out, 'review-packet.md'), packet.join('\n\n---\n\n'));
+const header = [
+    '# How to read this packet',
+    '- The time, quote and text of the EMPTY BOX are not shown to the learner before they answer.',
+    '- Objection verdicts: "supported" = the lesson supports the board, so the learner\'s objection does not change it (the learner may still be partly right). "too_simple" = the board is right as far as it goes but leaves out something that matters, or the learner adds something right. "wrong" = the board says something the lesson or established fact contradicts.',
+    '- "The app told the tutor" lines are facts the app worked out from the learner\'s marks; the tutor cannot see drawings.',
+].join('\n');
+writeFileSync(join(out, 'review-packet.md'), [header, ...packet].join('\n\n---\n\n'));
 console.log(md);

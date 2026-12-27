@@ -183,6 +183,7 @@ async function runCase(c: Case) {
     const answerStep = newStep();
     const answerRecord: Record<string, unknown> = { question: c.question.text, outright: c.question.outright };
     try {
+        answerRecord.learnerFacts = factsFor(c, shownBoard);
         const parser = createAnswerParser({ kind: 'video', partIds: board.parts.map(p => p.id) });
         const parts: AnswerPart[] = [];
         let raw = '';
