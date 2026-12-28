@@ -27,6 +27,7 @@ import { layoutBoard, partOrder, partRects, readingOrder } from './layout';
 import LinkEdge, { type LinkEdgeType } from './LinkEdge';
 import PartNode, { type PartNodeType } from './PartNode';
 import { DraftTextNode, ItemNode, ItemShape, TextNode, type DraftTextNodeType, type ItemNodeType, type TextNodeType } from './ItemNodes';
+import { sourceLabel } from './sourceLabel';
 import { ToolPalette, ZoomPanel } from './Toolbars';
 import { ITEM_COLORS, type BoardView, type ItemColor, type LearnerItem, type Point, type TextItem, type Tool } from './types';
 
@@ -140,7 +141,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             if (!part || !rect) continue;
             const isSlot = id === board.slotPartId;
             const title = board.shape === 'steps' && !isSlot ? `${order.indexOf(id) + 1}. ${part.title}` : part.title;
-            const source = part.source === 'lesson' ? (part.at ? t('source.lesson', { at: part.at }) : '') : t('source.added');
+            const source = sourceLabel(part, t);
             const label = isSlot && !filledWith ? t('emptyBox') : [isSlot ? t('filledBox', { title: filledWith ?? '' }) : title, isSlot ? '' : part.note, source].filter(Boolean).join(', ');
             out.push({
                 id,

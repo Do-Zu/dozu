@@ -30,6 +30,7 @@
         "delete": "Delete",
         "source": {
             "lesson": "Lesson {at}",
+            "lessonPage": "Lesson p. {page}",
             "added": "Added by AI"
         },
         "emptyBox": "Empty box",

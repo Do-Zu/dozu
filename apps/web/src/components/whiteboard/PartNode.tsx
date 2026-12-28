@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { NO_DRAG, useBoardUi } from './BoardUi';
+import { sourceLabel } from './sourceLabel';
 import type { BoardPartView } from './types';
 
 export interface PartData extends Record<string, unknown> {
@@ -31,7 +32,7 @@ const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
     const { part, isSlot, filledWith, title } = data;
     const empty = isSlot && !filledWith;
     const filled = isSlot && !!filledWith;
-    const source = part.source === 'lesson' ? (part.at ? t('source.lesson', { at: part.at }) : '') : t('source.added');
+    const source = sourceLabel(part, t);
 
     const links = data.links.map((l) => (l.label ? t('linkTo', { label: l.label, title: l.to }) : t('linkToPlain', { title: l.to })));
 
