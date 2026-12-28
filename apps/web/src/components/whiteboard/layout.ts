@@ -160,3 +160,7 @@ export const edgeGeometry = (a: Rect, b: Rect): EdgeGeometry => {
         label: { x: (ax + bx) / 2, y: m },
     };
 };
+
+/** Where every part is now: its laid out place, or the place the learner moved it to. For the facts of F13. */
+export const partRects = (base: Record<string, Rect>, moved: Record<string, Point>): { id: string; rect: Rect }[] =>
+    Object.entries(base).map(([id, r]) => ({ id, rect: { ...r, ...(moved[id] ?? {}) } }));

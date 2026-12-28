@@ -20,6 +20,8 @@ export type BoardKeyIntent =
     | { type: 'delete' }
     | { type: 'escape' }
     | { type: 'enter' }
+    /** The keys 1 to 4 choose the colour, since the colour bar near an item cannot be reached by Tab. */
+    | { type: 'color'; index: number }
     | { type: 'arrow'; dx: number; dy: number };
 
 export const NUDGE = 5;
@@ -56,6 +58,7 @@ export const boardKeyIntent = (e: KeyLike): BoardKeyIntent | null => {
         case 'Enter':
             return { type: 'enter' };
     }
+    if (k >= '1' && k <= '4') return { type: 'color', index: Number(k) - 1 };
     const step = e.shiftKey ? NUDGE_BIG : NUDGE;
     if (k === 'ArrowLeft') return { type: 'arrow', dx: -step, dy: 0 };
     if (k === 'ArrowRight') return { type: 'arrow', dx: step, dy: 0 };

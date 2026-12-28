@@ -1,0 +1,25 @@
+'use client';
+
+import { createContext, useContext } from 'react';
+import type { ItemColor, Tool } from './types';
+
+/** What the nodes of the board need from the board, without putting functions into every node. */
+export interface BoardUiValue {
+    tool: Tool;
+    editingId: string | null;
+    zoomPercent: number;
+    askAbout(partId: string): void;
+    beginEdit(itemId: string): void;
+    commitText(itemId: string | null, text: string): void;
+    setItemColor(itemId: string, color: ItemColor): void;
+    deleteItem(itemId: string): void;
+}
+
+const BoardUi = createContext<BoardUiValue | null>(null);
+export const BoardUiProvider = BoardUi.Provider;
+
+export const useBoardUi = (): BoardUiValue => {
+    const v = useContext(BoardUi);
+    if (!v) throw new Error('useBoardUi: no whiteboard around this component');
+    return v;
+};

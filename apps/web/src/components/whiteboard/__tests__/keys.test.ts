@@ -37,6 +37,14 @@ describe('boardKeyIntent', () => {
         expect(boardKeyIntent(key('Enter'))).toEqual({ type: 'enter' });
     });
 
+    it('chooses a colour with the keys 1 to 4', () => {
+        expect(boardKeyIntent(key('1'))).toEqual({ type: 'color', index: 0 });
+        expect(boardKeyIntent(key('4'))).toEqual({ type: 'color', index: 3 });
+        expect(boardKeyIntent(key('5'))).toBeNull();
+        expect(boardKeyIntent(key('1', { inEditable: true }))).toBeNull();
+        expect(boardKeyIntent(key('2', { isComposing: true }))).toBeNull();
+    });
+
     it('steps with the arrows, 5 px or 20 px with Shift', () => {
         expect(boardKeyIntent(key('ArrowLeft'))).toEqual({ type: 'arrow', dx: -5, dy: 0 });
         expect(boardKeyIntent(key('ArrowDown'))).toEqual({ type: 'arrow', dx: 0, dy: 5 });
