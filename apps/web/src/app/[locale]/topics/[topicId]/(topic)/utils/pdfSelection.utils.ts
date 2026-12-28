@@ -16,7 +16,11 @@ export function pagePiecesOfRange(root: ParentNode, range: Range): PagePiece[] {
             inside.setStart(range.startContainer, range.startOffset);
         if (inside.compareBoundaryPoints(Range.END_TO_END, range) > 0)
             inside.setEnd(range.endContainer, range.endOffset);
-        const text = inside.toString();
+        // the text layer is one span per line, so the text of a range has no space between lines: one is put between the pieces
+        const walker = document.createTreeWalker(inside.cloneContents(), NodeFilter.SHOW_TEXT);
+        const parts: string[] = [];
+        while (walker.nextNode()) parts.push(walker.currentNode.nodeValue ?? '');
+        const text = parts.join(' ');
         if (text.trim()) pieces.push({ page, text });
     });
     return pieces.sort((a, b) => a.page - b.page);
