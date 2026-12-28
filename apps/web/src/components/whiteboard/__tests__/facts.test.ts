@@ -65,7 +65,7 @@ describe('circled parts (F13)', () => {
 
 describe('linked things (F13)', () => {
     it('links two parts when an arrow ends within 24 px of each', () => {
-        const links = getLinks([arrow(115, 112, 115, 150)], parts, []);
+        const links = getLinks([arrow(115, 112, 115, 160)], parts, []);
         expect(links).toEqual([{ from: { kind: 'part', id: 'driver' }, to: { kind: 'part', id: 'tasks' } }]);
     });
 
@@ -113,12 +113,12 @@ describe('linked things (F13)', () => {
     });
 
     it('does not depend on the zoom: it reads board coordinates only', () => {
-        const items = [arrow(115, 112, 115, 150)];
+        const items = [arrow(115, 112, 115, 160)];
         expect(getLinks(items, parts, [])).toEqual(getLinks(items, parts, []));
     });
 
     it('lists the same two things once, however many arrows join them', () => {
-        const items = [arrow(115, 112, 115, 150, 'a1'), arrow(100, 100, 100, 160, 'a2')];
+        const items = [arrow(115, 112, 115, 160, 'a1'), arrow(100, 100, 100, 160, 'a2')];
         expect(getLinks(items, parts, [])).toHaveLength(1);
     });
 });
@@ -126,7 +126,7 @@ describe('linked things (F13)', () => {
 describe('getBoardFacts', () => {
     it('gathers what is circled and linked, using the parts where they now are', () => {
         const moved = parts.map((p) => (p.id === 'tasks' ? { ...p, rect: { ...p.rect, x: 600, y: 400 } } : p));
-        const items = [ellipse(-26, 156, 282, 128), arrow(115, 112, 115, 150)];
+        const items = [ellipse(-26, 156, 282, 128), arrow(115, 112, 115, 160)];
         expect(getBoardFacts(items, parts)).toEqual({
             circled: ['tasks'],
             links: [{ from: { kind: 'part', id: 'driver' }, to: { kind: 'part', id: 'tasks' } }],

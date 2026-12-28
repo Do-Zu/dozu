@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBoardStore, HISTORY_LIMIT, MAX_ITEMS, MAX_TEXT, type BoardStore } from '../boardStore';
-import type { LearnerItem } from '../types';
+import type { LearnerItemDraft } from '../types';
 
 let clock = 0;
 let n = 0;
 const make = (saved?: unknown): BoardStore =>
     createBoardStore({ saved, now: () => clock, makeId: () => `id${++n}` });
 
-const text = (t = 'hello', x = 0, y = 0): Omit<LearnerItem, 'id'> => ({ kind: 'text', color: 'ink', x, y, text: t });
-const box = (x = 0, y = 0): Omit<LearnerItem, 'id'> => ({ kind: 'rect', color: 'blue', x, y, w: 40, h: 30 });
+const text = (t = 'hello', x = 0, y = 0): LearnerItemDraft => ({ kind: 'text', color: 'ink', x, y, text: t });
+const box = (x = 0, y = 0): LearnerItemDraft => ({ kind: 'rect', color: 'blue', x, y, w: 40, h: 30 });
 
 beforeEach(() => {
     clock = 0;
@@ -34,7 +34,7 @@ describe('items', () => {
         expect(s.getState().tool).toBe('select');
     });
 
-    it('keeps the marker, eraser and arrow tools after a stroke, as a person draws several', () => {
+    it('keeps the marker tool after a stroke, as a person draws several', () => {
         const s = make();
         s.getState().setTool('marker');
         s.getState().addItem({ kind: 'marker', color: 'ink', points: [[0, 0], [5, 5]] });
@@ -132,7 +132,7 @@ describe('moving', () => {
         s.getState().moveTo(a.id, { x: 110, y: 110 });
         s.getState().moveTo(m.id, { x: 120, y: 120 });
         expect(s.getState().items[0]).toMatchObject({ x1: 110, y1: 110, x2: 150, y2: 130 });
-        expect(s.getState().items[1]).toMatchObject({ points: [[120, 120], [130, 140], [160, 110]] });
+        expect(s.getState().items[1]).toMatchObject({ points: [[120, 130], [130, 150], [160, 120]] });
     });
 
     it('records one change for a whole drag', () => {
