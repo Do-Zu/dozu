@@ -382,12 +382,14 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                 s.setColor(c);
                 return;
             }
-            case 'enter':
-                if (nodeId) {
-                    const own = s.items.find((i) => i.id === nodeId);
+            case 'enter': {
+                // On a thing, Enter acts on it. On the board itself it acts on the selection, or places the shape of the chosen tool.
+                const id = nodeId ?? (target === wrapRef.current && s.tool === 'select' ? s.selectedId : null);
+                if (id) {
+                    const own = s.items.find((i) => i.id === id);
                     if (!own) {
                         e.preventDefault();
-                        onAskAboutPart?.(nodeId);
+                        onAskAboutPart?.(id);
                     } else if (own.kind === 'text') {
                         e.preventDefault();
                         ui.beginEdit(own.id);
@@ -397,6 +399,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     placeAtCentre();
                 }
                 return;
+            }
             case 'arrow': {
                 e.preventDefault();
                 touched.current = true;
