@@ -78,6 +78,8 @@ export interface LessonBoardState {
     revealing: boolean;
     /** The last save failed: the next change tries again. */
     saveFailed: boolean;
+    /** The board was closed while its last changes could not be saved: they are on this page only. */
+    unsavedOnClose: boolean;
     /** The board is replacing another: the first request carries `replace`. */
     replacing: boolean;
 }
@@ -117,6 +119,7 @@ const INITIAL: LessonBoardState = {
     checkError: null,
     revealing: false,
     saveFailed: false,
+    unsavedOnClose: false,
     replacing: false,
 };
 
@@ -154,6 +157,8 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     /** What the last save sent, to send only changes. */
     let savedItems = '';
     let savedDraft = '';
+    /** What the Local Service holds, kept when the board closes with changes that were not sent. */
+    let storedBase: { items: string; draft: string } | null = null;
     let disposed = false;
     const listeners = new Set<() => void>();
 
@@ -169,11 +174,13 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     };
 
     /** Takes the board's own store (items, moved parts, history) from what the Local Service kept. */
-    function openBoard(board: BoardSnapshot) {
+    function openBoard(board: BoardSnapshot, unsentSince: { items: string; draft: string } | null = null) {
         unsubscribeBoard?.();
         boardStore = createBoardStore({ saved: board.learnerItems });
-        savedItems = JSON.stringify(boardStore.getState().toSaved());
-        savedDraft = board.draft;
+        // a board reopened with changes the Local Service never got is compared with what it holds, so they are sent
+        savedItems = unsentSince?.items ?? JSON.stringify(boardStore.getState().toSaved());
+        savedDraft = unsentSince?.draft ?? board.draft;
+        storedBase = null;
         let last = { items: boardStore.getState().items, moved: boardStore.getState().moved };
         unsubscribeBoard = boardStore.subscribe((s) => {
             // selection, tool and colour are not saved: only a change to the items or the moved parts is
@@ -188,10 +195,12 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             phase: 'board',
             checkError: null,
             checking: false,
-            saveFailed: false,
+            saveFailed: unsentSince !== null,
+            unsavedOnClose: false,
             error: null,
             replacing: false,
         });
+        if (unsentSince) scheduleSave();
     }
 
     function currentPatch(): SaveBoardBody | null {
@@ -222,7 +231,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             await config.api.save(patch);
             if (sentItems !== null) savedItems = sentItems;
             if (patch.draft !== undefined) savedDraft = patch.draft;
-            update({ saveFailed: false });
+            update({ saveFailed: false, unsavedOnClose: false });
         } catch {
             update({ saveFailed: true });
         }
@@ -338,7 +347,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
 
         /** F8, "Open the board": the stored board is shown as it was left. */
         openExisting(): void {
-            if (state.existing) openBoard(state.existing);
+            if (state.existing) openBoard(state.existing, storedBase);
         },
 
         /** F8, "Start a new one": the stored board is replaced when the new one is made, not before. */
@@ -372,6 +381,9 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             const wasBoard = state.phase === 'board';
             abortRequest();
             if (wasBoard) await save();
+            // changes the Local Service never got stay on this page only: the learner is told, and reopening sends them
+            const unsaved = wasBoard && state.saveFailed;
+            if (unsaved) storedBase = { items: savedItems, draft: savedDraft };
             // the stored board, as the learner left it: reopening it shows their typing and drawing, not the first copy
             const left =
                 wasBoard && state.board && boardStore
@@ -387,6 +399,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 checking: false,
                 revealing: false,
                 replacing: false,
+                ...(wasBoard ? { unsavedOnClose: unsaved } : {}),
             });
         },
 

@@ -53,6 +53,10 @@
             "make": "Tạo bảng",
             "wordsOnly": "Chỉ dùng lời nói"
         },
+        "unsaved": {
+            "body": "Các thay đổi cuối cùng trên bảng chưa lưu được. Chúng chỉ còn trên trang này: tải lại trang sẽ làm mất chúng.",
+            "open": "Mở bảng và lưu chúng"
+        },
         "exists": {
             "title": "Bài học này đã có một bảng chưa hoàn thành",
             "body": "Bảng nói về {label}. Bắt đầu bảng mới sẽ thay thế bảng cũ.",

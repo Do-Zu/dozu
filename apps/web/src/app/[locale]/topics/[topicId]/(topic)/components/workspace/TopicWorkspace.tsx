@@ -28,6 +28,7 @@ import Pomodoro from '@/components/pomodoro/Pomodoro';
 import { useAppDispatch } from '@/stores/hooks';
 import ScheduleDialog from '../schedule/ScheduleDialog';
 import LessonBoardPanel from '../board/LessonBoardPanel';
+import UnsavedBoardNotice from '../board/UnsavedBoardNotice';
 import { useLessonBoardOptional } from '../../context/LessonBoardContext';
 
 export default function TopicWorkspace(): JSX.Element {
@@ -114,6 +115,7 @@ export default function TopicWorkspace(): JSX.Element {
 
                 <ResizablePanel defaultSize={65} minSize={35} className={isPdfViewerFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full min-h-0 flex-col overflow-hidden">
+                        {!boardOpen && <UnsavedBoardNotice />}
                         {boardOpen ? (
                             <LessonBoardPanel />
                         ) : (

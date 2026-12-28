@@ -322,6 +322,60 @@ describe('what the learner types and draws is saved (F14)', () => {
     });
 });
 
+describe('a board closed with changes that could not be saved', () => {
+    const rect = { kind: 'rect' as const, color: 'ink' as const, x: 0, y: 0, w: 10, h: 10 };
+
+    async function closedUnsaved() {
+        const made = await withBoard();
+        made.store.getBoardStore()!.getState().addItem(rect);
+        made.store.setDraft('the driver asks');
+        made.api.save.mockRejectedValue(new Error('offline'));
+        await made.store.close();
+        return made;
+    }
+
+    it('says so after the panel is closed', async () => {
+        const { store } = await closedUnsaved();
+        expect(store.getState()).toMatchObject({ phase: 'closed', unsavedOnClose: true });
+    });
+
+    it('says nothing when everything was saved', async () => {
+        const { store } = await withBoard();
+        store.getBoardStore()!.getState().addItem(rect);
+        await store.close();
+        expect(store.getState().unsavedOnClose).toBe(false);
+    });
+
+    it('knows the reopened board still has them, sends them, and stops saying so once they are sent', async () => {
+        const { store, api } = await closedUnsaved();
+        api.save.mockReset();
+        api.save.mockResolvedValue({ updatedAt: 'x' });
+
+        store.open(request, 800);
+        store.openExisting();
+        expect(store.getState().saveFailed).toBe(true);
+        await vi.advanceTimersByTimeAsync(1100);
+
+        expect(api.save).toHaveBeenCalledTimes(1);
+        const sent = api.save.mock.calls[0][0];
+        expect(sent.learnerItems?.items).toHaveLength(1);
+        expect(sent.draft).toBe('the driver asks');
+        expect(store.getState()).toMatchObject({ saveFailed: false, unsavedOnClose: false });
+    });
+
+    it('sends them again when the board is closed once more after a failed retry', async () => {
+        const { store, api } = await closedUnsaved();
+        store.open(request, 800);
+        store.openExisting();
+        api.save.mockReset();
+        api.save.mockResolvedValue({ updatedAt: 'x' });
+        await store.close();
+        expect(api.save).toHaveBeenCalledTimes(1);
+        expect(api.save.mock.calls[0][0].draft).toBe('the driver asks');
+        expect(store.getState().unsavedOnClose).toBe(false);
+    });
+});
+
 describe('checking the answer', () => {
     it('keeps the typed answer, and counts nothing, when the check fails', async () => {
         const { store, api } = await withBoard();

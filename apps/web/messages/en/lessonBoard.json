@@ -53,6 +53,10 @@
             "make": "Make the board",
             "wordsOnly": "Words only"
         },
+        "unsaved": {
+            "body": "Your last changes to the board could not be saved. They are kept on this page only: reloading it loses them.",
+            "open": "Open the board and save them"
+        },
         "exists": {
             "title": "You already have an unfinished board for this lesson",
             "body": "It is about {label}. Starting a new one replaces it.",
