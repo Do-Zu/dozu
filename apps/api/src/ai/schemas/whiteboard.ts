@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 
 /**
- * The three formats of the whiteboard (docs/lesson-whiteboard.md: "Board format" and "Explanation check"). Like the
+ * The four formats of the whiteboard (docs/lesson-whiteboard.md: "Board format", "Answer check" and "Explanation check"). Like the
  * other formats they keep unknown keys, and a field a weaker model may leave out has an empty default, so the app
  * reads one shape. An empty `at` or `quote` means "none".
  */
@@ -22,13 +22,6 @@ const part = z.looseObject({
     quote: optionalText,
 });
 
-const choice = z.looseObject({
-    text,
-    correct: z.boolean(),
-    /** Shown at once when the learner picks it. For a wrong choice: why it does not fit, without the answer. */
-    feedback: text,
-});
-
 export const boardSchema = z.looseObject({
     shape: z.enum(['map', 'steps']),
     question: text,
@@ -36,8 +29,9 @@ export const boardSchema = z.looseObject({
     links: z.array(z.looseObject({ from: text, to: text, label: optionalText })),
     /** The empty box. Its `at` and `quote` are the evidence for the answer. */
     slotPartId: text,
-    choices: z.array(choice),
-    /** The title the empty box gets once it is filled. */
+    /** Hidden from the learner: the one idea a right answer must contain, as one or two short points. */
+    answerIdea: z.array(text),
+    /** Hidden until the box is filled: the short text it then shows. */
     answerTitle: text,
     explain: z.looseObject({ question: text, keyPoints: z.array(text), modelAnswer: text }),
     /** The one review card, offered after the explanation. */
@@ -58,6 +52,15 @@ export const objectionSchema = z.looseObject({
     correction: optionalText,
 });
 
+export const ANSWER_VERDICTS = ['right', 'partly', 'not_yet'] as const;
+
+/** The check of one answer the learner typed into the empty box. */
+export const answerCheckSchema = z.looseObject({
+    verdict: z.enum(ANSWER_VERDICTS),
+    /** At most two sentences and 35 words. May carry the marks of an answer: `[12:24]`, `[p. 4]`, `[#part-id]`, `[general]`. */
+    reply: text,
+});
+
 export const POINT_STATUSES = ['present', 'missing', 'wrong', 'unsure'] as const;
 export const EXPLANATION_OUTCOMES = ['complete', 'one_gap', 'wrong', 'too_vague', 'shown'] as const;
 
@@ -69,5 +72,6 @@ export const explanationSchema = z.looseObject({
 
 export type WhiteboardBoard = z.infer<typeof boardSchema>;
 export type WhiteboardPart = WhiteboardBoard['parts'][number];
+export type WhiteboardAnswerCheck = z.infer<typeof answerCheckSchema>;
 export type WhiteboardObjection = z.infer<typeof objectionSchema>;
 export type WhiteboardExplanation = z.infer<typeof explanationSchema>;

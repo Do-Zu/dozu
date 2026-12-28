@@ -5,6 +5,7 @@ import {
     checkAnswerHidden,
     checkLanguage,
     checkLinks,
+    checkOrder,
     checkQuote,
     checkShape,
     findQuote,
@@ -27,7 +28,7 @@ interface Fixture {
     language: BoardLanguage;
     units: LessonUnit[];
     board: WhiteboardBoard;
-    /** The text of the right choice, and a sentence that would give it away. */
+    /** The short text that fills the box, and a sentence that would give it away. */
     answer: string;
     giveaway: string;
     /** The place and exact words of the slot's evidence. */
@@ -63,12 +64,8 @@ const english: Fixture = {
             { from: 'slot', to: 'exec', label: 'so these run' },
         ],
         slotPartId: 'slot',
-        choices: [
-            { text: 'Launches Executors on the worker nodes', correct: true, feedback: 'Yes, it launches them.' },
-            { text: 'Splits the code into tasks', correct: false, feedback: 'The Driver does that itself. What did it just ask for?' },
-            { text: 'Sends tasks to the Executors', correct: false, feedback: 'Look at who holds your code.' },
-        ],
         answerTitle: 'Launches Executors',
+        answerIdea: ['The cluster manager starts executors on the worker nodes'],
     },
     answer: 'Launches Executors on the worker nodes',
     giveaway: 'So the manager launches executors on the worker nodes',
@@ -112,12 +109,8 @@ const vietnamese: Fixture = {
             { from: 'slot', to: 'ships', label: 'nên thuyền địch' },
         ],
         slotPartId: 'slot',
-        choices: [
-            { text: 'Khi nước triều rút', correct: true, feedback: 'Đúng, lúc đó cọc nhô lên.' },
-            { text: 'Khi nước triều lên', correct: false, feedback: 'Lúc đó bãi cọc đang bị ngập nên chưa cản được thuyền địch.' },
-            { text: 'Ngay khi thuyền địch vào sông', correct: false, feedback: 'Lúc đó địch chưa bị nhử vào sâu trong sông.' },
-        ],
         answerTitle: 'Khi nước triều rút',
+        answerIdea: ['Ngô Quyền chỉ phản công khi nước triều rút, lúc cọc nhô lên'],
     },
     answer: 'Khi nước triều rút',
     giveaway: 'Ông đánh khi nước triều rút',
@@ -169,22 +162,21 @@ describe.each([
             expect(checkShape(board).join(' ')).toMatch(/no link/);
         });
 
-        it('accepts 3 or 4 choices', () => {
+        it('wants one or two points in the idea, none of them empty', () => {
             const board = fresh();
-            const extra = { text: 'Something else entirely', correct: false, feedback: 'No.' };
 
-            expect(checkShape({ ...board, choices: [...board.choices, extra] })).toEqual([]);
-            expect(checkShape({ ...board, choices: board.choices.slice(0, 2) })[0]).toMatch(/3 or 4 choices/);
-            expect(checkShape({ ...board, choices: [...board.choices, extra, extra] })[0]).toMatch(/3 or 4 choices/);
+            expect(checkShape({ ...board, answerIdea: ['one point', 'another point'] })).toEqual([]);
+            expect(checkShape({ ...board, answerIdea: [] }).join(' ')).toMatch(/idea/);
+            expect(checkShape({ ...board, answerIdea: ['a', 'b', 'c'] }).join(' ')).toMatch(/idea/);
+            expect(checkShape({ ...board, answerIdea: ['  '] }).join(' ')).toMatch(/idea/);
         });
 
-        it('wants exactly one right choice', () => {
-            const board = fresh();
-            const none = board.choices.map(c => ({ ...c, correct: false }));
-            const two = board.choices.map((c, i) => ({ ...c, correct: i < 2 }));
+        it('wants a short text for the box', () => {
+            expect(checkShape({ ...fresh(), answerTitle: ' ' }).join(' ')).toMatch(/text for the box/);
+        });
 
-            expect(checkShape({ ...board, choices: none }).join(' ')).toMatch(/exactly one right choice/);
-            expect(checkShape({ ...board, choices: two }).join(' ')).toMatch(/exactly one right choice/);
+        it('has no choices to count any more', () => {
+            expect(checkShape({ ...fresh(), choices: [] } as WhiteboardBoard)).toEqual([]);
         });
     });
 
@@ -213,7 +205,6 @@ describe.each([
             ['the question', (b: WhiteboardBoard, g: string) => (b.question = `${b.question} ${g}`)],
             ['a part', (b: WhiteboardBoard, g: string) => (b.parts[0].note = g)],
             ['a link', (b: WhiteboardBoard, g: string) => (b.links[0].label = g)],
-            ['the hint of a wrong choice', (b: WhiteboardBoard, g: string) => (b.choices[1].feedback = g)],
         ])('finds the answer in %s, whatever the case and punctuation', (_where, hide) => {
             const board = fresh();
             hide(board, fixture.giveaway.toUpperCase() + '!');
@@ -221,17 +212,17 @@ describe.each([
             expect(checkAnswerHidden(board).join(' ')).toMatch(/gives the answer away/);
         });
 
-        it('finds the short title of the answer as well as the whole choice', () => {
+        it('finds the short text of the answer', () => {
             const board = fresh();
             board.links[0].label = `then ${fixture.board.answerTitle}`;
 
             expect(checkAnswerHidden(board)).not.toEqual([]);
         });
 
-        it('does not count the empty box, the right choice or what comes after the answer', () => {
+        it('does not count the empty box, the hidden idea or what comes after the answer', () => {
             const board = fresh();
             part(board, board.slotPartId).note = fixture.giveaway;
-            board.choices[0].feedback = fixture.giveaway;
+            board.answerIdea = [fixture.giveaway];
             board.explain.modelAnswer = fixture.giveaway;
             board.card.back = fixture.giveaway;
 
@@ -240,7 +231,6 @@ describe.each([
 
         it('does not find a short answer inside another word', () => {
             const board = fresh();
-            board.choices[0].text = 'ten';
             board.answerTitle = 'ten';
             board.question = `${board.question} Listen to the lesson.`;
 
@@ -285,6 +275,40 @@ describe.each([
         });
     });
 
+    describe('the order of the parts', () => {
+        it('accepts parts listed in the order of the lesson', () => {
+            expect(checkOrder(fresh())).toEqual([]);
+        });
+
+        it('names the parts that come before an earlier line of the lesson', () => {
+            const board = fresh();
+            const first = board.parts[0];
+            board.parts[0] = board.parts[1];
+            board.parts[1] = first;
+
+            const problems = checkOrder(board);
+            expect(problems).toHaveLength(1);
+            expect(problems[0]).toContain(`"${first.id}"`);
+            expect(problems[0]).toMatch(/order of the lesson/);
+        });
+
+        it('lets two parts share a line, and ignores parts the AI added', () => {
+            const board = fresh();
+            board.parts.splice(1, 0, { id: 'twin', title: 'Twin', note: '', source: 'lesson', at: board.parts[0].at, quote: board.parts[0].quote });
+            board.parts.splice(1, 0, { id: 'extra', title: 'Extra', note: '', source: 'added', at: '', quote: '' });
+
+            expect(checkOrder(board)).toEqual([]);
+        });
+
+        it('wants the links of a chain of steps to go forward in the lesson', () => {
+            const board = { ...fresh(), shape: 'steps' as const };
+            board.links = [{ from: board.slotPartId, to: board.parts[0].id, label: 'then' }];
+
+            expect(checkOrder(board).join(' ')).toMatch(/link/);
+            expect(checkOrder({ ...board, shape: 'map' as const })).toEqual([]);
+        });
+    });
+
     describe('5. the language', () => {
         it('accepts a board in the language asked for', () => {
             expect(checkLanguage(fresh(), fixture.language)).toEqual([]);
@@ -294,6 +318,13 @@ describe.each([
             const wrong: BoardLanguage = fixture.language === 'en' ? 'vi' : 'en';
 
             expect(checkLanguage(fresh(), wrong).join(' ')).toMatch(/language/);
+        });
+
+        it('reads the hidden idea as well', () => {
+            const board = fresh();
+            board.answerIdea = Array(4).fill(fixture.otherLanguageText);
+
+            expect(checkLanguage(board, fixture.language).join(' ')).toMatch(/language/);
         });
 
         it('keeps technical terms and the lesson quotes out of the count', () => {

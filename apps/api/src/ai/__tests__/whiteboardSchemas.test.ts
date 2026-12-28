@@ -2,7 +2,7 @@
 import { structuredSpecFor } from '../schemas';
 import type { TYPE_PROMPT } from '@/utils/prompt';
 
-/** The three formats of the whiteboard (docs/lesson-whiteboard.md, "Board format" and "Explanation check"). */
+/** The formats of the whiteboard (docs/lesson-whiteboard.md, "Board format", "Answer check" and "Explanation check"). */
 const board = {
     shape: 'map',
     question: 'The Driver asks for resources. What does the Cluster Manager do next?',
@@ -23,11 +23,7 @@ const board = {
         { from: 'slot', to: 'exec', label: 'so these run' },
     ],
     slotPartId: 'slot',
-    choices: [
-        { text: 'Launches Executors', correct: true, feedback: 'Yes.' },
-        { text: 'Splits the code into tasks', correct: false, feedback: 'The Driver does that.' },
-        { text: 'Stores the results', correct: false, feedback: 'Not at this point.' },
-    ],
+    answerIdea: ['The Cluster Manager starts the Executors on the worker nodes'],
     answerTitle: 'Launches Executors',
     explain: {
         question: 'The Cluster Manager goes down after the Executors start. Do they still get tasks?',
@@ -56,12 +52,29 @@ describe('board format', () => {
     it.each([
         ['an unknown shape', { ...board, shape: 'cloud' }],
         ['a part from neither the lesson nor the AI', { ...board, parts: [{ ...board.parts[0], source: 'web' }] }],
-        ['a choice without its hint', { ...board, choices: [{ text: 'x', correct: true }] }],
+        ['no hidden idea', { ...board, answerIdea: undefined }],
+        ['no text for the box', { ...board, answerTitle: undefined }],
         ['no explain-back question', { ...board, explain: { keyPoints: [], modelAnswer: '' } }],
         ['no review card', { ...board, card: undefined }],
         ['a verdict that is not board or chat', { ...board, better: 'both' }],
     ])('refuses %s', (_name, value) => {
         expect(spec('WHITEBOARD_BOARD').schema.safeParse(value).success).toBe(false);
+    });
+});
+
+describe('answer check format', () => {
+    it('reads the three verdicts', () => {
+        for (const verdict of ['right', 'partly', 'not_yet']) {
+            expect(spec('WHITEBOARD_ANSWER_CHECK').root).toBe('object');
+            expect(spec('WHITEBOARD_ANSWER_CHECK').schema.safeParse({ verdict, reply: 'Look at [12:24].' }).success).toBe(true);
+        }
+    });
+
+    it.each([
+        ['an unknown verdict', { verdict: 'almost', reply: 'x' }],
+        ['no reply', { verdict: 'right' }],
+    ])('refuses %s', (_name, value) => {
+        expect(spec('WHITEBOARD_ANSWER_CHECK').schema.safeParse(value).success).toBe(false);
     });
 });
 

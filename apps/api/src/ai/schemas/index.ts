@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 import type { TYPE_PROMPT } from '@/utils/prompt';
-import { boardSchema, explanationSchema, objectionSchema } from './whiteboard';
+import { answerCheckSchema, boardSchema, explanationSchema, objectionSchema } from './whiteboard';
 
 export * from './whiteboard';
 
@@ -86,6 +86,7 @@ const SPECS: Partial<Record<TYPE_PROMPT, StructuredSpec>> = {
     FEYNMAN_QUESTION: objectOf('feynman questions', feynmanQuestion),
     FEYNMAN_REVIEW: objectOf('feynman review', feynmanReview),
     WHITEBOARD_BOARD: objectOf('whiteboard board', boardSchema),
+    WHITEBOARD_ANSWER_CHECK: objectOf('whiteboard answer check', answerCheckSchema),
     WHITEBOARD_OBJECTION: objectOf('whiteboard objection', objectionSchema),
     WHITEBOARD_EXPLANATION: objectOf('whiteboard explanation check', explanationSchema),
 };

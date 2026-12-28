@@ -28,6 +28,7 @@ export type TYPE_PROMPT =
     /** The whiteboard (docs/lesson-whiteboard.md). The answer is streamed text with marks, so it has no format. */
     | 'WHITEBOARD_BOARD'
     | 'WHITEBOARD_ANSWER'
+    | 'WHITEBOARD_ANSWER_CHECK'
     | 'WHITEBOARD_OBJECTION'
     | 'WHITEBOARD_EXPLANATION';
 

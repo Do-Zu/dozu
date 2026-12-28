@@ -76,7 +76,7 @@ export function findQuote(quote: string, at: string, units: LessonUnit[]): Quote
 
 const slotOf = (board: WhiteboardBoard): WhiteboardPart | undefined => board.parts.find(part => part.id === board.slotPartId);
 
-/** 1. 3 to 7 parts, one empty box that has a link, and 3 or 4 choices with exactly one right. */
+/** 1. 3 to 7 parts, one empty box that has a link, one or two points of hidden idea, and a short text for the box. */
 export function checkShape(board: WhiteboardBoard): string[] {
     const problems: string[] = [];
     if (board.parts.length < MIN_PARTS || board.parts.length > MAX_PARTS) {
@@ -95,11 +95,11 @@ export function checkShape(board: WhiteboardBoard): string[] {
         problems.push('The empty box has no link. Link it to at least one other part.');
     }
 
-    if (board.choices.length < 3 || board.choices.length > 4) {
-        problems.push(`The board has ${board.choices.length} choices. It needs 3 or 4 choices.`);
+    const points = board.answerIdea.filter(point => point.trim());
+    if (points.length < 1 || points.length > 2 || points.length !== board.answerIdea.length) {
+        problems.push('The idea a right answer must contain needs one or two short points, none of them empty.');
     }
-    const right = board.choices.filter(choice => choice.correct).length;
-    if (right !== 1) problems.push(`${right} choices are marked right. The board needs exactly one right choice.`);
+    if (!board.answerTitle.trim()) problems.push('The empty box has no text for the box once it is filled. Give a title of one to four words.');
 
     return problems;
 }
@@ -112,11 +112,9 @@ export function checkLinks(board: WhiteboardBoard): string[] {
     );
 }
 
-/** 3. The answer does not appear in the question, the parts, the links or the hints of the wrong choices. */
+/** 3. The text that fills the box does not appear in the question, the parts or the links. */
 export function checkAnswerHidden(board: WhiteboardBoard): string[] {
-    const answers = [...board.choices.filter(choice => choice.correct).map(choice => choice.text), board.answerTitle]
-        .map(normalizeWords)
-        .filter(Boolean);
+    const answers = [normalizeWords(board.answerTitle)].filter(Boolean);
     if (answers.length === 0) return [];
 
     // What the learner sees before the box is filled. The empty box shows nothing of its own.
@@ -124,7 +122,6 @@ export function checkAnswerHidden(board: WhiteboardBoard): string[] {
         ['question', board.question],
         ...board.parts.filter(part => part.id !== board.slotPartId).map(part => [`part "${part.id}"`, `${part.title} ${part.note}`] as [string, string]),
         ...board.links.map(link => [`link from "${link.from}" to "${link.to}"`, link.label] as [string, string]),
-        ...board.choices.filter(choice => !choice.correct).map(choice => [`hint of the wrong choice "${choice.text}"`, choice.feedback] as [string, string]),
     ];
 
     return shown
@@ -147,6 +144,43 @@ export function checkQuote(board: WhiteboardBoard, units: LessonUnit[]): string[
     return [];
 }
 
+const placeKey = (part: WhiteboardPart): { kind: 'time' | 'page'; value: number } | undefined => {
+    if (part.source !== 'lesson') return undefined;
+    const place = parsePlace(part.at);
+    if (!place) return undefined;
+    return 'page' in place ? { kind: 'page', value: place.page } : { kind: 'time', value: place.seconds };
+};
+
+/** 4b. The parts follow the order of the lesson. In a chain of steps, every link also goes on in the lesson. */
+export function checkOrder(board: WhiteboardBoard): string[] {
+    const problems: string[] = [];
+    const located = board.parts.flatMap(part => {
+        const key = placeKey(part);
+        return key ? [{ part, key }] : [];
+    });
+
+    located.forEach(({ part, key }, i) => {
+        const before = located[i - 1];
+        if (before && before.key.kind === key.kind && key.value < before.key.value) {
+            problems.push(
+                `Part "${part.id}" (${part.at}) is listed after part "${before.part.id}" (${before.part.at}), but the lesson says it first. List the parts in the order of the lesson.`
+            );
+        }
+    });
+
+    if (board.shape === 'steps') {
+        const keyOf = new Map(located.map(({ part, key }) => [part.id, { key, at: part.at }]));
+        for (const { from, to } of board.links) {
+            const a = keyOf.get(from);
+            const b = keyOf.get(to);
+            if (a && b && a.key.kind === b.key.kind && b.key.value < a.key.value) {
+                problems.push(`The link from "${from}" (${a.at}) to "${to}" (${b.at}) goes back in the lesson. In steps, every link goes on to what the lesson says next.`);
+            }
+        }
+    }
+    return problems;
+}
+
 /** Share of the words that carry a letter outside ASCII. Vietnamese has many; English, with its technical terms, almost none. */
 function accentedShare(text: string): { words: number; share: number } {
     const words = text.match(/\p{L}+/gu) ?? [];
@@ -163,7 +197,7 @@ export function checkLanguage(board: WhiteboardBoard, language: BoardLanguage): 
     const written = [
         board.question,
         ...board.parts.filter(part => part.id !== board.slotPartId).map(part => part.note),
-        ...board.choices.flatMap(choice => [choice.text, choice.feedback]),
+        ...board.answerIdea,
         board.explain.question,
         ...board.explain.keyPoints,
         board.explain.modelAnswer,
@@ -201,20 +235,21 @@ function countQuotes(board: WhiteboardBoard, units: LessonUnit[], relabelled: Wh
     return stats;
 }
 
-/** Runs the five checks. The board it returns has the unmatched parts relabelled; it is only to be shown when `problems` is empty. */
+/** Runs the six checks. The board it returns has the unmatched parts relabelled; it is only to be shown when `problems` is empty. */
 export function verifyBoard(board: WhiteboardBoard, context: BoardCheckContext): { problems: string[]; board: WhiteboardBoard; quotes: QuoteStats } {
     const problems = [
         ...checkShape(board),
         ...checkLinks(board),
         ...checkAnswerHidden(board),
         ...checkQuote(board, context.units),
+        ...checkOrder(board),
         ...checkLanguage(board, context.language),
     ];
     const relabelled = relabelUnmatched(board, context.units);
     return { problems, board: relabelled, quotes: countQuotes(board, context.units, relabelled) };
 }
 
-/** The check `generate` takes: the problems of the five checks, which go into its one repair attempt. */
+/** The check `generate` takes: the problems of the six checks, which go into its one repair attempt. */
 export const boardCheck =
     (context: BoardCheckContext) =>
     (board: WhiteboardBoard): string[] =>
