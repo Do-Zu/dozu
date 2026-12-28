@@ -141,7 +141,7 @@ export const ItemNode = memo(({ data, selected }: NodeProps<ItemNodeType>) => {
 ItemNode.displayName = 'ItemNode';
 
 /** The box a person types into. Enter and Escape end it, unless an input method is composing a character. */
-const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemColor; onDone: (text: string, refocus: boolean) => void }) => {
+const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemColor; onDone: (text: string, refocus: 'now' | 'if-idle' | 'never') => void }) => {
     const t = useTranslations('whiteboard');
     const ref = useRef<HTMLTextAreaElement>(null);
     const [value, setValue] = useState(initial);

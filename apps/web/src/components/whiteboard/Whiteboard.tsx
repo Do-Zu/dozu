@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { BoardUiProvider, type BoardUiValue } from './BoardUi';
 import { clampText, type BoardStore } from './boardStore';
 import { distanceToItem, itemBounds, simplifyStroke } from './geometry';
-import { boardKeyIntent } from './keys';
+import { boardKeyIntent, focusIsIdle } from './keys';
 import { layoutBoard, partOrder, partRects, readingOrder } from './layout';
 import LinkEdge, { type LinkEdgeType } from './LinkEdge';
 import PartNode, { type PartNodeType } from './PartNode';
@@ -251,6 +251,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             tool,
             editingId,
             zoomPercent,
+            canAsk: !!onAskAboutPart,
             askAbout: (id) => onAskAboutPart?.(id),
             beginEdit: (id) => {
                 store.getState().select(id);
@@ -270,7 +271,13 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     }
                     setEditingId(null);
                 }
-                if (refocus) focusBoard();
+                if (refocus === 'now') focusBoard();
+                else if (refocus === 'if-idle') {
+                    // a click into the video player also leaves focus "nowhere" for a moment: the board waits and looks
+                    window.setTimeout(() => {
+                        if (focusIsIdle(document.activeElement)) focusBoard();
+                    }, 0);
+                }
             },
             setItemColor: (id, c) => {
                 store.getState().updateItem(id, { color: c });

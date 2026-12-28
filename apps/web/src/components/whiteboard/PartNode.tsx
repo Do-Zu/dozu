@@ -37,18 +37,20 @@ const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
 
     return (
         <>
-            {selected && ui.tool === 'select' && (
+            {selected && ui.tool === 'select' && (ui.canAsk || (!empty && !!source)) && (
                 <NodeToolbar isVisible position={data.toolbarBelow ? Position.Bottom : Position.Top} align={data.toolbarAlign} offset={10} className={NO_DRAG}>
                     <div className="flex items-center whitespace-nowrap rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            className="h-11 rounded-lg px-3.5 text-sm"
-                            onClick={() => ui.askAbout(part.id)}
-                        >
-                            <MessageCircle aria-hidden />
-                            {t('askAboutThis')}
-                        </Button>
+                        {ui.canAsk && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-11 rounded-lg px-3.5 text-sm"
+                                onClick={() => ui.askAbout(part.id)}
+                            >
+                                <MessageCircle aria-hidden />
+                                {t('askAboutThis')}
+                            </Button>
+                        )}
                         {!empty && source && <span className="pl-1 pr-3 text-sm-compact text-muted-foreground">{source}</span>}
                     </div>
                 </NodeToolbar>

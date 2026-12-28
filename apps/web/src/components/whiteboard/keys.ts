@@ -81,6 +81,11 @@ export type NoteEnd = { by: 'key' } | { by: 'blur'; focusWentTo: 'board' | 'othe
 /**
  * Whether the board takes focus back when a note ends. From the keyboard (Enter, Escape) it does, so the person can
  * go on with the keys. When the person clicked another control, focus stays on that control. When the blur left focus
- * nowhere, the board takes it, so the keys still work.
+ * nowhere the answer is "if-idle": a click into a frame from another site (the video player) also reports nowhere,
+ * and the player must keep the focus it was given, so the board takes focus only if nothing has it a moment later.
  */
-export const focusAfterNoteEnds = (end: NoteEnd): boolean => end.by === 'key' || end.focusWentTo === 'nothing';
+export const focusAfterNoteEnds = (end: NoteEnd): 'now' | 'if-idle' | 'never' =>
+    end.by === 'key' ? 'now' : end.focusWentTo === 'nothing' ? 'if-idle' : 'never';
+
+/** True when nothing but the page itself holds focus. */
+export const focusIsIdle = (active: Element | null): boolean => active === null || active.tagName === 'BODY' || active.tagName === 'HTML';
