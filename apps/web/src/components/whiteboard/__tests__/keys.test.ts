@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardKeyIntent, textEditKeyIntent, type KeyLike } from '../keys';
+import { boardKeyIntent, focusAfterNoteEnds, textEditKeyIntent, type KeyLike } from '../keys';
 
 const key = (k: string, extra: Partial<KeyLike> = {}): KeyLike => ({
     key: k,
@@ -95,5 +95,23 @@ describe('textEditKeyIntent', () => {
     it('lets every other key through to the text', () => {
         expect(textEditKeyIntent(key('a'))).toBeNull();
         expect(textEditKeyIntent(key('Backspace'))).toBeNull();
+    });
+});
+
+describe('focusAfterNoteEnds', () => {
+    it('puts focus back on the board when the note was ended from the keyboard', () => {
+        expect(focusAfterNoteEnds({ by: 'key' })).toBe(true);
+    });
+
+    it('leaves focus where the person put it when another control took it', () => {
+        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'other' })).toBe(false);
+    });
+
+    it('does not pull focus when it is already on the board', () => {
+        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'board' })).toBe(false);
+    });
+
+    it('puts focus back on the board when the blur left it nowhere', () => {
+        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'nothing' })).toBe(true);
     });
 });
