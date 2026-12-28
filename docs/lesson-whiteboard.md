@@ -905,13 +905,14 @@ Step 3 (making boards) is built on branch `claude/whiteboard-making`. Tests used
 | Failed check keeps the typed text and offers the answer | Pass | Not tested | Not tested |
 | Stopping a check aborts the provider request (fake provider logs the closed connection) | Pass | Not tested | Not tested |
 | Cancelling a board request aborts it and keeps the confusion line and the old board | Pass | Not tested | Not tested |
+| The hidden answer is not in the page text, labels or reader tree before it is shown (checked in the page after two misses) | Pass | Not tested | Not tested |
 | Each part shows its source (lesson time or page) | Pass | Pass | Pass |
 | F8 “unfinished board” screen, Continue keeps the typed draft | Pass | Not tested | Not tested |
 | Hide the lesson, show it again | Pass | Not tested | Not tested |
 | Back to the lesson returns to the lesson tabs | Pass | Not tested | Not tested |
 | Setting off: no button, no menu action, no board request | Pass | Not tested | Not tested |
 
-**Not tested on the real page:** the no-provider screen (only in tests); the “words would help” and “needs the screen” paths (store tests only); the 40-second `SLOWBOARD` and `BROKEN` triggers beyond the cancel; Desktop (Electron) itself; typing with a real Vietnamese input method (only pasted Vietnamese letters were typed); screen reader; touch and pen; a very long lesson; real-provider timing and quality; the second line of every row in the Vietnamese and light columns.
+**Not tested on the real page:** finishing a note on the board by clicking into the answer box, and clicking the YouTube player keeping its focus (both only in the whiteboard unit tests); the no-provider screen (only in tests); the “words would help” and “needs the screen” paths (store tests only); the 40-second `SLOWBOARD` and `BROKEN` triggers beyond the cancel; Desktop (Electron) itself; typing with a real Vietnamese input method (only pasted Vietnamese letters were typed); screen reader; touch and pen; a very long lesson; real-provider timing and quality; the second line of every row in the Vietnamese and light columns.
 
 **Differences from the spec and design.**
 - The design’s three-step bar and “Ask about this board”, “I disagree” and “Next: explain it” are not drawn (steps 4 and 5). The part toolbar’s “Ask about this” is hidden for the same reason.
