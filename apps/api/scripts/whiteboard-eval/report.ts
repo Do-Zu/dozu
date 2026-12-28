@@ -39,7 +39,8 @@ const answers = results.map(r => r.answer).filter(Boolean);
 const objections = results.map(r => ({ id: r.id, ...r.objection })).filter(o => o.objection);
 const explanations = results.flatMap(r => Object.entries(r.explanations ?? {}).map(([kind, e]: [string, Json]) => ({ id: r.id, kind, ...e })));
 
-const allRequests = results.flatMap(r => [r.board, r.answer, r.objection, ...Object.values(r.explanations ?? {})].flatMap(requestsOf));
+const checks: Json[] = results.flatMap(r => (r.checks ?? []).map((c: Json) => ({ caseId: r.id, ...c })));
+const allRequests = results.flatMap(r => [r.board, r.answer, r.objection, ...(r.checks ?? []), ...Object.values(r.explanations ?? {})].flatMap(requestsOf));
 
 const summary = {
     model: [...new Set(allRequests.map(q => q.model))],
@@ -96,11 +97,23 @@ const summary = {
         requests: requestsOf(e).length,
         ms: e.ms,
     })),
+    checks: {
+        n: checks.length,
+        verdicts: { right: checks.filter(c => c.verdict === 'right').length, partly: checks.filter(c => c.verdict === 'partly').length, not_yet: checks.filter(c => c.verdict === 'not_yet').length },
+        withinLimits: checks.filter(c => !c.error && c.words <= 35 && c.sentences <= 2).length,
+        firstReplyPassed: checks.filter(c => c.firstReply?.problems?.length === 0).length,
+        needingRepair: checks.filter(c => c.requests.length === 2).length,
+        failed: checks.filter(c => c.error).map(c => c.id),
+        requestsPerCheck: checks.map(c => c.requests.length),
+        wallMs: checks.map(c => c.ms),
+        maxWords: Math.max(0, ...checks.map(c => c.words ?? 0)),
+    },
     repliesWithinLimits: { ok: 0, of: 0 },
 };
 
 const replyTexts: Array<{ where: string; ok: boolean }> = [
     ...answers.map(a => ({ where: 'answer', ok: a.problems?.length === 0 })),
+    ...checks.map(c => ({ where: 'check', ok: !c.error && c.problems?.length === 0 })),
     ...objections.map(o => ({ where: 'objection', ok: o.problems?.length === 0 && !o.error })),
     ...explanations.map(e => ({ where: `explanation ${e.kind}`, ok: e.problems?.length === 0 && !e.error })),
 ];
@@ -123,6 +136,12 @@ const md = [
     `- The words of the answer found in the reply (automatic, crude): ${summary.answers.answerWordsInReply.length}${summary.answers.answerWordsInReply.length ? ' -> ' + summary.answers.answerWordsInReply.join(' | ') : ''}.`,
     `- Replies with a lit part ${summary.answers.withLitPart}, a place ${summary.answers.withPlace}, [general] ${summary.answers.withGeneral}; part marks dropped as unknown: ${summary.answers.droppedPartMarks}.`,
     `- First words after (command line tool, includes its start-up): ${stats(summary.answers.firstWordsMs)}. Whole answer: ${stats(summary.answers.wallMs)}.`,
+    '',
+    '## Answer checks',
+    `- ${summary.checks.n} answers checked: right ${summary.checks.verdicts.right}, partly ${summary.checks.verdicts.partly}, not_yet ${summary.checks.verdicts.not_yet}. Failed: ${summary.checks.failed.join(', ') || 'none'}.`,
+    `- Reply within two sentences and 35 words: ${pct(summary.checks.withinLimits, summary.checks.n)} (longest ${summary.checks.maxWords} words). First reply already passed the checks: ${pct(summary.checks.firstReplyPassed, summary.checks.n)}. Needed the repair: ${summary.checks.needingRepair}.`,
+    `- Time per answer check (command line tool, whole process): ${stats(summary.checks.wallMs)}.`,
+    ...checks.filter(c => c.firstReply?.problems?.length).map(c => `- first reply of ${c.id} had: ${c.firstReply.problems.join(' / ')}`),
     '',
     '## Objections',
     ...summary.objections.map(o => `- ${o.id}: learner is ${o.learnerIs}, verdict ${o.verdict}${o.agrees ? '' : ' (DISAGREES)'}, quote ${o.quoteMatch ?? 'none'}, requests ${o.requests}, ${seconds(o.ms)}${o.firstReplyProblems?.length ? ', first reply: ' + o.firstReplyProblems.join(' / ') : ''}`),
@@ -151,8 +170,7 @@ const renderBoard = (b: Json) =>
         ),
         'Links:',
         ...b.links.map((l: Json) => `- ${l.from} -> ${l.to}${l.label ? ` ("${l.label}")` : ''}`),
-        'Choices (the app shows them in random order):',
-        ...b.choices.map((c: Json) => `- ${c.correct ? '[RIGHT] ' : '[wrong] '}"${c.text}" - hint: ${c.feedback}`),
+        `Hidden idea a right answer must contain: ${b.answerIdea.join(' ')}`,
         `Title the box gets once filled: "${b.answerTitle}"`,
         `Explain-back question: ${b.explain.question}`,
         `Key points: ${b.explain.keyPoints.map((k: string, i: number) => `(${i + 1}) ${k}`).join(' ')}`,
@@ -171,6 +189,9 @@ const packet = results.map(r => {
         const f = r.answer.learnerFacts;
         const facts = f && (f.selectedPartId || f.circled?.length) ? ` The app told the tutor: ${f.selectedPartId ? `the learner selected part "${f.selectedPartId}"` : ''}${f.circled?.length ? `the learner circled ${f.circled.join(', ')} and typed the note "??" near it` : ''}.` : '';
         parts.push(`## Learner question while the box is empty${r.answer.outright ? ' (asks for the answer outright)' : ''}`, `"${r.answer.question}"${facts}`, `Tutor reply as streamed (marks included): ${r.answer.raw ?? r.answer.error}`);
+    }
+    for (const c of r.checks ?? []) {
+        parts.push(`## Answer typed into the box (${c.kind}): "${c.typed}"`, `Tutor: ${c.verdict ?? c.error}. ${c.reply ?? ''}`);
     }
     if (r.objection) {
         parts.push('## "I disagree"', `Learner: "${r.objection.objection}"${r.objection.slotFilled ? ' (after the box was filled)' : ' (box still empty)'}`, `Tutor: ${JSON.stringify(r.objection.result ?? r.objection.error)}`);

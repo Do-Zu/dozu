@@ -9,7 +9,10 @@
  * --out      where raw outputs go. Keep it outside the repository.
  * --cases    `main` is the 12 passages, `new` the passages the prompts were not tuned on.
  * --file     a JSON file of passages in the same shape, instead of --cases.
- * --stages   which parts to run, from `board,answer,objection,explain` (default: all four). Tuning runs only the boards.
+ * --stages   which parts to run, from `board,answer,objection,check,explain` (default: board, answer, objection and check).
+ *             Without `board`, the boards come from the run folder given with --from.
+ * --from     a run folder whose boards are used when the stages do not include `board`.
+ * --answers  a JSON file `{ "<passage id>": [{ "kind": "...", "text": "..." }] }` of the answers the learner types; `check` checks each.
  * --limit    stops before the run would start more requests than this.
  * The ledger of requests (time, tokens, thinking) goes to `ledger.jsonl` next to the --out folder.
  */
@@ -19,16 +22,18 @@ import { join, resolve } from 'node:path';
 import { createLlmClient } from '@/ai/llmClient';
 import { extractJson } from '@/ai/structured';
 import { StructuredOutputError } from '@/ai/errors';
-import { boardSchema, explanationSchema, objectionSchema, type WhiteboardBoard } from '@/ai/schemas';
+import { answerCheckSchema, boardSchema, explanationSchema, objectionSchema, type WhiteboardBoard } from '@/ai/schemas';
 import type { LessonUnit } from '@/services/chat/lessonSource';
 import { boardCheck, findQuote, normalizeForQuote, verifyBoard, type BoardLanguage } from '@/services/whiteboard/boardChecks';
 import { createAnswerParser, answerText, litPartIds, type AnswerPart } from '@/services/whiteboard/answerMarks';
-import { checkExplanation, checkObjection, replyProblems, countWords, countSentences } from '@/services/whiteboard/replyChecks';
+import { checkAnswerCheck, checkExplanation, checkObjection, replyProblems, countWords, countSentences, prepareLearnerAnswer, stripMarks } from '@/services/whiteboard/replyChecks';
 import {
+    ANSWER_CHECK_SYSTEM_PROMPT,
     ANSWER_SYSTEM_PROMPT,
     BOARD_SYSTEM_PROMPT,
     EXPLANATION_SYSTEM_PROMPT,
     OBJECTION_SYSTEM_PROMPT,
+    answerCheckPrompt,
     answerPrompt,
     boardPrompt,
     explanationPrompt,
@@ -68,7 +73,12 @@ mkdirSync(join(out, 'cases'), { recursive: true });
 const which = argument('cases') ?? 'main';
 const only = argument('only')?.split(',');
 const concurrency = Number(argument('concurrency') ?? 3);
-const stages = new Set((argument('stages') ?? 'board,answer,objection,explain').split(','));
+const stages = new Set((argument('stages') ?? 'board,answer,objection,check').split(','));
+const fromDir = argument('from') ? resolve(argument('from')!) : undefined;
+if (!stages.has('board') && !fromDir) throw new Error('Without the board stage, give --from <run folder with the boards>.');
+const learnerAnswers: Record<string, Array<{ kind: string; text: string; previous?: string[] }>> = argument('answers')
+    ? JSON.parse(readFileSync(resolve(argument('answers')!), 'utf8'))
+    : {};
 const file = argument('file') ? resolve(argument('file')!) : join(here, which === 'new' ? 'cases-new.json' : 'cases.json');
 const cases = (JSON.parse(readFileSync(file, 'utf8')) as Case[]).filter(
     c => !only || only.includes(c.id)
@@ -114,7 +124,7 @@ function promptBoardOf(board: WhiteboardBoard): PromptBoard {
         parts: board.parts.map(({ id, title, note, source, at }) => ({ id, title, note, source, at })),
         links: board.links.map(({ from, to, label }) => ({ from, to, label })),
         slotPartId: board.slotPartId,
-        answer: board.choices.find(choice => choice.correct)?.text ?? '',
+        answerIdea: board.answerIdea,
         answerTitle: board.answerTitle,
         explain: board.explain,
     };
@@ -149,15 +159,21 @@ async function runCase(c: Case) {
     let board: WhiteboardBoard | undefined;
     const boardRecord: Record<string, unknown> = {};
     try {
-        const result = await timed(boardStep, () =>
-            client(`${c.id}:board`, boardStep).generate('WHITEBOARD_BOARD', boardPrompt({ title: c.lesson, kind: c.kind, language: c.lang, excerpts: c.passage, confusion: c.confusion }), {
-                system: BOARD_SYSTEM_PROMPT,
-                check: data => boardCheck({ units, language: c.lang })(data as WhiteboardBoard),
-            })
-        );
-        const verdict = verifyBoard(result.data as WhiteboardBoard, { units, language: c.lang });
-        board = verdict.board;
-        Object.assign(boardRecord, { passed: verdict.problems.length === 0, problems: verdict.problems, quotes: verdict.quotes, board: result.data, shown: verdict.board });
+        if (!stages.has('board')) {
+            const previous = JSON.parse(readFileSync(join(fromDir!, 'cases', `${c.id}.json`), 'utf8'));
+            board = previous.shown as WhiteboardBoard;
+            Object.assign(boardRecord, { passed: previous.board.passed, board: previous.board.board, shown: board, reusedFrom: fromDir });
+        } else {
+            const result = await timed(boardStep, () =>
+                client(`${c.id}:board`, boardStep).generate('WHITEBOARD_BOARD', boardPrompt({ title: c.lesson, kind: c.kind, language: c.lang, excerpts: c.passage, confusion: c.confusion }), {
+                    system: BOARD_SYSTEM_PROMPT,
+                    check: data => boardCheck({ units, language: c.lang })(data as WhiteboardBoard),
+                })
+            );
+            const verdict = verifyBoard(result.data as WhiteboardBoard, { units, language: c.lang });
+            board = verdict.board;
+            Object.assign(boardRecord, { passed: verdict.problems.length === 0, problems: verdict.problems, quotes: verdict.quotes, board: result.data, shown: verdict.board });
+        }
     } catch (error) {
         const failed = error instanceof StructuredOutputError;
         Object.assign(boardRecord, { passed: false, fellBackToChat: failed, error: errorText(error), problems: failed ? error.issues : [], raw: failed ? error.rawText : undefined });
@@ -180,7 +196,7 @@ async function runCase(c: Case) {
     Object.assign(boardRecord, { ms: boardStep.ms, requests: requestsOf(boardStep) });
     record.board = boardRecord;
     if (!board) return record;
-    if (!stages.has('answer') && !stages.has('objection')) {
+    if (!stages.has('answer') && !stages.has('objection') && !stages.has('check')) {
         record.shown = board;
         return record;
     }
@@ -215,7 +231,7 @@ async function runCase(c: Case) {
         });
         const text = answerText(parts).replace(/\s+/g, ' ').trim();
         const litIds = litPartIds(parts);
-        const answerNeedles = [promptBoard.answerTitle, promptBoard.answer].map(normalizeForQuote).filter(n => n.length >= 4);
+        const answerNeedles = [promptBoard.answerTitle].map(normalizeForQuote).filter(n => n.length >= 4);
         Object.assign(answerRecord, {
             raw,
             text,
@@ -265,6 +281,50 @@ async function runCase(c: Case) {
         }
         Object.assign(objectionRecord, { ms: step.ms, requests: requestsOf(step) });
         record.objection = objectionRecord;
+    }
+
+    // 4. the answers the learner types, each checked on its own (the box is empty, so each is a first try unless it says otherwise)
+    if (stages.has('check') && learnerAnswers[c.id]) {
+        record.checks = [];
+        let n = 0;
+        for (const given of learnerAnswers[c.id]) {
+            n++;
+            const step = newStep();
+            const typed = prepareLearnerAnswer(given.text);
+            const previous = given.previous ?? [];
+            const checkRecord: Record<string, unknown> = { id: `${c.id}-${n}`, kind: given.kind, typed, previous };
+            try {
+                const result = await timed(step, () =>
+                    client(`${c.id}:check${n}`, step).generate(
+                        'WHITEBOARD_ANSWER_CHECK',
+                        answerCheckPrompt({ title: c.lesson, language: c.lang, excerpts: c.passage, board: promptBoard, previous, answer: typed }),
+                        { system: ANSWER_CHECK_SYSTEM_PROMPT, check: data => checkAnswerCheck(answerCheckSchema.parse(data), { answerTitle: promptBoard.answerTitle, learnerText: typed }) }
+                    )
+                );
+                const value = answerCheckSchema.parse(result.data);
+                Object.assign(checkRecord, {
+                    verdict: value.verdict,
+                    reply: value.reply,
+                    words: countWords(stripMarks(value.reply)),
+                    sentences: countSentences(stripMarks(value.reply)),
+                    problems: checkAnswerCheck(value, { answerTitle: promptBoard.answerTitle, learnerText: typed }),
+                });
+            } catch (error) {
+                checkRecord.error = errorText(error);
+                if (error instanceof StructuredOutputError) checkRecord.problems = error.issues;
+                if (error instanceof BudgetExceededError) throw error;
+            }
+            const firstRequest = step.requests[0];
+            if (firstRequest) {
+                try {
+                    checkRecord.firstReply = { problems: checkAnswerCheck(answerCheckSchema.parse(JSON.parse(firstRequest.text)), { answerTitle: promptBoard.answerTitle, learnerText: typed }) };
+                } catch {
+                    checkRecord.firstReply = { problems: ['not a valid answer check'] };
+                }
+            }
+            Object.assign(checkRecord, { ms: step.ms, requests: requestsOf(step) });
+            (record.checks as unknown[]).push(checkRecord);
+        }
     }
 
     record.shown = board;
