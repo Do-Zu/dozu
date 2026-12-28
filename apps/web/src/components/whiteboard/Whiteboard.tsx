@@ -367,6 +367,14 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                 else s.select(null);
                 return;
         }
+        // a colour key works from the tool buttons too: a mouse click on a tool leaves focus there
+        if (intent.type === 'color') {
+            const c = ITEM_COLORS[intent.index];
+            const own = s.items.find((i) => i.id === s.selectedId);
+            if (own) s.updateItem(own.id, { color: c });
+            s.setColor(c);
+            return;
+        }
         if (onToolbar) return;
         switch (intent.type) {
             case 'delete':
@@ -375,13 +383,6 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     s.removeItem(s.selectedId);
                 }
                 return;
-            case 'color': {
-                const c = ITEM_COLORS[intent.index];
-                const own = s.items.find((i) => i.id === s.selectedId);
-                if (own) s.updateItem(own.id, { color: c });
-                s.setColor(c);
-                return;
-            }
             case 'enter': {
                 // On a thing, Enter acts on it. On the board itself it acts on the selection, or places the shape of the chosen tool.
                 const id = nodeId ?? (target === wrapRef.current && s.tool === 'select' ? s.selectedId : null);
