@@ -427,15 +427,19 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
         });
     };
 
-    const eraseAt = (p: Point) => {
+    /** Erases what the eraser touches between two pointer samples, so a fast sweep cannot skip over a thin line. */
+    const eraseAlong = (from: Point, to: Point) => {
         const s = store.getState();
         const r = ERASER_RADIUS / rf.getZoom();
-        for (let i = s.items.length - 1; i >= 0; i--) {
-            if (distanceToItem(s.items[i], p) < r) {
-                s.removeItem(s.items[i].id);
-                return;
+        const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (r / 2)));
+        const hit = new Set<string>();
+        for (let k = 0; k <= steps; k++) {
+            const p = { x: from.x + ((to.x - from.x) * k) / steps, y: from.y + ((to.y - from.y) * k) / steps };
+            for (const item of s.items) {
+                if (!hit.has(item.id) && distanceToItem(item, p) < r) hit.add(item.id);
             }
         }
+        hit.forEach((id) => s.removeItem(id));
     };
 
     const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -454,7 +458,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
         }
         if (s.tool === 'eraser') {
             s.beginGesture();
-            eraseAt(p);
+            eraseAlong(p, p);
         } else {
             if (s.full) return;
             draftRef.current = makeDraft(s.tool, s.color, p, p, [[p.x, p.y]]);
@@ -473,7 +477,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
         if (!g) return;
         const p = flowPoint(e);
         if (g.tool === 'eraser') {
-            eraseAt(p);
+            eraseAlong(g.last, p);
+            g.last = p;
             return;
         }
         if (g.tool === 'marker') {
