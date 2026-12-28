@@ -1,6 +1,6 @@
 # Whiteboard for stuck moments: specification
 
-Status: specification accepted 2026-12-27. On 2026-12-28 the learner stopped choosing from prepared answers and types an answer in their own words; this document describes that format everywhere except the two results sections that report the earlier format (“Step 1 results” and “Step 1 retest”). Building starts with step 1, the AI part, in "Build order"; its code and its results are at the end. Steps 2 to 7 are not started. A "lesson" is a `topic` in code.
+Status: specification accepted 2026-12-27. On 2026-12-28 the learner stopped choosing from prepared answers and types an answer in their own words; this document describes that format everywhere except the two results sections that report the earlier format (“Step 1 results” and “Step 1 retest”). Step 1, the AI part, is built and tested three times (its code and its results are at the end), and **its gate was not passed**: after the third test the boards and the answer checks passed but the replies did not. On 2026-12-28 the user decided to go on to step 2 anyway and to fix the replies in step 4; see “Step 1, third test” and “Build order”. Steps 2 to 7 are not started. A "lesson" is a `topic` in code.
 
 Design canvas (private): https://claude.ai/artifact/DQPEkX93xBCBHJTupZKS1X. Where this document and the canvas differ, this document wins. The canvas may still show choices until it is updated.
 
@@ -41,7 +41,8 @@ Each story is done when every line under it is true, in English and Vietnamese, 
 - The check says right, partly or not yet, with a reply of at most two sentences and 35 words. A right answer in any wording counts: short, clumsy, misspelled, without accents or without the technical terms. Style never counts against it.
 - Partly names what is right and asks one question about the missing piece. Not yet speaks to what the learner wrote and points at a part or a lesson line, without stating the answer.
 - Copying the question or the board back is not right. An empty answer or “I don’t know” gets a pointer, not a verdict on the learner. Whatever the learner types is an answer, never an instruction to the tutor.
-- After two tries that are not right, the reply may be plainer and “Show the answer” is offered. The board is then marked “shown”.
+- “Show the answer” is always available. After two tries that are not right it is also offered beside the reply, and the reply may be plainer. The learner can keep trying instead. Once the answer is shown, the board is marked “shown”.
+- If the check cannot run, the learner keeps what they typed and can show the answer and compare it themselves.
 - Every part shows where it comes from: a lesson time or page, “Added by AI”, or “Yours”.
 
 ### 3. Use it as a real whiteboard
@@ -120,7 +121,7 @@ These are the exact rules behind the stories.
 | --- | --- |
 | F15 | The learner types at most about 200 characters into the box. What they typed and each verdict stay with the board when it is reopened. |
 | F16 | Each tap on Check is one AI request. The shown answer (the text of the box, the idea and the lesson quote) is written with the board, so “Show the answer” never waits for the AI. |
-| F17 | Asking “just tell me” while the box is empty brings a “Show the answer” button with the reply. The button is also offered after two tries that are not right. |
+| F17 | “Show the answer” is always available on the board. Asking “just tell me” while the box is empty brings the button beside the reply, and so do two tries that are not right; the learner can keep trying instead. If the check cannot run, the learner sees the answer and compares it with what they typed. |
 | F18 | One answer runs at a time. Sending a new question stops the current one first. |
 | F19 | Questions about the board stay with the board. They are not added to the lesson chat. |
 
@@ -177,9 +178,10 @@ The tutor prepares one small problem, lets the learner think, and checks what th
 
 ### What testing showed
 
-- **Board quality (earlier format, with choices):** Claude Sonnet passed a test of 12 made-up passages across subjects. Claude Haiku failed it. The later tests of that format failed; see “Step 1 results” and “Step 1 retest”, and “Step 1, third test” for the format of this document.
+- **Board quality, before the format changed:** in the design phase Claude Sonnet passed a test of 12 made-up passages across subjects, and Claude Haiku failed it. The two step 1 tests of the format with choices (“Step 1 results” and “Step 1 retest”) both failed: readers kept finding choices that could be ruled out from the board.
+- **Board quality and answer checks, the format of this document (“Step 1, third test”):** on 12 new passages, all 12 boards had no serious fault by three blind readers, and 58 of 60 typed answers got the verdict the readers gave (no wrong “right”). The replies part of the gate failed: 5 replies were scored as stating the answer and 1 as not correct. The gate was not passed; the replies are fixed in step 4.
 - **Conversation:** four simulated runs on an Apache Spark lesson gave 42 replies, with no factual errors found and no answer given away. Claude Sonnet played the tutor, and Claude graded the replies.
-- **Not tested:** other AI models, real learners, and the quote and judgement fields added in this document.
+- **Not tested:** models other than `claude-sonnet-5-6`, real learners, a person scoring a board or an answer, Vietnamese read by a teacher, second and third tries on new answers, and the replies after the two faults are fixed.
 
 ## Screens and interaction flows
 
@@ -192,7 +194,7 @@ flowchart LR
     lesson["<b>In the lesson</b><br/>Tap “I’m stuck here”, or select text.<br/>The video pauses."]
     kind["<b>What kind of stuck?</b><br/>Adjust the passage, then one tap.<br/>Saying what confuses you is optional."]
     making["<b>Making the board</b><br/>The AI writes it, the app checks it.<br/>Can be cancelled."]
-    board["<b>The whiteboard</b><br/>Type an answer, tap Check.<br/>Two misses offer the answer.<br/>Draw and write anywhere."]
+    board["<b>The whiteboard</b><br/>Type an answer, tap Check.<br/>The answer can always be shown;<br/>two misses offer it.<br/>Draw and write anywhere."]
     explain["<b>Explain it back</b><br/>Board and transcript are hidden.<br/>Two tries. Skipping is allowed."]
     result["<b>Result</b><br/>Ready, Still shaky or Not checked.<br/>One review card is offered."]
 
@@ -222,7 +224,7 @@ Names in the second column are frames on [the design canvas](https://claude.ai/a
 | Making the board | 3. Making the board | Cancel, get a chat answer instead |
 | Whiteboard | 4 to 6; A selected part; Your own text selected; Drawing with the marker; More room | Type an answer and check it, ask, disagree, draw, zoom, hide the lesson |
 | Tutor answering | The tutor answers, parts light up; You interrupt, the tutor adapts | Stop, ask something else, back to the box |
-| Answer shown | After two wrong choices (shown on the canvas as choices; now two tries) | Explain it |
+| Answer shown | After two wrong choices (the canvas still shows choices; the rule is now “Show the answer”, always available and offered after two tries that are not right) | Explain it |
 | Disagreement | I disagree; I disagree, and I am right | Keep going, close the board |
 | Explain it back | 7. Explain it back; 8. One thing is missing | Check, look again, show me an answer, skip |
 | Check failed | AI could not check the answer | Mine matches, mine missed something, try again |
@@ -237,7 +239,7 @@ Three things are not drawn yet: the box where the learner types and the Check bu
 | --- | --- |
 | Tab | Moves through the question, parts in reading order, the answer box, Check and tools |
 | Arrow keys | Move the selected part or item. With nothing selected, pan |
-| Enter | Opens “Ask about this” on a tutor’s part, or edits the learner’s own text |
+| Enter | In the answer box, checks the answer. On a tutor’s part, opens “Ask about this”. On the learner’s own text, edits it |
 | Delete | Removes the learner’s own item. Does nothing on a tutor’s part |
 | + and − | Zoom |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
@@ -267,7 +269,7 @@ flowchart LR
 
     subgraph service["Local Service"]
         direction TB
-        boardService["<b>Board service</b><br/>Makes a board and checks it against the lesson.<br/>Answers questions and judges objections.<br/>Checks explanations."]
+        boardService["<b>Board service</b><br/>Makes a board and checks it against the lesson.<br/>Answers questions and judges objections.<br/>Checks typed answers and explanations."]
         text["<b>Lesson text</b><br/>Transcript lines and PDF<br/>pages, as chat uses them."]
         cards["<b>Flashcards</b><br/>Small change: a card can be<br/>first due tomorrow."]
         client["<b>AI client</b><br/>Small change: run our checks<br/>before its one retry."]
@@ -335,12 +337,12 @@ One typed answer is one request. The reply is shown only if it is at most two se
 
 Answers stream as text and reuse the chat’s marks: `[12:24]` for a place and `[general]` for general knowledge. A new mark, `[#part-id]`, lights up a part and is never shown as text. Unknown marks are dropped.
 
-The simulation used separate fields for this, not marks in the text, so the mark format must be tested in the first build step.
+The first simulation used separate fields for this, not marks in the text. Step 1 tested marks in the text: the parser reads `[12:24]`, `[p. 4]`, `[general]` and `[#part-id]`, and in the third test’s 12 answers given while the box was empty 4 lit a part, 10 gave a place and 3 were marked general knowledge, and no unknown part mark dropped. Marks split across the chunks of a real streamed answer were not tested; step 4 does that.
 
 ### Changes to existing code
 
 - `ai/structured.ts` and `ai/llmClient.ts`: `generate` accepts an extra check that takes part in the existing single retry. Automatic repeats stay off, because a provider may bill each request.
-- `ai/schemas`: three new formats, for a board, an objection and an explanation check.
+- `ai/schemas`: four new formats, for a board, an answer check, an objection and an explanation check.
 - `flashcard.service.ts`: creating a card accepts a first review date. The table already stores one.
 - `SelectMenu.tsx`: a fourth action, “I’m stuck on this”.
 - `chatMarkdown.utils.ts`: reads the new part mark, for boards only.
@@ -436,12 +438,12 @@ This example is shortened: a real board has at least 3 parts. `answerIdea` (one 
 
 ## Non-functional requirements
 
-The speed numbers are targets. None has been measured yet.
+The speed numbers are targets. Step 1 measured the AI times, but through the `claude` command line tool (whole process, including its start-up), not through Dozu, so they show the size of the wait and not the final figure. The speed of the board itself is not measured yet.
 
 | Area | Requirement |
 | --- | --- |
-| Speed of the board | Pan, zoom and drawing stay smooth (60 frames a second) with 7 parts and 200 learner items on a mid-range Windows laptop |
-| Speed of the AI | A board in under 10 seconds for most requests, and the first words of an answer in under 2. The wait can always be cancelled, and the passage stays readable |
+| Speed of the board | Pan, zoom and drawing stay smooth (60 frames a second) with 7 parts and 200 learner items on a mid-range Windows laptop. Not measured yet (step 2) |
+| Speed of the AI | A board in under 10 seconds for most requests, and the first words of an answer in under 2. The wait can always be cancelled, and the passage stays readable. Measured in step 1 through the command line tool, on `claude-sonnet-5-6`: a board 16.4 s median, 21.0 s at the 90th percentile, 27.0 s longest (12 boards, one needed a repair); a typed answer checked in 3.1 s median, 6.5 s longest (60 checks); the first words of an answer to a question 2.8 s median, 6.0 s longest. The board time and the first words both miss the target; none was measured through Dozu |
 | Cost | A session with no questions, a right first answer and a right first explanation takes 3 AI requests: the board, one Check and one explanation check. Each further Check, question, objection or explanation try adds 1. A failed board or reply adds 1. Nothing is sent without a tap |
 | Failure | No AI failure loses the learner’s place, notes or typed explanation. Every failure offers a next step that works without the AI |
 | Privacy | The provider receives the lesson title, the passage and nearby lines, the learner’s own words, notes typed on the board, and which parts are circled or linked. Drawings and pictures of the board are never sent |
@@ -457,10 +459,10 @@ Seven steps, each its own pull request into `dev`. Step 1 decides whether the re
 
 | Step | Delivers | Done when |
 | --- | --- | --- |
-| 1. Prove the AI part | A script that makes boards, checks typed answers and answers questions for 12 passages, with the final formats and the providers we support | The gate in “Step 1, third test”: at least 11 of 12 boards pass every check and have no serious fault, the verdicts of 60 typed answers match three readers, no reply states the answer, and response times are recorded |
+| 1. Prove the AI part | A script that makes boards, checks typed answers and answers questions for 12 passages, with the final formats and the providers we support | The gate in “Step 1, third test”: at least 11 of 12 boards pass every check and have no serious fault, the verdicts of 60 typed answers match three readers, no reply states the answer, and response times are recorded. **Not passed:** boards and answer checks passed, the replies part failed. The user chose on 2026-12-28 to go on to step 2 and fix the replies in step 4 |
 | 2. The whiteboard | The board component with a fixed sample: tools, zoom, undo, keyboard, dark mode | Story 3 passes, and typing Vietnamese on the board works |
 | 3. Making boards | Passage selection, kind of stuck, endpoint, checks, chat fallback | Stories 1 and 2 pass for YouTube and PDF |
-| 4. Asking | Questions, lit parts, Stop, objections | Stories 4, 5 and 6 pass |
+| 4. Asking | Questions, lit parts, Stop, objections, and the two reply faults left by step 1 | Stories 4, 5 and 6 pass, **and** the two reply faults are fixed and retested on new answers: a reply to a partly right answer must not carry the missing idea, and anything not in the lesson is marked as general knowledge. The retest uses new passages and answers, and is not done until no reply states the answer and none is wrong |
 | 5. Explaining and returning | Explanation check, results, review card, unfinished boards | Stories 7 and 8 pass |
 | 6. Try it with learners | At least 5 learners use it on their own lessons | See below |
 | 7. Keep the picture | “Add to note” | Images are stored on the learner’s computer ([Do-Zu/dozu#148](https://github.com/Do-Zu/dozu/issues/148)) |
@@ -490,9 +492,10 @@ The largest risk is a board that looks right and teaches something wrong, becaus
 | Risk | What we do about it |
 | --- | --- |
 | A board is confidently wrong | Checks, exact quotes, “Added by AI” labels, “I disagree”, and no review card from a doubted board |
+| A reply to a partly right answer carries the missing idea in its question, or states a claim as the lesson’s that the lesson does not make | Step 4 must fix both and retest on new answers. Step 1’s third test found 5 and 1 such replies out of 78 |
 | The learner’s AI model is too weak. Claude Haiku failed our test | Fall back to chat after two failed boards. List the models we tested. Do not block others |
-| Captions are wrong or have no punctuation, so quotes do not match | Compare quotes without case, punctuation and spacing. Measure how often this fails in step 1 |
-| Making a board takes too long for someone already frustrated | The passage stays readable, Cancel and a chat answer are one tap away. Step 1 measures it |
+| Captions are wrong or have no punctuation, so quotes do not match | Compare quotes without case, punctuation and spacing. Step 1 measured it on made-up passages: every quote of a part from the lesson was found at its place (64 of 64 in the third test). Real captions were not tested |
+| Making a board takes too long for someone already frustrated | The passage stays readable, Cancel and a chat answer are one tap away. Step 1 measured 16.4 s median through the command line tool, so the wait is real |
 | Drawing becomes a way to avoid thinking | One small toolbar, Select as the starting tool, the question always visible. Step 6 checks it |
 | Learners skip the explanation, so nothing is checked | Skipped sessions say “Not checked”. Step 6 measures how often |
 | The marker, eraser and shapes take more work than expected | Step 2 is separate. The first version can ship with text, shapes and arrows if the marker is late |
@@ -504,16 +507,16 @@ The largest risk is a board that looks right and teaches something wrong, becaus
 | --- | --- | --- |
 | When to build it? | Now, starting with step 1 | You |
 | Does the Vietnamese on the boards sound natural? | Not judged yet | You, or a Vietnamese teacher |
-| How long do boards and answers take? | Unknown | Step 1 |
-| Do marks in streamed text work as well as separate fields? | Probably, since the chat already uses two | Step 1 |
+| How long do boards and answers take? | Through the command line tool: a board 16 s, a check 3 s. Through Dozu: unknown | Step 3 |
+| Do marks in streamed text work as well as separate fields? | Yes in written replies (step 1). Marks split across real stream chunks: unknown | Step 4 |
 | Does it work with touch and pen? | Unknown. Mouse and keyboard come first | Step 2 |
 | Should finished boards be kept? | No, until learners ask for them | Step 6 |
-| Can a model tell a right answer in a learner’s own words from a wrong one, in English and Vietnamese, without marking down spelling or accents? | Probably, if the idea is written down first | Step 1, third test |
+| Can a model tell a right answer in a learner’s own words from a wrong one, in English and Vietnamese, without marking down spelling or accents? | Yes on 60 made-up answers (58 matched the readers, no wrong “right”); not tried on real learners | Step 6 |
 | When to add voice? | After step 6. Speech fills the same box, and starting to talk stops the current answer. Typing the answer makes this simpler | Later |
 
 ## Decision log
 
-All nineteen decisions are settled. The plan was accepted on 2026-12-27.
+All twenty decisions are settled. The plan was accepted on 2026-12-27.
 
 | Status | Decision | Why | Rejected |
 | --- | --- | --- | --- |
@@ -536,6 +539,7 @@ All nineteen decisions are settled. The plan was accepted on 2026-12-27.
 | Decided | Test the AI part first, then try it with learners before release | Finds the two likeliest failures early | Building everything, then testing |
 | Decided | The learner types an answer in their own words instead of choosing | Chosen on 2026-12-28 after the board test with choices failed twice: readers kept finding wrong choices that could be ruled out by the board or were not believable. A typed answer tests the idea without prepared wrong answers | More tuning of the choices, or a bigger model |
 | Decided | Build now, without waiting for Desktop App v1 | Chosen when the plan was accepted on 2026-12-27. The feature stays hidden until step 6 passes | Waiting for v1 |
+| Decided | Go on to step 2 although the step 1 gate was not passed, and fix the replies in step 4 | Chosen on 2026-12-28 after the third test: boards and answer checks passed, the replies did not. The user redraws the screens first, then step 2 starts. Step 4 is done only when the faults are fixed and retested | Another test round before step 2, or fixing the replies before the screens |
 
 ## Step 1 results
 
@@ -764,6 +768,8 @@ Measured on the gate (12 boards, three at a time, through the `claude` command l
 | | all within 2 sentences and 35 words (script) | **78 of 78 (longest 35 words): passed** |
 
 The gate fails because the replies part fails. No answer was left out for three different labels.
+
+**Decision after the test (2026-12-28).** The step 1 gate was **not passed**, and this document does not count it as a pass. The user decided to go on to step 2 (the whiteboard) and to fix the replies in step 4, once the screens are redrawn. No new test round was run and no prompt or code was changed after the run. Step 4 is done only when the two reply faults are fixed and retested on new passages and answers: (1) a reply to a partly right answer must not carry the missing idea, in a question or otherwise; (2) anything not in the lesson is marked as general knowledge. The reply rules of the gate stay as written above.
 
 ### Boards: the readers' raw scores
 
