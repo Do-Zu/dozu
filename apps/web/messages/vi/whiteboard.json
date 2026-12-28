@@ -1,0 +1,52 @@
+{
+    "whiteboard": {
+        "label": "Bảng trắng",
+        "toolsLabel": "Công cụ bảng trắng",
+        "zoomLabel": "Thu phóng",
+        "tools": {
+            "select": "Chọn và di chuyển",
+            "text": "Chữ",
+            "rect": "Hình chữ nhật",
+            "ellipse": "Hình tròn",
+            "arrow": "Mũi tên",
+            "marker": "Bút vẽ",
+            "eraser": "Tẩy",
+            "undo": "Hoàn tác",
+            "redo": "Làm lại"
+        },
+        "colors": {
+            "label": "Màu",
+            "ink": "Màu mặc định",
+            "blue": "Xanh dương",
+            "amber": "Vàng hổ phách",
+            "green": "Xanh lá"
+        },
+        "zoomIn": "Phóng to",
+        "zoomOut": "Thu nhỏ",
+        "fit": "Xem toàn bộ bảng",
+        "zoomLevel": "Thu phóng {percent}%",
+        "askAboutThis": "Hỏi về phần này",
+        "yours": "Của bạn",
+        "delete": "Xóa",
+        "source": {
+            "lesson": "Bài học {at}",
+            "added": "AI thêm vào"
+        },
+        "emptyBox": "Ô trống",
+        "filledBox": "{title}, câu trả lời của bạn",
+        "linksTo": "Liên kết: {links}",
+        "linkTo": "{label} đến {title}",
+        "linkToPlain": "đến {title}",
+        "yourText": "Ghi chú của bạn: {text}",
+        "textInput": "Ghi chú của bạn",
+        "textCount": "{count}/{max}",
+        "full": "Bảng chứa tối đa {max} mục. Hãy xóa bớt một mục để thêm.",
+        "itemKind": {
+            "text": "Ghi chú của bạn",
+            "rect": "Hình chữ nhật của bạn",
+            "ellipse": "Hình tròn của bạn",
+            "arrow": "Mũi tên của bạn",
+            "marker": "Nét vẽ của bạn"
+        }
+    }
+}

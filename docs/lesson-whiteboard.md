@@ -2,7 +2,7 @@
 
 Status: specification accepted 2026-12-27. On 2026-12-28 the learner stopped choosing from prepared answers and types an answer in their own words; this document describes that format everywhere except the two results sections that report the earlier format (“Step 1 results” and “Step 1 retest”). Step 1, the AI part, is built and tested three times (its code and its results are at the end), and **its gate was not passed**: after the third test the boards and the answer checks passed but the replies did not. On 2026-12-28 the user decided to go on to step 2 anyway and to fix the replies in step 4; see “Step 1, third test” and “Build order”. Steps 2 to 7 are not started. A "lesson" is a `topic` in code.
 
-Design canvas (private): https://claude.ai/artifact/DQPEkX93xBCBHJTupZKS1X. Where this document and the canvas differ, this document wins. The canvas may still show choices until it is updated.
+Design canvas (private): https://claude.ai/artifact/DQPEkX93xBCBHJTupZKS1X. It was redrawn on 2026-12-28 for the typed answer and approved by the user the same day. Where this document and the canvas differ, this document wins.
 
 ## Summary
 
@@ -222,16 +222,20 @@ Names in the second column are frames on [the design canvas](https://claude.ai/a
 | Lesson with the stuck button | 1. In the lesson; Starting from a PDF | I’m stuck here, I’m stuck on this |
 | Kind of stuck | 2. What kind of stuck? | Move the passage, choose a kind, let Dozu choose |
 | Making the board | 3. Making the board | Cancel, get a chat answer instead |
-| Whiteboard | 4 to 6; A selected part; Your own text selected; Drawing with the marker; More room | Type an answer and check it, ask, disagree, draw, zoom, hide the lesson |
-| Tutor answering | The tutor answers, parts light up; You interrupt, the tutor adapts | Stop, ask something else, back to the box |
-| Answer shown | After two wrong choices (the canvas still shows choices; the rule is now “Show the answer”, always available and offered after two tries that are not right) | Explain it |
-| Disagreement | I disagree; I disagree, and I am right | Keep going, close the board |
+| Whiteboard | 4. The whiteboard; 5. Partly right, with your notes; 6. The finished board; A selected part; Your own text selected; Drawing with the marker; More room: lesson hidden; Dark: whiteboard; Steps board, in Vietnamese | Type an answer and check it, ask, disagree, draw, zoom, hide the lesson |
+| Tutor answering | Asking about one part; The tutor answers, parts light up; You interrupt, the tutor adapts | Stop, ask something else, back to the box |
+| Checking and verdict | Checking your answer; Not yet | Wait or stop, read the reply, try again |
+| Answer offered | After two tries, the answer is offered; “Just tell me” | Show the answer, keep trying |
+| Answer shown | The answer is shown | Explain it |
+| Disagreement | I disagree, and the lesson says otherwise; I disagree, and I am right | Keep going, close the board |
 | Explain it back | 7. Explain it back; 8. One thing is missing | Check, look again, show me an answer, skip |
-| Check failed | AI could not check the answer | Mine matches, mine missed something, try again |
+| Check failed | AI could not check your answer (on the board); AI could not check the answer (explaining) | Show the answer and compare it yourself, try again; in the explanation: mine matches, mine missed something |
 | Result | 9. Back to the lesson; Still shaky; Skipped the explanation | Back to the lesson, save card, try another kind |
-| Other starts | Answered in chat instead; The passage points at the screen; No AI provider connected; Coming back to an unfinished board | One clear next step each |
+| Other starts | Answered in chat instead; The passage points at the screen; No AI provider connected; Starting a new board with one unfinished; Coming back to an unfinished board | One clear next step each |
 
-Three things are not drawn yet: the box where the learner types and the Check button, the “Show the answer” button in a reply (F17), and the choice between an old and a new board (F8).
+Everything the specification asks for is now drawn on the canvas: the box where the learner types and the Check button, the “Show the answer” button beside a reply (F17), and the choice between an old and a new board (F8, “Starting a new board with one unfinished”).
+
+**One text field at a time.** The board screen has one place to type. It holds the learner’s answer, or, after “Ask about this board”, their question. What was typed in each is kept when the learner switches between them, so switching never loses text.
 
 ### Keyboard
 
@@ -239,7 +243,8 @@ Three things are not drawn yet: the box where the learner types and the Check bu
 | --- | --- |
 | Tab | Moves through the question, parts in reading order, the answer box, Check and tools |
 | Arrow keys | Move the selected part or item. With nothing selected, pan |
-| Enter | In the answer box, checks the answer. On a tutor’s part, opens “Ask about this”. On the learner’s own text, edits it |
+| Enter | In the answer box, checks the answer. On a tutor’s part, opens “Ask about this”. On the learner’s own text, edits it. On the board with a shape or text tool chosen, places it at the centre of the view |
+| 1 to 4 | Choose the colour: the default, blue, amber, green. Changes the selected own item too |
 | Delete | Removes the learner’s own item. Does nothing on a tutor’s part |
 | + and − | Zoom |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
@@ -539,7 +544,7 @@ All twenty decisions are settled. The plan was accepted on 2026-12-27.
 | Decided | Test the AI part first, then try it with learners before release | Finds the two likeliest failures early | Building everything, then testing |
 | Decided | The learner types an answer in their own words instead of choosing | Chosen on 2026-12-28 after the board test with choices failed twice: readers kept finding wrong choices that could be ruled out by the board or were not believable. A typed answer tests the idea without prepared wrong answers | More tuning of the choices, or a bigger model |
 | Decided | Build now, without waiting for Desktop App v1 | Chosen when the plan was accepted on 2026-12-27. The feature stays hidden until step 6 passes | Waiting for v1 |
-| Decided | Go on to step 2 although the step 1 gate was not passed, and fix the replies in step 4 | Chosen on 2026-12-28 after the third test: boards and answer checks passed, the replies did not. The user redraws the screens first, then step 2 starts. Step 4 is done only when the faults are fixed and retested | Another test round before step 2, or fixing the replies before the screens |
+| Decided | Go on to step 2 although the step 1 gate was not passed, and fix the replies in step 4 | Chosen on 2026-12-28 after the third test: boards and answer checks passed, the replies did not. The orchestrating session redrew the screens and the user approved them on 2026-12-28, then step 2 started. Step 4 is done only when the faults are fixed and retested | Another test round before step 2, or fixing the replies before the screens |
 
 ## Step 1 results
 
