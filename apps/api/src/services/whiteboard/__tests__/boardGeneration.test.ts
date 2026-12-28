@@ -3,9 +3,10 @@ import { createLlmClient } from '@/ai/llmClient';
 import { StructuredOutputError } from '@/ai/errors';
 import { fakeModel } from '@/ai/testing/fakeProvider';
 import type { StructuredStrategy } from '@/ai/types';
-import type { WhiteboardBoard } from '@/ai/schemas';
+import { answerCheckSchema, type WhiteboardBoard } from '@/ai/schemas';
 import { boardCheck } from '../boardChecks';
-import { BOARD_SYSTEM_PROMPT, boardPrompt } from '../whiteboard.prompt';
+import { checkAnswerCheck } from '../replyChecks';
+import { ANSWER_CHECK_SYSTEM_PROMPT, BOARD_SYSTEM_PROMPT, answerCheckPrompt, boardPrompt } from '../whiteboard.prompt';
 
 /**
  * The board is made with whatever Provider the Learner connected, through the one AI client: nothing here knows
@@ -29,11 +30,7 @@ const good: WhiteboardBoard = {
         { from: 'slot', to: 'exec', label: 'so these run' },
     ],
     slotPartId: 'slot',
-    choices: [
-        { text: 'Launches executors on the worker nodes', correct: true, feedback: 'Yes.' },
-        { text: 'Splits the code into tasks', correct: false, feedback: 'The Driver does that.' },
-        { text: 'Sends tasks to the Executors', correct: false, feedback: 'Look at who holds your code.' },
-    ],
+    answerIdea: ['The cluster manager starts executors on the worker nodes'],
     answerTitle: 'Launches executors',
     explain: { question: 'q', keyPoints: ['a', 'b'], modelAnswer: 'm' },
     card: { front: 'f', back: 'b' },
@@ -79,6 +76,37 @@ describe.each(['prompt', 'json', 'schema'] as const)('a board from a Provider wi
 
         await expect(client.generate('WHITEBOARD_BOARD', prompt, request)).rejects.toBeInstanceOf(StructuredOutputError);
         expect(model.doGenerateCalls).toHaveLength(2);
+    });
+});
+
+describe.each(['prompt', 'json', 'schema'] as const)('an answer check from a Provider with the %s strategy', strategy => {
+    const learnerText = 'it splits the code';
+    const answerTitle = 'Launches executors';
+    const asked = answerCheckPrompt({ title: 'Spark', language: 'en', excerpts: '[12:24] x', board: { ...good, answerIdea: good.answerIdea }, previous: [], answer: learnerText });
+    const options = {
+        system: ANSWER_CHECK_SYSTEM_PROMPT,
+        maxRetries: 0,
+        check: (data: unknown) => checkAnswerCheck(answerCheckSchema.parse(data), { answerTitle, learnerText }),
+    };
+    const fine = { verdict: 'not_yet', reply: 'The Driver does that itself [12:49]. Who starts the Executors?' };
+    const leaks = { verdict: 'not_yet', reply: 'No: the manager launches executors.' };
+
+    it('costs one request when the reply passes', async () => {
+        const { client, model } = clientFor(strategy, [fine]);
+
+        expect((await client.generate('WHITEBOARD_ANSWER_CHECK', asked, options)).data).toMatchObject({ verdict: 'not_yet' });
+        expect(model.doGenerateCalls).toHaveLength(1);
+    });
+
+    it('sends a reply that states the answer back once, and never a third time', async () => {
+        const repaired = clientFor(strategy, [leaks, fine]);
+        await repaired.client.generate('WHITEBOARD_ANSWER_CHECK', asked, options);
+        expect(repaired.model.doGenerateCalls).toHaveLength(2);
+        expect(JSON.stringify(repaired.model.doGenerateCalls[1].prompt)).toContain('states the answer');
+
+        const failing = clientFor(strategy, [leaks]);
+        await expect(failing.client.generate('WHITEBOARD_ANSWER_CHECK', asked, options)).rejects.toBeInstanceOf(StructuredOutputError);
+        expect(failing.model.doGenerateCalls).toHaveLength(2);
     });
 });
 
