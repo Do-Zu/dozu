@@ -256,7 +256,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                 store.getState().select(id);
                 setEditingId(id);
             },
-            commitText: (id, text) => {
+            commitText: (id, text, refocus) => {
                 const s = store.getState();
                 const clean = clampText(text);
                 if (id === null) {
@@ -270,7 +270,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     }
                     setEditingId(null);
                 }
-                focusBoard();
+                if (refocus) focusBoard();
             },
             setItemColor: (id, c) => {
                 store.getState().updateItem(id, { color: c });
@@ -540,6 +540,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
         <div
             ref={wrapRef}
             role="group"
+            data-whiteboard
             aria-label={t('label')}
             tabIndex={0}
             onKeyDown={onKeyDown}

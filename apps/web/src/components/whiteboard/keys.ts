@@ -74,3 +74,13 @@ export const textEditKeyIntent = (e: Pick<KeyLike, 'key' | 'shiftKey' | 'isCompo
     if (e.key === 'Enter' && !e.shiftKey) return 'commit';
     return null;
 };
+
+/** Where focus went when a note lost it. */
+export type NoteEnd = { by: 'key' } | { by: 'blur'; focusWentTo: 'board' | 'other' | 'nothing' };
+
+/**
+ * Whether the board takes focus back when a note ends. From the keyboard (Enter, Escape) it does, so the person can
+ * go on with the keys. When the person clicked another control, focus stays on that control. When the blur left focus
+ * nowhere, the board takes it, so the keys still work.
+ */
+export const focusAfterNoteEnds = (end: NoteEnd): boolean => end.by === 'key' || end.focusWentTo === 'nothing';

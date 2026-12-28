@@ -10,7 +10,8 @@ export interface BoardUiValue {
     zoomPercent: number;
     askAbout(partId: string): void;
     beginEdit(itemId: string): void;
-    commitText(itemId: string | null, text: string): void;
+    /** `refocus`: the board takes focus back (the note ended from the keyboard, or focus was left nowhere). */
+    commitText(itemId: string | null, text: string, refocus: boolean): void;
     setItemColor(itemId: string, color: ItemColor): void;
     deleteItem(itemId: string): void;
 }

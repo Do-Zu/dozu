@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { clampText, MAX_TEXT } from './boardStore';
 import { ITEM_COLOR_VALUE } from './colors';
 import { itemBounds } from './geometry';
-import { textEditKeyIntent } from './keys';
 import { NO_DRAG, NO_DRAG_WHEEL, useBoardUi } from './BoardUi';
+import { focusAfterNoteEnds, textEditKeyIntent, type NoteEnd } from './keys';
 import { ITEM_COLORS, type ItemColor, type LearnerItem, type TextItem } from './types';
 
 export interface ItemData extends Record<string, unknown> {
@@ -141,7 +141,7 @@ export const ItemNode = memo(({ data, selected }: NodeProps<ItemNodeType>) => {
 ItemNode.displayName = 'ItemNode';
 
 /** The box a person types into. Enter and Escape end it, unless an input method is composing a character. */
-const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemColor; onDone: (text: string) => void }) => {
+const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemColor; onDone: (text: string, refocus: boolean) => void }) => {
     const t = useTranslations('whiteboard');
     const ref = useRef<HTMLTextAreaElement>(null);
     const [value, setValue] = useState(initial);
@@ -158,10 +158,10 @@ const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemCo
         return () => window.clearTimeout(id);
     }, []);
 
-    const finish = (text: string) => {
+    const finish = (text: string, end: NoteEnd) => {
         if (done.current) return;
         done.current = true;
-        onDone(clampText(text));
+        onDone(clampText(text), focusAfterNoteEnds(end));
     };
 
     const rows = Math.max(
@@ -189,12 +189,15 @@ const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemCo
                     composing.current = false;
                     setValue(clampText(e.currentTarget.value));
                 }}
-                onBlur={(e) => finish(e.currentTarget.value)}
+                onBlur={(e) => {
+                    const to = e.relatedTarget as HTMLElement | null;
+                    finish(e.currentTarget.value, { by: 'blur', focusWentTo: !to ? 'nothing' : to.closest('[data-whiteboard]') ? 'board' : 'other' });
+                }}
                 onKeyDown={(e) => {
                     e.stopPropagation();
                     if (textEditKeyIntent({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing, keyCode: e.keyCode }) === 'commit') {
                         e.preventDefault();
-                        finish(e.currentTarget.value);
+                        finish(e.currentTarget.value, { by: 'key' });
                     }
                 }}
                 className="box-border block w-[220px] resize-none overflow-hidden rounded-lg border-2 border-brand bg-background px-2 py-1.5 text-base font-medium leading-[22px] outline-none"
@@ -213,7 +216,7 @@ export const TextNode = memo(({ data, selected }: NodeProps<TextNodeType>) => {
     const t = useTranslations('whiteboard');
     const ui = useBoardUi();
     const item = data.item as TextItem;
-    if (ui.editingId === item.id) return <TextEditor initial={item.text} color={item.color} onDone={(text) => ui.commitText(item.id, text)} />;
+    if (ui.editingId === item.id) return <TextEditor initial={item.text} color={item.color} onDone={(text, refocus) => ui.commitText(item.id, text, refocus)} />;
     return (
         <>
             {selected && ui.tool === 'select' && <OwnToolbar item={item} below={data.toolbarBelow} align={data.toolbarAlign} />}
@@ -235,6 +238,6 @@ TextNode.displayName = 'TextNode';
 
 export const DraftTextNode = memo(({ data }: NodeProps<DraftTextNodeType>) => {
     const ui = useBoardUi();
-    return <TextEditor initial="" color={data.color} onDone={(text) => ui.commitText(null, text)} />;
+    return <TextEditor initial="" color={data.color} onDone={(text, refocus) => ui.commitText(null, text, refocus)} />;
 });
 DraftTextNode.displayName = 'DraftTextNode';
