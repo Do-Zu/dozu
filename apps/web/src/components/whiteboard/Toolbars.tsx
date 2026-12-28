@@ -64,6 +64,7 @@ export const ToolPalette = ({
                 </div>
             )}
             <div role="toolbar" aria-label={t('toolsLabel')} className={bar}>
+                {/* eslint-disable-next-line @typescript-eslint/naming-convention -- a component taken from the list */}
                 {TOOLS.map(({ id, icon: Icon }) => (
                     <Button
                         key={id}

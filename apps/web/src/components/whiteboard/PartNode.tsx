@@ -6,7 +6,7 @@ import { MessageCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { useBoardUi } from './BoardUi';
+import { NO_DRAG, useBoardUi } from './BoardUi';
 import type { BoardPartView } from './types';
 
 export interface PartData extends Record<string, unknown> {
@@ -38,7 +38,7 @@ const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
     return (
         <>
             {selected && ui.tool === 'select' && (
-                <NodeToolbar isVisible position={data.toolbarBelow ? Position.Bottom : Position.Top} align={data.toolbarAlign} offset={10} className="nodrag nopan">
+                <NodeToolbar isVisible position={data.toolbarBelow ? Position.Bottom : Position.Top} align={data.toolbarAlign} offset={10} className={NO_DRAG}>
                     <div className="flex items-center whitespace-nowrap rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
                         <Button
                             type="button"

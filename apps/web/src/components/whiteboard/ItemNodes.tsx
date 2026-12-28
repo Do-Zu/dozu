@@ -10,7 +10,7 @@ import { clampText, MAX_TEXT } from './boardStore';
 import { ITEM_COLOR_VALUE } from './colors';
 import { itemBounds } from './geometry';
 import { textEditKeyIntent } from './keys';
-import { useBoardUi } from './BoardUi';
+import { NO_DRAG, NO_DRAG_WHEEL, useBoardUi } from './BoardUi';
 import { ITEM_COLORS, type ItemColor, type LearnerItem, type TextItem } from './types';
 
 export interface ItemData extends Record<string, unknown> {
@@ -28,7 +28,7 @@ export interface DraftTextData extends Record<string, unknown> {
 
 export type ItemNodeType = Node<ItemData, 'item'>;
 export type TextNodeType = Node<ItemData, 'text'>;
-export type DraftTextNodeType = Node<DraftTextData, 'draft-text'>;
+export type DraftTextNodeType = Node<DraftTextData, 'draftText'>;
 
 const STROKE = 2.5;
 const MARKER_STROKE = 5;
@@ -80,7 +80,7 @@ const OwnToolbar = ({ item, below, align }: { item: LearnerItem; below: boolean;
     const t = useTranslations('whiteboard');
     const ui = useBoardUi();
     return (
-        <NodeToolbar isVisible position={below ? Position.Bottom : Position.Top} align={align} offset={10} className="nodrag nopan">
+        <NodeToolbar isVisible position={below ? Position.Bottom : Position.Top} align={align} offset={10} className={NO_DRAG}>
             <div className="flex items-center whitespace-nowrap rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
                 <span className="pl-2.5 pr-1.5 text-sm-compact text-muted-foreground">{t('yours')}</span>
                 {ITEM_COLORS.map((c) => (
@@ -171,7 +171,7 @@ const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemCo
     const count = Array.from(value).length;
 
     return (
-        <div className="nodrag nopan nowheel relative">
+        <div className={cn(NO_DRAG_WHEEL, 'relative')}>
             <textarea
                 ref={ref}
                 aria-label={t('textInput')}

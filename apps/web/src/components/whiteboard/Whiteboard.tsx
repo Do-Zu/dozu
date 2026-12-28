@@ -33,7 +33,7 @@ import { ITEM_COLORS, type BoardView, type ItemColor, type LearnerItem, type Poi
 type AppNode = PartNodeType | ItemNodeType | TextNodeType | DraftTextNodeType;
 type Drawn = Exclude<LearnerItem, TextItem>;
 
-const nodeTypes: NodeTypes = { part: PartNode, item: ItemNode, text: TextNode, 'draft-text': DraftTextNode };
+const nodeTypes: NodeTypes = { part: PartNode, item: ItemNode, text: TextNode, draftText: DraftTextNode };
 const edgeTypes: EdgeTypes = { link: LinkEdge };
 
 const px = (n: number): `${number}px` => `${n}px`;
@@ -184,7 +184,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
         if (draftText) {
             out.push({
                 id: 'draft-text',
-                type: 'draft-text',
+                type: 'draftText',
                 position: { x: draftText.x, y: draftText.y },
                 zIndex: 20,
                 draggable: false,
@@ -553,7 +553,9 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             )}
             style={
                 {
+                    // eslint-disable-next-line @typescript-eslint/naming-convention -- CSS custom properties of React Flow
                     '--xy-background-color': 'hsl(var(--background))',
+                    // eslint-disable-next-line @typescript-eslint/naming-convention -- CSS custom properties of React Flow
                     '--xy-background-pattern-color': 'hsl(var(--border-strong))',
                     touchAction: 'none',
                 } as React.CSSProperties

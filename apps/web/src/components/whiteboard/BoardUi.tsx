@@ -23,3 +23,7 @@ export const useBoardUi = (): BoardUiValue => {
     if (!v) throw new Error('useBoardUi: no whiteboard around this component');
     return v;
 };
+
+/** React Flow reads these class names: no dragging, panning or wheel zoom from inside the element. */
+export const NO_DRAG = 'nodrag nopan';
+export const NO_DRAG_WHEEL = 'nodrag nopan nowheel';
