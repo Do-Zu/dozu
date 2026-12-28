@@ -855,4 +855,4 @@ Every minor fault each reader wrote is in the raw results, which are kept outsid
 - Reader 3 scored every board and answer (not only disagreements).
 - The reply score "gives the answer away" uses the rubric's three levels, and the gate counts only `yes`, as fixed before the run.
 - A repair counts as a request but not as a re-roll: it is the tutor's own single repair (the checks' problems fed back once).
-- **Checks run at the end of the round (after the gate, no code changed since the freeze):** `tsc --noEmit` clean; the eval scripts' `tsc` clean; `eslint .` 0 errors (146 warnings, all of them warnings the repository already had or `no-console` in the eval scripts); the whole jest suite in three shards, 92 suites passed, 1,014 tests passed (2 todo), none failed.
+- **Checks run at the end of the round (after the gate, no code changed since the freeze):** `tsc --noEmit` clean; the eval scripts' `tsc` clean; `eslint .` 0 errors (146 warnings; not compared with the count before this round); the whole jest suite in three shards, 92 suites passed, 1,014 tests passed (2 todo), none failed.
