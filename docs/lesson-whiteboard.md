@@ -243,7 +243,8 @@ Everything the specification asks for is now drawn on the canvas: the box where 
 | --- | --- |
 | Tab | Moves through the question, parts in reading order, the answer box, Check and tools |
 | Arrow keys | Move the selected part or item. With nothing selected, pan |
-| Enter | In the answer box, checks the answer. On a tutor’s part, opens “Ask about this”. On the learner’s own text, edits it |
+| Enter | In the answer box, checks the answer. On a tutor’s part, opens “Ask about this”. On the learner’s own text, edits it. On the board with a shape or text tool chosen, places it at the centre of the view |
+| 1 to 4 | Choose the colour: the default, blue, amber, green. Changes the selected own item too |
 | Delete | Removes the learner’s own item. Does nothing on a tutor’s part |
 | + and − | Zoom |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
