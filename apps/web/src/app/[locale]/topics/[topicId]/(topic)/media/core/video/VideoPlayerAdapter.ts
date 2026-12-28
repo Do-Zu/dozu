@@ -20,6 +20,17 @@ export class VideoPlayerAdapter implements MediaPlayerController {
         }
     }
 
+    pause(): void {
+        this.playerRef.current?.pause();
+    }
+
+    seekToPaused(seconds: number): void {
+        if (this.playerRef.current) {
+            this.playerRef.current.pause();
+            this.playerRef.current.currentTime = seconds;
+        }
+    }
+
     getCurrentTime(): number {
         return this.playerRef.current?.currentTime || 0;
     }

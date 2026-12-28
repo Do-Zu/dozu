@@ -25,6 +25,16 @@ export class YoutubeEmbedPlayer implements MediaPlayerController {
         this.command('playVideo', []);
     }
 
+    pause(): void {
+        this.command('pauseVideo', []);
+    }
+
+    seekToPaused(seconds: number): void {
+        this.command('seekTo', [seconds, true]);
+        this.pause();
+        this.currentTime = seconds;
+    }
+
     getCurrentTime(): number {
         return this.currentTime;
     }

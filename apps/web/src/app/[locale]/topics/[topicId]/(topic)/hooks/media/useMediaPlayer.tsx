@@ -16,5 +16,13 @@ export default function useMediaPlayer() {
         controllerRef.current?.play();
     }
 
-    return { registerPlayer, seekTo, play, controllerRef };
+    function pause() {
+        controllerRef.current?.pause();
+    }
+
+    function seekToPaused(seconds: number) {
+        controllerRef.current?.seekToPaused(seconds);
+    }
+
+    return { registerPlayer, seekTo, seekToPaused, play, pause, controllerRef };
 }
