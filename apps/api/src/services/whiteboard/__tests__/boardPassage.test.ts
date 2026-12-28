@@ -56,6 +56,14 @@ describe('the passage of a board', () => {
             expect(read.units.map(unit => unit.start)).toEqual([744, 769, 782]);
         });
 
+        it('counts a line by the whole second it starts at, as the lesson page shows it', () => {
+            const fractional: LessonSource = { kind: 'video', units: [{ start: 10.4, text: 'one' }, { start: 20.9, text: 'two' }, { start: 31.2, text: 'three' }] };
+
+            const read = readPassage(fractional, parsePassage({ kind: 'video', start: 10, end: 20 }, fractional));
+
+            expect(read.excerpts).toBe('[00:10] one\n[00:20] two');
+        });
+
         it('may be one line', () => {
             const read = readPassage(video, parsePassage({ kind: 'video', start: 782, end: 782 }, video));
 

@@ -73,7 +73,7 @@ const tooLong = () =>
 /** The words of the passage, or a refusal when it is not in the lesson or is longer than F4 allows. */
 export function readPassage(source: LessonSource, passage: BoardPassage): PassageText {
     if (passage.kind === 'video') {
-        const indices = source.units.flatMap((unit, i) => (unit.start !== undefined && unit.start >= passage.start && unit.start <= passage.end ? [i] : []));
+        const indices = source.units.flatMap((unit, i) => (unit.start !== undefined && Math.floor(unit.start) >= passage.start && Math.floor(unit.start) <= passage.end ? [i] : []));
         if (indices.length === 0) throw new BadRequest('The lesson has no text in that passage');
 
         const words = indices.reduce((sum, i) => sum + wordCount(source.units[i].text), 0);
