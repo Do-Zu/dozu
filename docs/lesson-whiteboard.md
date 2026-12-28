@@ -888,7 +888,7 @@ Step 3 (making boards) is built on branch `claude/whiteboard-making`. Tests used
 
 **Local Service.** `lesson_boards` table with Desktop migration `0007_lesson_boards`, one row per lesson. `PATCH` is validated field by field. Boards pass the step 1 checks inside the client’s single retry. Answers returned: `board`, `chat` (term, better in chat, failed checks) or `needs_screen`. Errors: 409 `board_exists`, 409 `already_answered`, 422 `passage_too_long`; a wrong or foreign topic is refused as in chat.
 
-**Checks run.** Web: `vitest` 71 files, 627 tests passed; `tsc --noEmit` clean; `next lint` 0 errors (old warnings only). Local Service: `pnpm test` 96 suites, 1,081 tests passed (2 todo); `tsc --noEmit` clean; `pnpm lint` 0 errors, 146 warnings (the same count as step 1); `pnpm build` copies the new migration into the Desktop bundle.
+**Checks run.** Web: `vitest` 72 files, 639 tests passed; `tsc --noEmit` clean; `next lint` 0 errors (old warnings only). Local Service: `pnpm test` 96 suites, 1,087 tests passed (2 todo); `tsc --noEmit` clean; `pnpm lint` 0 errors, 146 warnings (the same count as step 1); `pnpm build` copies the new migration into the Desktop bundle.
 
 **Walked on the real page** (Next dev server and Local Service in Desktop mode on throwaway data, fake provider; screenshots with the step 3 design notes):
 
@@ -920,4 +920,21 @@ Step 3 (making boards) is built on branch `claude/whiteboard-making`. Tests used
 - The Check button is disabled while the box is empty; the service accepts an empty answer.
 - The lesson tabs are removed from the page while a board is open, not hidden.
 - “Keep going” after the answer is shown only offers “Back to the lesson”; “coming back to an unfinished board” is step 5.
+
+### Step 3, fixes after review (2026-12-29)
+
+Three bugs found on the real page, and three small ones, are fixed on the same branch. Each has a test that failed first and was checked again on the real page (fake provider, Next dev server and Local Service on throwaway data).
+
+| Fix | What changed | Tests | Seen on the page |
+| --- | --- | --- | --- |
+| “Show the answer” during a running check made the answer vanish | The check, the reveal and the draft save each work their change out from the board’s progress as it is at the write, under a row lock (`modifyLessonBoard`), instead of writing back a copy read before the provider call. A check that finishes after a reveal keeps `shown`, keeps a draft saved meanwhile, and returns the answer. In the app, pressing the button stops the running check; a late verdict never replaces a shown answer. | `lessonBoard.service.test.ts`: “a check that runs while the learner does something else” (3); `lessonBoard.store.test.ts`: “Show the answer while a check runs” | Slow check, then Show the answer: the answer stays, the provider request is closed, the server says shown. A slow check, a reveal and a draft save sent by curl at the real database: shown stays true, the draft is kept, the late check returns the answer. |
+| A drawing was lost silently when the last save failed and the board was closed | The store remembers what the Local Service holds, and the board closes with `unsavedOnClose`. The lesson shows a notice (English and Vietnamese) with “Open the board and save them”; reopening compares with what the Local Service holds, shows “not saved yet” and sends the changes. | `lessonBoard.store.test.ts`: “a board closed with changes that could not be saved” (4) | Save blocked, rectangle drawn, board closed: the notice shows. Save unblocked, reopened: the Local Service now has the rectangle and the draft. |
+| “I’m stuck on this” in a PDF used the viewer’s page | The page, and the words on each page, come from where the selection is (`data-page-number`). What runs onto later pages travels as `continued` with its own page (up to five pages, one limit of 1,000 words); the quote check looks on every page. The label says “pages 2 to 3”. | `boardPassage.utils.test.ts` “a selection in a PDF” (4); `boardPassage.test.ts` (3 added) | At 1440 by 900 with the page box on 1: a selection on page 2 makes a board for page 2; a selection from page 2 into page 3 makes a board with parts from p. 2 and p. 3. |
+| The current transcript line lost the passage mark | Inside the passage, the passage colour wins and a ring shows the current line | Not covered by a test (style only) | Colours of marked and current lines compared on the page. |
+| “Bài học p. 2” on a Vietnamese board | One label function writes a page as “tr. 2”, as the reply does | `sourceLabel.test.ts` (3) | Parts read “Bài học tr. 2” and “Bài học tr. 3”. |
+| “Show the answer” twice after a failed check | One is kept | Not covered by a test (layout only) | One button after a failed check. |
+
+**Counts after the fixes:** web `vitest` 72 files, 639 tests passed; `tsc --noEmit` clean; `next lint` 0 errors. Local Service `pnpm test` 96 suites, 1,087 tests passed (2 todo); `tsc --noEmit` clean; `pnpm lint` 0 errors, 146 warnings (same as before).
+
+**Still open:** a selection across pages is made with a real mouse only by shift-clicking, because the viewer’s page boxes stop a drag at the end of a page; a drag that ends on the next page selects only the first page, which is then the page the board uses. The menu of a selection that runs across a page boundary can sit below the visible part of the window, because it is placed under the selection’s last line. The fake provider cannot show whether a real provider reads a multi-page selection well.
 
