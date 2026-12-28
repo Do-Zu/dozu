@@ -414,7 +414,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 const answers = [...(state.board?.answers ?? []), stored];
                 // the Local Service cleared its copy of the draft: the box keeps the text for the next try
                 savedDraft = '';
-                snapshotWith({ answers, answer: result.answer, draft: '' });
+                snapshotWith({ answers, answer: result.answer ?? state.board?.answer ?? null, draft: '' });
                 update({ checking: false });
                 if (!result.answer) scheduleSave();
             } catch (error) {
@@ -449,6 +449,11 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         /** F17, "Show the answer": no request to the provider. */
         async reveal(): Promise<void> {
             if (!state.board || state.board.answer || state.revealing) return;
+            // a check that is running is stopped: its verdict would arrive after the answer is shown, and the learner asked to see it
+            if (state.checking) {
+                abortRequest();
+                update({ checking: false });
+            }
             update({ revealing: true, checkError: null });
             try {
                 const { answer } = await config.api.reveal();

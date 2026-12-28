@@ -429,6 +429,33 @@ describe('Show the answer (F17)', () => {
     });
 });
 
+describe('Show the answer while a check runs', () => {
+    async function checking() {
+        const made = await withBoard();
+        const pending = later<AnswerResult>();
+        let signal!: AbortSignal;
+        made.api.checkAnswer.mockImplementationOnce((_a, s) => {
+            signal = s;
+            return pending.promise;
+        });
+        made.store.setDraft('it sends tasks');
+        void made.store.check();
+        return { ...made, pending, signal: () => signal };
+    }
+
+    it('stops the check, and the answer stays shown when the late verdict arrives', async () => {
+        const { store, pending, signal } = await checking();
+
+        await store.reveal();
+        pending.resolve({ verdict: 'not_yet', reply: 'Not quite.', tries: 1, answer: null });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(signal().aborted).toBe(true);
+        expect(store.getState()).toMatchObject({ checking: false, board: { shown: true, answer: reveal } });
+        expect(store.getState().board?.answers).toEqual([]);
+    });
+});
+
 describe('leaving the lesson', () => {
     it('stops a request that is running and never opens a board after the store is gone', async () => {
         const { store, api } = await opened();
