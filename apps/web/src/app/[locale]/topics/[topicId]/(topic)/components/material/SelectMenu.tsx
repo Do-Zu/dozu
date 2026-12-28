@@ -5,6 +5,7 @@ import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import useSelectMenu from '../../hooks/useSelectMenu';
 import { useStuck } from '../../hooks/useStuck';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { LifeBuoy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -127,7 +128,11 @@ const SelectMenu = ({ refNode }: Props) => {
 
     return (
         <div
-            className="flex flex-row gap-2 rounded-lg border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-sm "
+            className={cn(
+                'flex flex-row gap-2 rounded-lg border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-sm',
+                // a fourth action makes the bar too wide for a narrow window: it takes a second row instead
+                stuck && 'max-w-[26rem] flex-wrap',
+            )}
             style={styleForYoutubeSegment}
         >
             {generateFlashcards}

@@ -41,7 +41,9 @@ export default function LessonBoardPanel() {
             ? passage.kind === 'pdf'
                 ? t('pageLabel', { page: passage.page })
                 : storedVideoLabel(transcript.current, passage)
-            : (state.request?.label ?? '');
+            : phase === 'exists'
+              ? ''
+              : (state.request?.label ?? '');
 
     return (
         <section aria-label={t('panelLabel')} className="flex h-full min-h-0 flex-col" data-lesson-board>

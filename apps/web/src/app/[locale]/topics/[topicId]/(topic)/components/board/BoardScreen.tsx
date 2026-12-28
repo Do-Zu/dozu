@@ -69,7 +69,7 @@ export default function BoardScreen() {
         <div className="flex flex-col gap-4">
             <h2 className="text-xl font-semibold leading-snug">{board.view.question}</h2>
 
-            <div className="h-[clamp(300px,52vh,560px)] shrink-0 overflow-hidden rounded-2xl border">
+            <div className="h-[clamp(340px,56vh,600px)] shrink-0 overflow-hidden rounded-2xl border">
                 <Whiteboard board={view} store={boardStore} filledWith={answer?.title} className="size-full" />
             </div>
 

@@ -35,7 +35,8 @@ export default function AnswerArea() {
                 <Textarea
                     id="board-answer"
                     ref={ref}
-                    value={answer ? (state.board.answers.at(-1)?.text ?? state.draft) : state.draft}
+                    // once the box is filled, what the learner typed stays in view to compare: the box in front of them, or their last try
+                    value={answer ? state.draft || (state.board.answers.at(-1)?.text ?? '') : state.draft}
                     rows={2}
                     readOnly={state.checking || !!answer}
                     spellCheck={false}
