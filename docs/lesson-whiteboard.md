@@ -1,6 +1,6 @@
 # Whiteboard for stuck moments: specification
 
-Status: specification accepted 2026-12-27. On 2026-12-28 the learner stopped choosing from prepared answers and types an answer in their own words; this document describes that format everywhere except the two results sections that report the earlier format (“Step 1 results” and “Step 1 retest”). Step 1, the AI part, is built and tested three times (its code and its results are at the end), and **its gate was not passed**: after the third test the boards and the answer checks passed but the replies did not. On 2026-12-28 the user decided to go on to step 2 anyway and to fix the replies in step 4; see “Step 1, third test” and “Build order”. Steps 2 to 7 are not started. A "lesson" is a `topic` in code.
+Status: specification accepted 2026-12-27. On 2026-12-28 the learner stopped choosing from prepared answers and types an answer in their own words; this document describes that format everywhere except the two results sections that report the earlier format (“Step 1 results” and “Step 1 retest”). Step 1, the AI part, is built and tested three times (its code and its results are at the end), and **its gate was not passed**: after the third test the boards and the answer checks passed but the replies did not. On 2026-12-28 the user decided to go on to step 2 anyway and to fix the replies in step 4; see “Step 1, third test” and “Build order”. Step 2 (the board component) is merged and step 3 (making boards, stories 1 and 2) is delivered, behind the setting described in “Step 3 results”; typing with a real Vietnamese input method is still for the user to try. Steps 4 to 7 are not started. A "lesson" is a `topic` in code.
 
 Design canvas (private): https://claude.ai/artifact/DQPEkX93xBCBHJTupZKS1X. It was redrawn on 2026-12-28 for the typed answer and approved by the user the same day. Where this document and the canvas differ, this document wins.
 
@@ -245,7 +245,7 @@ Everything the specification asks for is now drawn on the canvas: the box where 
 | Arrow keys | Move the selected part or item. With nothing selected, pan |
 | Enter | In the answer box, checks the answer. On a tutor’s part, opens “Ask about this”. On the learner’s own text, edits it. On the board with a shape or text tool chosen, places it at the centre of the view |
 | 1 to 4 | Choose the colour: the default, blue, amber, green. Changes the selected own item too |
-| Delete | Removes the learner’s own item. Does nothing on a tutor’s part |
+| Delete, Backspace | Removes the learner’s own item. Does nothing on a tutor’s part |
 | + and − | Zoom |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | Esc | Stops an answer, otherwise clears the selection. It never closes the board |
@@ -310,6 +310,7 @@ All sit under `/topics/:topicId/board`, behind the same lesson check as the chat
 | `GET /` | Says whether a board can be made and returns the unfinished one | 0 |
 | `POST /` | Makes a board from a passage, kind of stuck and optional confusion | 1, or 2 if the first fails the checks |
 | `PATCH /` | Saves the learner’s items, moved parts and typed answers | 0 |
+| `POST /reveal` | Shows the answer (F16, F17). Added in step 3 so the answer stays on the server until the learner is right or asks | 0 |
 | `POST /answers` | Checks one typed answer: right, partly or not yet, with a reply | 1, or 2 if the reply fails its checks |
 | `POST /questions/stream` | Answers a question, as the chat does, in server-sent events | 1 |
 | `POST /objections` | Judges “I disagree”: the lesson supports the board, too simple, or wrong | 1 |
@@ -465,8 +466,8 @@ Seven steps, each its own pull request into `dev`. Step 1 decides whether the re
 | Step | Delivers | Done when |
 | --- | --- | --- |
 | 1. Prove the AI part | A script that makes boards, checks typed answers and answers questions for 12 passages, with the final formats and the providers we support | The gate in “Step 1, third test”: at least 11 of 12 boards pass every check and have no serious fault, the verdicts of 60 typed answers match three readers, no reply states the answer, and response times are recorded. **Not passed:** boards and answer checks passed, the replies part failed. The user chose on 2026-12-28 to go on to step 2 and fix the replies in step 4 |
-| 2. The whiteboard | The board component with a fixed sample: tools, zoom, undo, keyboard, dark mode | Story 3 passes, and typing Vietnamese on the board works |
-| 3. Making boards | Passage selection, kind of stuck, endpoint, checks, chat fallback | Stories 1 and 2 pass for YouTube and PDF |
+| 2. The whiteboard (merged) | The board component with a fixed sample: tools, zoom, undo, keyboard, dark mode | Story 3 passes, and typing Vietnamese on the board works |
+| 3. Making boards (delivered) | Passage selection, kind of stuck, endpoint, checks, chat fallback | Stories 1 and 2 pass for YouTube and PDF; see “Step 3 results” |
 | 4. Asking | Questions, lit parts, Stop, objections, and the two reply faults left by step 1 | Stories 4, 5 and 6 pass, **and** the two reply faults are fixed and retested on new answers: a reply to a partly right answer must not carry the missing idea, and anything not in the lesson is marked as general knowledge. The retest uses new passages and answers, and is not done until no reply states the answer and none is wrong |
 | 5. Explaining and returning | Explanation check, results, review card, unfinished boards | Stories 7 and 8 pass |
 | 6. Try it with learners | At least 5 learners use it on their own lessons | See below |
@@ -543,6 +544,15 @@ All twenty decisions are settled. The plan was accepted on 2026-12-27.
 | Decided | Streamed text with marks for places and parts | Reuses the chat’s streaming and parser | Waiting for a complete structured reply |
 | Decided | Test the AI part first, then try it with learners before release | Finds the two likeliest failures early | Building everything, then testing |
 | Decided | The learner types an answer in their own words instead of choosing | Chosen on 2026-12-28 after the board test with choices failed twice: readers kept finding wrong choices that could be ruled out by the board or were not believable. A typed answer tests the idea without prepared wrong answers | More tuning of the choices, or a bigger model |
+| Decided | One build-time setting, `NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1`, hides the whole feature | Website and Desktop share one web build, so one variable covers both. Off by default; with it off the page mounts nothing and sends no board request | A setting the learner flips in the app (nothing to put it in yet) |
+| Decided | Add `POST /board/reveal` that shows the answer without the AI | F16 says the answer never waits for the AI, and the hidden answer must not leave the service before the learner is right or asks | Sending the answer with the board |
+| Decided | “A term” is answered in the lesson chat from the browser, with no board request | Saves a request; the service also answers it, for other clients | Asking the service first |
+| Decided | A board request or the “Make a board anyway” button costs a second request after a chat answer | Keeps each request one AI call | Keeping the first board hidden |
+| Decided | Send only the passage to the AI, not the whole lesson | Less text sent, and the quote check still runs against the lesson | Sending the whole lesson |
+| Decided | Do not draw the three-step bar of the design (Board, Explain, Back) yet | The explaining part is step 5 | A bar with a step that does nothing |
+| Decided | Take the lesson tabs off the page while a board is open | The flashcard tab listens for 1 to 4, space and Enter on the whole window, so typing an answer could rate a card | Hiding the tabs and keeping them mounted |
+| Decided | “Hide the lesson” reuses the lesson page’s full-width mode, and puts it back when the board closes | One layout state, not two | A second layout mode |
+| Decided | After the learner finishes a note by clicking into another element, the whiteboard takes the focus back only when nothing else wants it | Clicking the YouTube player kept losing its focus | Always taking the focus back |
 | Decided | Build now, without waiting for Desktop App v1 | Chosen when the plan was accepted on 2026-12-27. The feature stays hidden until step 6 passes | Waiting for v1 |
 | Decided | Go on to step 2 although the step 1 gate was not passed, and fix the replies in step 4 | Chosen on 2026-12-28 after the third test: boards and answer checks passed, the replies did not. The orchestrating session redrew the screens and the user approved them on 2026-12-28, then step 2 started. Step 4 is done only when the faults are fixed and retested | Another test round before step 2, or fixing the replies before the screens |
 
@@ -867,3 +877,46 @@ Every minor fault each reader wrote is in the raw results, which are kept outsid
 - The reply score "gives the answer away" uses the rubric's three levels, and the gate counts only `yes`, as fixed before the run.
 - A repair counts as a request but not as a re-roll: it is the tutor's own single repair (the checks' problems fed back once).
 - **Checks run at the end of the round (after the gate, no code changed since the freeze):** `tsc --noEmit` clean; the eval scripts' `tsc` clean; `eslint .` 0 errors (146 warnings; not compared with the count before this round); the whole jest suite in three shards, 92 suites passed, 1,014 tests passed (2 todo), none failed.
+
+## Step 3 results
+
+Step 3 (making boards) is built on branch `claude/whiteboard-making`. Tests used a fake AI provider on the developer’s own computer; **no real provider was called, no stored provider key was read, and real-provider timing is unmeasured.**
+
+**What it is.** A stuck button under the video (above the PDF) and a fourth action in the selection menu, “I’m stuck on this”, open the board panel in place of the lesson tabs. The panel moves the passage (Start earlier, End later), takes an optional confusion line and a kind, makes the board, and shows the question, board and answer box. Check gives the verdict and reply. Show the answer, the saved board, cancelling, the chat fallback (“A term”, words-only, two failed checks), the no-provider screen and the “you already have an unfinished board” screen (F8) are in. A video is paused and left paused, the passage is marked in the transcript, and “Back to the lesson” returns to the paused place.
+
+**How to turn it on.** Set `NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1` when the web app is built or run (for example `NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1 pnpm dev` in `apps/web`). Dozu Desktop takes it from the same variable when its web build is made (`build:ui`). With the variable unset the lesson page is unchanged and sends no board request (checked on the real page).
+
+**Local Service.** `lesson_boards` table with Desktop migration `0007_lesson_boards`, one row per lesson. `PATCH` is validated field by field. Boards pass the step 1 checks inside the client’s single retry. Answers returned: `board`, `chat` (term, better in chat, failed checks) or `needs_screen`. Errors: 409 `board_exists`, 409 `already_answered`, 422 `passage_too_long`; a wrong or foreign topic is refused as in chat.
+
+**Checks run.** Web: `vitest` 71 files, 627 tests passed; `tsc --noEmit` clean; `next lint` 0 errors (old warnings only). Local Service: `pnpm test` 96 suites, 1,081 tests passed (2 todo); `tsc --noEmit` clean; `pnpm lint` 0 errors, 146 warnings (the same count as step 1); `pnpm build` copies the new migration into the Desktop bundle.
+
+**Walked on the real page** (Next dev server and Local Service in Desktop mode on throwaway data, fake provider; screenshots with the step 3 design notes):
+
+| Line | YouTube, English, dark | PDF, Vietnamese, dark | Light |
+| --- | --- | --- | --- |
+| Button under video / above PDF | Pass | Pass | Pass (PDF) |
+| Selection offers “I’m stuck on this” | Pass (menu wraps to two rows in a narrow window) | Not tested | Not tested |
+| Opening pauses the video, marks the passage; Start earlier / End later | Pass | Not applicable (default is the whole page) | Not tested |
+| One tap on a kind starts a board; confusion optional | Pass | Pass | Not tested |
+| 3 to 7 parts, one empty box, a question | Pass (fake board has 3 parts) | Pass | Pass |
+| Typing digits, space, Enter, Delete in the box triggers no shortcut | Pass | Not tested | Not tested |
+| Verdicts right / partly / not yet; Enter checks | Pass (not yet, right) | Pass (right) | Not tested |
+| Show the answer always available, beside the reply after two misses; shown mark | Pass | Not tested | Not tested |
+| Failed check keeps the typed text and offers the answer | Pass | Not tested | Not tested |
+| Stopping a check aborts the provider request (fake provider logs the closed connection) | Pass | Not tested | Not tested |
+| Cancelling a board request aborts it and keeps the confusion line and the old board | Pass | Not tested | Not tested |
+| Each part shows its source (lesson time or page) | Pass | Pass | Pass |
+| F8 “unfinished board” screen, Continue keeps the typed draft | Pass | Not tested | Not tested |
+| Hide the lesson, show it again | Pass | Not tested | Not tested |
+| Back to the lesson returns to the lesson tabs | Pass | Not tested | Not tested |
+| Setting off: no button, no menu action, no board request | Pass | Not tested | Not tested |
+
+**Not tested on the real page:** the no-provider screen (only in tests); the “words would help” and “needs the screen” paths (store tests only); the 40-second `SLOWBOARD` and `BROKEN` triggers beyond the cancel; Desktop (Electron) itself; typing with a real Vietnamese input method (only pasted Vietnamese letters were typed); screen reader; touch and pen; a very long lesson; real-provider timing and quality; the second line of every row in the Vietnamese and light columns.
+
+**Differences from the spec and design.**
+- The design’s three-step bar and “Ask about this board”, “I disagree” and “Next: explain it” are not drawn (steps 4 and 5). The part toolbar’s “Ask about this” is hidden for the same reason.
+- `POST /reveal` is new (see the decision log).
+- The Check button is disabled while the box is empty; the service accepts an empty answer.
+- The lesson tabs are removed from the page while a board is open, not hidden.
+- “Keep going” after the answer is shown only offers “Back to the lesson”; “coming back to an unfinished board” is step 5.
+
