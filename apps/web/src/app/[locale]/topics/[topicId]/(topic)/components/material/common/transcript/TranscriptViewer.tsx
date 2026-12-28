@@ -12,6 +12,8 @@ import useFollowTranscript from '../../../../hooks/media/useFollowTranscript';
 interface Props {
     transcript: ITranscriptSegment[];
     onSegmentClick: (seconds: number) => void;
+    /** The lines a board is about, first and last included. They are marked, and the list scrolls to them once. */
+    marked?: { first: number; last: number } | null;
 }
 
 function highlight(text: string, matches: [number, number][], activeIndex: number) {
@@ -36,8 +38,9 @@ function highlight(text: string, matches: [number, number][], activeIndex: numbe
 }
 
 /** The ref is on the scrolling list of segments. */
-const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegmentClick }, ref) => {
+const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegmentClick, marked }, ref) => {
     const t = useTranslations('transcript');
+    const tBoard = useTranslations('lessonBoard');
     const rootRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
@@ -76,6 +79,20 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
         if (markBox.top >= listBox.top && markBox.bottom <= listBox.bottom) return;
         list.scrollTop += markBox.top - listBox.top - list.clientHeight / 2;
     }, [query, step, stopAutoScroll]);
+
+    // A board opened on a passage: the list shows the passage once, and the follower does not pull it away.
+    const markedFirst = marked?.first ?? null;
+    useEffect(() => {
+        if (markedFirst === null) return;
+        const row = rootRef.current?.querySelector<HTMLElement>(`[data-line="${markedFirst}"]`);
+        const list = row?.closest<HTMLElement>('[data-transcript-list]');
+        if (!row || !list) return;
+        stopAutoScroll();
+        const rowBox = row.getBoundingClientRect();
+        const listBox = list.getBoundingClientRect();
+        if (rowBox.top >= listBox.top && rowBox.top <= listBox.bottom - 40) return;
+        list.scrollTop += rowBox.top - listBox.top - 16;
+    }, [markedFirst, stopAutoScroll]);
 
     useEffect(() => {
         if (!copied) return;
@@ -196,12 +213,18 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
                 {transcript.map((segment, index) => {
                     const activeIndex = current - matchesBefore;
                     matchesBefore += matches[index].length;
+                    const isMarked = !!marked && index >= marked.first && index <= marked.last;
                     return (
                         <div
                             key={index}
                             data-start-time={segment.startTime}
+                            data-line={index}
+                            data-board-marked={isMarked || undefined}
                             aria-current={index === follow.currentIndex || undefined}
-                            className="cursor-pointer rounded-lg px-3 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current]:bg-primary/15"
+                            className={cn(
+                                'cursor-pointer rounded-lg px-3 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current]:bg-primary/15',
+                                isMarked && 'bg-info-soft text-info-soft-foreground hover:bg-info-soft',
+                            )}
                             role="button"
                             tabIndex={0}
                             onClick={() => onSegmentClick(segment.startTime)}
@@ -210,6 +233,14 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
                             <span className="mb-1 block select-none text-xs tabular-nums text-muted-foreground">
                                 {transcriptUtils.formatTime(segment.startTime)}
                             </span>
+                            {isMarked && index === marked?.first && (
+                                <span className="sr-only">
+                                    {tBoard('markedInTranscript', {
+                                        start: transcriptUtils.formatTime(transcript[marked.first].startTime),
+                                        end: transcriptUtils.formatTime(transcript[marked.last].endTime),
+                                    })}
+                                </span>
+                            )}
                             <p className="select-text text-sm leading-relaxed text-foreground">
                                 {highlight(segment.text, matches[index], activeIndex)}
                             </p>

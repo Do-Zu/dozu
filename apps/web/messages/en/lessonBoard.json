@@ -1,0 +1,104 @@
+{
+    "lessonBoard": {
+        "stuckHere": "I'm stuck here",
+        "stuckOnThis": "I'm stuck on this",
+        "pageLabel": "page {page}",
+        "panelLabel": "Whiteboard for this part of the lesson",
+        "close": "Close the board",
+        "hideLesson": "Hide the lesson",
+        "showLesson": "Show the lesson",
+        "markedInTranscript": "Part of the lesson this board is about, from {start} to {end}",
+        "choose": {
+            "title": "What are you stuck on?",
+            "startEarlier": "Start earlier",
+            "endLater": "End later",
+            "highlighted": "Highlighted in the transcript",
+            "pdfPage": "The whole page",
+            "pdfSelected": "The text you selected on this page",
+            "confusionLabel": "What's confusing you?",
+            "confusionHint": "Optional, but it makes a better board",
+            "confusionPlaceholder": "For example: I keep mixing up two things",
+            "pick": "Choose one to start",
+            "tooLong": "This is more than 1,000 words, so nothing is sent. {where}",
+            "tooLongVideo": "Make the passage shorter by moving its start or end.",
+            "tooLongPdf": "Select a smaller part of the page.",
+            "kinds": {
+                "term": { "title": "A term", "hint": "Get a short answer in chat" },
+                "fits": { "title": "How it fits together", "hint": "See the parts and how they connect" },
+                "why": { "title": "Why it works", "hint": "Find the missing cause" },
+                "use": { "title": "How to use it", "hint": "Work through a real example" },
+                "auto": "Not sure, choose for me"
+            }
+        },
+        "making": {
+            "title": "Making your board",
+            "body": "Your AI provider is reading {label}. This usually takes a moment.",
+            "cancel": "Cancel",
+            "chatInstead": "Get a chat answer instead"
+        },
+        "failed": {
+            "kept": "Nothing was lost. Your choices are kept, and the request is not sent again until you ask.",
+            "again": "Try again"
+        },
+        "noProvider": {
+            "title": "Connect an AI provider to make a board",
+            "body": "Boards are made by your own AI provider. Your place in the lesson is kept.",
+            "connect": "Connect a provider",
+            "notNow": "Not now"
+        },
+        "screen": {
+            "title": "This part may depend on something on the screen",
+            "body": "The AI only reads the words. Describe what is shown in one line, or go on with the words only.",
+            "placeholder": "For example: a diagram with the driver on the left",
+            "make": "Make the board",
+            "wordsOnly": "Words only"
+        },
+        "exists": {
+            "title": "You already have an unfinished board for this lesson",
+            "body": "It is about {label}. Starting a new one replaces it.",
+            "open": "Continue it",
+            "startNew": "Start a new one",
+            "cancel": "Cancel"
+        },
+        "chat": {
+            "titleTerm": "A short answer",
+            "titleBetter": "This is easier in words",
+            "titleFailed": "A board did not work out for this part",
+            "bodyFailed": "The board could not be made, so here is an answer in chat instead.",
+            "question": "I'm stuck at {label}. Please explain what is said there.",
+            "questionWith": "I'm stuck at {label}: {confusion}",
+            "questionSelected": "I'm stuck on this part of {label}: \"{text}\"",
+            "back": "Back to {label}",
+            "makeAnyway": "Make a board anyway",
+            "tryBoard": "Try a board again",
+            "thinking": "Your AI provider is writing the answer...",
+            "stop": "Stop"
+        },
+        "board": {
+            "label": "Board",
+            "yourAnswer": "Your answer",
+            "answerPlaceholder": "Type your answer here",
+            "count": "{count} of {max}",
+            "check": "Check",
+            "tryAgain": "Try again",
+            "checking": "Checking...",
+            "stopChecking": "Stop checking",
+            "showAnswer": "Show the answer",
+            "firstTry": "Your first try: {text}",
+            "latestTry": "You wrote: {text}",
+            "verdict": { "right": "Right.", "partly": "Partly.", "not_yet": "Not yet." },
+            "plainReply": "The feedback could not be written this time. Look at the lesson and try again, or show the answer.",
+            "shownTitle": "Here is the answer.",
+            "shownFrom": "The lesson says so at {at}.",
+            "shownGeneral": "This comes from the lesson at {at}.",
+            "seek": "Go to {at} in the lesson",
+            "checkFailed": "Your AI provider did not respond, so this was not checked. Your answer is kept.",
+            "revealFailed": "The answer could not be shown just now. Your answer is kept.",
+            "saveFailed": "Your changes are not saved yet. They will be sent with your next change.",
+            "filled": "The box is filled.",
+            "back": "Back to the lesson",
+            "kept": "Your board is kept. Open it again from \"I'm stuck here\".",
+            "answerNotice": "The answer is shown in the empty box of the board."
+        }
+    }
+}

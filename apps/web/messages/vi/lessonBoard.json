@@ -1,0 +1,104 @@
+{
+    "lessonBoard": {
+        "stuckHere": "Tôi bị kẹt ở đây",
+        "stuckOnThis": "Tôi bị kẹt ở đoạn này",
+        "pageLabel": "trang {page}",
+        "panelLabel": "Bảng trắng cho đoạn này của bài học",
+        "close": "Đóng bảng",
+        "hideLesson": "Ẩn bài học",
+        "showLesson": "Hiện bài học",
+        "markedInTranscript": "Đoạn bài học mà bảng này nói đến, từ {start} đến {end}",
+        "choose": {
+            "title": "Bạn đang bị kẹt ở đâu?",
+            "startEarlier": "Bắt đầu sớm hơn",
+            "endLater": "Kết thúc muộn hơn",
+            "highlighted": "Được tô sáng trong bản chép lời",
+            "pdfPage": "Cả trang",
+            "pdfSelected": "Phần chữ bạn đã chọn trên trang này",
+            "confusionLabel": "Điều gì đang làm bạn rối?",
+            "confusionHint": "Không bắt buộc, nhưng bảng sẽ tốt hơn",
+            "confusionPlaceholder": "Ví dụ: tôi hay nhầm hai thứ với nhau",
+            "pick": "Chọn một kiểu để bắt đầu",
+            "tooLong": "Đoạn này dài hơn 1.000 từ nên chưa gửi gì cả. {where}",
+            "tooLongVideo": "Hãy rút ngắn đoạn bằng cách đổi điểm đầu hoặc điểm cuối.",
+            "tooLongPdf": "Hãy chọn một phần nhỏ hơn của trang.",
+            "kinds": {
+                "term": { "title": "Một thuật ngữ", "hint": "Nhận câu trả lời ngắn trong khung chat" },
+                "fits": { "title": "Chúng khớp với nhau thế nào", "hint": "Xem các phần và cách chúng nối với nhau" },
+                "why": { "title": "Vì sao nó hoạt động", "hint": "Tìm nguyên nhân còn thiếu" },
+                "use": { "title": "Dùng nó thế nào", "hint": "Làm một ví dụ thực tế" },
+                "auto": "Chưa chắc, hãy chọn giúp tôi"
+            }
+        },
+        "making": {
+            "title": "Đang tạo bảng của bạn",
+            "body": "Nhà cung cấp AI của bạn đang đọc {label}. Thường chỉ mất một lát.",
+            "cancel": "Hủy",
+            "chatInstead": "Nhận câu trả lời trong chat"
+        },
+        "failed": {
+            "kept": "Không mất gì cả. Lựa chọn của bạn vẫn được giữ, và yêu cầu sẽ không tự gửi lại cho đến khi bạn bảo.",
+            "again": "Thử lại"
+        },
+        "noProvider": {
+            "title": "Hãy kết nối nhà cung cấp AI để tạo bảng",
+            "body": "Bảng do chính nhà cung cấp AI của bạn tạo ra. Vị trí của bạn trong bài học vẫn được giữ.",
+            "connect": "Kết nối nhà cung cấp",
+            "notNow": "Để sau"
+        },
+        "screen": {
+            "title": "Đoạn này có thể phụ thuộc vào thứ hiện trên màn hình",
+            "body": "AI chỉ đọc được lời nói. Hãy mô tả điều được chiếu bằng một dòng, hoặc tiếp tục chỉ với lời nói.",
+            "placeholder": "Ví dụ: một sơ đồ có driver ở bên trái",
+            "make": "Tạo bảng",
+            "wordsOnly": "Chỉ dùng lời nói"
+        },
+        "exists": {
+            "title": "Bài học này đã có một bảng chưa hoàn thành",
+            "body": "Bảng nói về {label}. Bắt đầu bảng mới sẽ thay thế bảng cũ.",
+            "open": "Tiếp tục bảng đó",
+            "startNew": "Bắt đầu bảng mới",
+            "cancel": "Hủy"
+        },
+        "chat": {
+            "titleTerm": "Một câu trả lời ngắn",
+            "titleBetter": "Giải thích bằng lời sẽ dễ hơn",
+            "titleFailed": "Chưa tạo được bảng cho đoạn này",
+            "bodyFailed": "Không tạo được bảng, nên đây là câu trả lời trong chat thay thế.",
+            "question": "Tôi bị kẹt ở {label}. Hãy giải thích điều được nói ở đó.",
+            "questionWith": "Tôi bị kẹt ở {label}: {confusion}",
+            "questionSelected": "Tôi bị kẹt ở đoạn này của {label}: \"{text}\"",
+            "back": "Quay lại {label}",
+            "makeAnyway": "Vẫn tạo bảng",
+            "tryBoard": "Thử tạo bảng lại",
+            "thinking": "Nhà cung cấp AI của bạn đang viết câu trả lời...",
+            "stop": "Dừng"
+        },
+        "board": {
+            "label": "Bảng",
+            "yourAnswer": "Câu trả lời của bạn",
+            "answerPlaceholder": "Nhập câu trả lời của bạn ở đây",
+            "count": "{count} trên {max}",
+            "check": "Kiểm tra",
+            "tryAgain": "Thử lại",
+            "checking": "Đang kiểm tra...",
+            "stopChecking": "Dừng kiểm tra",
+            "showAnswer": "Xem đáp án",
+            "firstTry": "Lần thử đầu của bạn: {text}",
+            "latestTry": "Bạn đã viết: {text}",
+            "verdict": { "right": "Đúng rồi.", "partly": "Đúng một phần.", "not_yet": "Chưa đúng." },
+            "plainReply": "Lần này chưa viết được nhận xét. Hãy xem lại bài học và thử lại, hoặc xem đáp án.",
+            "shownTitle": "Đây là đáp án.",
+            "shownFrom": "Bài học nói điều này ở {at}.",
+            "shownGeneral": "Điều này lấy từ bài học ở {at}.",
+            "seek": "Đi tới {at} trong bài học",
+            "checkFailed": "Nhà cung cấp AI của bạn không phản hồi, nên câu trả lời chưa được kiểm tra. Câu trả lời của bạn vẫn được giữ.",
+            "revealFailed": "Lúc này chưa hiện được đáp án. Câu trả lời của bạn vẫn được giữ.",
+            "saveFailed": "Thay đổi của bạn chưa được lưu. Chúng sẽ được gửi cùng thay đổi tiếp theo.",
+            "filled": "Ô trống đã được điền.",
+            "back": "Quay lại bài học",
+            "kept": "Bảng của bạn được giữ lại. Mở lại từ \"Tôi bị kẹt ở đây\".",
+            "answerNotice": "Đáp án hiện trong ô trống của bảng."
+        }
+    }
+}
