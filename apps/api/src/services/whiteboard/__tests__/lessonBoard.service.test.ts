@@ -60,9 +60,10 @@ function memoryRepo() {
             row = { ...next, boardId: ++ids, userId: 1, topicId: 7, format: 1, step: 'board', cardId: null, messages: [], createdAt: new Date(), updatedAt: new Date() } as LessonBoardRow;
             return row;
         },
-        update: async (_key, boardId, change) => {
+        modify: async (_key, boardId, change) => {
             if (!row || row.boardId !== boardId) return undefined;
-            row = { ...row, ...change, updatedAt: new Date() } as LessonBoardRow;
+            const changed = change(row);
+            if (changed) row = { ...row, ...changed, updatedAt: new Date() } as LessonBoardRow;
             return row;
         },
         remove: async () => {
@@ -350,6 +351,67 @@ describe('showing the answer (F17)', () => {
 
     it('cannot be asked for when there is no board', async () => {
         await expect(setup([]).service.reveal(key)).rejects.toBeInstanceOf(NotFoundError);
+    });
+});
+
+describe('a check that runs while the learner does something else', () => {
+    /** A provider that answers a check only when the test lets it. */
+    function gatedCheck(verdict: 'right' | 'partly' | 'not_yet', memory: ReturnType<typeof memoryRepo>) {
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>(resolve => (release = resolve));
+        const service = createLessonBoardService({
+            llm: { generate: async () => (await gate, { data: { verdict, reply: 'Not yet. Who receives the Driver’s request?' }, rawText: '' }) },
+            repo: memory.repo,
+            loadSource: async () => lesson,
+            hasModel: async () => true,
+        });
+        return { service, release };
+    }
+    const progressOf = (memory: ReturnType<typeof memoryRepo>) => memory.row!.progress as { shown: boolean; draft: string; answers: unknown[] };
+
+    it('never turns "shown" back off when the check finishes after Show the answer', async () => {
+        const { service, memory } = setup([board]);
+        await service.make(request());
+        const slow = gatedCheck('not_yet', memory);
+
+        const checking = slow.service.checkAnswer({ ...key, title: 'Spark', answer: 'it sends tasks' });
+        await service.reveal(key);
+        slow.release();
+        const result = await checking;
+
+        expect(progressOf(memory).shown).toBe(true);
+        expect(progressOf(memory).answers).toHaveLength(1);
+        // the learner who pressed Show the answer still has it, whatever the late verdict says
+        expect(result.answer).toMatchObject({ title: 'Launches executors' });
+        expect((await service.overview(key)).board).toMatchObject({ shown: true, answer: { title: 'Launches executors' } });
+    });
+
+    it('keeps a draft saved while the check runs, and clears the draft that was checked', async () => {
+        const { service, memory } = setup([board]);
+        await service.make(request());
+        await service.save(key, { draft: 'it sends tasks' });
+        const slow = gatedCheck('not_yet', memory);
+
+        const checking = slow.service.checkAnswer({ ...key, title: 'Spark', answer: 'it sends tasks' });
+        await service.save(key, { draft: 'it asks for more' });
+        slow.release();
+        await checking;
+        expect(progressOf(memory).draft).toBe('it asks for more');
+
+        const again = gatedCheck('not_yet', memory);
+        const second = again.service.checkAnswer({ ...key, title: 'Spark', answer: 'it asks for more' });
+        again.release();
+        await second;
+        expect(progressOf(memory).draft).toBe('');
+    });
+
+    it('keeps the shown mark and the draft when a save arrives while the answer is being shown', async () => {
+        const { service, memory } = setup([board]);
+        await service.make(request());
+
+        await Promise.all([service.reveal(key), service.save(key, { draft: 'typed meanwhile' })]);
+
+        expect(progressOf(memory)).toMatchObject({ shown: true, draft: 'typed meanwhile' });
     });
 });
 

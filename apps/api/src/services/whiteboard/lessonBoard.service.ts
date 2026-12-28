@@ -13,7 +13,7 @@ import {
     deleteLessonBoard,
     findLessonBoard,
     replaceLessonBoard,
-    updateLessonBoard,
+    modifyLessonBoard,
     type LessonBoardChange,
     type LessonBoardKey,
     type LessonBoardRow,
@@ -118,7 +118,12 @@ export interface AnswerResult {
 export interface LessonBoardRepo {
     find(key: LessonBoardKey): Promise<LessonBoardRow | undefined>;
     replace(key: LessonBoardKey, board: NewLessonBoard): Promise<LessonBoardRow>;
-    update(key: LessonBoardKey, boardId: number, change: LessonBoardChange): Promise<LessonBoardRow | undefined>;
+    /** Works the change out from the row as it is at the write; returning nothing writes nothing. */
+    modify(
+        key: LessonBoardKey,
+        boardId: number,
+        change: (row: LessonBoardRow) => LessonBoardChange | undefined
+    ): Promise<LessonBoardRow | undefined>;
     remove(key: LessonBoardKey): Promise<void>;
 }
 
@@ -131,7 +136,7 @@ export interface LessonBoardDeps {
 
 const defaultDeps: LessonBoardDeps = {
     llm: llmClient,
-    repo: { find: findLessonBoard, replace: replaceLessonBoard, update: updateLessonBoard, remove: deleteLessonBoard },
+    repo: { find: findLessonBoard, replace: replaceLessonBoard, modify: modifyLessonBoard, remove: deleteLessonBoard },
     loadSource: loadLessonSource,
     hasModel: hasDefaultModel,
 };
@@ -331,12 +336,15 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
             const board = boardOf(row);
             const patch = parseBoardPatch(body, board.parts.map(part => part.id));
 
-            const change: LessonBoardChange = {};
-            if (patch.learnerItems) change.learnerItems = patch.learnerItems;
-            if (patch.draft !== undefined) change.progress = { ...readProgress(row.progress), draft: patch.draft };
-            if (Object.keys(change).length === 0) return { updatedAt: row.updatedAt.toISOString() };
+            if (patch.learnerItems === undefined && patch.draft === undefined) return { updatedAt: row.updatedAt.toISOString() };
 
-            const saved = await deps.repo.update(key, row.boardId, change);
+            // a draft is put into the progress as it is now: a check or "Show the answer" may have changed it since the read
+            const saved = await deps.repo.modify(key, row.boardId, current => {
+                const change: LessonBoardChange = {};
+                if (patch.learnerItems) change.learnerItems = patch.learnerItems;
+                if (patch.draft !== undefined) change.progress = { ...readProgress(current.progress), draft: patch.draft };
+                return change;
+            });
             if (!saved) throw new NotFoundError('This lesson has no unfinished board');
             return { updatedAt: saved.updatedAt.toISOString() };
         },
@@ -390,19 +398,33 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
             }
             if (abortSignal?.aborted) throw new BadRequest('The request was cancelled');
 
-            // an answer is kept with its verdict at once, and what was typed in the box is now in the list
-            const answers = [...progress.answers, { text: learnerText, verdict, reply }];
-            const saved = await deps.repo.update(key, row.boardId, { progress: { ...progress, answers, draft: '' } });
+            // an answer is kept with its verdict at once, added to the progress as it is now: the learner may have shown
+            // the answer or saved a draft while the provider was working, and neither is undone
+            const saved = await deps.repo.modify(key, row.boardId, current => {
+                const now = readProgress(current.progress);
+                const answers = [...now.answers, { text: learnerText, verdict, reply }];
+                // the box is emptied only if it still holds what was checked
+                const draft = prepareLearnerAnswer(now.draft) === learnerText ? '' : now.draft;
+                return { progress: { ...now, answers, draft } };
+            });
             if (!saved) throw new NotFoundError('This lesson has no unfinished board');
+            const after = readProgress(saved.progress);
 
-            return { verdict, reply, tries: answers.length, answer: verdict === 'right' ? revealOf(board) : null };
+            return {
+                verdict,
+                reply,
+                tries: after.answers.length,
+                answer: verdict === 'right' || after.shown ? revealOf(board) : null,
+            };
         },
 
         /** "Show the answer" (F17): never waits for the provider, and marks the board "shown". */
         async reveal(key: LessonBoardKey): Promise<{ answer: AnswerReveal }> {
             const row = await requireBoard(key);
-            const progress = readProgress(row.progress);
-            if (!progress.shown) await deps.repo.update(key, row.boardId, { progress: { ...progress, shown: true } });
+            await deps.repo.modify(key, row.boardId, current => {
+                const now = readProgress(current.progress);
+                return now.shown ? undefined : { progress: { ...now, shown: true } };
+            });
             return { answer: revealOf(boardOf(row)) };
         },
 

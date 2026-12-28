@@ -54,19 +54,33 @@ export const replaceLessonBoard = async (key: LessonBoardKey, board: NewLessonBo
         return row;
     });
 
-/** Changes one board, if it is still the one the caller read. */
-export const updateLessonBoard = async (
+/**
+ * Changes one board, if it is still the one the caller read. The change is worked out from the row as it is when the
+ * write happens, under a lock, never from a copy read before a request to the provider: a check that finishes late
+ * must not undo "Show the answer" or a draft saved while it ran. Returning nothing from `change` writes nothing.
+ */
+export const modifyLessonBoard = async (
     key: LessonBoardKey,
     boardId: number,
-    change: LessonBoardChange
-): Promise<LessonBoardRow | undefined> => {
-    const [row] = await db
-        .update(lessonBoardsTable)
-        .set({ ...change, updatedAt: new Date() })
-        .where(and(ofLesson(key), eq(lessonBoardsTable.boardId, boardId)))
-        .returning();
-    return row;
-};
+    change: (row: LessonBoardRow) => LessonBoardChange | undefined
+): Promise<LessonBoardRow | undefined> =>
+    db.transaction(async tx => {
+        const [row] = await tx
+            .select()
+            .from(lessonBoardsTable)
+            .where(and(ofLesson(key), eq(lessonBoardsTable.boardId, boardId)))
+            .limit(1)
+            .for('update');
+        if (!row) return undefined;
+        const changed = change(row);
+        if (!changed) return row;
+        const [saved] = await tx
+            .update(lessonBoardsTable)
+            .set({ ...changed, updatedAt: new Date() })
+            .where(eq(lessonBoardsTable.boardId, boardId))
+            .returning();
+        return saved;
+    });
 
 export const deleteLessonBoard = async (key: LessonBoardKey): Promise<void> => {
     await db.delete(lessonBoardsTable).where(ofLesson(key));
