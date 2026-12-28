@@ -322,7 +322,9 @@ describe.each([
 
         it('reads the hidden idea as well', () => {
             const board = fresh();
-            board.answerIdea = Array(4).fill(fixture.otherLanguageText);
+            board.question = '';
+            board.parts.forEach(p => (p.note = ''));
+            board.answerIdea = [fixture.otherLanguageText, fixture.otherLanguageText];
 
             expect(checkLanguage(board, fixture.language).join(' ')).toMatch(/language/);
         });
