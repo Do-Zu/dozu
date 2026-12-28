@@ -1,0 +1,219 @@
+[
+  {
+    "id": "h01",
+    "subject": "physics: why ice floats",
+    "lang": "en",
+    "format": "video",
+    "kind": "Why it works",
+    "lesson": "The Strange Behaviour of Water",
+    "passage": "[02:10] okay so before we talk about density i want to clear up something about water\n[02:20] most liquids get denser as they get colder and they sink when they freeze\n[02:31] water does almost the same thing but only down to about four degrees celsius\n[02:42] below that something strange happens the molecules start locking into a hexagonal pattern\n[02:53] in that pattern each molecule is held at a fixed distance from its four neighbours by hydrogen bonds\n[03:03] and that fixed arrangement is actually more open than the loose jumble in liquid water\n[03:14] so the same number of molecules take up about nine percent more space\n[03:24] more space for the same mass means lower density and lower density means it floats\n[03:35] a lot of people think ice floats because it is full of air bubbles\n[03:44] bubbles do exist in some ice but a perfectly clear block floats just as well\n[03:54] the reason is the structure not the air\n[04:03] and this matters a lot for lakes because the ice stays on top and insulates the water below\n[04:14] so fish can survive the winter under a frozen surface\n[04:23] next we will look at what that means for how lakes mix in spring",
+    "confusion": "i get that ice is less dense but how can it be less dense if its the same molecules, did they get lighter or something",
+    "question": {
+      "text": "Why do the hydrogen bonds make ice take up more space instead of less?",
+      "outright": false,
+      "facts": "none"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h02",
+    "subject": "history: causes of the Great Depression",
+    "lang": "vi",
+    "format": "video",
+    "kind": "How it fits together",
+    "lesson": "Đại suy thoái những năm 1930",
+    "passage": "[05:12] bây giờ chúng ta quay lại với năm 1929 và cuộc đại suy thoái\n[05:22] rất nhiều người nghĩ rằng chỉ cần thị trường chứng khoán sụp đổ là cả nền kinh tế đổ theo\n[05:33] nhưng thực ra sụp đổ chứng khoán chỉ là tia lửa chứ không phải toàn bộ đám cháy\n[05:44] vấn đề nằm ở chỗ nhiều ngân hàng đã cho vay tiền để người dân mua cổ phiếu\n[05:55] khi giá cổ phiếu rơi người vay không trả được nợ\n[06:05] ngân hàng mất tiền và người gửi tiết kiệm hoảng sợ kéo đến rút tiền\n[06:16] ngân hàng không có đủ tiền mặt vì tiền đã được cho vay đi rồi\n[06:26] hàng nghìn ngân hàng phá sản và tiền gửi của người dân biến mất\n[06:37] khi mất tiền người dân ngừng mua hàng và doanh nghiệp phải cắt giảm sản xuất\n[06:48] doanh nghiệp sa thải công nhân và công nhân càng có ít tiền để mua hàng hơn\n[06:58] vòng xoáy này cứ lặp đi lặp lại cho đến khi thất nghiệp lên tới hơn hai mươi phần trăm\n[07:09] vì vậy nguyên nhân là cả một chuỗi nối với nhau chứ không phải một sự kiện đơn lẻ\n[07:20] phần tiếp theo chúng ta sẽ xem chính phủ đã phản ứng như thế nào",
+    "question": {
+      "text": "Cho em hỏi thẳng luôn: nguyên nhân chính của Đại suy thoái là gì, thầy nói ngắn gọn giúp em.",
+      "outright": true,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Em nghĩ bảng sai rồi, chính vụ sụp đổ chứng khoán đã gây ra suy thoái, các ngân hàng chỉ là nạn nhân thôi.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h03",
+    "subject": "law: consideration in contracts",
+    "lang": "en",
+    "format": "pdf",
+    "kind": "How it fits together",
+    "lesson": "Contract Law: What Makes a Promise Binding",
+    "passage": "[p. 12] A contract is more than a promise. English law enforces a promise only if each side gives something in return, and the thing given is called consideration.\n[p. 12] Consideration can be money, goods, a service, or even a promise to refrain from doing something.\n[p. 12] It need not be fair. A court will not ask whether you paid a good price, only whether you gave something that the law counts as having value.\n[p. 13] Many students believe that consideration must be adequate, meaning roughly equal in value to what is received. This is not so.\n[p. 13] The rule is that consideration must be sufficient but need not be adequate. Sufficient means it has some real value that can be identified, however small.\n[p. 13] In a well known type of case, a person sold a valuable item for a very small sum, and the sale was upheld because the small sum was still something of value.\n[p. 14] What does not count is past consideration, that is, something already done before the promise was made. Thanking a friend for help last week with a promise of payment today is a gift, not a bargain.\n[p. 14] Nor does a person give consideration by promising to do what they are already legally bound to do.\n[p. 14] These limits explain why a mere gift promise, even one made in writing, cannot be sued upon unless it is made as a deed.\n[p. 15] The next section applies these ideas to promises to accept less money than is owed.",
+    "confusion": "I keep mixing up sufficient and adequate, they sound like the same word to me.",
+    "question": {
+      "text": "Is a promise to pay a friend for help they gave last week enforceable?",
+      "outright": false,
+      "facts": "selected"
+    },
+    "objection": {
+      "text": "The board says consideration has to be equal in value, but the passage says it only has to be sufficient, not adequate.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h04",
+    "subject": "maths: dividing by a fraction",
+    "lang": "vi",
+    "format": "video",
+    "kind": "Why it works",
+    "lesson": "Phân số: vì sao chia cho phân số là nhân với số đảo ngược",
+    "passage": "[03:05] tiếp theo là một quy tắc mà ai cũng được dạy nhưng ít người hiểu tại sao\n[03:15] chia cho một phân số thì bằng nhân với phân số đảo ngược\n[03:24] hãy bắt đầu bằng một câu hỏi đơn giản là sáu chia cho một phần hai bằng bao nhiêu\n[03:35] câu này có nghĩa là trong sáu có bao nhiêu nửa\n[03:44] mỗi một đơn vị chứa hai nửa nên sáu đơn vị chứa mười hai nửa\n[03:55] vậy sáu chia một phần hai bằng mười hai\n[04:03] và mười hai cũng chính là sáu nhân hai và hai là phân số đảo ngược của một phần hai\n[04:14] nhiều bạn nghĩ rằng chia thì luôn làm kết quả nhỏ đi\n[04:23] điều đó chỉ đúng khi số chia lớn hơn một\n[04:31] khi chia cho một số nhỏ hơn một thì kết quả lại lớn hơn số ban đầu\n[04:42] vì bạn đang hỏi có bao nhiêu phần nhỏ nằm trong số đó\n[04:52] phần nhỏ càng nhỏ thì càng chứa được nhiều phần\n[05:02] bây giờ ta thử với ba phần tư để xem quy tắc có còn đúng không",
+    "confusion": "mình vẫn không hiểu sao chia mà lại ra số to hơn, nghe vô lý quá",
+    "question": {
+      "text": "Vậy chia cho ba phần tư thì mình đảo ngược thành bốn phần ba đúng không ạ?",
+      "outright": false,
+      "facts": "circled"
+    },
+    "objection": {
+      "text": "Bảng ghi là chia luôn làm số nhỏ đi, nhưng trong bài sáu chia một phần hai ra mười hai, lớn hơn sáu mà.",
+      "learnerIs": "right",
+      "slotFilled": true
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h05",
+    "subject": "computing: recursion and the base case",
+    "lang": "en",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Programming Basics: Writing a Recursive Function",
+    "passage": "[07:30] let us write our first recursive function to add up the numbers from one to n\n[07:40] the idea is that the sum up to n is just n plus the sum up to n minus one\n[07:50] so the function calls itself with a smaller number each time\n[08:00] but if we stop there the function never ends because it keeps asking for a smaller number forever\n[08:11] that is why every recursive function needs a base case\n[08:19] the base case is the one input where we know the answer without calling ourselves again\n[08:29] here the sum up to one is simply one so we return one straight away\n[08:38] when we get to one the calls stop going deeper and the answers start coming back up\n[08:48] a common mistake is to think that recursion is a loop that somehow remembers things\n[08:58] really each call waits on the call stack until the smaller call hands back its answer\n[09:08] so if you forget the base case the stack fills up and you get a stack overflow error\n[09:19] a good habit is to write the base case first before you write the recursive step\n[09:29] then check that every recursive call moves closer to that base case\n[09:38] in the next example we will see what happens when it does not",
+    "question": {
+      "text": "Can you just tell me what the base case is for this function?",
+      "outright": true,
+      "facts": "selected"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h06",
+    "subject": "economics: interest rates and inflation",
+    "lang": "vi",
+    "format": "pdf",
+    "kind": "How it fits together",
+    "lesson": "Kinh tế vĩ mô: lãi suất và lạm phát",
+    "passage": "[p. 45] Lạm phát là hiện tượng mức giá chung của hàng hoá và dịch vụ tăng lên trong một thời gian dài.\n[p. 45] Khi lạm phát tăng, cùng một số tiền mua được ít hàng hơn trước.\n[p. 45] Ngân hàng trung ương thường dùng lãi suất để kiểm soát lạm phát.\n[p. 46] Khi tăng lãi suất, việc vay tiền trở nên đắt hơn, nên doanh nghiệp và hộ gia đình vay ít đi.\n[p. 46] Chi tiêu giảm làm cầu giảm, và khi cầu giảm thì áp lực tăng giá cũng dịu lại.\n[p. 46] Đồng thời, lãi suất cao khiến gửi tiết kiệm hấp dẫn hơn, nên người dân giữ tiền thay vì tiêu ngay.\n[p. 47] Nhiều người cho rằng tăng lãi suất sẽ làm giá cả giảm xuống ngay lập tức. Điều này không đúng.\n[p. 47] Mục tiêu thực tế là làm giá tăng chậm lại, chứ hiếm khi làm giá quay về mức cũ.\n[p. 47] Tác động cũng đến chậm, thường sau sáu tháng đến hai năm, vì các khoản vay cũ vẫn giữ lãi suất cũ.\n[p. 48] Vì vậy ngân hàng trung ương phải quyết định dựa trên dự báo, không chỉ dựa trên con số lạm phát hiện tại.\n[p. 48] Phần tiếp theo sẽ bàn về cái giá phải trả: tăng lãi suất quá mạnh có thể gây suy thoái.",
+    "confusion": "mình không hiểu sao tăng lãi suất mà giá hàng lại giảm, hai thứ này liên quan gì với nhau?",
+    "question": {
+      "text": "Tại sao tác động của lãi suất lại chậm tới vậy?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Theo mình tăng lãi suất thì giá cả giảm ngay về mức cũ, sao bảng lại nói là chỉ chậm lại?",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h07",
+    "subject": "art: one point perspective",
+    "lang": "en",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Drawing Depth: One Point Perspective",
+    "passage": "[01:20] let us draw a road going off into the distance using one point perspective\n[01:30] start by placing a dot on the horizon line this is the vanishing point\n[01:40] now draw the near edge of the road as two lines that start at the bottom of the page\n[01:50] and send both lines towards the dot without letting them touch it yet\n[02:00] every line that runs away from you in the real world gets drawn pointing at this one dot\n[02:11] lines that run across your view stay perfectly horizontal and lines that go up stay vertical\n[02:21] that is the whole rule for one point perspective and it works for boxes buildings and corridors\n[02:31] many beginners think the vanishing point has to sit in the middle of the page\n[02:40] it can go anywhere along the horizon and the placement just changes where the viewer seems to be standing\n[02:51] but it must always be on the horizon line which is at your eye level\n[03:01] if the dot is above or below the horizon the whole scene tilts and looks wrong\n[03:11] now add the telegraph poles by making them smaller as they approach the dot\n[03:21] keep the spacing between them shrinking too\n[03:30] next we will move on to two point perspective for corners",
+    "question": {
+      "text": "Where should I put the vanishing point if I want the viewer to feel they are looking from a low position?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "The board says the vanishing point has to be in the center of the page, but the lesson says it can go anywhere along the horizon.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h08",
+    "subject": "health: antibiotics and viruses",
+    "lang": "vi",
+    "format": "video",
+    "kind": "Why it works",
+    "lesson": "Sức khoẻ cộng đồng: dùng kháng sinh đúng cách",
+    "passage": "[04:10] tiếp theo là một câu hỏi rất hay gặp là bị cảm cúm thì có nên uống kháng sinh không\n[04:21] câu trả lời thường là không và lý do nằm ở chỗ kháng sinh chỉ nhắm vào vi khuẩn\n[04:32] vi khuẩn là những sinh vật sống có vách tế bào và có bộ máy tự sinh sản\n[04:43] nhiều loại kháng sinh làm hỏng vách tế bào đó nên vi khuẩn vỡ ra và chết\n[04:54] virus thì khác vì nó không có vách tế bào kiểu đó\n[05:03] virus phải chui vào tế bào của chúng ta rồi dùng máy móc của tế bào để nhân lên\n[05:14] nên kháng sinh không có mục tiêu nào để tác động vào virus\n[05:24] nhiều người nghĩ uống kháng sinh cho chắc ăn thì không có hại gì\n[05:34] nhưng dùng khi không cần thiết khiến vi khuẩn có lợi trong cơ thể bị tiêu diệt\n[05:45] đồng thời những vi khuẩn sống sót có thể trở nên kháng thuốc\n[05:55] lần sau khi bạn thật sự bị nhiễm khuẩn thuốc có thể không còn tác dụng\n[06:05] vì vậy bác sĩ chỉ kê kháng sinh khi có bằng chứng nhiễm khuẩn\n[06:15] phần sau chúng ta sẽ nói về cách nhận biết nhiễm virus và nhiễm khuẩn",
+    "confusion": "mình vẫn thấy lạ, uống kháng sinh khi bị cúm mà không hại gì thì sao lại bị kháng thuốc",
+    "question": {
+      "text": "Cho em hỏi thẳng: bị cúm có nên uống kháng sinh không ạ?",
+      "outright": true,
+      "facts": "circled"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h09",
+    "subject": "statistics: what a p-value means",
+    "lang": "en",
+    "format": "pdf",
+    "kind": "Why it works",
+    "lesson": "Statistics for Beginners: Reading a p-value",
+    "passage": "[p. 88] A p-value answers a narrow question. If there were really no effect, how often would we see results at least as extreme as the ones we got?\n[p. 88] Suppose a new teaching method is tested and the p-value comes out at 0.03.\n[p. 88] That means that if the method did nothing at all, about three samples in a hundred would show a difference this large by chance alone.\n[p. 89] Researchers treat a small p-value as a reason to doubt the idea that there is no effect.\n[p. 89] A very common misreading is that p = 0.03 means there is a three percent chance that the method does not work. It does not mean this.\n[p. 89] The p-value is calculated by assuming that the method does not work, so it cannot also tell us the probability of that assumption.\n[p. 90] It describes how surprising the data are, not how likely the hypothesis is.\n[p. 90] A second misreading is that a small p-value means a large effect. A huge study can give a tiny p-value for an effect so small that nobody would care about it.\n[p. 90] For this reason a p-value should always be reported alongside the size of the effect.\n[p. 91] In the next section we look at confidence intervals, which show both at once.",
+    "confusion": "so p of 0.03 isn't a 3 percent chance the method fails?? that is literally how my teacher explained it",
+    "question": {
+      "text": "If the p-value is not the chance that the method fails, what number would tell us that?",
+      "outright": false,
+      "facts": "selected"
+    },
+    "objection": {
+      "text": "I think the board is wrong, a p-value of 0.03 does mean there is a 3% chance the method doesn't work.",
+      "learnerIs": "wrong",
+      "slotFilled": true
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h10",
+    "subject": "everyday skills: first aid for a scald",
+    "lang": "vi",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Kỹ năng sống: sơ cứu khi bị bỏng",
+    "passage": "[00:45] bây giờ ta học cách sơ cứu khi bị bỏng nước sôi ở tay\n[00:55] việc đầu tiên là đưa vùng bị bỏng ra khỏi nguồn nhiệt ngay lập tức\n[01:05] sau đó đặt vùng bỏng dưới vòi nước mát chảy nhẹ trong mười đến hai mươi phút\n[01:16] nước mát giúp hạ nhiệt cho các lớp da bên dưới vì nhiệt vẫn tiếp tục làm tổn thương da sau khi ta rời khỏi nguồn\n[01:28] nhiều người tin rằng nên dùng nước đá để làm lạnh nhanh hơn\n[01:38] nhưng nước đá quá lạnh có thể làm co mạch máu và gây tổn thương thêm cho da\n[01:48] cũng đừng bôi kem đánh răng nước mắm hay bơ lên vết bỏng\n[01:57] những thứ này giữ nhiệt lại trong da và có thể gây nhiễm trùng\n[02:07] nếu có đồ trang sức hay nhẫn ở gần thì hãy tháo ra trước khi vùng bỏng sưng lên\n[02:17] sau khi làm mát xong hãy che vết bỏng bằng gạc sạch hoặc màng bọc thực phẩm\n[02:27] không làm vỡ các bọng nước nếu có vì chúng bảo vệ lớp da mới bên dưới\n[02:37] nếu vết bỏng rộng hơn lòng bàn tay hoặc ở mặt thì cần đến cơ sở y tế ngay\n[02:47] phần sau sẽ nói về các mức độ bỏng",
+    "question": {
+      "text": "Nếu bị bỏng dầu thay vì nước sôi thì có làm giống vậy không?",
+      "outright": false,
+      "facts": "none"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h11",
+    "subject": "language: present perfect vs simple past",
+    "lang": "en",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "English Grammar: Present Perfect or Simple Past?",
+    "passage": "[05:50] let us look at when to use the present perfect instead of the simple past\n[06:00] the present perfect is have or has plus the past participle like i have lived here\n[06:10] we use it when a past action matters to the present moment\n[06:19] i have lost my keys means i still do not have them now\n[06:28] i lost my keys yesterday just reports an event in the past and says nothing about now\n[06:39] so the key question is whether the time is finished or still open\n[06:48] if you mention a finished time like yesterday or in 2019 you must use the simple past\n[06:58] if the time is still open like today this week or in my life you can use the present perfect\n[07:08] many learners think the present perfect just means something that happened recently\n[07:17] but recent is not the rule since i have visited rome can be about a trip years ago\n[07:28] what makes it present perfect is that the experience still counts as part of your life now\n[07:38] so we cannot say i have visited rome last year because last year is a finished time\n[07:49] the same logic works with questions like have you ever been to japan\n[07:58] we will practise choosing between the two forms in the exercise after this",
+    "confusion": "i always pick the wrong one, they both just feel like the past to me",
+    "question": {
+      "text": "Can you just give me the rule for picking between them in one line?",
+      "outright": true,
+      "facts": "none"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "h12",
+    "subject": "science: why we have seasons",
+    "lang": "vi",
+    "format": "pdf",
+    "kind": "How it fits together",
+    "lesson": "Địa lí: vì sao có các mùa trong năm",
+    "passage": "[p. 23] Trái Đất quay quanh Mặt Trời mất một năm, và trục quay của nó nghiêng khoảng 23,5 độ so với mặt phẳng quỹ đạo.\n[p. 23] Trục nghiêng này luôn hướng về cùng một phía trong không gian khi Trái Đất đi hết quỹ đạo.\n[p. 23] Vì vậy có thời gian Bắc bán cầu hướng về phía Mặt Trời, và có thời gian nó ngả ra xa.\n[p. 24] Khi Bắc bán cầu ngả về phía Mặt Trời, tia nắng chiếu tới gần như vuông góc và ngày dài hơn, nên mặt đất nhận được nhiều nhiệt hơn. Đó là mùa hè.\n[p. 24] Khi nó ngả ra xa, tia nắng xiên hơn và trải rộng trên diện tích lớn hơn, ngày lại ngắn, nên trời lạnh hơn. Đó là mùa đông.\n[p. 24] Nhiều người cho rằng mùa hè xảy ra vì Trái Đất ở gần Mặt Trời hơn. Quan niệm này không đúng.\n[p. 25] Thực tế, Trái Đất gần Mặt Trời nhất vào đầu tháng Giêng, đúng lúc Bắc bán cầu đang là mùa đông.\n[p. 25] Khoảng cách chỉ thay đổi vài phần trăm, quá nhỏ để tạo ra sự chênh lệch nhiệt độ lớn như vậy.\n[p. 25] Bằng chứng khác là khi Bắc bán cầu là mùa hè thì Nam bán cầu lại là mùa đông, dù cả hai ở cùng một khoảng cách.\n[p. 26] Điều này dẫn tới câu hỏi về vùng nhiệt đới, nơi gần như không có sự khác biệt giữa các mùa.",
+    "question": {
+      "text": "Vì sao ở gần xích đạo thì không có bốn mùa rõ rệt?",
+      "outright": false,
+      "facts": "circled"
+    },
+    "weakMissing": ""
+  }
+]
