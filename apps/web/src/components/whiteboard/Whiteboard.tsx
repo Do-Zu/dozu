@@ -36,9 +36,12 @@ type Drawn = Exclude<LearnerItem, TextItem>;
 const nodeTypes: NodeTypes = { part: PartNode, item: ItemNode, text: TextNode, 'draft-text': DraftTextNode };
 const edgeTypes: EdgeTypes = { link: LinkEdge };
 
-const FIT = { padding: { top: 72, bottom: 96, left: 28, right: 28 }, minZoom: 0.25, maxZoom: 1.15 };
+const px = (n: number): `${number}px` => `${n}px`;
+const FIT = { padding: { top: px(72), bottom: px(96), left: px(28), right: px(28) }, minZoom: 0.25, maxZoom: 1.15 };
 /** How far from the top of the board the bar of a selected thing would be cut off, so it goes below instead. */
 const TOOLBAR_ROOM = 76;
+/** About half the width of the bar of a selected thing, to keep it inside the board. */
+const TOOLBAR_HALF = 175;
 const DEFAULT_SHAPE = { w: 140, h: 80 };
 const ERASER_RADIUS = 12;
 const PAN_STEP = 4;
@@ -99,10 +102,17 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
     const canUndo = useStore(store, (s) => s.past.length > 0);
     const canRedo = useStore(store, (s) => s.future.length > 0);
     const zoomPercent = useFlowStore((s) => Math.round(s.transform[2] * 100));
-    const toolbarBelow = useFlowStore((s) => {
+    // where the bar of the selected thing goes: above it, or below when there is no room, and kept inside the board
+    const toolbarSpot = useFlowStore((s) => {
         const n = selectedId ? s.nodeLookup.get(selectedId) : undefined;
-        return !!n && n.internals.positionAbsolute.y * s.transform[2] + s.transform[1] < TOOLBAR_ROOM;
+        if (!n) return 'top center';
+        const [tx, ty, z] = s.transform;
+        const middle = n.internals.positionAbsolute.x * z + tx + ((n.measured.width ?? 0) * z) / 2;
+        const side = middle - TOOLBAR_HALF < 8 ? 'start' : middle + TOOLBAR_HALF > s.width - 8 ? 'end' : 'center';
+        return `${n.internals.positionAbsolute.y * z + ty < TOOLBAR_ROOM ? 'bottom' : 'top'} ${side}`;
     });
+    const toolbarBelow = toolbarSpot.startsWith('bottom');
+    const toolbarAlign = toolbarSpot.split(' ')[1] as 'start' | 'center' | 'end';
 
     const wrapRef = useRef<HTMLDivElement>(null);
     const touched = useRef(false);
@@ -148,6 +158,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     filledWith,
                     size: { w: rect.w, h: rect.h },
                     toolbarBelow: selectedId === id && toolbarBelow,
+                    toolbarAlign,
                     links: board.links
                         .filter((l) => l.from === id && byId.has(l.to))
                         .map((l) => ({ label: l.label, to: l.to === board.slotPartId && !filledWith ? t('emptyBox') : byId.get(l.to)!.title })),
@@ -166,7 +177,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                 zIndex: 10,
                 ariaLabel: item.kind === 'text' ? t('yourText', { text: item.text }) : t(`itemKind.${item.kind}`),
             };
-            const data = { item, toolbarBelow: selectedId === item.id && toolbarBelow };
+            const data = { item, toolbarBelow: selectedId === item.id && toolbarBelow, toolbarAlign };
             if (item.kind === 'text') out.push({ ...common, type: 'text', data });
             else out.push({ ...common, type: 'item', data, style: { pointerEvents: 'none' } });
         }
@@ -179,11 +190,11 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                 draggable: false,
                 selectable: false,
                 focusable: false,
-                data: { color: draftText.color, toolbarBelow: false },
+                data: { color: draftText.color, toolbarBelow: false, toolbarAlign: 'center' },
             });
         }
         return out;
-    }, [board, rects, reading, order, items, selectedId, tool, filledWith, editingId, draftText, toolbarBelow, t]);
+    }, [board, rects, reading, order, items, selectedId, tool, filledWith, editingId, draftText, toolbarBelow, toolbarAlign, t]);
 
     const [nodes, setNodes] = useState<AppNode[]>(derived);
     useEffect(() => {
@@ -450,7 +461,11 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             scheduleDraft();
         }
         gesture.current = { tool: s.tool, start: p, points: [[round(p.x), round(p.y)]], last: p };
-        wrapRef.current?.setPointerCapture(e.pointerId);
+        try {
+            wrapRef.current?.setPointerCapture(e.pointerId);
+        } catch {
+            // the pointer is already gone: the gesture still ends on pointer up
+        }
     };
 
     const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -474,7 +489,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
         const g = gesture.current;
         if (!g) return;
         gesture.current = null;
-        if (wrapRef.current?.hasPointerCapture(e.pointerId)) wrapRef.current.releasePointerCapture(e.pointerId);
+        if (wrapRef.current?.hasPointerCapture?.(e.pointerId)) wrapRef.current.releasePointerCapture(e.pointerId);
         if (g.tool === 'eraser') {
             store.getState().endGesture();
             return;

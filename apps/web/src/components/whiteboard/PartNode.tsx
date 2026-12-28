@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { NodeToolbar, Position, type Node, type NodeProps } from '@xyflow/react';
+import { Handle, NodeToolbar, Position, type Node, type NodeProps } from '@xyflow/react';
 import { MessageCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -19,6 +19,7 @@ export interface PartData extends Record<string, unknown> {
     /** For a screen reader: where each link of this part goes. */
     links: { label: string; to: string }[];
     toolbarBelow: boolean;
+    toolbarAlign: 'start' | 'center' | 'end';
     size: { w: number; h: number };
 }
 
@@ -37,7 +38,7 @@ const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
     return (
         <>
             {selected && ui.tool === 'select' && (
-                <NodeToolbar isVisible position={data.toolbarBelow ? Position.Bottom : Position.Top} offset={10} className="nodrag nopan">
+                <NodeToolbar isVisible position={data.toolbarBelow ? Position.Bottom : Position.Top} align={data.toolbarAlign} offset={10} className="nodrag nopan">
                     <div className="flex items-center whitespace-nowrap rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
                         <Button
                             type="button"
@@ -52,6 +53,9 @@ const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
                     </div>
                 </NodeToolbar>
             )}
+            {/* React Flow draws a link only between nodes that have a handle; the link itself is drawn by LinkEdge */}
+            <Handle type="target" position={Position.Top} isConnectable={false} className="!pointer-events-none !opacity-0" />
+            <Handle type="source" position={Position.Bottom} isConnectable={false} className="!pointer-events-none !opacity-0" />
             <div
                 style={{ width: data.size.w, minHeight: data.size.h }}
                 className={cn(

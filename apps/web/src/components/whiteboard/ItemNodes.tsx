@@ -16,12 +16,14 @@ import { ITEM_COLORS, type ItemColor, type LearnerItem, type TextItem } from './
 export interface ItemData extends Record<string, unknown> {
     item: LearnerItem;
     toolbarBelow: boolean;
+    toolbarAlign: 'start' | 'center' | 'end';
 }
 
 /** A text being typed that has no item yet: it is added when the learner is done. */
 export interface DraftTextData extends Record<string, unknown> {
     color: ItemColor;
     toolbarBelow: boolean;
+    toolbarAlign: 'start' | 'center' | 'end';
 }
 
 export type ItemNodeType = Node<ItemData, 'item'>;
@@ -74,11 +76,11 @@ export const ItemShape = ({ item, glow = false, hit = false }: { item: Exclude<L
 };
 
 /** The bar with the colours and the bin, beside an own item. */
-const OwnToolbar = ({ item, below }: { item: LearnerItem; below: boolean }) => {
+const OwnToolbar = ({ item, below, align }: { item: LearnerItem; below: boolean; align: 'start' | 'center' | 'end' }) => {
     const t = useTranslations('whiteboard');
     const ui = useBoardUi();
     return (
-        <NodeToolbar isVisible position={below ? Position.Bottom : Position.Top} offset={10} className="nodrag nopan">
+        <NodeToolbar isVisible position={below ? Position.Bottom : Position.Top} align={align} offset={10} className="nodrag nopan">
             <div className="flex items-center whitespace-nowrap rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
                 <span className="pl-2.5 pr-1.5 text-sm-compact text-muted-foreground">{t('yours')}</span>
                 {ITEM_COLORS.map((c) => (
@@ -119,7 +121,7 @@ export const ItemNode = memo(({ data, selected }: NodeProps<ItemNodeType>) => {
     const b = itemBounds(item);
     return (
         <>
-            {selected && ui.tool === 'select' && <OwnToolbar item={item} below={data.toolbarBelow} />}
+            {selected && ui.tool === 'select' && <OwnToolbar item={item} below={data.toolbarBelow} align={data.toolbarAlign} />}
             <svg
                 aria-hidden
                 width={Math.max(1, b.w)}
@@ -214,7 +216,7 @@ export const TextNode = memo(({ data, selected }: NodeProps<TextNodeType>) => {
     if (ui.editingId === item.id) return <TextEditor initial={item.text} color={item.color} onDone={(text) => ui.commitText(item.id, text)} />;
     return (
         <>
-            {selected && ui.tool === 'select' && <OwnToolbar item={item} below={data.toolbarBelow} />}
+            {selected && ui.tool === 'select' && <OwnToolbar item={item} below={data.toolbarBelow} align={data.toolbarAlign} />}
             <div
                 aria-label={t('yourText', { text: item.text })}
                 onDoubleClick={() => ui.tool === 'select' && ui.beginEdit(item.id)}
