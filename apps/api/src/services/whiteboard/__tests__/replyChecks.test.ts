@@ -1,6 +1,16 @@
 /* eslint-disable no-undef */
 import type { LessonUnit } from '@/services/chat/lessonSource';
-import { checkExplanation, checkObjection, countSentences, countWords, replyProblems } from '../replyChecks';
+import {
+    LEARNER_ANSWER_MAX,
+    checkAnswerCheck,
+    checkExplanation,
+    checkObjection,
+    countSentences,
+    countWords,
+    prepareLearnerAnswer,
+    replyProblems,
+    stripMarks,
+} from '../replyChecks';
 
 describe('the limits of a reply: two sentences, 35 words', () => {
     it('counts sentences by their end, not by every dot', () => {
@@ -36,6 +46,71 @@ describe('the limits of a reply: two sentences, 35 words', () => {
     it('refuses a third sentence and an empty reply', () => {
         expect(replyProblems('One. Two. Three.').join(' ')).toMatch(/3 sentences/);
         expect(replyProblems('   ').join(' ')).toMatch(/empty/);
+    });
+});
+
+describe('marks in a reply', () => {
+    it('are not text: places, pages, parts and general knowledge are taken out', () => {
+        expect(stripMarks('Look at [12:24] and [p. 4]. [#slot] [general] Water boils lower.')).toBe('Look at and . Water boils lower.');
+        expect(stripMarks('Nothing to take out [not a mark].')).toBe('Nothing to take out [not a mark].');
+    });
+
+    it('do not count as words or sentences, "p." included', () => {
+        expect(replyProblems('The key goes to the server [p. 4]. What does the server do with it? [#slot]')).toEqual([]);
+        const words = Array.from({ length: 35 }, (_, i) => `word${i}`).join(' ');
+        expect(replyProblems(`${words} [12:24] [#slot] [general]`)).toEqual([]);
+    });
+});
+
+describe('the words a learner types', () => {
+    it('are tidied and cut at the limit, never more than about 200 characters', () => {
+        expect(prepareLearnerAnswer('  the   key \n goes   to the server  ')).toBe('the key goes to the server');
+        expect(prepareLearnerAnswer('x'.repeat(500))).toHaveLength(LEARNER_ANSWER_MAX);
+        expect(LEARNER_ANSWER_MAX).toBe(200);
+        expect(prepareLearnerAnswer('')).toBe('');
+    });
+
+    it('are not cut in the middle of a letter with an accent', () => {
+        const cut = prepareLearnerAnswer('ế'.repeat(300));
+
+        expect([...cut]).toHaveLength(LEARNER_ANSWER_MAX);
+    });
+});
+
+describe('checking an answer check', () => {
+    const context = { answerTitle: 'Khi nước triều rút', learnerText: 'khi nuoc len' };
+    const check = (verdict: 'right' | 'partly' | 'not_yet', reply: string) => ({ verdict, reply });
+
+    it('accepts a reply within the limits that does not state the answer', () => {
+        expect(checkAnswerCheck(check('not_yet', 'Xem lại [06:31]: thuyền địch bị nhử vào lúc nào so với cọc?'), context)).toEqual([]);
+        expect(checkAnswerCheck(check('partly', 'Đúng là phải chờ nước. Lúc nước đang lên hay xuống thì cọc nổi lên?'), context)).toEqual([]);
+    });
+
+    it('lets a right verdict say the answer, because the learner has it', () => {
+        expect(checkAnswerCheck(check('right', 'Đúng, ông đánh khi nước triều rút.'), { ...context, learnerText: 'triều rút' })).toEqual([]);
+    });
+
+    it('refuses a not_yet reply that states the answer, whatever the case and punctuation', () => {
+        const problems = checkAnswerCheck(check('not_yet', 'Chưa: ông đánh KHI NƯỚC TRIỀU RÚT!'), context);
+
+        expect(problems.join(' ')).toMatch(/states the answer/);
+    });
+
+    it('does not count a not_yet reply that only repeats what the learner wrote', () => {
+        const learner = { answerTitle: 'launches executors', learnerText: 'it launches executors maybe?' };
+
+        expect(checkAnswerCheck(check('not_yet', 'You wrote that it launches executors; which part does that line speak of?'), learner)).toEqual([]);
+    });
+
+    it('wants nothing typed to be not_yet', () => {
+        expect(checkAnswerCheck(check('right', 'Good.'), { ...context, learnerText: '   ' }).join(' ')).toMatch(/nothing/);
+        expect(checkAnswerCheck(check('partly', 'Good.'), { ...context, learnerText: '' }).join(' ')).toMatch(/nothing/);
+        expect(checkAnswerCheck(check('not_yet', 'Look at [06:31].'), { ...context, learnerText: '' })).toEqual([]);
+    });
+
+    it('holds the reply to its limits', () => {
+        expect(checkAnswerCheck(check('partly', 'One. Two. Three.'), context).join(' ')).toMatch(/sentences/);
+        expect(checkAnswerCheck(check('not_yet', ''), context).join(' ')).toMatch(/empty/);
     });
 });
 

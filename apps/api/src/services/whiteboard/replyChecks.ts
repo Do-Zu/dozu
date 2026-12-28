@@ -1,6 +1,6 @@
-import type { WhiteboardExplanation, WhiteboardObjection } from '@/ai/schemas';
+import type { WhiteboardAnswerCheck, WhiteboardExplanation, WhiteboardObjection } from '@/ai/schemas';
 import type { LessonSource } from '@/services/chat/lessonSource';
-import { findQuote } from './boardChecks';
+import { findQuote, normalizeWords } from './boardChecks';
 
 /**
  * Checks of the replies that are not a board: the limits of every reply (docs/lesson-whiteboard.md, "Answering
@@ -21,14 +21,47 @@ export function countSentences(text: string): number {
 
 export const countWords = (text: string): number => text.split(/\s+/).filter(word => /[\p{L}\p{N}]/u.test(word)).length;
 
-/** A reply is at most two sentences and 35 words. Marks are not part of the text it is given. */
-export function replyProblems(reply: string): string[] {
-    if (!reply.trim()) return ['The reply is empty.'];
+/** The marks of an answer: a place `[12:24]` or `[p. 4]`, a part `[#id]`, general knowledge `[general]`. Not text. */
+const MARK = /\[(?:(?:\d{1,2}:)?\d{1,2}:\d{2}|p{1,2}\.?\s*\d{1,5}|#[^\]\s]*|general)\]/gi;
+
+export const stripMarks = (text: string): string => text.replace(MARK, ' ').replace(/\s+/g, ' ').trim();
+
+/** A reply is at most two sentences and 35 words. Marks do not count. */
+export function replyProblems(text: string): string[] {
+    const reply = stripMarks(text);
+    if (!reply) return ['The reply is empty.'];
     const problems: string[] = [];
     const sentences = countSentences(reply);
     const words = countWords(reply);
     if (sentences > MAX_REPLY_SENTENCES) problems.push(`The reply has ${sentences} sentences. It may have at most ${MAX_REPLY_SENTENCES}.`);
     if (words > MAX_REPLY_WORDS) problems.push(`The reply has ${words} words. It may have at most ${MAX_REPLY_WORDS}.`);
+    return problems;
+}
+
+/** What a learner may type into the empty box: about 200 characters. */
+export const LEARNER_ANSWER_MAX = 200;
+
+/** The words the learner typed, tidied and cut at the limit (by letters, never in the middle of one). */
+export const prepareLearnerAnswer = (text: string): string => Array.from(text.replace(/\s+/g, ' ').trim()).slice(0, LEARNER_ANSWER_MAX).join('');
+
+/**
+ * The check of one typed answer. A reply that says "not yet" must not state the answer, unless the learner wrote those
+ * words themselves; an answer with nothing in it is never right. Whether a reply gives the answer away in other words
+ * is for a reader to judge: no check can.
+ */
+export function checkAnswerCheck(check: WhiteboardAnswerCheck, context: { answerTitle: string; learnerText: string }): string[] {
+    const problems = replyProblems(check.reply);
+    const hasText = /[\p{L}\p{N}]/u.test(context.learnerText);
+
+    if (!hasText && check.verdict !== 'not_yet') {
+        problems.push('The learner wrote nothing, so the verdict is not_yet. Point at a part or a line of the lesson.');
+    }
+
+    const answer = normalizeWords(context.answerTitle);
+    const reply = ` ${normalizeWords(stripMarks(check.reply))} `;
+    if (check.verdict === 'not_yet' && answer && reply.includes(` ${answer} `) && !` ${normalizeWords(context.learnerText)} `.includes(` ${answer} `)) {
+        problems.push('The reply states the answer. Point at a part or a line instead, and do not use the words of the answer.');
+    }
     return problems;
 }
 

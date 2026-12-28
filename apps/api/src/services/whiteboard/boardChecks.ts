@@ -37,7 +37,7 @@ export function normalizeForQuote(text: string): string {
 }
 
 /** Words separated by single spaces, for finding a phrase between word boundaries. */
-function normalizeWords(text: string): string {
+export function normalizeWords(text: string): string {
     return text
         .normalize('NFC')
         .toLowerCase()
