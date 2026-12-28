@@ -608,7 +608,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                             </p>
                         </Panel>
                     )}
-                    <Panel position="bottom-left" className="!pointer-events-none">
+                    {/* one row across the bottom; on a narrow board the zoom panel drops under the tools instead of covering them */}
+                    <Panel position="bottom-left" className="!pointer-events-none !right-0 flex flex-wrap items-end justify-between gap-2">
                         <ToolPalette
                             tool={tool}
                             color={color}
@@ -620,8 +621,6 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                             onUndo={undo}
                             onRedo={redo}
                         />
-                    </Panel>
-                    <Panel position="bottom-right" className="!pointer-events-none">
                         <ZoomPanel percent={zoomPercent} onIn={() => zoom(1)} onOut={() => zoom(-1)} onFit={fit} />
                     </Panel>
                 </ReactFlow>
