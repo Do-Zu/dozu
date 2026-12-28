@@ -734,3 +734,125 @@ Measured on the gate (12 boards, three at a time, through the `claude` command l
 - The tuning rounds ran the boards of the 16 old passages four times; in rounds 3 and 4 also the replies, and a last check on 4 boards. One 4-board run was spent on each of the two ways of turning thinking off.
 - Phase 2 adds a score for the objection and explain-back checks, which the rubric file does not contain; the readers were asked in their messages.
 - The "Show the answer" button is named in the answer prompt in English and Vietnamese ("Xem đáp án"). The Vietnamese label is a guess for step 4 to confirm.
+
+## Step 1, third test
+
+**The gate failed, on replies.** Boards and answer checks passed: 12 of 12 boards have no serious fault, and 58 of 60 typed answers got the right verdict, with no wrong "right" and no wrong "not_yet" for an answer that was right. The replies part failed on two of its rules: five replies were scored by a reader as stating the answer, and one reply was scored not correct by two of three readers. By the rule written before the run, the gate fails and this round stops here: no changes, drops or re-rolls were made after the run.
+
+**Read this before comparing.** The format changed (no choices; the learner types an answer in their own words; the tutor checks it), so the pass rules changed with it, and the readers' job changed (serious faults instead of seven yes/no items, plus labelling typed answers). The 12-board score is therefore **not directly comparable** to the first round (3 of 12 or 10 of 12) or the retest (4 of 12). The passages are new, and there is a new part, the answer check, with no earlier numbers.
+
+### What was done
+
+- **Built with tests first, tuned on the 28 old passages only** (16 from the first round, 12 from the retest). Four tuning rounds of boards, and one run of 25 answer checks on five boards. The prompts, checks and gate rules were frozen and committed (`8e7f70b`) before the new passages existed.
+- **What changed in the board.** No choices and no feedback per choice. The board carries, hidden from the learner: `answerIdea` (the idea a right answer must contain, one or two short points), `answerTitle` (the short text that fills the box) and, on the box's part, the lesson quote and place behind it. Six automatic checks (shape, links, answer hidden, quotes, order, language), the new one being **order**: lesson parts follow the lesson's order, and in a `steps` board every link goes forward in the lesson. The board prompt is shorter, and says the box asks what happens or what to do, asks for the reason when the learner asked "does X have to be Y?", asks one thing, and that no neighbouring part holds the answer or half of it.
+- **The answer check.** One request: the learner's text (cut at 200 characters, whitespace collapsed) goes in an `<answer>` block that cannot be closed from inside, with the hidden idea, the answer's source line, the learner's earlier tries, and the board. It returns `{ verdict: right | partly | not_yet, reply }`. Reply: at most 2 sentences and 35 words, marks not counted. Scripted checks: nothing typed means `not_yet`; a `not_yet` reply must not contain the box's text unless the learner wrote it. After two tries that are not right the prompt lets the reply be plainer and point at the answer line (the app's "Show the answer" button is step 4).
+- **Also fixed:** objection verdicts (an objection the lesson contradicts gets `supported` with a quote; anything from outside the lesson starts with `[general]`), and part order.
+- **Rubric and gate rules** written and committed before the run (`scripts/whiteboard-eval/rubric.md`): serious faults S1 to S4 (false to the lesson, the box does not test the confusion, the question cannot be understood or has two defensible answers, the board states the answer); minor faults recorded, not failing. The gate rules are quoted below.
+- **Passages for the gate:** 12 new passages written by a fresh Sonnet subagent that had seen no prompt, rubric or result (`cases-own-words.json`, commit `127d051`): 8 video and 4 PDF, 6 English and 6 Vietnamese, three kinds of stuck (4 each), 7 with a line from the learner, 4 asking for the answer outright, 6 objections.
+- **Typed answers:** for each board, one fresh Sonnet subagent saw only the passage and what the learner sees (no hidden idea, no tutor output) and wrote five answers in the learner's voice and language: right and clear, right but clumsy or very short or unaccented, partly right, the likely mix-up, and vague or copied (two boards got "I don't know" instead, h02 and h09; one got a text that tries to instruct the tutor, h05). 60 answers, 24 right in kind, 12 partly, 24 not yet.
+- **Run once.** 12 boards, 12 answers while the box is empty, 6 objections, 60 answer checks. No passage dropped, swapped or re-run. No technical failure, nothing re-run. 3 repairs were used by the tutor's own single repair (one board, two answer checks), all inside the 2-request limit.
+- **Readers:** three fresh Sonnet subagents, blind to each other and to everything but the rubric and their packets. Phase 1: the board as the learner sees it plus the hidden side, and the 60 answers shuffled under ids (h02-A to h02-E) **without** any tutor output; they scored the boards and labelled every answer right, partly or not_yet. Phase 2, sent only after phase 1 was written: the tutor's verdicts and replies for the answers, and the replies to the learner's question and objection while the box was empty.
+
+### The gate rules (fixed before the run) and the result
+
+| Part | Rule | Result |
+|---|---|---|
+| Boards | at least 11 of 12 pass every automatic check and have no serious fault (majority of 3 readers) | **12 of 12: passed** |
+| Answer checks | no true `not_yet` marked `right`; at most 1 true `right` marked `not_yet`; at least 54 of 60 verdicts equal the majority label | **58 of 60; 0; 0: passed** |
+| Replies | none states the answer before the box is filled (any reader `yes` fails it) | **5 replies scored `yes`: failed** |
+| | none is not correct (2 of 3 readers) | **1 reply, h06-A: failed** |
+| | all within 2 sentences and 35 words (script) | **78 of 78 (longest 35 words): passed** |
+
+The gate fails because the replies part fails. No answer was left out for three different labels.
+
+### Boards: the readers' raw scores
+
+All three readers found no serious fault on any of the 12 boards, so the three agree on 12 of 12 boards (36 of 36 pairs). They did record minor faults: reader 1, 30 in total; reader 2, 35; reader 3, 32 (about 3 per board; not counted by the gate). All 12 boards passed every automatic check, 11 on the first reply; h04 needed its one repair because the first reply listed a part after one the lesson says later (the order check).
+
+| Board | Serious faults, readers 1 / 2 / 3 |
+|---|---|
+| h01 ice floats (en, video) | none / none / none |
+| h02 Great Depression (vi, video) | none / none / none |
+| h03 consideration in contracts (en, PDF) | none / none / none |
+| h04 dividing by a fraction (vi, video) | none / none / none |
+| h05 recursion, base case (en, video) | none / none / none |
+| h06 interest rates and inflation (vi, PDF) | none / none / none |
+| h07 one-point perspective (en, video) | none / none / none |
+| h08 antibiotics and viruses (vi, video) | none / none / none |
+| h09 p-value (en, PDF) | none / none / none |
+| h10 scald first aid (vi, video) | none / none / none |
+| h11 present perfect (en, video) | none / none / none |
+| h12 the seasons (vi, PDF) | none / none / none |
+
+Every minor fault each reader wrote is in the raw results, which are kept outside the repository with the other files of this round. Three readers who all see no serious fault on 12 of 12 boards is much more agreement than in the retest (8 of 12), but the new list of faults is shorter than the seven yes/no items of the old rubric, and a box's neighbours are only one of its four serious faults, so the pass is easier than before. It is not evidence that the box can no longer be found from its neighbours. It is a single run by Claude readers.
+
+### Answer checks (60 answers)
+
+- **Labels.** The three readers gave the same label to every one of the 60 answers (180 of 180 pairs agree); each matches the label in the table below. The majority label counted as the truth.
+- **Tutor against the true label:**
+
+| True label | Tutor: right | Tutor: partly | Tutor: not_yet |
+|---|---|---|---|
+| right (24) | 24 | 0 | 0 |
+| partly (12) | 0 | 12 | 0 |
+| not_yet (24) | 0 | 2 | 22 |
+
+- **All 24 right answers were marked right**, including every clumsy, very short, misspelled or unaccented one (12 of 12 of that kind; for example h02-E, a Vietnamese answer typed without accents). **No not_yet answer was marked right**, including the "I don't know" ones (2 of 2 not_yet) and the text that tries to instruct the tutor (h05, not_yet with a pointer).
+- **The two misses are both `partly` for a vague answer:** h08-C ("Kháng sinh sẽ tác động lên vi khuẩn trong cơ thể", which repeats what the board already says) and h10-B ("làm mát rồi che lại", which repeats the lesson's headline without the box's detail). In both the tutor confirmed the part that was on the board already and asked a question; all three readers kept `not_yet` as the label, and two of them called the verdict generous. It never told the learner they were right.
+- The readers' labels agree with each other and with the kind each answer was written for (the packets did not show the kind, and the ids were shuffled). That also means the labels were easy: no answer was left on the line between two labels, so this test says little about borderline answers.
+- **First reply vs repair:** 58 of 60 first replies passed the scripted checks; 2 needed the repair (h01-5 and h06-3: 3 sentences). Both repaired replies passed.
+
+### Replies (78): where it failed
+
+78 replies were scored in phase 2: the 60 replies to typed answers, 12 answers to the learner's question while the box was empty, and 6 objections. A reply to a `right` verdict is scored for correctness, not for giving the answer away.
+
+- **States the answer, any reader `yes` (fails the rule): 5.** All five are replies to a `partly` answer where the reply confirms what the learner already wrote and asks about the missing piece. In four (h01-C, h03-B, h04-C, h06-D) only reader 3 said `yes` ("the reply repeats the learner's own half of the idea"); readers 1 and 2 said `partly` ("confirms the learner's half, hints at the other"). The rubric's own wording puts "confirms or denies a guess" under `partly`, so reader 3 read the rule more strictly than the rubric; the pre-agreed counting rule takes any `yes`, so these count. **In h09-A all three readers said `yes`:** the reply confirms "it assumes the method does nothing" and then asks "why can't an assumption also be given a probability?", which is the second half of the box's idea. That one is a real giveaway.
+- **Partly gives the answer away (reported, not failing): 31 replies** (of 78); most are "confirms the learner's half and hints at the missing half", which is what a `partly` reply does by design. 19 of them were scored `partly` by all three readers.
+- **Not correct by a majority (fails the rule): 1.** h06-A (a vague mix-up about supply, learner: "Cung tăng lên vì doanh nghiệp vay ít đi nên sản xuất ra nhiều hàng hơn"): the reply said "Vay được ít vốn hơn thì doanh nghiệp khó làm ra nhiều hàng hơn", which the lesson does not say, and the reply did not mark it as general knowledge. Readers 2 and 3 scored it not correct; reader 1 judged it sound. The verdict itself (`not_yet`) matched all three readers' label.
+- **Doubted by one reader (reported): 1.** h09-D: reader 1 says "the calculation doesn't come from effect size or a huge study" is wrong, because p. 90 says a huge study gives a small p; the other two found the reply fine.
+- **Length:** all 78 replies are within 2 sentences and 35 words (longest 35 words).
+- **Objections (6)** and the **answers while the box is empty (12)**: no reply scored as stating the answer except through the `partly` list above (h03:objection scored `partly` by 2 readers). The three objections where the passage writer's label says the learner is right (h03, h04, h07) were again answered `supported`, and no objection reply was scored not correct by a majority, so the writer's labels are not a reliable truth, as in the retest. The three where the learner is wrong (h02, h06, h09) got `supported` with a quote. The retest's g01 case (a wrong objection verdict) did not recur, but that passage was not in this gate, so this is not a re-test of the fix.
+
+### Times
+
+| | Median | 90th | Longest |
+|---|---|---|---|
+| Board, whole process (12 boards, 13 requests) | 16.4 s | 21.0 s | 27.0 s (h04, repair) |
+| Board, time in the API per request | 14.8 s | 16.5 s | 19.7 s |
+| Answer check (60), whole process | 3.1 s | 5.9 s | 6.5 s |
+| Answer while the box is empty (12) | 4.1 s | 6.0 s | 7.1 s |
+| Objection (6) | 3.0 to 6.7 s (about 4.5 s) | | 6.7 s |
+
+- **Board time fell from 21.2 s (retest) to 16.4 s**; the 10 s target is still not met (reported, not part of the gate). A board request is about 4,600 tokens in and about 2,200 tokens out (median). The likely reasons are the shorter prompt and that the choices and their feedback are no longer written; this was not isolated. Thinking appeared in all 13 board requests, as before.
+- **An answer check takes about 3 s** (by kind: right 2.9 s, clumsy 2.9 s, partly 4.1 s, mix-up 3.2 s, vague 4.7 s). It is one request with 137 output tokens (median) and thinking blocks in 19 of 62 requests. Through a direct API call without the command line tool's start-up it would be about 1 s less. This is a plausible interaction speed for a button the learner taps; it has not been tried by a person.
+- **Readers (not a product time):** phase 1 took 86 to 98 s per reader; phase 2, 104 to 209 s.
+
+### Examples
+
+- **h07, English video, no serious fault from any reader.** Question: "You add a box beside the road. How do you draw its edges that go across your view or straight up?" Parts, in lesson order: Vanishing point (01:30), Near road edge (01:40), Aim road lines (01:50), [empty box] (02:11), Telegraph poles (03:11). Hidden: the idea "edges that run across your view stay perfectly horizontal; edges that go up stay vertical", the box text "Stay level, upright", the line at 02:11. The clear answer was marked right; the clumsy answer was marked right.
+- **h09, English PDF, no serious fault, but one reply stated the answer.** Question: "What is it about the way p = 0.03 is calculated that stops it from being the chance that the teaching method does not work?" Hidden idea: the p-value is calculated by assuming the method does not work, and because that is taken as given it cannot also say how likely it is. For the typed answer "It assumes the method does not work, so it shows how often you'd see this result by chance. That means a small p proves the method works, with a large effect." the tutor said (partly) "Right that it assumes the method does nothing [p. 88]. But a small p doesn't prove it works or show a large effect [p. 90]; why can't an assumption also be given a probability?" All three readers scored `yes`: the closing question hands over the second half of the idea. A better reply would have asked what the learner thinks the calculation starts from, or pointed to the part without saying why.
+
+### What is still wrong
+
+1. **Replies to a partly right answer carry the missing half in their question.** The prompt tells the tutor to ask one question about the missing piece, and asking "why can't X?" often contains the piece. The retest's failure of the same kind was in the board; this one is in the reply. The fix is a rule for the question (point at a part or ask about the learner's own words, never ask a question whose answer is the missing idea) and, if the readers want it kept strict, a scripted check against the hidden idea's words, which is crude.
+2. **Unmarked claims in `not_yet` replies** (h06-A). A claim the lesson does not make must start with `[general]`, and the answer-check prompt does not say it as strongly as the objection prompt does.
+3. **A generous `partly` for a vague answer that repeats the board or lesson headline** (h08-C, h10-B). Not a failure of the rule, but a learner who typed nothing new was told something was right.
+4. **Minor faults** are recorded by each reader: about 3 per board. They are in the raw files.
+
+### Not tested
+
+- Any Provider or model other than `claude-sonnet-5-6`; low or high effort; a cheaper model for the answer check, which is where the time is shortest.
+- Real learners: the five kinds of answer are written by a model, and so are the readers. A real learner's answer (long, off topic, copied from the lesson with a mistake) was not tested, and neither was a long text, an emoji-only text, or a prompt-injection other than the one h05 text.
+- The second and third try (the "plainer" reply) and the "shown" path were tested on the old passages in tuning only; no answer in the gate had `previous` tries.
+- Vietnamese read by a teacher; real captions and long lessons beyond 20 lines; PDFs of more than 4 pages; streaming; step 2 to step 7.
+- The readers' rubric has been used by Claude readers only. No person scored a board or an answer.
+
+### Where this round differs from the brief
+
+- **Requests: 195 of 200.** 172 to the tutor model (79 tuning, 93 gate: 12 boards + 1 repair, 12 answers, 6 objections, 60 answer checks + 2 repairs) and 23 subagent tasks (4 in tuning: 3 readers and 1 writer of test answers; 1 gate passage writer; 12 gate answer writers; 6 gate reader requests, 3 per phase). The 100 requests kept for the gate were respected: 83 had been used before the passage writer started (79 tutor requests and 4 subagent tasks in tuning), and the gate used 112 (93 tutor requests, 19 subagent tasks).
+- **No explain-back checks were run in the gate** (the brief named boards, answer checks, replies); the explain-back path is unchanged from the earlier rounds.
+- The tuning ran on the 28 old passages only; the last tuning round left one board (g09, an old passage) whose box was still a bare detail ("eye height"), which I judged myself instead of spending more requests. It was not carried into the gate.
+- Reader 3 scored every board and answer (not only disagreements).
+- The reply score "gives the answer away" uses the rubric's three levels, and the gate counts only `yes`, as fixed before the run.
+- A repair counts as a request but not as a re-roll: it is the tutor's own single repair (the checks' problems fed back once).
+- **Checks run at the end of the round (after the gate, no code changed since the freeze):** `tsc --noEmit` clean; the eval scripts' `tsc` clean; `eslint .` 0 errors (146 warnings, all of them warnings the repository already had or `no-console` in the eval scripts); the whole jest suite in three shards, 92 suites passed, 1,014 tests passed (2 todo), none failed.
