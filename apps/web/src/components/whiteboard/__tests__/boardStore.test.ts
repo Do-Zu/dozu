@@ -230,6 +230,14 @@ describe('undo and redo', () => {
         expect(s.getState().selectedId).toBeNull();
     });
 
+    it('keeps a selected tutor part selected through undo', () => {
+        const s = make();
+        s.getState().select('driver');
+        s.getState().moveTo('driver', { x: 5, y: 5 });
+        s.getState().undo();
+        expect(s.getState().selectedId).toBe('driver');
+    });
+
     it('does not put selection, tool or colour into history', () => {
         const s = make();
         s.getState().setTool('rect');

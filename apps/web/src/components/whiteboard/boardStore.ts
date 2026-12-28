@@ -106,6 +106,10 @@ const readSaved = (raw: unknown): Snapshot => {
     return { items, moved };
 };
 
+/** A selected part stays selected; a selected item that the step takes away does not. */
+const keepSelection = (before: LearnerItem[], after: LearnerItem[], id: string | null): string | null =>
+    id !== null && before.some((i) => i.id === id) && !after.some((i) => i.id === id) ? null : id;
+
 const defaultId = (): string =>
     typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
@@ -219,7 +223,7 @@ export const createBoardStore = (options: Options = {}): BoardStore => {
                     past: cur.past.slice(0, -1),
                     future: [...cur.future, snap()],
                     full: prev.items.length >= MAX_ITEMS,
-                    selectedId: prev.items.some((i) => i.id === cur.selectedId) ? cur.selectedId : null,
+                    selectedId: keepSelection(cur.items, prev.items, cur.selectedId),
                 });
                 return true;
             },
@@ -234,7 +238,7 @@ export const createBoardStore = (options: Options = {}): BoardStore => {
                     past: [...cur.past, snap()].slice(-HISTORY_LIMIT),
                     future: cur.future.slice(0, -1),
                     full: next.items.length >= MAX_ITEMS,
-                    selectedId: next.items.some((i) => i.id === cur.selectedId) ? cur.selectedId : null,
+                    selectedId: keepSelection(cur.items, next.items, cur.selectedId),
                 });
                 return true;
             },
