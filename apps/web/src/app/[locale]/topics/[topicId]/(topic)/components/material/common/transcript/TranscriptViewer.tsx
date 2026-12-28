@@ -223,7 +223,9 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
                             aria-current={index === follow.currentIndex || undefined}
                             className={cn(
                                 'cursor-pointer rounded-lg px-3 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current]:bg-primary/15',
-                                isMarked && 'bg-info-soft text-info-soft-foreground hover:bg-info-soft',
+                                // the line the video is on keeps its own colour outside the passage; inside it, the passage's colour wins and a ring shows the line
+                                isMarked &&
+                                    'bg-info-soft text-info-soft-foreground hover:bg-info-soft aria-[current]:bg-info-soft aria-[current]:ring-1 aria-[current]:ring-inset aria-[current]:ring-info-soft-foreground/40',
                             )}
                             role="button"
                             tabIndex={0}

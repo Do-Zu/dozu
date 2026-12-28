@@ -150,7 +150,8 @@ export default function BoardScreen() {
                     >
                         {t('back')}
                     </Button>
-                ) : offerAnswer ? (
+                ) : offerAnswer || state.checkError ? (
+                    // the button is already beside the reply, or in the notice of a failed check
                     <span />
                 ) : (
                     <Button
