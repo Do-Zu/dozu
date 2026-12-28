@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useLessonBoard } from '../../context/LessonBoardContext';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
-import { storedVideoLabel } from '../../utils/boardPassage.utils';
+import { pdfPages, storedVideoLabel } from '../../utils/boardPassage.utils';
 import BoardScreen from './BoardScreen';
 import ChatFallback from './ChatFallback';
 import ChooseScreen from './ChooseScreen';
@@ -39,7 +39,9 @@ export default function LessonBoardPanel() {
     const label =
         phase === 'board' && passage
             ? passage.kind === 'pdf'
-                ? t('pageLabel', { page: passage.page })
+                ? pdfPages(passage).to > passage.page
+                    ? t('pagesLabel', pdfPages(passage))
+                    : t('pageLabel', { page: passage.page })
                 : storedVideoLabel(transcript.current, passage)
             : phase === 'exists'
               ? ''

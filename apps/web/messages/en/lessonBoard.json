@@ -3,6 +3,7 @@
         "stuckHere": "I'm stuck here",
         "stuckOnThis": "I'm stuck on this",
         "pageLabel": "page {page}",
+        "pagesLabel": "pages {from} to {to}",
         "panelLabel": "Whiteboard for this part of the lesson",
         "close": "Close the board",
         "hideLesson": "Hide the lesson",

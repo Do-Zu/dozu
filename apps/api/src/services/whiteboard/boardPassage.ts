@@ -10,8 +10,18 @@ import type { LessonSource, LessonUnit } from '@/services/chat/lessonSource';
 
 /** F4: a passage is at most 1,000 words. A longer one is refused, never cut. */
 export const MAX_PASSAGE_WORDS = 1000;
+/** A selection can run over a few pages, not a whole book. */
+const MAX_CONTINUED_PAGES = 5;
 
-export type BoardPassage = { kind: 'video'; start: number; end: number } | { kind: 'pdf'; page: number; text?: string };
+/** The part of a selection that runs onto a later page, with that page: its words are quoted there. */
+export interface ContinuedSelection {
+    page: number;
+    text: string;
+}
+
+export type BoardPassage =
+    | { kind: 'video'; start: number; end: number }
+    | { kind: 'pdf'; page: number; text?: string; continued?: ContinuedSelection[] };
 
 export const BOARD_KINDS = ['term', 'fits', 'why', 'use', 'auto'] as const;
 export type BoardKind = (typeof BOARD_KINDS)[number];
@@ -56,7 +66,29 @@ export function parsePassage(input: unknown, source: LessonSource): BoardPassage
     }
     if (text !== undefined && typeof text !== 'string') throw new BadRequest('The selected text must be text');
     const selected = text === undefined ? '' : clean(text);
-    return selected ? { kind: 'pdf', page, text: selected } : { kind: 'pdf', page };
+    const continued = parseContinued(raw.continued, page, selected !== '');
+    if (!selected) return { kind: 'pdf', page };
+    return continued.length > 0 ? { kind: 'pdf', page, text: selected, continued } : { kind: 'pdf', page, text: selected };
+}
+
+/** What a selection said about the pages it runs onto: later pages, in order, each with its own words. */
+function parseContinued(input: unknown, page: number, hasText: boolean): ContinuedSelection[] {
+    if (input === undefined || input === null) return [];
+    if (!Array.isArray(input) || input.length > MAX_CONTINUED_PAGES) throw new BadRequest('continued must be a short list of pages');
+    if (!hasText) throw new BadRequest('A selection that goes on to another page needs its first words');
+    const pieces: ContinuedSelection[] = [];
+    let last = page;
+    for (const item of input) {
+        const piece = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>;
+        if (typeof piece.page !== 'number' || !Number.isInteger(piece.page) || piece.page <= last) {
+            throw new BadRequest('continued pages must come in order, after the first page');
+        }
+        if (typeof piece.text !== 'string') throw new BadRequest('The selected text must be text');
+        last = piece.page;
+        const text = clean(piece.text);
+        if (text) pieces.push({ page: piece.page, text });
+    }
+    return pieces;
 }
 
 export interface PassageText {
@@ -91,10 +123,18 @@ export function readPassage(source: LessonSource, passage: BoardPassage): Passag
     if (onPage.length === 0) throw new BadRequest('The lesson has no text on that page');
 
     if (passage.text) {
-        const words = wordCount(passage.text);
+        const pieces = [{ page: passage.page, text: passage.text }, ...(passage.continued ?? [])];
+        const words = pieces.reduce((sum, piece) => sum + wordCount(piece.text), 0);
         if (words > MAX_PASSAGE_WORDS) throw tooLong();
+        // each page of the selection is labelled with its own page, and its quotes are looked for on every one of them
+        const units = pieces.flatMap(piece => {
+            const here = source.units.filter(unit => unit.page === piece.page);
+            if (here.length === 0) throw new BadRequest('The lesson has no text on that page');
+            return here;
+        });
         // the selected words must not be able to close the block they are quoted in
-        return { excerpts: `[p. ${passage.page}] ${passage.text.replace(/<\/?lesson>/gi, ' ')}`, units: onPage, words };
+        const excerpts = pieces.map(piece => `[p. ${piece.page}] ${piece.text.replace(/<\/?lesson>/gi, ' ')}`).join('\n');
+        return { excerpts, units, words };
     }
 
     const words = onPage.reduce((sum, unit) => sum + wordCount(unit.text), 0);

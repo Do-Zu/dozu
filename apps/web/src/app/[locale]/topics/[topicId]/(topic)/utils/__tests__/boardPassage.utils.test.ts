@@ -7,6 +7,7 @@ import {
     passageLabel,
     passageWords,
     pdfPassage,
+    pdfSelectionPassage,
     rangeFromSelection,
     rangeOfPassage,
     storedVideoLabel,
@@ -115,6 +116,59 @@ describe('what the page sends', () => {
         });
         expect(pdfPassage(14, '')).toEqual({ kind: 'pdf', page: 14 });
         expect(pdfPassage(14, undefined)).toEqual({ kind: 'pdf', page: 14 });
+    });
+
+    describe('a selection in a PDF', () => {
+        it('belongs to the page it starts on, not the page the viewer counts as current', () => {
+            const picked = pdfSelectionPassage(
+                [{ page: 2, text: 'Chapter 2. The driver and the cluster manager.' }],
+                1,
+            );
+            expect(picked.passage).toEqual({
+                kind: 'pdf',
+                page: 2,
+                text: 'Chapter 2. The driver and the cluster manager.',
+            });
+            expect(picked.firstPage).toBe(2);
+            expect(picked.lastPage).toBe(2);
+        });
+
+        it('keeps what runs onto the next page with that page, so its quotes are found there', () => {
+            const picked = pdfSelectionPassage(
+                [
+                    { page: 2, text: 'The driver asks the cluster' },
+                    { page: 3, text: 'manager for resources.' },
+                ],
+                1,
+            );
+            expect(picked.passage).toEqual({
+                kind: 'pdf',
+                page: 2,
+                text: 'The driver asks the cluster',
+                continued: [{ page: 3, text: 'manager for resources.' }],
+            });
+            expect(picked.lastPage).toBe(3);
+            expect(picked.words).toBe(8);
+        });
+
+        it('falls back to the viewer page when the pages of the selection are not known', () => {
+            expect(pdfSelectionPassage([], 4, '  some selected words ').passage).toEqual({
+                kind: 'pdf',
+                page: 4,
+                text: 'some selected words',
+            });
+        });
+
+        it('drops a piece with no words, and puts the first page with words first', () => {
+            const picked = pdfSelectionPassage(
+                [
+                    { page: 2, text: '  ' },
+                    { page: 3, text: 'only here' },
+                ],
+                1,
+            );
+            expect(picked.passage).toEqual({ kind: 'pdf', page: 3, text: 'only here' });
+        });
     });
 });
 

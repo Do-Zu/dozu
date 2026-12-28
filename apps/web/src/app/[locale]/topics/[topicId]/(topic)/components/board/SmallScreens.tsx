@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import Spinner from '@/components/ui/spinner';
 import { ROUTES } from '@/utils/constants/routes';
 import { useLessonBoard } from '../../context/LessonBoardContext';
-import { storedVideoLabel } from '../../utils/boardPassage.utils';
+import { pdfPages, storedVideoLabel } from '../../utils/boardPassage.utils';
 
 /** The board is being made: one request to the provider, which Cancel stops. */
 export function MakingScreen() {
@@ -105,7 +105,9 @@ export function ExistsScreen() {
     const label = !passage
         ? ''
         : passage.kind === 'pdf'
-          ? tPage('pageLabel', { page: passage.page })
+          ? pdfPages(passage).to > passage.page
+              ? tPage('pagesLabel', pdfPages(passage))
+              : tPage('pageLabel', { page: passage.page })
           : storedVideoLabel(transcript.current, passage);
     return (
         <div className="flex flex-col items-start gap-4">

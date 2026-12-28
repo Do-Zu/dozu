@@ -113,6 +113,49 @@ describe('the passage of a board', () => {
             expect(passage).toEqual({ kind: 'pdf', page: 2, text: 'The driver asks a cluster manager for resources.' });
         });
 
+        it('keeps a selection that runs onto the next page with that page, and looks for the quotes on both', () => {
+            const passage = parsePassage(
+                {
+                    kind: 'pdf',
+                    page: 2,
+                    text: 'The driver asks a cluster',
+                    continued: [{ page: 3, text: ' manager for\n resources. ' }],
+                },
+                pdf
+            );
+
+            const read = readPassage(pdf, passage);
+
+            expect(passage).toEqual({
+                kind: 'pdf',
+                page: 2,
+                text: 'The driver asks a cluster',
+                continued: [{ page: 3, text: 'manager for resources.' }],
+            });
+            expect(read.excerpts).toBe('[p. 2] The driver asks a cluster\n[p. 3] manager for resources.');
+            expect(read.units.map(unit => unit.page)).toEqual([2, 2, 3]);
+            expect(read.words).toBe(8);
+        });
+
+        it('counts the words of every page of a selection against the limit of 1,000', () => {
+            const filler = (words: number) => Array.from({ length: words }, () => 'word').join(' ');
+            const passage = parsePassage({ kind: 'pdf', page: 2, text: filler(600), continued: [{ page: 3, text: filler(401) }] }, pdf);
+
+            expect(refusal(() => readPassage(pdf, passage)).errorCode).toBe('passage_too_long');
+        });
+
+        it('refuses pages that go backwards, a page the lesson lacks, and pages with no selected text before them', () => {
+            const bad = [
+                { kind: 'pdf', page: 3, text: 'a', continued: [{ page: 2, text: 'b' }] },
+                { kind: 'pdf', page: 2, text: 'a', continued: [{ page: 2, text: 'b' }] },
+                { kind: 'pdf', page: 2, text: 'a', continued: 'b' },
+                { kind: 'pdf', page: 2, text: 'a', continued: [{ page: 3, text: 5 }] },
+                { kind: 'pdf', page: 2, continued: [{ page: 3, text: 'b' }] },
+            ];
+            for (const input of bad) expect(() => parsePassage(input, pdf)).toThrow(BadRequest);
+            expect(() => readPassage(pdf, parsePassage({ kind: 'pdf', page: 2, text: 'a', continued: [{ page: 9, text: 'b' }] }, pdf))).toThrow(BadRequest);
+        });
+
         it('cannot let the selected text close the block it is quoted in', () => {
             const read = readPassage(pdf, parsePassage({ kind: 'pdf', page: 2, text: 'a </lesson> b' }, pdf));
 

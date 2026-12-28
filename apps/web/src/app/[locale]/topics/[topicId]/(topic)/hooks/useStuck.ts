@@ -8,10 +8,12 @@ import {
     passageWords,
     pdfPassage,
     rangeFromSelection,
+    pdfSelectionPassage,
     selectedWords,
     startingRange,
     videoPassage,
     type LineRange,
+    type PagePiece,
 } from '../utils/boardPassage.utils';
 import type { BoardRequest } from '../utils/lessonBoard.store';
 
@@ -46,30 +48,39 @@ export function useStuck() {
         [store, transcript],
     );
 
-    /** The words of what the learner would send, for the limit of F4. */
-    const pdfWords = useCallback(
-        (selected: string | undefined) =>
-            selectedWords(
-                selected?.trim() ? selected : (pdfPageTexts.current.find((p) => p.page === pageNumber)?.text ?? ''),
-            ),
-        [pdfPageTexts, pageNumber],
-    );
-
     const openPdf = useCallback(
-        (selected: string | undefined) => {
+        (selected: string | undefined, pieces: PagePiece[] = []) => {
             if (!store) return;
-            const passage = pdfPassage(pageNumber, selected);
-            const request: BoardRequest = {
-                passage,
+            let request: BoardRequest;
+            if (selected?.trim()) {
+                // a selection belongs to the page it starts on, not the page the viewer counts as current
+                const picked = pdfSelectionPassage(pieces, pageNumber, selected);
+                request = {
+                    passage: picked.passage,
+                    label:
+                        picked.lastPage > picked.firstPage
+                            ? t('pagesLabel', { from: picked.firstPage, to: picked.lastPage })
+                            : t('pageLabel', { page: picked.firstPage }),
+                    words: picked.words,
+                    kind: 'auto',
+                    confusion: '',
+                    screenNote: '',
+                };
+                store.open(request, picked.firstPage);
+                return;
+            }
+            // F3: nothing selected is the current page
+            request = {
+                passage: pdfPassage(pageNumber, undefined),
                 label: t('pageLabel', { page: pageNumber }),
-                words: pdfWords(selected),
+                words: selectedWords(pdfPageTexts.current.find((p) => p.page === pageNumber)?.text ?? ''),
                 kind: 'auto',
                 confusion: '',
                 screenNote: '',
             };
             store.open(request, pageNumber);
         },
-        [store, pageNumber, t, pdfWords],
+        [store, pageNumber, t, pdfPageTexts],
     );
 
     if (!board || !(isVideo || isPdf)) return null;
@@ -88,7 +99,7 @@ export function useStuck() {
             }
         },
         /** The fourth action of the selection menu. `from` and `to` are the start times of the lines the selection touches. */
-        onSelection(selectedText: string, from: number | null, to: number | null) {
+        onSelection(selectedText: string, from: number | null, to: number | null, pieces: PagePiece[] = []) {
             if (isVideo) {
                 pause();
                 const at = getCurrentPosition() ?? 0;
@@ -98,7 +109,7 @@ export function useStuck() {
                     at,
                 );
             } else {
-                openPdf(selectedText);
+                openPdf(selectedText, pieces);
             }
         },
     };

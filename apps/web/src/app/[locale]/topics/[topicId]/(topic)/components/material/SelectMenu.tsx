@@ -4,6 +4,8 @@ import { useEffect, useState, RefObject, memo, useMemo, CSSProperties } from 're
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import useSelectMenu from '../../hooks/useSelectMenu';
 import { useStuck } from '../../hooks/useStuck';
+import type { PagePiece } from '../../utils/boardPassage.utils';
+import { pagePiecesOfRange } from '../../utils/pdfSelection.utils';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LifeBuoy } from 'lucide-react';
@@ -35,6 +37,8 @@ const SelectMenu = ({ refNode }: Props) => {
     const [state, setState] = useState<State>();
     /** The start times of the transcript lines the selection begins and ends in. */
     const [lines, setLines] = useState<{ from: number | null; to: number | null }>({ from: null, to: null });
+    // the pages a selection in a PDF touches, with its words on each
+    const [pieces, setPieces] = useState<PagePiece[]>([]);
     const tBoard = useTranslations('lessonBoard');
     const stuck = useStuck();
 
@@ -82,6 +86,7 @@ const SelectMenu = ({ refNode }: Props) => {
             const capturedStartTime = startTimeOf(anchorNode);
             setSelectionContentTimestamp(capturedStartTime);
             setLines({ from: capturedStartTime, to: startTimeOf(selection.focusNode) });
+            setPieces(pagePiecesOfRange(document, selection.getRangeAt(0)));
 
             setState('selected');
             setSelectingText(text);
@@ -145,7 +150,7 @@ const SelectMenu = ({ refNode }: Props) => {
                     // the press must not clear the selection before it is read
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
-                        stuck.onSelection(selectingText, lines.from, lines.to);
+                        stuck.onSelection(selectingText, lines.from, lines.to, pieces);
                         document.getSelection()?.removeAllRanges();
                         setSelectingText('');
                         setState('idle');

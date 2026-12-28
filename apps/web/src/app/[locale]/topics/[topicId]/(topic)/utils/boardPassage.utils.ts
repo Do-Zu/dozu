@@ -76,7 +76,12 @@ export const passageLabel = (lines: TranscriptLine[], range: LineRange): string 
     `${clock(lines[range.first].startTime)} to ${clock(lines[range.last].endTime)}`;
 
 export type VideoPassage = { kind: 'video'; start: number; end: number };
-export type PdfPassage = { kind: 'pdf'; page: number; text?: string };
+/** The words of a selection on a later page than the one it starts on. */
+export interface ContinuedSelection {
+    page: number;
+    text: string;
+}
+export type PdfPassage = { kind: 'pdf'; page: number; text?: string; continued?: ContinuedSelection[] };
 export type BoardPassage = VideoPassage | PdfPassage;
 
 export const videoPassage = (lines: TranscriptLine[], range: LineRange): VideoPassage => ({
@@ -91,6 +96,49 @@ export function pdfPassage(page: number, selected: string | undefined): PdfPassa
 }
 
 export const selectedWords = (text: string): number => wordsOf(text);
+
+/** The first and last page of a stored PDF passage. */
+export const pdfPages = (passage: PdfPassage): { from: number; to: number } => ({
+    from: passage.page,
+    to: passage.continued?.length ? passage.continued[passage.continued.length - 1].page : passage.page,
+});
+
+/** What a selection in a PDF is made of: the words it has on each page, in page order. */
+export interface PagePiece {
+    page: number;
+    text: string;
+}
+
+export interface PdfSelection {
+    passage: PdfPassage;
+    firstPage: number;
+    lastPage: number;
+    words: number;
+}
+
+/**
+ * The passage of a selection in a PDF. It belongs to the page it starts on, never the page the viewer counts as current,
+ * and what runs onto the next pages travels with its own page so the quotes are found where they are. `pieces` is empty
+ * when the pages of the selection are not known: the viewer page and the whole selected text are used then.
+ */
+export function pdfSelectionPassage(pieces: PagePiece[], viewerPage: number, selected?: string): PdfSelection {
+    const found = pieces
+        .map((piece) => ({ page: piece.page, text: piece.text.replace(/\s+/g, ' ').trim() }))
+        .filter((piece) => piece.text !== '');
+    if (found.length === 0) {
+        const passage = pdfPassage(viewerPage, selected);
+        return { passage, firstPage: viewerPage, lastPage: viewerPage, words: wordsOf(passage.text ?? '') };
+    }
+    const [first, ...rest] = found;
+    const passage: PdfPassage = { kind: 'pdf', page: first.page, text: first.text };
+    if (rest.length > 0) passage.continued = rest;
+    return {
+        passage,
+        firstPage: first.page,
+        lastPage: found[found.length - 1].page,
+        words: found.reduce((sum, piece) => sum + wordsOf(piece.text), 0),
+    };
+}
 
 /** The lines a stored video passage covers, so the transcript can mark them. `null` for a PDF, or no matching line. */
 export function rangeOfPassage(lines: TranscriptLine[], passage: BoardPassage): LineRange | null {
