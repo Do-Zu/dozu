@@ -148,14 +148,23 @@ const TextEditor = ({ initial, color, onDone }: { initial: string; color: ItemCo
     const composing = useRef(false);
     const done = useRef(false);
 
+    // Focus the box once it can take it. React Flow keeps a node hidden until it has measured it, and a hidden
+    // element ignores focus(), so the try is repeated for a short while.
     useEffect(() => {
         const el = ref.current;
         if (!el) return;
-        const id = window.setTimeout(() => {
+        let frame = 0;
+        let tries = 0;
+        const grab = () => {
             el.focus({ preventScroll: true });
-            el.setSelectionRange(el.value.length, el.value.length);
-        }, 0);
-        return () => window.clearTimeout(id);
+            if (document.activeElement === el) {
+                el.setSelectionRange(el.value.length, el.value.length);
+            } else if (tries++ < 60) {
+                frame = requestAnimationFrame(grab);
+            }
+        };
+        frame = requestAnimationFrame(grab);
+        return () => cancelAnimationFrame(frame);
     }, []);
 
     const finish = (text: string, end: NoteEnd) => {
