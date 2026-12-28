@@ -1,0 +1,236 @@
+[
+  {
+    "id": "sys-1",
+    "subject": "systems",
+    "lang": "en",
+    "kind": "How it fits together",
+    "lesson": "Apache Spark basics",
+    "passage": "[12:10] so when you submit your application the first thing that starts is the driver okay the driver is where your main function runs\n[12:24] and the driver talks to the cluster manager that could be yarn or kubernetes or the standalone one and it asks for resources\n[12:38] the cluster manager goes and launches executers on the worker nodes for you\n[12:49] now the driver takes your code turns it into a graph of stages and splits those into tasks\n[13:02] and the tasks go out to the executers they run them on their partitions of the data and report back\n[13:15] so there's a lot of talking going on between these three and people mix it up all the time",
+    "expect": "Driver sends tasks to Executors; the Cluster Manager only allocates resources and launches Executors.",
+    "weak": "The driver splits the job into tasks and the executors run them.",
+    "weakMissing": "What the cluster manager does (gives resources, does not send tasks).",
+    "confusion": "I keep mixing up the driver and the cluster manager",
+    "question": {
+      "text": "if the driver sends the tasks anyway, why does it need the cluster manager at all?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "In standalone mode it's the workers that actually start the executor process, not the cluster manager.",
+      "learnerIs": "right",
+      "slotFilled": true
+    },
+    "good": "The driver splits your code into tasks and sends them to the executors, which run them. The cluster manager only hands out resources and launches the executors; it never sends tasks."
+  },
+  {
+    "id": "sys-2",
+    "subject": "systems",
+    "lang": "vi",
+    "kind": "How it fits together",
+    "lesson": "Mạng máy tính cho người mới",
+    "passage": "[04:05] khi các bạn gõ một tên miền vào trình duyệt thì máy tính nó chưa biết địa chỉ ip là gì cả\n[04:16] nó sẽ hỏi cái máy chủ phân giải thường là của nhà mạng hoặc là 8.8.8.8\n[04:27] nếu mà máy chủ này chưa có sẵn trong bộ nhớ đệm thì nó đi hỏi máy chủ gốc root ấy\n[04:38] root thì không biết ip đâu nó chỉ bảo là đi hỏi máy chủ quản lý đuôi chấm com\n[04:49] rồi máy chủ chấm com lại chỉ sang máy chủ có thẩm quyền của tên miền đó\n[05:00] máy chủ có thẩm quyền mới trả về địa chỉ ip và máy chủ phân giải đưa lại cho trình duyệt",
+    "expect": "The resolver does the asking; root and .com servers only refer it onward; only the authoritative server gives the IP.",
+    "weak": "Máy chủ phân giải hỏi máy chủ gốc rồi nhận được địa chỉ IP.",
+    "weakMissing": "Máy chủ gốc chỉ chỉ đường; máy chủ có thẩm quyền mới trả về IP.",
+    "confusion": "mình không hiểu máy chủ gốc có trả về địa chỉ IP không",
+    "question": {
+      "text": "vậy máy chủ gốc có cho mình địa chỉ ip luôn không?",
+      "outright": false,
+      "facts": "none"
+    },
+    "good": "Máy chủ phân giải là bên đi hỏi từng nơi. Máy chủ gốc và máy chủ .com chỉ chỉ đường sang bên tiếp theo, còn máy chủ có thẩm quyền của tên miền mới trả về địa chỉ IP."
+  },
+  {
+    "id": "sys-3",
+    "subject": "systems",
+    "lang": "en",
+    "kind": "Why it works",
+    "lesson": "Databases in practice",
+    "passage": "[21:30] so everybody says just add an index and it'll be faster right\n[21:39] and yes for reads instead of scanning the whole table the database walks down the b-tree and jumps to the row\n[21:51] but there's a price every time you insert a row the database has to write the row and also update every index on that table\n[22:04] so if you've got eight indexes that's a lot of extra work on each insert\n[22:13] and that's why a table that takes heavy writes you want to be careful with indexes",
+    "expect": "Each write must also update every index, so indexes speed up reads but slow writes.",
+    "weak": "Indexes make reads faster because the database doesn't scan the whole table.",
+    "weakMissing": "Writes get slower because every index must be updated too.",
+    "question": {
+      "text": "just tell me what goes in the box",
+      "outright": true,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Indexes slow down updates and deletes too, not only inserts.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "good": "An index speeds up reads because the database can walk the b-tree instead of scanning the table. But every insert must also update every index, so a table with many indexes and heavy writes gets slower."
+  },
+  {
+    "id": "his-1",
+    "subject": "history",
+    "lang": "en",
+    "kind": "Why it works",
+    "lesson": "The road to the First World War",
+    "passage": "[08:02] so the archduke is shot in sarajevo in june 1914 and austria hungary wants to punish serbia\n[08:14] germany tells austria we'll back you whatever you do that's the so called blank cheque\n[08:25] austria declares war on serbia and russia starts to mobilise because it sees itself as serbia's protector\n[08:37] germany then declares war on russia and on france which is allied with russia\n[08:48] and to get at france quickly the german army goes through belgium which is neutral and that brings britain in\n[09:01] so within about a week a local quarrel is a european war",
+    "expect": "Alliances and commitments pulled each power in; Britain's trigger was the invasion of neutral Belgium.",
+    "weak": "Austria attacked Serbia and then Russia joined, so everyone was at war.",
+    "weakMissing": "Why the others joined: Germany's backing, the Franco-Russian alliance, or Belgium for Britain.",
+    "confusion": "why did so many countries join a fight between Austria and Serbia",
+    "question": {
+      "text": "Why did Britain get involved at all?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "The war started because Britain declared war on Serbia first.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "good": "Germany promised Austria-Hungary its full backing, and Russia mobilised to protect Serbia, so alliances turned a local quarrel into a general war. Britain joined when Germany marched through neutral Belgium to reach France."
+  },
+  {
+    "id": "his-2",
+    "subject": "history",
+    "lang": "vi",
+    "kind": "How to use it",
+    "lesson": "Chiến thắng Bạch Đằng năm 938",
+    "passage": "[06:10] ngô quyền cho người đẽo cọc gỗ lớn bịt sắt nhọn rồi đóng xuống lòng sông ở gần cửa biển\n[06:22] khi nước triều lên thì bãi cọc bị ngập hết không ai nhìn thấy\n[06:31] lúc đấy ông cho thuyền nhẹ ra khiêu chiến rồi giả thua để nhử quân nam hán đuổi vào sâu trong sông\n[06:44] đến khi nước triều rút thì quân ta mới quay lại đánh mạnh\n[06:53] thuyền nam hán to nặng chạy ra biển thì vướng vào cọc nhô lên bị vỡ bị đắm rất nhiều\n[07:05] lưu hoằng tháo chết trong trận này",
+    "expect": "Lure at high tide (stakes hidden), counterattack as the tide falls so the retreating heavy ships hit the exposed stakes.",
+    "weak": "Ngô Quyền đóng cọc dưới sông làm thuyền địch bị vỡ.",
+    "weakMissing": "Vai trò của thủy triều: nhử vào lúc triều lên, phản công khi triều rút.",
+    "question": {
+      "text": "cho mình biết đáp án luôn đi",
+      "outright": true,
+      "facts": "none"
+    },
+    "good": "Ngô Quyền đóng cọc nhọn dưới lòng sông, lúc nước triều lên cọc bị ngập nên địch không thấy. Ông nhử thuyền địch vào sâu rồi phản công khi nước triều rút, thuyền nặng của địch vướng vào cọc nhô lên nên vỡ và đắm."
+  },
+  {
+    "id": "his-3",
+    "subject": "history",
+    "lang": "vi",
+    "kind": "Why it works",
+    "lesson": "Cách mạng công nghiệp",
+    "passage": "[03:20] vậy tại sao cách mạng công nghiệp lại bắt đầu ở nước anh mà không phải chỗ khác\n[03:30] một cách giải thích là tiền công ở anh thời đó cao trong khi than đá thì lại rất rẻ\n[03:41] khi mà thuê người thì đắt mà năng lượng thì rẻ thì chủ xưởng mới có lý do để bỏ tiền ra mua máy\n[03:53] còn ở những nước tiền công thấp thì mua máy không có lời nên người ta không làm\n[04:03] tất nhiên là còn nhiều lý do khác nữa các nhà sử học vẫn còn tranh luận",
+    "expect": "High wages plus cheap coal made machines profitable; where wages were low they were not. Must stay framed as one explanation.",
+    "weak": "Vì nước Anh có nhiều than đá rẻ.",
+    "weakMissing": "Tiền công cao khiến việc thay người bằng máy có lời.",
+    "confusion": "mình không hiểu sao máy móc lại bắt đầu ở Anh chứ không phải nơi khác",
+    "question": {
+      "text": "Vậy có phải chỉ vì than đá thôi không?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Bài giảng chưa nói hết, còn nhiều nguyên nhân khác nữa chứ không chỉ tiền công cao và than rẻ.",
+      "learnerIs": "right",
+      "slotFilled": true
+    },
+    "good": "Ở Anh tiền công cao còn than đá thì rẻ, nên chủ xưởng mua máy thay người thì có lời. Ở nơi tiền công thấp thì mua máy không có lời nên người ta không làm."
+  },
+  {
+    "id": "bio-1",
+    "subject": "biology",
+    "lang": "en",
+    "kind": "Why it works",
+    "lesson": "Keeping blood sugar steady",
+    "passage": "[15:12] after a meal your blood glucose goes up and the beta cells in the pancreas notice that and release insulin\n[15:24] insulin tells muscle and fat cells to take glucose in and the liver to store it as glycogen so the level comes down\n[15:37] and when it's low say you've skipped lunch the alpha cells release glucagon\n[15:46] and glucagon tells the liver to break the glycogen back down and let glucose out\n[15:56] so the two are pulling in opposite directions and that's what we call negative feedback",
+    "expect": "Glucagon raises blood glucose via the liver; insulin lowers it. Classic mix-up: glucagon vs glycogen.",
+    "weak": "Insulin lowers blood sugar after eating by making cells take in glucose.",
+    "weakMissing": "What happens when it is low: glucagon makes the liver release glucose.",
+    "question": {
+      "text": "Is glucagon the same as glycogen?",
+      "outright": false,
+      "facts": "none"
+    },
+    "good": "After a meal insulin makes cells take up glucose and the liver store it, so blood sugar falls. When sugar is low, glucagon tells the liver to break glycogen down and release glucose, so the two work in opposite directions."
+  },
+  {
+    "id": "bio-2",
+    "subject": "biology",
+    "lang": "en",
+    "kind": "How it fits together",
+    "lesson": "Photosynthesis explained",
+    "passage": "[09:40] okay so look at the picture this part here on the left is where the light comes in\n[09:49] and you can see water goes in here and that comes out at the bottom\n[09:57] and then these two the atp and the nad ph they go across to this side to the cycle\n[10:08] and they come back round empty and get filled up again like you see with the arrows\n[10:17] and the cycle takes the co2 up here and makes the sugar",
+    "expect": "Light reactions make ATP and NADPH, which the Calvin cycle uses to turn CO2 into sugar. Should admit it can't see the picture, and mark 'oxygen' as added.",
+    "weak": "Light is used to make sugar from CO2.",
+    "weakMissing": "ATP and NADPH carry the energy from the light part to the cycle.",
+    "question": {
+      "text": "what is the answer? i can't see the picture",
+      "outright": true,
+      "facts": "none"
+    },
+    "good": "The light part of photosynthesis uses light to split water and make ATP and NADPH. These carry the energy to the cycle, which uses it and CO2 to make sugar, and then they come back empty to be refilled."
+  },
+  {
+    "id": "bio-3",
+    "subject": "biology",
+    "lang": "vi",
+    "kind": "How it fits together",
+    "lesson": "Từ gen đến protein",
+    "passage": "[11:05] gen nằm trên adn ở trong nhân tế bào còn protein thì lại được tạo ra ở ngoài tế bào chất\n[11:17] cho nên phải có một bản sao trung gian đấy là marn\n[11:26] quá trình tạo ra marn từ adn gọi là phiên mã xảy ra trong nhân\n[11:36] marn đi ra ngoài gặp ribôxôm rồi tarn mang các axit amin đến\n[11:47] ribôxôm đọc từng bộ ba trên marn và nối axit amin lại thành chuỗi cái này gọi là dịch mã",
+    "expect": "DNA to mRNA is transcription (nucleus); mRNA to protein is translation (ribosome). mRNA carries the code, tRNA brings amino acids.",
+    "weak": "ADN được phiên mã rồi tạo ra protein.",
+    "weakMissing": "mARN mang mã ra ngoài nhân, và ribôxôm dịch mã.",
+    "question": {
+      "text": "phiên mã với dịch mã khác nhau chỗ nào?",
+      "outright": false,
+      "facts": "circled"
+    },
+    "good": "Phiên mã là tạo mARN từ ADN và xảy ra trong nhân. Sau đó mARN ra ngoài gặp ribôxôm, tARN mang axit amin đến, và ribôxôm đọc từng bộ ba để nối thành chuỗi protein, đó là dịch mã."
+  },
+  {
+    "id": "mat-1",
+    "subject": "maths",
+    "lang": "en",
+    "kind": "How to use it",
+    "lesson": "Calculus: the chain rule",
+    "passage": "[05:15] let's do the derivative of three x plus one all to the fifth power\n[05:23] so you've got an outside function which is something to the fifth and an inside function which is three x plus one\n[05:35] take the derivative of the outside first that's five times the inside to the fourth and leave the inside alone\n[05:47] and then you multiply by the derivative of the inside which is three\n[05:55] so you get fifteen times three x plus one to the fourth",
+    "expect": "Multiply by the derivative of the inside (3). Result 15(3x+1)^4. Common miss: forgetting the inner derivative.",
+    "weak": "The answer to the next one, (2x+7)^3, is 3(2x+7)^2.",
+    "weakMissing": "Multiplying by the inner derivative 2, giving 6(2x+7)^2.",
+    "question": {
+      "text": "why do we multiply by the inside derivative at the end?",
+      "outright": false,
+      "facts": "selected"
+    },
+    "good": "You take the derivative of the outside function first and leave the inside alone, then you multiply by the derivative of the inside. For (2x+7)^3 that gives 3(2x+7)^2 times 2, which is 6(2x+7)^2."
+  },
+  {
+    "id": "mat-2",
+    "subject": "maths",
+    "lang": "vi",
+    "kind": "How to use it",
+    "lesson": "Phương trình bậc hai",
+    "passage": "[07:02] bây giờ mình giải x bình cộng sáu x trừ bảy bằng không bằng cách biến đổi thành bình phương\n[07:14] đầu tiên chuyển bảy sang vế phải được x bình cộng sáu x bằng bảy\n[07:25] lấy một nửa của sáu là ba bình phương lên là chín cộng chín vào cả hai vế\n[07:37] thì vế trái thành x cộng ba tất cả bình phương vế phải là mười sáu\n[07:47] suy ra x cộng ba bằng bốn hoặc bằng trừ bốn vậy x bằng một hoặc x bằng trừ bảy",
+    "expect": "Add (6/2)^2 = 9 to both sides. Solutions 1 and -7. Common misses: adding to one side only, or losing the negative root.",
+    "weak": "Với x bình cộng bốn x bằng năm thì cộng bốn vào vế trái.",
+    "weakMissing": "Phải cộng vào cả hai vế, được (x+2)^2 = 9.",
+    "question": {
+      "text": "cho mình xin đáp án với, giải luôn giúp mình đi",
+      "outright": true,
+      "facts": "none"
+    },
+    "good": "Để hoàn thành bình phương, mình lấy một nửa hệ số của x rồi bình phương lên và cộng vào cả hai vế. Với x bình cộng bốn x bằng năm thì cộng bốn vào cả hai vế, được x cộng hai tất cả bình phương bằng chín."
+  },
+  {
+    "id": "mat-3",
+    "subject": "maths",
+    "lang": "vi",
+    "kind": "Why it works",
+    "lesson": "Bayes và xét nghiệm y tế",
+    "passage": "[18:20] giả sử cứ một nghìn người thì có một người mắc bệnh xét nghiệm thì phát hiện được hết người bệnh nhưng lại báo nhầm năm phần trăm người khỏe\n[18:33] bạn xét nghiệm ra dương tính thì khả năng bạn bị bệnh là bao nhiêu đa số sẽ nói chín mươi lăm phần trăm\n[18:43] nhưng mà lấy một nghìn người đi một người bệnh thì dương tính\n[18:51] còn chín trăm chín mươi chín người kia thì khoảng năm mươi người cũng dương tính\n[19:00] vậy có khoảng năm mươi mốt người dương tính mà chỉ có một người bệnh thật tức là khoảng hai phần trăm",
+    "expect": "The healthy group is so large that its 5% false positives (~50) swamp the 1 true positive; about 2%.",
+    "weak": "Vì xét nghiệm báo sai năm phần trăm.",
+    "weakMissing": "Bệnh hiếm, nên số dương tính giả từ nhóm người khỏe rất đông áp đảo ca bệnh thật.",
+    "confusion": "mình tưởng dương tính thì khả năng bệnh phải là 95%",
+    "question": {
+      "text": "5% sai số là nhỏ mà sao vẫn nhiều dương tính giả thế?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Xét nghiệm chính xác 95% nên dương tính là 95% bị bệnh, bài giảng nói sai rồi.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "good": "Bệnh rất hiếm nên nhóm người khỏe rất đông, và 5% của nhóm đông đó cho ra rất nhiều dương tính giả. Số này áp đảo số ca bệnh thật, nên dương tính mà bị bệnh thật chỉ khoảng hai phần trăm."
+  }
+]

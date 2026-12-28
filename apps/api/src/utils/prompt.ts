@@ -24,7 +24,13 @@ export type TYPE_PROMPT =
     | 'FEYNMAN_REVIEW'
     | 'SHORT_SUMMARY'
     | 'MULTI_NODE_FLASHCARD'
-    | 'LESSON_CHAT';
+    | 'LESSON_CHAT'
+    /** The whiteboard (docs/lesson-whiteboard.md). The answer is streamed text with marks, so it has no format. */
+    | 'WHITEBOARD_BOARD'
+    | 'WHITEBOARD_ANSWER'
+    | 'WHITEBOARD_ANSWER_CHECK'
+    | 'WHITEBOARD_OBJECTION'
+    | 'WHITEBOARD_EXPLANATION';
 
 /** The generation type a request names (`flashcard`, `mind map`...) to the type the prompts and schemas know. */
 const PROMPT_TYPE_BY_REQUEST_TYPE: Record<string, TYPE_PROMPT> = {

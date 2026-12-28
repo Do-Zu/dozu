@@ -106,6 +106,36 @@ describe('LlmClient.generate', () => {
     });
 });
 
+describe('LlmClient.generate with a check', () => {
+    const wrong = [{ q: 'bad', a: 'Y', type: 'term' }];
+    const check = (data: unknown) => ((data as typeof cards)[0].q === 'bad' ? ['q must not be bad'] : []);
+
+    it.each(['prompt', 'json', 'schema'] as const)('repairs once on a failed check (%s)', async strategy => {
+        const wrap = (value: unknown) => JSON.stringify(strategy === 'schema' ? { elements: value } : value);
+        const { client, model } = clientFor({ replies: [wrap(wrong), wrap(cards)] }, strategy);
+
+        const result = await client.generate('FLASH_CARD', 'make cards', { check });
+
+        expect(result.data).toEqual(cards);
+        expect(model.doGenerateCalls).toHaveLength(2);
+        expect(JSON.stringify(model.doGenerateCalls[1].prompt)).toContain('q must not be bad');
+    });
+
+    it('stops at two requests when the repair fails the check too', async () => {
+        const { client, model } = clientFor({ replies: [JSON.stringify(wrong)] }, 'schema');
+
+        await expect(client.generate('FLASH_CARD', 'make cards', { check })).rejects.toBeInstanceOf(StructuredOutputError);
+        expect(model.doGenerateCalls).toHaveLength(2);
+    });
+
+    it('leaves a caller without a check as it was: one request, whatever the reply says', async () => {
+        const { client, model } = clientFor({ replies: [JSON.stringify(wrong)] });
+
+        expect((await client.generate('FLASH_CARD', 'make cards')).data).toEqual(wrong);
+        expect(model.doGenerateCalls).toHaveLength(1);
+    });
+});
+
 describe('LlmClient.stream', () => {
     it('yields the text deltas in order', async () => {
         const { client } = clientFor({ stream: ['[{"q":"a",', '"a":"b",', '"type":"t"}]'] });

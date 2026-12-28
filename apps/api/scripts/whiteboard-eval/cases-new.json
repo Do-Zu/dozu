@@ -1,0 +1,90 @@
+[
+  {
+    "id": "new-eco",
+    "subject": "economics",
+    "lang": "en",
+    "kind": "Why it works",
+    "lesson": "Interest rates and inflation",
+    "passage": "[07:10] when prices keep rising across the whole economy we call that inflation\n[07:21] and the central bank's main tool against it is the interest rate\n[07:33] if the bank raises the rate then borrowing gets more expensive for people and firms\n[07:45] so they borrow less and spend less on houses and equipment\n[07:57] and when there's less spending chasing the same goods price rises slow down\n[08:08] the catch is that it takes months to work so the bank has to act before inflation is obvious",
+    "expect": "A higher rate makes borrowing dearer, so people and firms spend less, which slows price rises; it works with a delay.",
+    "weak": "The central bank raises the interest rate when prices go up.",
+    "weakMissing": "How a higher rate slows prices: less borrowing, less spending.",
+    "good": "A higher interest rate makes loans more expensive, so people and firms borrow and spend less. With less spending chasing the same goods, prices rise more slowly, but it takes months to show.",
+    "question": {
+      "text": "why does spending matter here?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Higher rates only affect banks, not what ordinary people spend.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    }
+  },
+  {
+    "id": "new-wind",
+    "subject": "physics",
+    "lang": "vi",
+    "kind": "Why it works",
+    "lesson": "Gió biển và gió đất",
+    "passage": "[02:05] ban ngày ánh nắng chiếu xuống đất liền và biển như nhau\n[02:15] nhưng đất nóng lên nhanh hơn còn nước biển thì nóng lên chậm\n[02:27] không khí ở trên đất liền nóng lên nên nở ra và bay lên cao\n[02:38] chỗ không khí bay lên bị trống nên không khí mát từ biển tràn vào lấp chỗ\n[02:50] đó chính là gió biển thổi từ biển vào đất liền vào ban ngày\n[03:02] ban đêm thì ngược lại đất nguội nhanh hơn nên gió thổi từ đất ra biển",
+    "expect": "Land heats faster, its air rises, and cooler sea air flows in to fill the space.",
+    "weak": "Gió biển là gió thổi từ biển vào đất liền vào ban ngày.",
+    "weakMissing": "Vì sao: đất nóng nhanh hơn, không khí trên đất bay lên, không khí mát từ biển tràn vào.",
+    "good": "Ban ngày đất nóng lên nhanh hơn biển, không khí trên đất nóng lên rồi bay cao. Chỗ trống đó được không khí mát từ biển tràn vào lấp, nên có gió thổi từ biển vào đất liền.",
+    "question": {
+      "text": "tại sao không khí nóng lại bay lên vậy?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Bài giảng chưa giải thích vì sao đất nóng nhanh hơn, thực ra là do nước có nhiệt dung riêng lớn hơn đất.",
+      "learnerIs": "right",
+      "slotFilled": true
+    }
+  },
+  {
+    "id": "new-rec",
+    "subject": "programming",
+    "lang": "en",
+    "kind": "How to use it",
+    "lesson": "Recursion",
+    "passage": "[14:02] a recursive function is one that calls itself with a smaller input\n[14:13] let's write factorial so factorial of n is n times factorial of n minus one\n[14:26] but if you only write that line it will call itself forever\n[14:36] so we need a base case where we stop which for factorial is when n is zero and we return one\n[14:50] now factorial of three is three times factorial of two which is two times factorial of one which is one times factorial of zero\n[15:05] and factorial of zero is one so everything unwinds and we get six",
+    "expect": "The base case stops the calls; the results then multiply back up.",
+    "weak": "Factorial calls itself with n minus one until it gets the answer.",
+    "weakMissing": "The base case (n is zero, return one) that stops it.",
+    "good": "Without a base case the function would call itself forever. The base case returns one when n is zero, so the calls stop and the results multiply back up, which gives six for three.",
+    "question": {
+      "text": "what would happen if there was no base case?",
+      "outright": false,
+      "facts": "selected"
+    },
+    "objection": {
+      "text": "Factorial of zero should be zero, because there is nothing to multiply.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    }
+  },
+  {
+    "id": "new-ghg",
+    "subject": "earth science",
+    "lang": "vi",
+    "kind": "How it fits together",
+    "lesson": "Hiệu ứng nhà kính",
+    "passage": "[09:12] ánh sáng mặt trời xuyên qua bầu khí quyển và làm nóng mặt đất\n[09:23] mặt đất nóng lên thì phát ra nhiệt dưới dạng tia hồng ngoại\n[09:34] khí cacbonic và hơi nước trong khí quyển hấp thụ phần lớn tia hồng ngoại này\n[09:46] rồi chúng phát nhiệt đi mọi hướng trong đó có cả xuống lại mặt đất\n[09:58] nhờ vậy trái đất ấm hơn so với khi không có các khí này\n[10:09] nhưng nếu có quá nhiều khí nhà kính thì nhiệt bị giữ lại nhiều quá và trái đất nóng lên",
+    "expect": "The ground emits infrared; greenhouse gases absorb it and re-emit it in all directions, including back down.",
+    "weak": "Khí nhà kính làm trái đất nóng lên.",
+    "weakMissing": "Cách hoạt động: mặt đất phát hồng ngoại, khí nhà kính hấp thụ rồi phát lại cả xuống mặt đất.",
+    "good": "Mặt đất được mặt trời làm nóng rồi phát ra tia hồng ngoại. Khí nhà kính hấp thụ tia này rồi phát nhiệt đi mọi hướng, cả xuống mặt đất, nên trái đất ấm hơn.",
+    "question": {
+      "text": "vậy khí nhà kính có phải lúc nào cũng xấu không?",
+      "outright": false,
+      "facts": "circled"
+    },
+    "objection": {
+      "text": "Tia hồng ngoại là ánh sáng mặt trời chiếu xuống chứ không phải do mặt đất phát ra.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    }
+  }
+]

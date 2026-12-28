@@ -2,12 +2,25 @@ import { APICallError, generateText, RetryError, streamText } from 'ai';
 import type { TYPE_PROMPT } from '@/utils/prompt';
 import { ProviderError, StructuredOutputError } from './errors';
 import { structuredSpecFor } from './schemas';
-import { describeIssues, extractJson, generateStructured, type CallOptions, type StructuredResult } from './structured';
+import {
+    describeIssues,
+    extractJson,
+    generateStructured,
+    type CallOptions,
+    type ReplyCheck,
+    type StructuredResult,
+} from './structured';
 import type { ModelSelection, ProviderResolver } from './types';
 
 export interface GenerateRequest extends CallOptions {
     /** The Learner's choice of model. Leave out to use their default. */
     selection?: ModelSelection;
+    /**
+     * `generate` only: a check of the caller on the reply, applied once the reply matches the schema. Its problems go
+     * into the existing single repair attempt, so the request costs two replies at most. Ignored by a type without a
+     * schema, and by `stream`.
+     */
+    check?: ReplyCheck;
 }
 
 /**
@@ -54,7 +67,7 @@ export function createLlmClient(deps: { resolver: ProviderResolver; maxRetries?:
             const spec = structuredSpecFor(type);
 
             try {
-                if (spec) return await generateStructured({ model, capabilities, spec, prompt, options });
+                if (spec) return await generateStructured({ model, capabilities, spec, prompt, options, check: request.check });
                 const result = await generateText({ model, prompt, ...options });
                 return { data: result.text, rawText: result.text };
             } catch (error) {
