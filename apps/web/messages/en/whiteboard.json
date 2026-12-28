@@ -1,0 +1,52 @@
+{
+    "whiteboard": {
+        "label": "Whiteboard",
+        "toolsLabel": "Whiteboard tools",
+        "zoomLabel": "Zoom",
+        "tools": {
+            "select": "Select and move",
+            "text": "Text",
+            "rect": "Rectangle",
+            "ellipse": "Circle",
+            "arrow": "Arrow",
+            "marker": "Marker",
+            "eraser": "Eraser",
+            "undo": "Undo",
+            "redo": "Redo"
+        },
+        "colors": {
+            "label": "Colour",
+            "ink": "Default colour",
+            "blue": "Blue",
+            "amber": "Amber",
+            "green": "Green"
+        },
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "fit": "Show the whole board",
+        "zoomLevel": "Zoom {percent}%",
+        "askAboutThis": "Ask about this",
+        "yours": "Yours",
+        "delete": "Delete",
+        "source": {
+            "lesson": "Lesson {at}",
+            "added": "Added by AI"
+        },
+        "emptyBox": "Empty box",
+        "filledBox": "{title}, your answer",
+        "linksTo": "Links: {links}",
+        "linkTo": "{label} to {title}",
+        "linkToPlain": "to {title}",
+        "yourText": "Your text: {text}",
+        "textInput": "Your text",
+        "textCount": "{count} of {max}",
+        "full": "The board holds {max} items. Delete one to add more.",
+        "itemKind": {
+            "text": "Your text",
+            "rect": "Your rectangle",
+            "ellipse": "Your circle",
+            "arrow": "Your arrow",
+            "marker": "Your marker stroke"
+        }
+    }
+}
