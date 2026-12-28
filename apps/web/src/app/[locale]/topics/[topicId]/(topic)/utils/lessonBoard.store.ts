@@ -42,6 +42,8 @@ export interface BoardRequest {
     passage: BoardPassage;
     /** "12:10 to 13:15", or "page 4". */
     label: string;
+    /** How many words the passage has, for the limit of F4 (a video's count is worked out from its lines again when the passage moves). */
+    words: number;
     kind: BoardKind;
     confusion: string;
     /** F7: what the learner wrote about the screen. */
@@ -124,13 +126,21 @@ const isServerCode = (code: unknown): code is (typeof SERVER_ERROR_CODES)[number
 /** A failed call, as the screens tell it. */
 export function errorOf(error: unknown): BoardError {
     if (error instanceof LessonBoardRequestError) {
-        const code: GenerateErrorCode = isServerCode(error.errorCode) ? error.errorCode : error.status === undefined ? 'connection_lost' : 'request_failed';
+        const code: GenerateErrorCode = isServerCode(error.errorCode)
+            ? error.errorCode
+            : error.status === undefined
+              ? 'connection_lost'
+              : 'request_failed';
         return { message: error.message, code };
     }
     return { message: error instanceof Error ? error.message : 'The request failed', code: 'connection_lost' };
 }
 
-const isAborted = (error: unknown) => error instanceof Error && (error.name === 'CanceledError' || error.name === 'AbortError' || (error as { code?: string }).code === 'ERR_CANCELED');
+const isAborted = (error: unknown) =>
+    error instanceof Error &&
+    (error.name === 'CanceledError' ||
+        error.name === 'AbortError' ||
+        (error as { code?: string }).code === 'ERR_CANCELED');
 
 export const clampAnswer = (text: string) => Array.from(text).slice(0, ANSWER_MAX_LENGTH).join('');
 
@@ -240,6 +250,11 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     async function make(extra: Partial<MakeBoardBody> = {}): Promise<void> {
         if (!state.request || state.phase === 'making') return;
         abortRequest();
+        // F5: "A term" is answered in the lesson chat. No request is made here: the page asks the chat.
+        if (state.request.kind === 'term' && !extra.makeAnyway) {
+            update({ phase: 'chat', chatReason: 'term', error: null });
+            return;
+        }
         const mine = new AbortController();
         controller = mine;
         const phaseBefore = state.phase;
@@ -306,12 +321,13 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             if (state.phase === 'making') return;
             const phase: BoardPhase = state.existing ? 'exists' : state.providerReady ? 'choose' : 'noProvider';
             update({ request, pausedAt, phase, error: null, chatReason: null, replacing: false });
-            if (state.load !== 'ready') void loadOverview().then(() => {
-                // the answer to "can a board be made" arrived after the button was pressed
-                if (state.phase === 'choose' || state.phase === 'noProvider' || state.phase === 'exists') {
-                    update({ phase: state.existing ? 'exists' : state.providerReady ? 'choose' : 'noProvider' });
-                }
-            });
+            if (state.load !== 'ready')
+                void loadOverview().then(() => {
+                    // the answer to "can a board be made" arrived after the button was pressed
+                    if (state.phase === 'choose' || state.phase === 'noProvider' || state.phase === 'exists') {
+                        update({ phase: state.existing ? 'exists' : state.providerReady ? 'choose' : 'noProvider' });
+                    }
+                });
         },
 
         /** The passage, label, kind and confusion change while the learner is choosing: they are kept for the next try. */
@@ -344,13 +360,23 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             update({ phase: state.request ? 'choose' : 'closed', error: null });
         },
 
+        /** "Get a chat answer instead" while the board is being made: the request to the provider stops. */
+        chatInstead(): void {
+            if (state.phase !== 'making') return;
+            abortRequest();
+            update({ phase: 'chat', chatReason: 'term', error: null });
+        },
+
         /** The learner left the board for the lesson: the board is kept, stored and paused. */
         async close(): Promise<void> {
             const wasBoard = state.phase === 'board';
             abortRequest();
             if (wasBoard) await save();
             // the stored board, as the learner left it: reopening it shows their typing and drawing, not the first copy
-            const left = wasBoard && state.board && boardStore ? { ...state.board, draft: state.draft, learnerItems: boardStore.getState().toSaved() } : null;
+            const left =
+                wasBoard && state.board && boardStore
+                    ? { ...state.board, draft: state.draft, learnerItems: boardStore.getState().toSaved() }
+                    : null;
             update({
                 ...(left ? { board: left, existing: left } : {}),
                 phase: 'closed',
@@ -399,12 +425,17 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 if (filled) {
                     // the box was filled in another window: what the Local Service kept is shown
                     await loadOverview();
-                    if (state.existing && state.board && state.existing.boardId === state.board.boardId) update({ board: state.existing });
+                    if (state.existing && state.board && state.existing.boardId === state.board.boardId)
+                        update({ board: state.existing });
                     update({ checking: false });
                     return;
                 }
                 // nothing was counted: the typed answer stays, and the learner decides whether to try again
-                update({ checking: false, checkError: failed, providerReady: failed.code === 'no_provider' ? false : state.providerReady });
+                update({
+                    checking: false,
+                    checkError: failed,
+                    providerReady: failed.code === 'no_provider' ? false : state.providerReady,
+                });
             }
         },
 
@@ -439,6 +470,13 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             unsubscribeBoard = null;
             boardStore = null;
             update({ board: null, existing: null, phase: 'closed', draft: '', request: null });
+        },
+
+        /** The page is leaving: a request to the provider ends and nothing more is sent. The store can be used again. */
+        stop(): void {
+            if (saveTimer) clearTimeout(saveTimer);
+            saveTimer = null;
+            abortRequest();
         },
 
         dispose(): void {

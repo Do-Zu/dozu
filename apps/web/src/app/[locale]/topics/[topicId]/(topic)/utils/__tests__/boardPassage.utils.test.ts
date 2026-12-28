@@ -8,6 +8,8 @@ import {
     passageWords,
     pdfPassage,
     rangeFromSelection,
+    rangeOfPassage,
+    storedVideoLabel,
     startEarlier,
     startingRange,
     videoPassage,
@@ -106,8 +108,35 @@ describe('what the page sends', () => {
     });
 
     it('sends the page and the selected text of a PDF, or the page alone', () => {
-        expect(pdfPassage(14, '  The driver asks\n a cluster manager. ')).toEqual({ kind: 'pdf', page: 14, text: 'The driver asks a cluster manager.' });
+        expect(pdfPassage(14, '  The driver asks\n a cluster manager. ')).toEqual({
+            kind: 'pdf',
+            page: 14,
+            text: 'The driver asks a cluster manager.',
+        });
         expect(pdfPassage(14, '')).toEqual({ kind: 'pdf', page: 14 });
         expect(pdfPassage(14, undefined)).toEqual({ kind: 'pdf', page: 14 });
+    });
+});
+
+describe('marking a stored passage in the transcript', () => {
+    it('finds the lines a video passage was made from', () => {
+        const all = lines(10);
+
+        expect(rangeOfPassage(all, videoPassage(all, { first: 2, last: 4 }))).toEqual({ first: 2, last: 4 });
+    });
+
+    it('marks nothing for a PDF, for a passage whose lines are gone, or for no lines', () => {
+        expect(rangeOfPassage(lines(10), { kind: 'pdf', page: 3 })).toBeNull();
+        expect(rangeOfPassage(lines(10), { kind: 'video', start: 7, end: 9 })).toBeNull();
+        expect(rangeOfPassage([], { kind: 'video', start: 0, end: 0 })).toBeNull();
+    });
+});
+
+describe('the label of a stored passage', () => {
+    it('is the label of its lines, and falls back to its two times when the lines are not at hand', () => {
+        const all = lines(10);
+
+        expect(storedVideoLabel(all, { kind: 'video', start: 30, end: 60 })).toBe('00:30 to 01:15');
+        expect(storedVideoLabel([], { kind: 'video', start: 730, end: 795 })).toBe('12:10 to 13:15');
     });
 });

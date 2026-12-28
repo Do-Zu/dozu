@@ -91,3 +91,17 @@ export function pdfPassage(page: number, selected: string | undefined): PdfPassa
 }
 
 export const selectedWords = (text: string): number => wordsOf(text);
+
+/** The lines a stored video passage covers, so the transcript can mark them. `null` for a PDF, or no matching line. */
+export function rangeOfPassage(lines: TranscriptLine[], passage: BoardPassage): LineRange | null {
+    if (passage.kind !== 'video' || lines.length === 0) return null;
+    const first = lines.findIndex((line) => Math.floor(line.startTime) === passage.start);
+    const last = lines.findIndex((line) => Math.floor(line.startTime) === passage.end);
+    return first === -1 || last === -1 || last < first ? null : { first, last };
+}
+
+/** "12:10 to 13:15" for a stored video passage: from its first line to the end of its last, or from its two start times when the lines are not at hand. */
+export function storedVideoLabel(lines: TranscriptLine[], passage: VideoPassage): string {
+    const range = rangeOfPassage(lines, passage);
+    return range ? passageLabel(lines, range) : `${clock(passage.start)} to ${clock(passage.end)}`;
+}

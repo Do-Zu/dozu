@@ -39,7 +39,8 @@ export const lessonBoardService = {
     checkAnswer: (topicId: number, answer: string, signal: AbortSignal) =>
         call(() => postRequest<{ answer: string }, AnswerResult>(`${base(topicId)}/answers`, { answer }, { signal })),
 
-    reveal: (topicId: number) => call(() => postRequest<null, { answer: AnswerReveal }>(`${base(topicId)}/reveal`, null)),
+    reveal: (topicId: number) =>
+        call(() => postRequest<null, { answer: AnswerReveal }>(`${base(topicId)}/reveal`, null)),
 
     remove: async (topicId: number) => {
         try {

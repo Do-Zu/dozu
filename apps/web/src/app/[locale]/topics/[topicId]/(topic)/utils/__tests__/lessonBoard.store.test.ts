@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LessonBoardRequestError, type AnswerResult, type BoardOverview, type BoardSnapshot, type MakeOutcome } from '../../types/lessonBoard.type';
+import {
+    LessonBoardRequestError,
+    type AnswerResult,
+    type BoardOverview,
+    type BoardSnapshot,
+    type MakeOutcome,
+} from '../../types/lessonBoard.type';
 import { createLessonBoardStore, type BoardRequest, type LessonBoardApi } from '../lessonBoard.store';
 
 const view = {
@@ -30,9 +36,21 @@ const snapshot = (over: Partial<BoardSnapshot> = {}): BoardSnapshot => ({
     ...over,
 });
 
-const reveal = { title: 'Cluster manager', idea: ['It gives out machines.'], at: '12:38', quote: 'the cluster manager gives out machines' };
+const reveal = {
+    title: 'Cluster manager',
+    idea: ['It gives out machines.'],
+    at: '12:38',
+    quote: 'the cluster manager gives out machines',
+};
 
-const request: BoardRequest = { passage: { kind: 'video', start: 730, end: 795 }, label: '12:10 to 13:15', kind: 'auto', confusion: '', screenNote: '' };
+const request: BoardRequest = {
+    passage: { kind: 'video', start: 730, end: 795 },
+    label: '12:10 to 13:15',
+    words: 60,
+    kind: 'auto',
+    confusion: '',
+    screenNote: '',
+};
 
 /** A call that finishes when the test says so. */
 function later<T>() {
@@ -47,10 +65,18 @@ function later<T>() {
 
 function setup(overview: Partial<BoardOverview> = {}) {
     const api = {
-        overview: vi.fn<LessonBoardApi['overview']>(async () => ({ available: true, sourceKind: 'video', providerReady: true, board: null, ...overview })),
+        overview: vi.fn<LessonBoardApi['overview']>(async () => ({
+            available: true,
+            sourceKind: 'video',
+            providerReady: true,
+            board: null,
+            ...overview,
+        })),
         make: vi.fn<LessonBoardApi['make']>(async () => ({ outcome: 'board', board: snapshot() }) as MakeOutcome),
         save: vi.fn<LessonBoardApi['save']>(async () => ({ updatedAt: 'x' })),
-        checkAnswer: vi.fn<LessonBoardApi['checkAnswer']>(async () => ({ verdict: 'not_yet', reply: 'Not quite.', tries: 1, answer: null }) as AnswerResult),
+        checkAnswer: vi.fn<LessonBoardApi['checkAnswer']>(
+            async () => ({ verdict: 'not_yet', reply: 'Not quite.', tries: 1, answer: null }) as AnswerResult,
+        ),
         reveal: vi.fn<LessonBoardApi['reveal']>(async () => ({ answer: reveal })),
         remove: vi.fn<LessonBoardApi['remove']>(async () => undefined),
     };
@@ -116,7 +142,12 @@ describe('making a board', () => {
         store.setRequest({ kind: 'why', confusion: '  why is it slow?  ' });
         await store.make();
         expect(api.make).toHaveBeenCalledTimes(1);
-        expect(api.make.mock.calls[0][0]).toMatchObject({ kind: 'why', confusion: 'why is it slow?', language: 'en', passage: request.passage });
+        expect(api.make.mock.calls[0][0]).toMatchObject({
+            kind: 'why',
+            confusion: 'why is it slow?',
+            language: 'en',
+            passage: request.passage,
+        });
         expect(api.make.mock.calls[0][0].replace).toBeUndefined();
         expect(store.getState().phase).toBe('board');
         expect(store.getBoardStore()).not.toBeNull();
@@ -148,6 +179,14 @@ describe('making a board', () => {
         expect(api.make.mock.calls.at(-1)![0].ignoreScreen).toBe(true);
     });
 
+    it('answers "A term" in the lesson chat with no request here (F5)', async () => {
+        const { store, api } = await opened();
+        store.setRequest({ kind: 'term' });
+        await store.make();
+        expect(api.make).not.toHaveBeenCalled();
+        expect(store.getState()).toMatchObject({ phase: 'chat', chatReason: 'term' });
+    });
+
     it('goes back to the choice when the request fails, keeps what was typed and never tries again by itself', async () => {
         const { store, api } = await opened();
         store.setRequest({ confusion: 'I do not get it' });
@@ -155,7 +194,11 @@ describe('making a board', () => {
         await store.make();
         await vi.advanceTimersByTimeAsync(60_000);
         expect(api.make).toHaveBeenCalledTimes(1);
-        expect(store.getState()).toMatchObject({ phase: 'choose', error: { code: 'provider_error' }, request: { confusion: 'I do not get it' } });
+        expect(store.getState()).toMatchObject({
+            phase: 'choose',
+            error: { code: 'provider_error' },
+            request: { confusion: 'I do not get it' },
+        });
     });
 
     it('shows the no-provider screen when the Local Service says no provider is set up', async () => {
@@ -183,6 +226,23 @@ describe('making a board', () => {
         await running;
         expect(store.getState().phase).toBe('choose');
         expect(store.getBoardStore()).toBeNull();
+    });
+
+    it('stops the request and answers in the lesson chat when the learner asks for that while it is made', async () => {
+        const { store, api } = await opened();
+        const pending = later<MakeOutcome>();
+        let signal!: AbortSignal;
+        api.make.mockImplementationOnce((_body, s) => {
+            signal = s;
+            return pending.promise;
+        });
+        const running = store.make();
+        store.chatInstead();
+        expect(signal.aborted).toBe(true);
+        expect(store.getState().phase).toBe('chat');
+        pending.resolve({ outcome: 'board', board: snapshot() });
+        await running;
+        expect(store.getState().phase).toBe('chat');
     });
 
     it('replaces the stored board only when the new one is asked for (F8, "Start a new one")', async () => {
@@ -230,7 +290,7 @@ describe('what the learner types and draws is saved (F14)', () => {
         expect(store.getState().saveFailed).toBe(false);
     });
 
-    it('saves the learner\'s items when they change, and not when only the tool or selection does', async () => {
+    it("saves the learner's items when they change, and not when only the tool or selection does", async () => {
         const { store, api } = await withBoard();
         const board = store.getBoardStore()!;
         board.getState().setTool('text');
@@ -266,7 +326,9 @@ describe('checking the answer', () => {
     it('keeps the typed answer, and counts nothing, when the check fails', async () => {
         const { store, api } = await withBoard();
         store.setDraft('the driver');
-        api.checkAnswer.mockRejectedValueOnce(new LessonBoardRequestError('The provider did not answer', 502, 'provider_error'));
+        api.checkAnswer.mockRejectedValueOnce(
+            new LessonBoardRequestError('The provider did not answer', 502, 'provider_error'),
+        );
         await store.check();
         const s = store.getState();
         expect(s.draft).toBe('the driver');
