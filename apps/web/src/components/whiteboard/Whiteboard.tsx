@@ -190,6 +190,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                 draggable: false,
                 selectable: false,
                 focusable: false,
+                // React Flow turns pointer events off for a node that cannot be dragged or selected; the box needs them
+                style: { pointerEvents: 'all' },
                 data: { color: draftText.color, toolbarBelow: false, toolbarAlign: 'center' },
             });
         }
