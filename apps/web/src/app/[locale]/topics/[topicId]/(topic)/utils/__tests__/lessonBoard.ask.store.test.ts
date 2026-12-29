@@ -207,6 +207,18 @@ describe('asking about the board', () => {
         expect(store.getState().askError).toMatchObject({ code: 'provider_error', question: 'will fail' });
     });
 
+    it('drops the failure notice when the learner leaves the question box, and the question stays in its box', async () => {
+        const { store, channels } = await boardWith();
+        type(store, 'will fail');
+        const run = store.ask();
+        channels[0].push(new LessonBoardRequestError('x'));
+        await run;
+        expect(store.getState().askError).not.toBeNull();
+
+        store.backToAnswer();
+        expect(store.getState()).toMatchObject({ mode: 'answer', askError: null, askDraft: 'will fail' });
+    });
+
     it('a failed answer does not overwrite a new question the learner has typed meanwhile', async () => {
         const { store, channels } = await boardWith();
         type(store, 'old');

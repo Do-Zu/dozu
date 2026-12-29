@@ -743,9 +743,9 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             update({ mode: 'question', objecting: false, ...(partId !== undefined ? { askScope: partId } : {}) });
         },
 
-        /** Back to the answer box. An answer that is still coming goes on. */
+        /** Back to the answer box. An answer that is still coming goes on. The notice of a failed answer belongs to the question box, so it goes; the question stays in its box. */
         backToAnswer(): void {
-            update({ mode: 'answer' });
+            update({ mode: 'answer', askError: null });
         },
 
         /** Types in the question box. A change is saved a moment later. */
