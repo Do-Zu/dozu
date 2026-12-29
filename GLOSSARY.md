@@ -35,3 +35,9 @@ _Avoid_: vendor, LLM service, AI backend
 **Provider Connection**:
 The Learner's link to one Provider, made by signing in, entering an API key, or giving a local address.
 _Avoid_: API key, integration, account
+
+## Voice
+
+**Voice Input**:
+Speaking instead of typing: speech is turned into text on the Learner's computer and put in a box for the Learner to read, fix and send.
+_Avoid_: dictation, voice chat, transcription (the Provider never gets audio)
