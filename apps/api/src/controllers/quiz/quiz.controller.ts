@@ -5,6 +5,7 @@ import { quizService } from '@/services/quiz/quiz.service';
 import topicService from '@/services/topic/topic.service';
 import { QuizGenerateDto, QuizNextDto, QuizCountsDto, QuizAnswerDto } from '@/dtos/quiz/quiz.dto';
 import { BadRequest } from '@/core/error';
+import { getLearnerTimezone } from '@/utils/date';
 
 class QuizController {
     constructor() {}
@@ -47,7 +48,7 @@ class QuizController {
         const isExisted = await topicService.doesTopicExist(dto.topicId);
         if (!isExisted) throw new BadRequest('Topic does not exist');
 
-        SuccessResponse.ok(res, await quizService.saveAnswer(userId, dto));
+        SuccessResponse.ok(res, await quizService.saveAnswer(userId, dto, getLearnerTimezone(req)));
     }
 
     async handleGetQuizHistory(req: Request, res: Response): Promise<void> {

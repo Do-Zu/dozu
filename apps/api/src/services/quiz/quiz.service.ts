@@ -90,7 +90,11 @@ class QuizService {
     }
 
     /** Saves one answer of a quiz, creating the quiz with the first. Sending an answer again changes nothing. */
-    async saveAnswer(userId: number, { quizKey, topicId, type, questionsCount, answer }: QuizAnswerDto) {
+    async saveAnswer(
+        userId: number,
+        { quizKey, topicId, type, questionsCount, answer }: QuizAnswerDto,
+        timezone: string
+    ) {
         const saved = await db.transaction(async tx => {
             if (!(await quizRepo.isQuestionInTopic(tx, answer.questionId, topicId))) {
                 throw new BadRequest('Question does not belong to the topic');
@@ -125,7 +129,15 @@ class QuizService {
             const correctAnswersCount = answers.filter(a => a.correct).length + (answer.correct ? 1 : 0);
             const finished = answers.length + 1 >= planned;
             await quizRepo.updateQuizResult(tx, result.quizResultId, { correctAnswersCount, timeReviewed: new Date() });
-            await applySM2ForQuestion(tx, userId, answer.questionId, topicId, answer.correct, answer.confidence);
+            await applySM2ForQuestion(
+                tx,
+                userId,
+                answer.questionId,
+                topicId,
+                answer.correct,
+                timezone,
+                answer.confidence
+            );
             if (finished) await quizRepo.updateQuizResult(tx, result.quizResultId, { finishedAt: new Date() });
 
             return {

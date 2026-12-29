@@ -21,6 +21,7 @@ export async function applySM2ForQuestion(
   questionId: number,
   topicId: number,
   correct: boolean,
+  timezone: string,
   confidence?: ConfidenceLevel
 ) {
   const now = new Date();
@@ -37,7 +38,7 @@ export async function applySM2ForQuestion(
   // FIRST TIME → LEARNING
   if (!existing) {
     const sm2 = new SuperMemo2(2.5, 0, 0, quality).calc();
-    const nextReview = SuperMemo2.getNextReview(now, sm2.reviewInterval);
+    const nextReview = SuperMemo2.getNextReview(now, sm2.reviewInterval, timezone);
 
     await tx.insert(itemSpacedRepetitionTrackingTable).values({
       userId,
@@ -63,7 +64,7 @@ export async function applySM2ForQuestion(
     quality
   ).calc();
 
-  const nextReview = SuperMemo2.getNextReview(now, sm2.reviewInterval);
+  const nextReview = SuperMemo2.getNextReview(now, sm2.reviewInterval, timezone);
 
   // STATE TRANSITION
   let nextStatus = existing.status;

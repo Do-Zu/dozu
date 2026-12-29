@@ -1,6 +1,6 @@
 import { Request } from 'express';
-import { format, isBefore } from 'date-fns';
-import { toZonedTime } from 'date-fns-tz';
+import { addDays, addHours, format, isBefore, parseISO } from 'date-fns';
+import { formatInTimeZone, fromZonedTime, toZonedTime } from 'date-fns-tz';
 import { isValidTimezone } from './validate';
 
 type DateFormatType = 'ISO' | 'US' | 'EU' | 'CUSTOM';
@@ -403,6 +403,27 @@ export function getTimezoneClient(req: Request): string {
         throw new Error(`Invalid timezone: ${timeZone}`);
     }
     return timeZone;
+}
+
+/**
+ * The timezone the Learner's days are counted in: the client's `X-Timezone` header, or this machine's when it names
+ * none that is valid (the Local Service runs on the Learner's machine).
+ */
+export function getLearnerTimezone(req: Request): string {
+    const timeZone = req.headers['x-timezone'];
+    return typeof timeZone === 'string' && timeZone && isValidTimezone(timeZone)
+        ? timeZone
+        : Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/** When an interval of `days` days counted from `from` is due: the start of that calendar day in `timeZone`. */
+export function startOfDueDay(from: Date | string, days: number, timeZone: string): Date {
+    const fromDay = formatInTimeZone(from, timeZone, 'yyyy-MM-dd');
+    const day = format(addDays(parseISO(fromDay), days), 'yyyy-MM-dd');
+    const midnight = fromZonedTime(`${day}T00:00:00`, timeZone);
+
+    // Where the clocks skip midnight, that instant is still in the day before: the day starts an hour later.
+    return formatInTimeZone(midnight, timeZone, 'yyyy-MM-dd') < day ? addHours(midnight, 1) : midnight;
 }
 
 export function getCurrentDateInTimeZone(timeZone: string = 'UTC', date: Date | string = new Date()): Date {
