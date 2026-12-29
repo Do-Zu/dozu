@@ -27,6 +27,8 @@ export interface NewLessonBoard {
 export interface LessonBoardChange {
     learnerItems?: unknown;
     progress?: unknown;
+    /** The questions and answers about the board. */
+    messages?: unknown;
     step?: LessonBoardStep;
 }
 

@@ -4,8 +4,10 @@ import {
     deleteLessonBoard,
     getLessonBoard,
     makeLessonBoard,
+    objectToLessonBoard,
     revealLessonBoardAnswer,
     saveLessonBoard,
+    streamLessonBoardQuestion,
 } from '@/controllers/whiteboard/lessonBoard.controller';
 import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
 import { authMiddleware } from '@/middleware/auth.middleware';
@@ -21,6 +23,8 @@ router.post('/', makeLessonBoard);
 router.patch('/', saveLessonBoard);
 router.post('/answers', checkLessonBoardAnswer);
 router.post('/reveal', revealLessonBoardAnswer);
+router.post('/questions/stream', streamLessonBoardQuestion);
+router.post('/objections', objectToLessonBoard);
 router.delete('/', deleteLessonBoard);
 
 export const lessonBoardRoutes = router;
