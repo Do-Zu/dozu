@@ -83,7 +83,7 @@ const call = async (method: string, url: string, body?: unknown) => {
         headers: { 'content-type': 'application/json' },
         body: body ? JSON.stringify(body) : undefined,
     });
-    const json = (await response.json()) as { data?: any; message?: string };
+    const json = (await response.json()) as { data?: unknown };
     return { status: response.status, data: json.data };
 };
 
@@ -96,7 +96,7 @@ const add = (topicId: number, flashcardIds: number[]) =>
 const reserve = async (topicId: number) => {
     const response = await call('POST', '/backlog/reserve', { topicId, limit: 80, clientRequestId: randomUUID() });
     expect(response.status).toBe(200);
-    return response.data.items as Array<{ id: number; flashcardId: number }>;
+    return (response.data as { items: Array<{ id: number; flashcardId: number }> }).items;
 };
 
 const count = (topicId: number) => call('GET', `/backlog/count?topicId=${topicId}`);
@@ -138,5 +138,43 @@ describe.each([1, 3])('a reserved backlog of %i card(s)', size => {
         expect(release).toEqual({ status: 200, data: { updated: size } });
         await expectNextRequestsToSucceed(topicId, flashcardIds[0]);
         expect((await count(topicId)).data).toEqual({ count: size });
+    });
+});
+
+describe('adding cards to the backlog', () => {
+    it('queues a card again once its earlier backlog quiz consumed it', async () => {
+        const { topicId, flashcardIds } = await createLesson(2);
+        await add(topicId, flashcardIds);
+        const items = await reserve(topicId);
+        await call('POST', '/backlog/commit', { topicId, itemIds: items.map(item => item.id) });
+
+        const again = await add(topicId, flashcardIds);
+
+        expect(again).toEqual({ status: 201, data: { added: 2, skipped: 0 } });
+        expect((await count(topicId)).data).toEqual({ count: 2 });
+        expect((await reserve(topicId)).map(item => item.flashcardId)).toEqual(flashcardIds);
+    });
+
+    it('skips a card that is still waiting or reserved', async () => {
+        const { topicId, flashcardIds } = await createLesson(2);
+        await add(topicId, [flashcardIds[0]]);
+        await reserve(topicId);
+        await add(topicId, [flashcardIds[1]]);
+
+        const again = await add(topicId, flashcardIds);
+
+        expect(again).toEqual({ status: 201, data: { added: 0, skipped: 2 } });
+        expect(await statuses(topicId)).toEqual(['reserved', 'active']);
+    });
+
+    it('counts a card listed twice in one request once, also when it was consumed', async () => {
+        const { topicId, flashcardIds } = await createLesson(1);
+        await add(topicId, flashcardIds);
+        const items = await reserve(topicId);
+        await call('POST', '/backlog/commit', { topicId, itemIds: items.map(item => item.id) });
+
+        const twice = await add(topicId, [flashcardIds[0], flashcardIds[0]]);
+
+        expect(twice).toEqual({ status: 201, data: { added: 1, skipped: 1 } });
     });
 });
