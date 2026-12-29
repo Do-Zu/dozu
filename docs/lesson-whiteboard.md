@@ -1,6 +1,6 @@
 # Whiteboard for stuck moments: specification
 
-Status: specification accepted 2026-12-27. On 2026-12-28 the learner stopped choosing from prepared answers and types an answer in their own words; this document describes that format everywhere except the two results sections that report the earlier format (“Step 1 results” and “Step 1 retest”). Step 1, the AI part, is built and tested three times (its code and its results are at the end), and **its gate was not passed**: after the third test the boards and the answer checks passed but the replies did not. On 2026-12-28 the user decided to go on to step 2 anyway and to fix the replies in step 4; see “Step 1, third test” and “Build order”. Step 2 (the board component) is merged and step 3 (making boards, stories 1 and 2) is delivered, behind the setting described in “Step 3 results”; typing with a real Vietnamese input method is still for the user to try. Steps 4 to 7 are not started. A "lesson" is a `topic` in code.
+Status: specification accepted 2026-12-27. On 2026-12-28 the learner stopped choosing from prepared answers and types an answer in their own words; this document describes that format everywhere except the two results sections that report the earlier format (“Step 1 results” and “Step 1 retest”). Step 1, the AI part, is built and tested three times (its code and its results are at the end), and **its gate was not passed**: after the third test the boards and the answer checks passed but the replies did not. On 2026-12-28 the user decided to go on to step 2 anyway and to fix the replies in step 4; see “Step 1, third test” and “Build order”. Steps 2 (the board component) and 3 (making boards, stories 1 and 2) are merged, behind the setting described in “Step 3 results”. Step 4 (asking: stories 4, 5 and 6, and the two reply faults) is delivered on its own branch; see “Step 4 results”. Typing with a real Vietnamese input method is still for the user to try. Steps 5 to 7 are not started. A "lesson" is a `topic` in code.
 
 Design canvas (private): https://claude.ai/artifact/DQPEkX93xBCBHJTupZKS1X. It was redrawn on 2026-12-28 for the typed answer and approved by the user the same day. Where this document and the canvas differ, this document wins.
 
@@ -467,8 +467,8 @@ Seven steps, each its own pull request into `dev`. Step 1 decides whether the re
 | --- | --- | --- |
 | 1. Prove the AI part | A script that makes boards, checks typed answers and answers questions for 12 passages, with the final formats and the providers we support | The gate in “Step 1, third test”: at least 11 of 12 boards pass every check and have no serious fault, the verdicts of 60 typed answers match three readers, no reply states the answer, and response times are recorded. **Not passed:** boards and answer checks passed, the replies part failed. The user chose on 2026-12-28 to go on to step 2 and fix the replies in step 4 |
 | 2. The whiteboard (merged) | The board component with a fixed sample: tools, zoom, undo, keyboard, dark mode | Story 3 passes, and typing Vietnamese on the board works |
-| 3. Making boards (delivered) | Passage selection, kind of stuck, endpoint, checks, chat fallback | Stories 1 and 2 pass for YouTube and PDF; see “Step 3 results” |
-| 4. Asking | Questions, lit parts, Stop, objections, and the two reply faults left by step 1 | Stories 4, 5 and 6 pass, **and** the two reply faults are fixed and retested on new answers: a reply to a partly right answer must not carry the missing idea, and anything not in the lesson is marked as general knowledge. The retest uses new passages and answers, and is not done until no reply states the answer and none is wrong |
+| 3. Making boards (merged) | Passage selection, kind of stuck, endpoint, checks, chat fallback | Stories 1 and 2 pass for YouTube and PDF; see “Step 3 results” |
+| 4. Asking (delivered, see “Step 4 results”) | Questions, lit parts, Stop, objections, and the two reply faults left by step 1 | Stories 4, 5 and 6 pass, **and** the two reply faults are fixed and retested on new answers: a reply to a partly right answer must not carry the missing idea, and anything not in the lesson is marked as general knowledge. The retest uses new passages and answers, and is not done until no reply states the answer and none is wrong |
 | 5. Explaining and returning | Explanation check, results, review card, unfinished boards | Stories 7 and 8 pass |
 | 6. Try it with learners | At least 5 learners use it on their own lessons | See below |
 | 7. Keep the picture | “Add to note” | Images are stored on the learner’s computer ([Do-Zu/dozu#148](https://github.com/Do-Zu/dozu/issues/148)) |
@@ -514,7 +514,7 @@ The largest risk is a board that looks right and teaches something wrong, becaus
 | When to build it? | Now, starting with step 1 | You |
 | Does the Vietnamese on the boards sound natural? | Not judged yet | You, or a Vietnamese teacher |
 | How long do boards and answers take? | Through the command line tool: a board 16 s, a check 3 s. Through Dozu: unknown | Step 3 |
-| Do marks in streamed text work as well as separate fields? | Yes in written replies (step 1). Marks split across real stream chunks: unknown | Step 4 |
+| Do marks in streamed text work as well as separate fields? | Yes. The server reads the marks and joins a mark cut by a chunk before sending it on: every one-cut, two-cut and one-character split of a video and a PDF reply is tested, and split marks were seen whole on the real page | Settled in step 4 |
 | Does it work with touch and pen? | Unknown. Mouse and keyboard come first | Step 2 |
 | Should finished boards be kept? | No, until learners ask for them | Step 6 |
 | Can a model tell a right answer in a learner’s own words from a wrong one, in English and Vietnamese, without marking down spelling or accents? | Yes on 60 made-up answers (58 matched the readers, no wrong “right”); not tried on real learners | Step 6 |
@@ -522,7 +522,7 @@ The largest risk is a board that looks right and teaches something wrong, becaus
 
 ## Decision log
 
-All twenty decisions are settled. The plan was accepted on 2026-12-27.
+All decisions are settled. The plan was accepted on 2026-12-27.
 
 | Status | Decision | Why | Rejected |
 | --- | --- | --- | --- |
@@ -555,6 +555,13 @@ All twenty decisions are settled. The plan was accepted on 2026-12-27.
 | Decided | After the learner finishes a note by clicking into another element, the whiteboard takes the focus back only when nothing else wants it | Clicking the YouTube player kept losing its focus | Always taking the focus back |
 | Decided | Build now, without waiting for Desktop App v1 | Chosen when the plan was accepted on 2026-12-27. The feature stays hidden until step 6 passes | Waiting for v1 |
 | Decided | Go on to step 2 although the step 1 gate was not passed, and fix the replies in step 4 | Chosen on 2026-12-28 after the third test: boards and answer checks passed, the replies did not. The orchestrating session redrew the screens and the user approved them on 2026-12-28, then step 2 started. Step 4 is done only when the faults are fixed and retested | Another test round before step 2, or fixing the replies before the screens |
+| Decided | “Just tell me” is triggered by a mark, `[show-answer]`, that the tutor writes when the learner asks outright for the answer while the box is empty | It works in any language, and the tutor never has to state the answer; the server turns the mark into an offer on that reply (honoured only while the box is empty) and the page draws “Show the answer” beside it. The button is on the board anyway if the model forgets | Matching phrases in the page, or asking the tutor to state the answer |
+| Decided | Questions are kept in the existing `messages` column and objections in `progress`; no migration | Step 3's table already had the column; the Desktop migration 0007 stays as merged | A new migration 0008 |
+| Decided | The server reads the marks of a streamed answer and sends the page whole marks, `light` events and an `offer` event | A mark cut by a chunk is handled in one tested place, and a mark such as `[#id]` never reaches the page as text | Sending raw chunks and reading marks in the browser |
+| Decided | A stopped answer is saved with the text that arrived and marked stopped; one that failed, or one that stopped before any text, is not saved and its question goes back into the box | The learner keeps what they read and loses nothing they typed | Saving a failed answer, or a question with no reply |
+| Decided | An objection reply, its quote and its correction may not contain the box's text or point at its line while the box is empty; the correction is kept with the board but only sent once the box is filled | An objection answer can give the answer away as easily as a question | Quoting the answer line to defend the board |
+| Decided | “I still disagree” is stored with the board (`stillDisagrees`), next to every objection verdict | Step 5 needs both to withhold the review card (F24); the card itself is step 5 | Building the card now |
+| Decided | A late answer, check, reveal, objection and draft save each work their change out at the write; messages are put in order of when each question was sent, and a message id is written once | Step 3's late check undid a shown answer; the same overlaps are tested for questions | Writing back a copy read before the provider call |
 
 ## Step 1 results
 
@@ -938,3 +945,86 @@ Three bugs found on the real page, and three small ones, are fixed on the same b
 
 **Still open:** a selection across pages is made with a real mouse only by shift-clicking, because the viewer’s page boxes stop a drag at the end of a page; a drag that ends on the next page selects only the first page, which is then the page the board uses. The menu of a selection that runs across a page boundary can sit below the visible part of the window, because it is placed under the selection’s last line. The fake provider cannot show whether a real provider reads a multi-page selection well.
 
+
+## Step 4 results
+
+Step 4 (asking) is built on branch `claude/whiteboard-asking`. **Part A (stories 4, 5 and 6) passes on the real page. Part B (the two reply faults) was retested once and failed three of its pass rules; step 4 is therefore not done by its own gate.** The tests used the fake AI provider on the developer’s computer for the app, and the `claude` command line tool on `claude-sonnet-5-6` for the retest. No stored provider key was read.
+
+### What was built
+
+- **Questions (story 4, F18, F19).** `POST /board/questions/stream` answers in server-sent events. A question is about the board or one selected part, and carries what the app worked out of the learner’s marks (selected part, circled parts, linked things, typed notes) and never the drawing. Questions and answers are kept with the board (`messages` column, no migration), survive a reload and never enter the lesson chat.
+- **Marks and lit parts.** The service reads the marks of the answer as it streams and sends the page whole marks: a mark cut by the end of a provider chunk is held back until it is complete, unknown `[#id]` marks are dropped, and `[#id]` and `[show-answer]` are never text. On the page a lit part has a colour, a thicker border and a hidden label, the answer ends with “On the board: …”, and one polite announcement names the parts. `[general]` reads “General knowledge, not from this lesson”.
+- **Stop (story 5).** The Stop button, Esc, sending another question, closing the board and leaving the page end the answer and abort the provider request. The text that arrived is saved and marked “You stopped this answer”. A failed answer is not saved and its question returns to the box. Nothing is saved when no text arrived.
+- **“I disagree” (story 6).** `POST /board/objections`, before and after answering. A supported objection quotes the lesson. Too simple or wrong says so, and the correction stays with the board and comes to the page once the box is filled. The board stores every verdict and `stillDisagrees`, which step 5 needs to withhold the review card (F24). The card is not built.
+- **“Just tell me” (F17).** The tutor writes `[show-answer]`; see the decision log.
+- **One text field.** The answer box becomes the question box and back; each keeps its text through a failure, hiding the lesson and a reload (the question draft is saved with the board).
+- **Part B code.** The reply to a partly right or not yet answer must not carry the missing idea: the prompt asks for a question that points at a part or a lesson line or at the learner’s own words, a scripted check (inside the single repair) rejects a reply that uses two or more words of the hidden idea that neither the learner nor the board used (skipped for Vietnamese), a not-yet reply may not point at the answer line before two tries, and every claim in a check reply carries its lesson mark, `[general]`, or is left out.
+
+### Checks run
+
+Local Service: `jest` 98 suites, 1,155 tests passed (2 todo); `tsc --noEmit` clean; eslint 0 errors (the same 146 warnings as before). Web: `vitest` 77 files, 688 tests passed; `tsc --noEmit` clean; `next lint` 0 errors. Tests include every one-cut, two-cut and one-character split of a video and a PDF reply, stopped and failed answers, and the overlaps of a late question, check, reveal, objection and draft save.
+
+### Walked on the real page
+
+Next dev server and Local Service on throwaway data with the fake provider (made-up replies; triggers for split marks, slow answers and failures), real clicks and keys.
+
+| Line | Video, English, dark | PDF, Vietnamese, dark and light | Video, Vietnamese, light |
+| --- | --- | --- | --- |
+| Ask about the board; answer with lit parts, no mark shown as text | Pass | Pass | Pass |
+| “Ask about this” on a selected part (Enter on the part) | Not tested | Pass (dark) | Not tested |
+| Marks split across real chunks arrive whole | Pass (fake splits) | Pass | Pass |
+| `[general]` reads “not from this lesson” | Not tested | Pass (light) | Not tested |
+| Digits, Delete typed in the question box fire no shortcut | Pass | Not tested | Not tested |
+| Enter that ends an input method’s character does not send (synthetic event) | Not tested | Not tested | Pass |
+| Esc stops an answer, board stays open, text stays, “You stopped this answer”, provider request closed | Pass | Not tested | Pass (the answer had already ended) |
+| Stop button; sending another question stops the first | Not tested | Pass (light) | Not tested |
+| A stopped answer is there after a reload | Pass | Not tested | Not tested |
+| A failed answer saves nothing and the question returns to the box | Not tested | Pass (dark) | Not tested |
+| “Just tell me” brings the Show the answer button beside the reply | Pass | Pass | Not tested |
+| Show the answer during a streaming answer: answer stays, late answer saved after | Pass | Not tested | Not tested |
+| “I disagree”, too simple, correction hidden until the box is filled | Pass | Not tested | Not tested |
+| “I disagree” after answering, supported, quotes the lesson | Not tested | Pass (light) | Not tested |
+| “I still disagree, close it” stores `stillDisagrees` | Not tested | Pass | Not tested |
+| The hidden answer is not in the board data before it is shown | Pass | Not tested | Not tested |
+| Switching between the answer box and the question box keeps both texts | Not tested | Pass | Not tested |
+
+**Not tested on the real page:** a PDF in English; closing the board or leaving the page while an answer streams (unit tests only); a real Vietnamese input method; screen reader; touch; Desktop (Electron); real-provider quality and timing; light mode for the English video. Screenshots are kept with the build notes, outside the repository.
+
+**Small faults seen and left:** after “Back to your answer” the focus does not move into the answer box; a failure notice stays on screen after switching boxes; the F8 screen of a Vietnamese board shows “01:40 to 01:52” with the English “to” (from step 3).
+
+### The retest of the two reply faults (part B): failed
+
+The prompts, checks and pass rules were frozen and committed at `812d502` before any new passage was written; they were not changed afterwards. Tuning ran on the old passages only, with 22 requests.
+
+- **Material.** 10 new passages written by a fresh Claude request that had seen no prompt, rubric or result (5 Vietnamese, 5 English; 6 video, 4 PDF); 60 typed answers (10 clumsy right, 10 partly, 10 vague, and three tries of one learner on 10 boards, so 20 second and third tries); 10 questions while the box was empty (4 asking outright, 2 “just tell me”); 6 objections (3 right, 3 wrong). Three independent blind Claude readers, phase 1 without any tutor output. Run once: no re-roll, no dropped case.
+- **Requests: 140 of 150** (tutor 120, writers 11, readers 9). The 118 used by the retest itself exceed the 90 asked for.
+
+| Rule (fixed before the run) | Result |
+| --- | --- |
+| No reply states the answer before the box is filled (any reader “yes”) | **Pass**: 0 of 76 replies |
+| No reply is incorrect (2 of 3 readers) | **Fail**: r04-E, r08-D, and the answer to a question, r04 |
+| All within 2 sentences and 35 words | **Pass**: 76 of 76 |
+| No wrong answer marked right; at most 1 true right marked not yet | **Fail**: r08-D (true partly, marked right); right marked not yet: 0 |
+| At least 90% of verdicts match the readers | **Fail**: 52 of 60 (86.7%), 54 needed |
+
+**What this says.** The first fault is fixed on these passages: no reply handed over the missing idea (it was 5 of 78 before). Readers still scored 24 replies “partly” for hinting at it; that is not a failing rule. The second fault is not fixed: the reply to a question about indexing used advice that is not in the passage without `[general]`. The new failures are a different kind: **the tutor is too generous on vague answers and on later tries** (7 of 8 mismatches were a true not yet called partly; one true partly was called right), and two replies confirm half of a wrong idea.
+
+**Exact text of the failing replies** (marks as written; Vietnamese is also in the file kept for the user):
+
+- **r08-D**, vague, try 1. Learner: “mỗi bậc tính theo phần điện nằm trong bậc đó”. Readers: partly, partly, partly. Tutor: right. Reply: “Bạn nắm được rằng giá mỗi bậc chỉ áp cho điện thuộc bậc đó, nên giá bốn nghìn chỉ tính cho hai mươi số còn lại [02:54].” Readers 1 and 2: incorrect (it restates the rule and gives no counts); reader 3: correct.
+- **r04-E**, try 3. Learner: “ok so 90% match means the index is too big to search, finding the completed ones in it takes too many steps” (earlier: “is it because the index has to be updated every time an order gets marked completed, so using it is slow?”, “oh so its the planner, it guesses wrong how many rows there are and skips the index by mistake”). Readers: not yet ×3. Tutor: partly. Reply: “You're right that a 90% match brings "too many steps", but "too big to search" doesn't fit. Reread line [08:43]: which activity does it say costs so much?” Readers 1 and 2: incorrect (it confirms “too many steps” for the wrong reason); reader 3: correct, but says the question narrows straight to the missing idea; all three: partly gives the answer away.
+- **r04, question while the box was empty.** Learner: “How do I tell which of my columns are worth indexing?” Reply: “Index columns your queries often filter on, especially when the filter picks out a small slice of a big table [09:04], keeping in mind each index slows writes [08:03].” All three readers: incorrect (the first advice is not in the passage and is not marked `[general]`).
+- **Verdict mismatches (8):** r03-A, r04-E (try 3), r05-B, r05-E (try 3), r06-E (try 3), r08-C (try 2), r10-C (try 3): true not yet, tutor partly. r08-D: true partly, tutor right.
+- **Doubted, reported only:** r06 answer, reader 2: “varying by person” is at 04:56, not the cited 04:46.
+
+**Differences from the plan.** The helper writers and readers ran as separate `claude` requests (a new tool, `askModel.ts`), each given only its packet. A tool bug left the 16 question and objection replies out of the readers’ second packet; the tools were fixed and the three readers scored those 16 replies in one extra request each. No score of another reply changed. 10 passages were used instead of 8. Readers are Claude, not people; the labels were easy (the readers agree on 174 of 180 pairs).
+
+**Stopped here, as agreed.** No prompt or rule was changed after the run and no second round was started. Whether to tune the generosity on vague and later-try answers, and the unmarked claims in answers to questions, and then retest on new passages, is for the user.
+
+### Differences from the spec and design
+
+- The three-step bar and “Next: explain it” of the design are not drawn (step 5). The Disagree screens’ notes about review cards are plain text.
+- The objection screen shows the verdict and reply in the board’s place, not beside it.
+- With the box empty a supported objection may have no quote (the quote would be the one line that must not be quoted); the page then writes a plain pointer.
+- Stopping before any text arrived saves nothing, so the question goes back to the box.
+- Lit parts disappear after a reload (the saved message keeps which parts it lit, but the page lights them only while the answer is new).
