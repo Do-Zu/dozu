@@ -6,7 +6,6 @@ import TopicWorkspace from './components/workspace/TopicWorkspace';
 import { TopicWorkspaceProvider } from './context/TopicWorkspaceContext';
 import { LessonChatProvider } from './context/LessonChatContext';
 import { LessonBoardProvider } from './context/LessonBoardContext';
-import { isLessonWhiteboardEnabled } from '@/lib/lesson-whiteboard';
 import { withAuth } from '@/hoc/withAuth';
 import { MindMapProvider } from '@/app/[locale]/mindmap/context/MindMapContext';
 
@@ -26,14 +25,9 @@ const TopicPage = () => {
         <MindMapProvider>
             <TopicWorkspaceProvider topicIdInit={topicId}>
                 <LessonChatProvider key={topicId} topicId={topicId}>
-                    {/* the setting is fixed when the app is built: with it off nothing of the board is mounted */}
-                    {isLessonWhiteboardEnabled() ? (
-                        <LessonBoardProvider key={topicId} topicId={topicId}>
-                            <TopicWorkspace />
-                        </LessonBoardProvider>
-                    ) : (
+                    <LessonBoardProvider key={topicId} topicId={topicId}>
                         <TopicWorkspace />
-                    )}
+                    </LessonBoardProvider>
                 </LessonChatProvider>
             </TopicWorkspaceProvider>
         </MindMapProvider>

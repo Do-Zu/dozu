@@ -97,8 +97,7 @@
             "delete": "Delete",
             "download": "Download",
             "privacy": "Audio stays on this computer. Dozu does not keep recordings after they are turned into text.",
-            "unreachable": "Voice input could not be read.",
-            "off": "Voice input is not turned on."
+            "unreachable": "Voice input could not be read."
         },
         "delete": {
             "title": "Delete the voice model?",

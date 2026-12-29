@@ -30,12 +30,6 @@ describe('the Settings tabs', () => {
         expect(tabsAt('/en/setting/voice-input').current).toEqual(['Voice input']);
     });
 
-    it('leave Voice input out with the whiteboard turned off', () => {
-        vi.stubEnv('NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD', '0');
-        expect(tabsAt('/en/setting/providers').labels).toEqual(['Profile', 'Schedule', 'AI Providers']);
-        vi.unstubAllEnvs();
-    });
-
     it('mark the page the Learner is on', () => {
         expect(tabsAt('/en/setting/providers').current).toEqual(['AI Providers']);
         expect(tabsAt('/vi/setting/profile').current).toEqual(['Profile']);
