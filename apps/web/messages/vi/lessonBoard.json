@@ -132,6 +132,7 @@
         },
         "objection": {
             "title": "Có gì chưa đúng?",
+            "answerComing": "Gia sư vẫn đang viết câu trả lời cho câu hỏi của bạn.",
             "label": "Nói với gia sư",
             "placeholder": "Bạn nghĩ có gì sai hoặc còn thiếu?",
             "check": "Đối chiếu với bài học",

@@ -18,7 +18,7 @@ vi.mock('next-intl', async (importOriginal) => {
     };
 });
 vi.mock('../../../context/LessonBoardContext', () => ({
-    useLessonBoard: () => ({ state: setup.state, store: { reveal: vi.fn() } }),
+    useLessonBoard: () => ({ state: setup.state, store: { reveal: vi.fn(), stopAnswer: vi.fn() } }),
 }));
 vi.mock('../../../context/TopicWorkspaceContext', () => ({
     useTopicWorkspace: () => ({ seekToPaused: vi.fn(), setPageNumber: vi.fn() }),
@@ -42,8 +42,8 @@ const view = {
 const board = (messages: BoardMessage[], over: Partial<BoardSnapshot> = {}) =>
     ({ boardId: 1, passage: { kind: 'video', start: 0, end: 1 }, view, messages, answer: null, ...over }) as unknown as BoardSnapshot;
 
-const show = (messages: BoardMessage[], over: Partial<BoardSnapshot> = {}, asking: unknown = null) => {
-    setup.state = { board: board(messages, over), asking, askError: null, revealing: false };
+const show = (messages: BoardMessage[], over: Partial<BoardSnapshot> = {}, asking: unknown = null, mode: 'answer' | 'question' = 'answer') => {
+    setup.state = { board: board(messages, over), asking, askError: null, revealing: false, mode };
     return renderToStaticMarkup(createElement(BoardConversation));
 };
 
@@ -107,6 +107,16 @@ describe('the questions about a board', () => {
         expect(view).toContain('Writing');
         expect(view).toContain('About Driver');
         expect(view).toContain('aria-busy="true"');
+    });
+
+    it('puts a Stop button beside "Writing" when the question box is not on screen to hold it, and never two', () => {
+        const asking = { id: 'x', question: 'why?', partId: null, text: 'The Dri', lit: [], offersAnswer: false, sentAt: 2 };
+        const stops = (html: string) => html.match(/>Stop</g)?.length ?? 0;
+
+        expect(stops(show([], {}, asking, 'answer'))).toBe(1);
+        // in the question box the Stop button is in the box itself
+        expect(stops(show([], {}, asking, 'question'))).toBe(0);
+        expect(stops(show([user('q'), tutor('Done.')], {}, null, 'answer'))).toBe(0);
     });
 
     it('is nothing at all before the first question', () => {

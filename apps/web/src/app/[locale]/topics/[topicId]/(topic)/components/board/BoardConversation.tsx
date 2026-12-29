@@ -8,6 +8,7 @@ import { latestLit } from '../../utils/boardReply.utils';
 import type { BoardMessage } from '../../types/lessonBoard.type';
 import ErrorNotice from './ErrorNotice';
 import ReplyText from './ReplyText';
+import StopAnswerButton from './StopAnswerButton';
 
 /**
  * Questions about this board and the answers to them. They stay with the board (F19) and are not the lesson chat.
@@ -75,7 +76,11 @@ export default function BoardConversation() {
                             <span className="sr-only">{t('tutor')}</span>
                             {asking.text && <ReplyText text={asking.text} />}
                             {asking.lit.length > 0 && <p className="text-xs text-muted-foreground">{t('lit', { parts: litNames(asking.lit) })}</p>}
-                            <p className="text-xs text-muted-foreground">{t('writing')}</p>
+                            <div className="flex items-center gap-2">
+                                <p className="text-xs text-muted-foreground">{t('writing')}</p>
+                                {/* the question box holds Stop while it is on screen; with the answer box on screen, Stop is here */}
+                                {state.mode !== 'question' && <StopAnswerButton />}
+                            </div>
                             {asking.offersAnswer && !answerShown && showAnswer}
                         </li>
                     </>

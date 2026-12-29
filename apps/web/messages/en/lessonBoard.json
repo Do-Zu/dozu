@@ -132,6 +132,7 @@
         },
         "objection": {
             "title": "What looks wrong?",
+            "answerComing": "The tutor is still writing the answer to your question.",
             "label": "Tell the tutor",
             "placeholder": "What do you think is wrong or missing?",
             "check": "Check against the lesson",

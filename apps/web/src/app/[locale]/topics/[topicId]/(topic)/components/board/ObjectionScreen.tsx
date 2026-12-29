@@ -12,6 +12,7 @@ import { OBJECTION_MAX_LENGTH } from '../../utils/lessonBoard.store';
 import ChatMarkdown from '../chat/ChatMarkdown';
 import ErrorNotice from './ErrorNotice';
 import ReplyText from './ReplyText';
+import StopAnswerButton from './StopAnswerButton';
 
 /**
  * "I disagree", before or after answering. The tutor checks the objection against the lesson. If the lesson backs the
@@ -36,6 +37,13 @@ export default function ObjectionScreen() {
     return (
         <div className="flex flex-col gap-4">
             <h2 className="text-xl font-semibold leading-snug">{t('title')}</h2>
+            {state.asking && (
+                // an answer is still being written and the board with its question box is not on screen: Stop is here
+                <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <span>{t('answerComing')}</span>
+                    <StopAnswerButton />
+                </div>
+            )}
             <div className="flex flex-col gap-2">
                 <label htmlFor="board-objection" className="text-sm font-medium">
                     {t('label')}
