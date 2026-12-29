@@ -45,7 +45,7 @@ export default function FollowArea({ label, feedback, askingId, empty, children 
             className={
                 empty
                     ? 'hidden'
-                    : 'min-h-[7rem] flex-[2_1_0] overflow-y-auto overscroll-contain rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                    : 'min-h-[6rem] flex-[2_1_0] overflow-y-auto overscroll-contain rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             }
         >
             <div ref={contentRef} className="flex flex-col gap-3">

@@ -106,10 +106,10 @@ export default function BoardScreen() {
     // The board and the box stay in view and take the height of the panel: what is read between them scrolls in its own area.
     // On a panel too short for that, the whole panel scrolls instead.
     return (
-        <div className="flex h-full min-h-[34rem] flex-col gap-4">
+        <div className="flex h-full min-h-[39rem] flex-col gap-4">
             <h2 className="shrink-0 text-xl font-semibold leading-snug">{board.view.question}</h2>
 
-            <div className="max-h-[600px] min-h-[13rem] flex-[3_1_0] overflow-hidden rounded-2xl border">
+            <div className="max-h-[600px] min-h-[16rem] flex-[5_1_0] overflow-hidden rounded-2xl border">
                 <Whiteboard
                     board={view}
                     store={boardStore}
