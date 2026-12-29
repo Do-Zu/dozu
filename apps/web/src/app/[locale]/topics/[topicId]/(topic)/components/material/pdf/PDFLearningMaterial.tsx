@@ -4,6 +4,7 @@ import { pdfjs } from 'react-pdf';
 import CustomPDFViewer from './CustomPDFViewer';
 import { safeDestructure } from '@/utils';
 import SelectMenu from '../SelectMenu';
+import StuckButton from '../../board/StuckButton';
 import usePdfReader from '@/hooks/usePdfReader';
 import DataStatus from '@/components/errors/DataStatus';
 import LoadingPage from '@/app/loading';
@@ -61,6 +62,7 @@ export default function PDFLearningMaterial({ data }: IProps) {
 
     return (
         <div className="h-full flex flex-col gap-4">
+            <StuckButton className="h-11 shrink-0 self-start px-5" />
             <CustomPDFViewer pdfUrl={pdfUrl} fileName={file?.name} ref={ref} />
             <SelectMenu refNode={ref} />
         </div>

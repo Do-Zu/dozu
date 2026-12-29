@@ -6,6 +6,9 @@ import { isNilOrEmpty } from '@/utils';
 import { ITranscriptSegment } from '../../../types';
 import transcriptUtils from '../../../utils/transcript.utils';
 import SelectMenu from '../SelectMenu';
+import StuckButton from '../../board/StuckButton';
+import { useLessonBoardOptional } from '../../../context/LessonBoardContext';
+import { rangeOfPassage } from '../../../utils/boardPassage.utils';
 
 interface Props {
     videoId: string;
@@ -16,6 +19,21 @@ export default function YoutubeLearningMaterial({ videoId, content }: Props) {
     const { contentTextOrigin, registerPlayer, seekTo } = useTopicWorkspace();
     const { selectingContentText } = useTopicWorkspace();
     const ref = useRef<HTMLDivElement | null>(null);
+    const board = useLessonBoardOptional();
+    const lines = board?.transcript;
+
+    // the board works out its passage from these lines, wherever on the page the button is
+    useEffect(() => {
+        if (lines) lines.current = transcriptUtils.validateTranscript(content) ? content : [];
+        return () => {
+            if (lines) lines.current = [];
+        };
+    }, [content, lines]);
+
+    // F2: the passage stays marked in the transcript while its board is open
+    const phase = board?.state.phase ?? 'closed';
+    const passage = phase === 'board' ? board?.state.board?.passage : phase === 'closed' ? undefined : board?.state.request?.passage;
+    const marked = passage && lines ? rangeOfPassage(lines.current, passage) : null;
 
     useEffect(() => {
         if (!isNilOrEmpty(content)) {
@@ -33,9 +51,10 @@ export default function YoutubeLearningMaterial({ videoId, content }: Props) {
     return (
         <div className="flex flex-col p-4 h-full">
             <YoutubePlayer videoId={videoId} onPlayerReady={registerPlayer} />
+            <StuckButton />
             <Fragment>
                 <SelectMenu refNode={ref} />
-                <TranscriptViewer transcript={content} onSegmentClick={onSegmentClick} ref={ref} />
+                <TranscriptViewer transcript={content} onSegmentClick={onSegmentClick} marked={marked} ref={ref} />
             </Fragment>
         </div>
     );

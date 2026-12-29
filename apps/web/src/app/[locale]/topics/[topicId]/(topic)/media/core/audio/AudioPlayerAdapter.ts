@@ -23,6 +23,18 @@ export class AudioPlayerAdapter implements MediaPlayerController {
         }
     }
 
+    pause(): void {
+        this.audioRef.current?.audio.current?.pause();
+    }
+
+    seekToPaused(seconds: number): void {
+        const audio = this.audioRef.current?.audio.current;
+        if (audio) {
+            audio.pause();
+            audio.currentTime = seconds;
+        }
+    }
+
     getCurrentTime(): number {
         return this.audioRef.current?.audio.current?.currentTime || 0;
     }

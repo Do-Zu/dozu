@@ -104,3 +104,4 @@ export * from '@/models/generationJob.model';
 export * from '@/models/providerConnection.model';
 
 export * from '@/models/chat/lessonChat.model';
+export * from '@/models/whiteboard/lessonBoard.model';

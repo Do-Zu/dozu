@@ -122,7 +122,10 @@ interface ContextType {
     // media
     registerPlayer: (controller: MediaPlayerController) => void;
     play: () => void;
+    pause: () => void;
     seekTo: (seconds: number) => void;
+    /** Jumps and stays paused: the whiteboard leaves the video where it paused. */
+    seekToPaused: (seconds: number) => void;
 
     // for all types of material
     getLearningMaterialContent: (args: { start: number; end: number }) => string;
@@ -173,7 +176,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
         setIsPdfViewerFullscreen,
         setPageNumber,
     } = usePdfMaterial();
-    const { registerPlayer, play, seekTo, controllerRef } = useMediaPlayer();
+    const { registerPlayer, play, pause, seekTo, seekToPaused, controllerRef } = useMediaPlayer();
     const selectionContentTimestampRef = useRef<number | null>(null);
     const setSelectionContentTimestamp = useCallback((timestamp: number | null) => {
         selectionContentTimestampRef.current = timestamp;
@@ -339,7 +342,9 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             setTotalPages,
             registerPlayer,
             play,
+            pause,
             seekTo,
+            seekToPaused,
             getLearningMaterialContent,
             getContentReference,
             getCurrentPosition,
@@ -384,7 +389,9 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             totalPages,
             registerPlayer,
             play,
+            pause,
             seekTo,
+            seekToPaused,
             getLearningMaterialContent,
             getContentReference,
             getCurrentPosition,

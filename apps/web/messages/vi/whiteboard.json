@@ -30,6 +30,7 @@
         "delete": "Xóa",
         "source": {
             "lesson": "Bài học {at}",
+            "lessonPage": "Bài học tr. {page}",
             "added": "AI thêm vào"
         },
         "emptyBox": "Ô trống",

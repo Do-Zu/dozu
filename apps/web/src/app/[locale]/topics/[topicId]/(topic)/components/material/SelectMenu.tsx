@@ -3,6 +3,13 @@
 import { useEffect, useState, RefObject, memo, useMemo, CSSProperties } from 'react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import useSelectMenu from '../../hooks/useSelectMenu';
+import { useStuck } from '../../hooks/useStuck';
+import type { PagePiece } from '../../utils/boardPassage.utils';
+import { pagePiecesOfRange } from '../../utils/pdfSelection.utils';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { LifeBuoy } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 interface Props {
     refNode: RefObject<HTMLDivElement>;
@@ -28,6 +35,12 @@ const SelectMenu = ({ refNode }: Props) => {
     } = useTopicWorkspace();
     const [position, setPosition] = useState<Position>();
     const [state, setState] = useState<State>();
+    /** The start times of the transcript lines the selection begins and ends in. */
+    const [lines, setLines] = useState<{ from: number | null; to: number | null }>({ from: null, to: null });
+    // the pages a selection in a PDF touches, with its words on each
+    const [pieces, setPieces] = useState<PagePiece[]>([]);
+    const tBoard = useTranslations('lessonBoard');
+    const stuck = useStuck();
 
     function getSelectionDirection(selection: Selection): SelectionDirection {
         if (selection.rangeCount === 0) return 'forward';
@@ -58,20 +71,22 @@ const SelectMenu = ({ refNode }: Props) => {
                 return;
             }
 
-            // Traverse DOM upward from the anchor node to find a [data-start-time] segment
-            let traverseNode: Node | null = anchorNode;
-            let capturedStartTime: number | null = null;
-            while (traverseNode && traverseNode !== node) {
-                if (traverseNode instanceof HTMLElement && traverseNode.hasAttribute('data-start-time')) {
-                    const parsed = parseFloat(traverseNode.getAttribute('data-start-time') ?? '');
-                    if (!isNaN(parsed)) {
-                        capturedStartTime = parsed;
+            // Traverse DOM upward from a node to find its [data-start-time] segment
+            const startTimeOf = (from: Node | null): number | null => {
+                let traverseNode: Node | null = from;
+                while (traverseNode && traverseNode !== node) {
+                    if (traverseNode instanceof HTMLElement && traverseNode.hasAttribute('data-start-time')) {
+                        const parsed = parseFloat(traverseNode.getAttribute('data-start-time') ?? '');
+                        return isNaN(parsed) ? null : parsed;
                     }
-                    break;
+                    traverseNode = traverseNode.parentElement;
                 }
-                traverseNode = traverseNode.parentElement;
-            }
+                return null;
+            };
+            const capturedStartTime = startTimeOf(anchorNode);
             setSelectionContentTimestamp(capturedStartTime);
+            setLines({ from: capturedStartTime, to: startTimeOf(selection.focusNode) });
+            setPieces(pagePiecesOfRange(document, selection.getRangeAt(0)));
 
             setState('selected');
             setSelectingText(text);
@@ -118,12 +133,33 @@ const SelectMenu = ({ refNode }: Props) => {
 
     return (
         <div
-            className="flex flex-row gap-2 rounded-lg border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-sm "
+            className={cn(
+                'flex flex-row gap-2 rounded-lg border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-sm',
+                // a fourth action makes the bar too wide for a narrow window: it takes a second row instead
+                stuck && 'max-w-[26rem] flex-wrap',
+            )}
             style={styleForYoutubeSegment}
         >
             {generateFlashcards}
             {generateQuiz}
             {addToNote}
+            {stuck && (
+                <Button
+                    variant="ghost"
+                    className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent"
+                    // the press must not clear the selection before it is read
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                        stuck.onSelection(selectingText, lines.from, lines.to, pieces);
+                        document.getSelection()?.removeAllRanges();
+                        setSelectingText('');
+                        setState('idle');
+                    }}
+                >
+                    <LifeBuoy className="size-4" />
+                    {tBoard('stuckOnThis')}
+                </Button>
+            )}
         </div>
     );
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardKeyIntent, focusAfterNoteEnds, textEditKeyIntent, type KeyLike } from '../keys';
+import { boardKeyIntent, focusAfterNoteEnds, focusIsIdle, textEditKeyIntent, type KeyLike } from '../keys';
 
 const key = (k: string, extra: Partial<KeyLike> = {}): KeyLike => ({
     key: k,
@@ -100,18 +100,25 @@ describe('textEditKeyIntent', () => {
 
 describe('focusAfterNoteEnds', () => {
     it('puts focus back on the board when the note was ended from the keyboard', () => {
-        expect(focusAfterNoteEnds({ by: 'key' })).toBe(true);
+        expect(focusAfterNoteEnds({ by: 'key' })).toBe('now');
     });
 
     it('leaves focus where the person put it when another control took it', () => {
-        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'other' })).toBe(false);
+        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'other' })).toBe('never');
     });
 
     it('does not pull focus when it is already on the board', () => {
-        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'board' })).toBe(false);
+        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'board' })).toBe('never');
     });
 
-    it('puts focus back on the board when the blur left it nowhere', () => {
-        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'nothing' })).toBe(true);
+    it('waits to see whether anything took focus when the blur left it nowhere (a click into the video player does)', () => {
+        expect(focusAfterNoteEnds({ by: 'blur', focusWentTo: 'nothing' })).toBe('if-idle');
+    });
+
+    it('counts only the page itself as idle: a frame that holds focus is not', () => {
+        expect(focusIsIdle(null)).toBe(true);
+        expect(focusIsIdle(({ tagName: 'BODY' } as Element))).toBe(true);
+        expect(focusIsIdle(({ tagName: 'IFRAME' } as Element))).toBe(false);
+        expect(focusIsIdle(({ tagName: 'TEXTAREA' } as Element))).toBe(false);
     });
 });

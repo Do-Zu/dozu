@@ -8,10 +8,12 @@ export interface BoardUiValue {
     tool: Tool;
     editingId: string | null;
     zoomPercent: number;
+    /** False while the page has no use for "Ask about this" (it is not shown then). */
+    canAsk: boolean;
     askAbout(partId: string): void;
     beginEdit(itemId: string): void;
-    /** `refocus`: the board takes focus back (the note ended from the keyboard, or focus was left nowhere). */
-    commitText(itemId: string | null, text: string, refocus: boolean): void;
+    /** `refocus`: when the board takes focus back: now (the note ended from the keyboard), or only if nothing holds it a moment later (focus was left nowhere). */
+    commitText(itemId: string | null, text: string, refocus: 'now' | 'if-idle' | 'never'): void;
     setItemColor(itemId: string, color: ItemColor): void;
     deleteItem(itemId: string): void;
 }

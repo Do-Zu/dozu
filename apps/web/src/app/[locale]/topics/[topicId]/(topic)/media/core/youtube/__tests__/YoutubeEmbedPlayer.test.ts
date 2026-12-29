@@ -39,6 +39,29 @@ describe('the embedded YouTube player', () => {
         expect(sent.every((s) => s.origin === YOUTUBE)).toBe(true);
     });
 
+    it('pauses by message', () => {
+        const { player, sent } = make();
+
+        player.pause();
+
+        expect(sent.map((s) => s.message)).toEqual([{ event: 'command', func: 'pauseVideo', args: [] }]);
+    });
+
+    it('jumps to a time and stays paused: a jump alone starts playback, so it is paused again right after', () => {
+        const { player, sent, receive } = make();
+
+        player.seekToPaused(93);
+
+        expect(sent.map((s) => s.message)).toEqual([
+            { event: 'command', func: 'seekTo', args: [93, true] },
+            { event: 'command', func: 'pauseVideo', args: [] },
+        ]);
+        // what the learner sees at once is the new time, before the player has reported it
+        expect(player.getCurrentTime()).toBe(93);
+        receive({ event: 'infoDelivery', info: { currentTime: 93.2 } });
+        expect(player.getCurrentTime()).toBe(93.2);
+    });
+
     it('knows the time the player reports', () => {
         const { player, receive } = make();
         expect(player.getCurrentTime()).toBe(0);

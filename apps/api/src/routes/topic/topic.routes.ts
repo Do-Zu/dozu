@@ -10,6 +10,7 @@ import topicMiddleware from '@/middleware/topic/topic.middleware';
 import { fileUploadSingleMiddleware } from '@/libs/multer.lib';
 import { noteRoutes } from '@/routes/note/note.routes';
 import { lessonChatRoutes } from '@/routes/chat/lessonChat.routes';
+import { lessonBoardRoutes } from '@/routes/whiteboard/lessonBoard.routes';
 import noteController from '@/features/note/note.controller';
 
 const router = Router();
@@ -80,6 +81,14 @@ router.use(
     topicMiddleware.verifyTopicByIdInParam,
     topicMiddleware.verifyUserCanAccessTopic,
     lessonChatRoutes
+);
+
+router.use(
+    '/:topicId/board',
+    paramsValidator.validateId('topicId'),
+    topicMiddleware.verifyTopicByIdInParam,
+    topicMiddleware.verifyUserCanAccessTopic,
+    lessonBoardRoutes
 );
 
 router.put(
