@@ -1,10 +1,9 @@
 'use client';
 
 import { Menu } from 'lucide-react';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
-import logo from '@/app/icon.png';
+import { DozuLogo } from '@/components/brand/DozuLogo';
 import { Button } from '@/components/ui/button';
 import { useSidebar } from '@/components/ui/sidebar';
 
@@ -25,8 +24,7 @@ export function MobileTopBar() {
             >
                 <Menu />
             </Button>
-            <Image src={logo} alt="" width={28} height={28} className="size-7 object-contain" />
-            <span className="text-base font-bold">Dozu</span>
+            <DozuLogo className="size-7" />
         </header>
     );
 }
