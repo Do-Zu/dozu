@@ -229,13 +229,13 @@ describe('the calendar week', () => {
 
     it('holds what is due from Monday to Sunday of the Learner, not of UTC', async () => {
         const topicId = await createLesson();
-        // Monday 8 March 2027 at 03:00 in Vietnam, still Sunday in UTC.
-        await addCard(topicId, { status: 'review', step: null, interval: 1, nextReview: '2027-03-07T20:00:00Z' });
+        // Monday 5 April 2027 at 03:00 in Vietnam, still Sunday in UTC.
+        await addCard(topicId, { status: 'review', step: null, interval: 1, nextReview: '2027-04-04T20:00:00Z' });
 
-        const thatWeek = await generate('2027-03-08', '2027-03-14');
-        const weekBefore = await generate('2027-03-01', '2027-03-07');
+        const thatWeek = await generate('2027-04-05', '2027-04-11');
+        const weekBefore = await generate('2027-03-29', '2027-04-04');
 
-        expect(Object.keys(thatWeek.schedules)).toEqual(['2027-03-08']);
+        expect(Object.keys(thatWeek.schedules)).toEqual(['2027-04-05']);
         expect(weekBefore.schedules).toEqual({});
     });
 });
