@@ -1,7 +1,7 @@
 import { flashcardsTable, itemSpacedRepetitionTrackingTable, topicsTable, TypeInsertFlashcard } from '@/models';
 import { IFlashcard, IUpdateFlashcard } from '@/types/flashcard/flashcard.type';
 import db from '@/libs/drizzleClient.lib';
-import { and, asc, eq, getTableColumns, inArray, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, isNull, lte, sql } from 'drizzle-orm';
 
 class FlashcardRepo {
     public async insertFlashcards(flashcards: TypeInsertFlashcard[]): Promise<IFlashcard[]> {
@@ -81,9 +81,29 @@ class FlashcardRepo {
                 )
             )
             .where(and(eq(topicsTable.topicId, topicId), lte(itemSpacedRepetitionTrackingTable.nextReview, dueDate)))
-            .orderBy(asc(itemSpacedRepetitionTrackingTable.nextReview));
+            // The id breaks ties, so that a daily limit keeps the same cards on every request.
+            .orderBy(asc(itemSpacedRepetitionTrackingTable.nextReview), asc(flashcardsTable.flashcardId));
 
         return flashcards;
+    }
+
+    /** Cards first learned since `since`, and the other cards reviewed since then. */
+    public async countStudiedSince(topicId: number, userId: number, since: string) {
+        const { introducedAt, lastReviewed } = itemSpacedRepetitionTrackingTable;
+        const [result] = await db
+            .select({
+                introduced: sql<number>`CAST(COUNT(*) FILTER (WHERE ${introducedAt} >= ${since}) AS INT)`,
+                reviewed: sql<number>`CAST(COUNT(*) FILTER (WHERE ${lastReviewed} >= ${since} AND (${introducedAt} IS NULL OR ${introducedAt} < ${since})) AS INT)`,
+            })
+            .from(itemSpacedRepetitionTrackingTable)
+            .where(
+                and(
+                    eq(itemSpacedRepetitionTrackingTable.topicId, topicId),
+                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
+                    eq(itemSpacedRepetitionTrackingTable.type, 'flashcard')
+                )
+            );
+        return result;
     }
 }
 

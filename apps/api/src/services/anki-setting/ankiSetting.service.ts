@@ -3,7 +3,7 @@ import { ankiSettingsTable } from '@/models';
 import { IAnkiSetting, IUpdateAnkiSettingBody } from '@/types/anki-setting/ankiSetting.type';
 import { and, eq } from 'drizzle-orm';
 import userTopicSettingService from '../topic/userTopicSetting.service';
-import { DEFAULT_SETTING_NAME } from './constant';
+import { DEFAULT_ANKI_SETTING, DEFAULT_SETTING_NAME } from './constant';
 import { BadRequest, Forbidden, NotFoundError } from '@/core/error';
 
 class AnkiSettingService {
@@ -76,6 +76,28 @@ class AnkiSettingService {
             throw new NotFoundError('Setting not found');
         }
         return result;
+    }
+
+    /**
+     * The daily limits that apply to a lesson. It only reads: the lesson screen asks for them while other requests
+     * may be creating the default setting.
+     */
+    public async getDailyLimits(
+        topicId: number,
+        userId: number
+    ): Promise<Pick<IAnkiSetting, 'newCardsPerDay' | 'maximumReviewsPerDay'>> {
+        const topicSetting = await userTopicSettingService.getUserTopicSetting(topicId, userId);
+        const [setting] = await db
+            .select()
+            .from(ankiSettingsTable)
+            .where(
+                topicSetting
+                    ? eq(ankiSettingsTable.ankiSettingId, topicSetting.settingId)
+                    : and(eq(ankiSettingsTable.userId, userId), eq(ankiSettingsTable.isDefault, true))
+            )
+            .limit(1);
+
+        return setting ?? DEFAULT_ANKI_SETTING;
     }
 
     public async updateSettingById({

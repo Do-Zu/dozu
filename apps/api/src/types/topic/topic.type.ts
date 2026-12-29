@@ -12,6 +12,8 @@ export interface ITopic {
 
 export interface ITopicOverview extends ITopic {
     itemTrackings: IItemTrackingTopic[];
+    /** What "maximum reviews per day" still allows for this lesson today. */
+    reviewCardsLeftToday: number;
 }
 export interface IFlashcardCounts {
     new: number;

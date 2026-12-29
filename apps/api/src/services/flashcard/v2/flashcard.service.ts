@@ -1,6 +1,7 @@
 import unsplashLib from '@/libs/unsplash.lib';
 import flashcardRepo from '@/repositories/flashcard/v2/flashcard.repo';
 import itemSpacedRepetitionTrackingRepo from '@/repositories/tracking/itemSpacedRepetitionTracking.repo';
+import { applyDailyAllowance, getDailyAllowance } from '@/services/flashcard/v2/dailyLimit.service';
 import { learnAheadLimit } from '@/services/spaced-repetition-system/super-memo-2/anki.service';
 import {
     IDueAnkiCard,
@@ -114,7 +115,8 @@ class FlashcardService {
     public async getDueAnkiCardsForTopicAndUser(
         topicId: number,
         userId: number,
-        currentDate: string
+        currentDate: string,
+        timezone: string
     ): Promise<IDueAnkiCard[]> {
         // serve for Anki algorithm
         const dueDate = addMinutes(new Date(currentDate), learnAheadLimit);
@@ -127,7 +129,9 @@ class FlashcardService {
             dueDate.toISOString()
         );
 
-        const dueAnkiCards: IDueAnkiCard[] = dueFlashcards.map(card => {
+        const allowance = await getDailyAllowance({ topicId, userId, currentDate, timezone });
+
+        const dueAnkiCards: IDueAnkiCard[] = applyDailyAllowance(dueFlashcards, allowance).map(card => {
             return {
                 nodeId: card.nodeId,
                 flashcardId: card.flashcardId,
