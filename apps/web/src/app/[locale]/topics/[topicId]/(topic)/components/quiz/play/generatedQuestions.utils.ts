@@ -3,12 +3,17 @@ import { IGeneratedQuizItem, IQuestion } from '@/app/[locale]/question/types/que
 import { handleConvertToQuestionsSubmitted } from '@/app/[locale]/question/utils/handleConvertToQuestionsSubmitted';
 import { correctText } from './question.utils';
 
-export function mapGeneratedToQuestions(generated: IGeneratedQuizItem[]): IQuestion[] {
-    return generated.map((item, index) => {
-        const options: string[] = Array.isArray(item.o) ? [...item.o] : [];
+const CHOICE_COUNT = 4;
 
-        const normalizedOptions = options.slice(0, 4);
-        while (normalizedOptions.length < 4) {
+/** Whether `idx` names one of options that can all be kept. */
+const hasUsableAnswer = ({ o, idx }: IGeneratedQuizItem): boolean =>
+    Array.isArray(o) && o.length <= CHOICE_COUNT && Number.isInteger(idx) && idx >= 0 && idx < o.length;
+
+/** A question without a usable answer is left out: marking another option as correct would teach it as right. */
+export function mapGeneratedToQuestions(generated: IGeneratedQuizItem[]): IQuestion[] {
+    return generated.filter(hasUsableAnswer).map((item, index) => {
+        const normalizedOptions = [...item.o];
+        while (normalizedOptions.length < CHOICE_COUNT) {
             normalizedOptions.push('');
         }
 
@@ -16,8 +21,7 @@ export function mapGeneratedToQuestions(generated: IGeneratedQuizItem[]): IQuest
             id: index,
             questionText: item.q ?? '',
             choices: normalizedOptions,
-            correctIndex:
-                typeof item.idx === 'number' && item.idx >= 0 && item.idx < normalizedOptions.length ? item.idx : 0,
+            correctIndex: item.idx,
             questionType: item.type,
             hint: item.hint,
             explain: item.explain,
