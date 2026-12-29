@@ -20,6 +20,7 @@ import { errorPage, startingPage } from './window/error-page';
 import { createLeaveGuard } from './window/leave-guard';
 import { launchConfigFor } from './window/launch-config';
 import { isAllowedNavigation } from './window/navigation';
+import { isPermissionAllowed } from './window/permissions';
 import { withAppReferer, YOUTUBE_EMBED_URLS } from './window/youtube-referer';
 
 const LOCALES = ['en', 'vi'] as const;
@@ -309,12 +310,8 @@ if (gotLock) {
         });
         log(`Dozu starting; data dir ${dataDir}; platform ${platform.id}`);
         registerAppProtocol(() => supervisor?.info().baseUrl ?? '');
-        // only the UI may use the camera/microphone (recording a material) and write to the clipboard
-        // (copy buttons; reading it is not granted); nothing else is granted
-        const uiPermissions = ['media', 'clipboard-sanitized-write'];
-        session.defaultSession.setPermissionRequestHandler((wc, permission, cb) =>
-            cb(uiPermissions.includes(permission) && wc.getURL().startsWith(APP_ORIGIN + '/')),
-        );
+        // only the UI may use the camera/microphone and write to the clipboard (window/permissions.ts)
+        session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(isPermissionAllowed(permission, wc.getURL(), devUiUrl)));
         session.defaultSession.webRequest.onBeforeSendHeaders({ urls: YOUTUBE_EMBED_URLS }, (details, callback) =>
             callback({ requestHeaders: withAppReferer(details.requestHeaders) }),
         );
