@@ -32,6 +32,7 @@ const KINDS = [
 /** F3: what kind of stuck, what is confusing, and which passage. A kind starts the board. */
 export default function ChooseScreen() {
     const t = useTranslations('lessonBoard.choose');
+    const tTimes = useTranslations('lessonBoard');
     const { state, store, transcript } = useLessonBoard();
     const request = state.request;
 
@@ -46,7 +47,7 @@ export default function ChooseScreen() {
     const move = (next: LineRange) => {
         store.setRequest({
             passage: videoPassage(lines, next),
-            label: passageLabel(lines, next),
+            label: passageLabel(lines, next, (from, to) => tTimes('timesLabel', { from, to })),
             words: passageWords(lines, next),
         });
     };

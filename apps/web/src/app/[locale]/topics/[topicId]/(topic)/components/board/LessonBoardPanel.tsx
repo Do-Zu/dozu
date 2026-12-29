@@ -42,7 +42,7 @@ export default function LessonBoardPanel() {
                 ? pdfPages(passage).to > passage.page
                     ? t('pagesLabel', pdfPages(passage))
                     : t('pageLabel', { page: passage.page })
-                : storedVideoLabel(transcript.current, passage)
+                : storedVideoLabel(transcript.current, passage, (from, to) => t('timesLabel', { from, to }))
             : phase === 'exists'
               ? ''
               : (state.request?.label ?? '');

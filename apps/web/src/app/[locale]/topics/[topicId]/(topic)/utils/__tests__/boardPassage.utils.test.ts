@@ -193,4 +193,13 @@ describe('the label of a stored passage', () => {
         expect(storedVideoLabel(all, { kind: 'video', start: 30, end: 60 })).toBe('00:30 to 01:15');
         expect(storedVideoLabel([], { kind: 'video', start: 730, end: 795 })).toBe('12:10 to 13:15');
     });
+
+    it('joins its two times with the words of the screen, not a fixed English "to"', () => {
+        const all = lines(10);
+        const vi = (from: string, to: string) => `${from} đến ${to}`;
+
+        expect(passageLabel(all, { first: 2, last: 3 }, vi)).toBe('00:30 đến 01:00');
+        expect(storedVideoLabel(all, { kind: 'video', start: 30, end: 60 }, vi)).toBe('00:30 đến 01:15');
+        expect(storedVideoLabel([], { kind: 'video', start: 730, end: 795 }, vi)).toBe('12:10 đến 13:15');
+    });
 });

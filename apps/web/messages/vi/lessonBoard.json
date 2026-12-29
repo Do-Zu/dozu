@@ -3,6 +3,7 @@
         "stuckHere": "Tôi bị kẹt ở đây",
         "stuckOnThis": "Tôi bị kẹt ở đoạn này",
         "pageLabel": "trang {page}",
+        "timesLabel": "{from} đến {to}",
         "pagesLabel": "trang {from} đến {to}",
         "panelLabel": "Bảng trắng cho đoạn này của bài học",
         "close": "Đóng bảng",
