@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { isActiveRoute } from '@/components/side-bar/activeRoute';
-import { isLessonWhiteboardEnabled } from '@/lib/lesson-whiteboard';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/utils/constants/routes';
 
@@ -18,8 +17,7 @@ const SettingsTabs = () => {
         { label: t('profile'), url: ROUTES.PROFILE },
         { label: t('schedule'), url: ROUTES.SETTING_SCHEDULE_SETUP },
         { label: tProviders('title'), url: ROUTES.SETTING_PROVIDERS },
-        // voice input is part of the whiteboard, so it comes with that setting
-        ...(isLessonWhiteboardEnabled() ? [{ label: t('voiceInput'), url: ROUTES.SETTING_VOICE_INPUT }] : []),
+        { label: t('voiceInput'), url: ROUTES.SETTING_VOICE_INPUT },
     ];
 
     return (

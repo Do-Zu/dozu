@@ -163,7 +163,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
     );
 
     const trigger = (
-        <Button variant="outline" className={`rounded-full  ${className}`}>
+        <Button variant="outline" className={cn('rounded-full', className)} aria-label={t('title')} title={t('title')}>
             <Settings2Icon />
         </Button>
     );
@@ -179,7 +179,7 @@ export const CustomizeProperties = ({ className, description, method, onGenerate
 
     const startGenerate: IStartGenerateFn = async (content, customOptions) => {
         if (isEmpty(listType)) {
-            toastHelper.showSuccessMessage('Select at least one type to generate content.');
+            toastHelper.showSuccessMessage(t('toasts.selectType'));
             return;
         }
         onGenerate(content, customOptions);

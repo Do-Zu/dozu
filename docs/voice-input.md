@@ -3,8 +3,7 @@
 Issue #185. A stuck Learner can speak instead of typing. Speech becomes text in the answer box or the question box of
 the lesson whiteboard; the Learner reads it, fixes it and sends it. Nothing is sent automatically.
 
-It is behind the whiteboard setting (`NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1`): with it off there is no microphone
-button and no Settings tab.
+It comes with the whiteboard and is always on.
 
 > **Accuracy is unverified.** No test on real Vietnamese or English speech has given a usable result. The first trial
 > was inconclusive (the recordings were muffled or silent), and the decision (2026-12-29) was to build without further

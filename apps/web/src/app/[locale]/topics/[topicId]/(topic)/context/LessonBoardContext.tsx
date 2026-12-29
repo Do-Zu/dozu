@@ -16,8 +16,7 @@ interface LessonBoardValue {
 const LessonBoardContext = createContext<LessonBoardValue | null>(null);
 
 /**
- * Holds one lesson's board above the lesson page, so hiding the lesson or closing the board loses nothing. It is
- * mounted only when the setting is on (`isLessonWhiteboardEnabled`): without it nothing here runs and no request is made.
+ * Holds one lesson's board above the lesson page, so hiding the lesson or closing the board loses nothing.
  */
 export function LessonBoardProvider({ topicId, children }: { topicId: number; children: ReactNode }) {
     const locale = useLocale();

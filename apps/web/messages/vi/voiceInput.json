@@ -97,8 +97,7 @@
             "delete": "Xóa",
             "download": "Tải xuống",
             "privacy": "Âm thanh ở lại trên máy này. Dozu không giữ bản ghi âm sau khi đã chuyển thành chữ.",
-            "unreachable": "Không đọc được trạng thái giọng nói.",
-            "off": "Tính năng nhập bằng giọng nói chưa được bật."
+            "unreachable": "Không đọc được trạng thái giọng nói."
         },
         "delete": {
             "title": "Xóa mô hình giọng nói?",

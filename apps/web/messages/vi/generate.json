@@ -54,6 +54,14 @@
                 "wait": "Quá trình có thể mất một vài phút"
             }
         },
+        "selectMenu": {
+            "label": "Thao tác với đoạn đã chọn",
+            "flashcards": "Flashcard",
+            "quiz": "Quiz",
+            "addToNote": "Thêm vào ghi chú",
+            "generating": "Đang tạo",
+            "saving": "Đang lưu"
+        },
         "customize": {
             "title": "Tùy chỉnh",
             "types": {
@@ -83,7 +91,8 @@
                 "generate": "Tạo"
             },
             "toasts": {
-                "invalidAmount": "Số lượng không hợp lệ"
+                "invalidAmount": "Số lượng không hợp lệ",
+                "selectType": "Hãy chọn ít nhất một loại câu hỏi."
             }
         }
     }
