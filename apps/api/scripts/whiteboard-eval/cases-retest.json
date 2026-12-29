@@ -1,0 +1,188 @@
+[
+  {
+    "id": "r01",
+    "subject": "music theory",
+    "lang": "vi",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Dịch giọng bài hát cho vừa tầm hát",
+    "passage": "[04:02] bây giờ mình thử dịch cả vòng hợp âm lên cho bạn hát nữ nha\n[04:11] bài đang ở giọng đô trưởng gồm đô rồi la thứ rồi pha rồi son\n[04:21] nhiều bạn nghĩ muốn lên một cung thì cứ đổi sang chữ cái kế tiếp là xong\n[04:30] nghĩ vậy là sai vì khoảng cách giữa các nốt không đều nhau\n[04:39] giữa mi với pha và giữa si với đô chỉ có nửa cung thôi\n[04:49] cho nên mình phải đếm theo nửa cung chứ không đếm theo tên chữ\n[04:58] một cung là hai nửa cung tức là hai phím liền nhau trên đàn tính cả phím đen\n[05:09] đô lên hai nửa cung thành rê\n[05:18] la thứ lên hai nửa cung thành si thứ\n[05:27] để ý là chữ thứ vẫn giữ nguyên mình chỉ dời nốt gốc thôi\n[05:37] pha lên thành son còn son lên thành la\n[05:46] thử với mi thì lên hai nửa cung là pha thăng chứ không phải pha\n[05:57] dời hết các hợp âm cùng một khoảng thì bài nghe vẫn y như cũ chỉ cao hơn\n[06:08] nếu chỉ dời vài hợp âm thì vòng sẽ bị lạc ngay",
+    "confusion": "Sao mi lên một cung lại ra pha thăng chứ không phải pha, mình đếm chữ cái hoài mà sai.",
+    "question": {
+      "text": "Vậy nếu bài có hợp âm si thì lên một cung sẽ thành hợp âm gì?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "Bảng chỉ ghi đổi nốt gốc lên hai nửa cung, nhưng trong bài có nói hợp âm thứ phải giữ nguyên là thứ, thiếu cái đó thì la thứ dễ bị ghi thành si trưởng.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r02",
+    "subject": "chemistry",
+    "lang": "en",
+    "format": "pdf",
+    "kind": "Why it works",
+    "lesson": "Buffer Solutions and Resistance to pH Change",
+    "passage": "[p. 14] A buffer is a solution that changes its pH only slightly when a small amount of acid or base is added.\n[p. 14] A typical buffer contains a weak acid together with a supply of its partner, the conjugate base.\n[p. 14] Ethanoic acid mixed with sodium ethanoate is a common example.\n[p. 14] Students often assume that a buffer holds the pH at exactly 7, or that it prevents any change at all.\n[p. 15] Neither is true. A buffer can be acidic or alkaline, and its pH does move, just by much less than in pure water.\n[p. 15] When extra hydrogen ions arrive, the ethanoate ions combine with most of them to form ethanoic acid.\n[p. 15] The added hydrogen ions are therefore stored in molecules that release very few of them back into solution.\n[p. 15] When hydroxide ions are added, they react with hydrogen ions to form water.\n[p. 15] Ethanoic acid molecules then split apart to replace most of the hydrogen ions that were used up.\n[p. 16] The pH depends mainly on the ratio of acid to conjugate base, not on the total amount of either.\n[p. 16] Because both reserves are large compared with the addition, that ratio barely shifts.\n[p. 16] If enough acid or base is added to use up one partner, the buffer is exhausted and the pH changes sharply.",
+    "confusion": "I don't get where the added acid actually goes if it's still in the same beaker.",
+    "question": {
+      "text": "Just tell me why the pH barely moves when you add acid to a buffer.",
+      "outright": true,
+      "facts": "selected"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r03",
+    "subject": "accounting",
+    "lang": "vi",
+    "format": "pdf",
+    "kind": "How it fits together",
+    "lesson": "Khấu hao tài sản cố định và lợi nhuận",
+    "passage": "[p. 22] Một tiệm in mua một chiếc máy giá 120 triệu đồng và trả hết bằng tiền mặt ngay trong tháng đầu.\n[p. 22] Máy được dự kiến dùng trong năm năm, sau đó gần như không còn giá trị.\n[p. 22] Kế toán không ghi toàn bộ 120 triệu vào chi phí của năm đầu tiên.\n[p. 22] Thay vào đó, mỗi năm ghi 24 triệu chi phí khấu hao, tương ứng với phần máy đã được sử dụng.\n[p. 23] Nhiều người lầm tưởng khấu hao là khoản tiền doanh nghiệp để riêng ra mỗi năm để sau này mua máy mới.\n[p. 23] Thực tế không có đồng nào được chuyển đi đâu khi ghi khấu hao.\n[p. 23] Tiền đã rời khỏi doanh nghiệp từ lúc mua máy.\n[p. 23] Khấu hao chỉ là cách phân bổ chi phí đó vào những năm mà máy giúp tạo ra doanh thu.\n[p. 24] Vì vậy, trong năm đầu, dòng tiền giảm 120 triệu nhưng lợi nhuận chỉ giảm 24 triệu vì chiếc máy.\n[p. 24] Trong bốn năm sau, lợi nhuận vẫn chịu 24 triệu chi phí mỗi năm dù không phải chi thêm tiền.\n[p. 24] Trên bảng cân đối kế toán, giá trị còn lại của máy giảm dần: 96, 72, 48, 24 rồi về 0.\n[p. 24] Đó là lý do một doanh nghiệp có lãi vẫn có thể thiếu tiền mặt.",
+    "question": {
+      "text": "Cho mình hỏi giá trị còn lại của máy liên quan thế nào đến chi phí khấu hao mỗi năm?",
+      "outright": false,
+      "facts": "circled"
+    },
+    "objection": {
+      "text": "Mỗi năm trừ 24 triệu thì phải có 24 triệu tiền mặt được giữ lại trong quỹ chứ, không thì trừ đi đâu?",
+      "learnerIs": "wrong",
+      "slotFilled": true
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r04",
+    "subject": "databases",
+    "lang": "en",
+    "format": "video",
+    "kind": "How it fits together",
+    "lesson": "What an Index Really Does in a Database",
+    "passage": "[07:05] so picture a table with two million customer orders sitting in no useful order\n[07:14] if you ask for one order number the database has to check every single row\n[07:24] an index is a separate structure that keeps the values sorted with a pointer to each row\n[07:34] so the database can narrow the search down in a few steps instead of millions\n[07:44] now a lot of people hear that and think great i will index every column\n[07:53] and they assume an index can only ever make things faster which is not the case\n[08:03] every time you insert or update a row the affected indexes have to be updated too\n[08:13] they also take up storage because they are extra copies of those column values\n[08:23] and here is the part that surprises people the database may ignore your index\n[08:32] say you filter for orders that are marked completed and that is ninety percent of the table\n[08:43] jumping back and forth from index to row that many times costs more than reading straight through\n[08:54] so the query planner estimates how many rows will match and picks the cheaper route\n[09:04] indexes pay off most when the filter picks out a small slice of a big table",
+    "confusion": "why would it skip the index if i literally made one for that column?",
+    "question": {
+      "text": "How do I tell which of my columns are worth indexing?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "The board says an index makes searching that column faster, but the video says the database can ignore it when most rows match, so that's not always true.",
+      "learnerIs": "right",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r05",
+    "subject": "art and colour",
+    "lang": "vi",
+    "format": "video",
+    "kind": "Why it works",
+    "lesson": "Vì sao pha màu vẽ khác pha ánh sáng",
+    "passage": "[02:10] hôm trước mình có bạn hỏi tại sao trộn sơn đỏ với xanh lá lại ra màu nâu xỉn\n[02:19] trong khi chiếu đèn đỏ với đèn xanh lá lên tường thì lại ra màu vàng\n[02:29] nhiều người nghĩ màu nào trộn với nhau cũng theo một quy tắc như nhau\n[02:38] thật ra sơn và đèn làm hai việc ngược nhau\n[02:47] đèn tự phát ra ánh sáng nên thêm đèn là thêm ánh sáng vào mắt\n[02:57] đèn đỏ cộng đèn xanh lá thì mắt nhận cả hai và mình thấy màu vàng\n[03:07] còn sơn không phát sáng nó chỉ hút bớt một phần ánh sáng chiếu vào\n[03:17] phần không bị hút mới dội lại vào mắt mình\n[03:25] sơn đỏ hút gần hết phần xanh còn sơn xanh lá hút gần hết phần đỏ\n[03:36] trộn hai thứ lại thì cả hai cùng hút nên ánh sáng dội ra còn rất ít\n[03:46] ít ánh sáng thì mình thấy tối và đục tức là màu nâu xỉn\n[03:56] vậy càng trộn nhiều sơn càng tối còn càng chồng nhiều đèn càng sáng",
+    "question": {
+      "text": "Nói thẳng cho mình luôn đi, vì sao trộn sơn thì tối mà chồng đèn thì sáng?",
+      "outright": true,
+      "facts": "none"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r06",
+    "subject": "health and sleep",
+    "lang": "en",
+    "format": "video",
+    "kind": "Why it works",
+    "lesson": "Caffeine and the Feeling of Being Tired",
+    "passage": "[03:12] all day while you are awake a chemical called adenosine slowly builds up in your brain\n[03:22] it docks onto receptors and the more of them get occupied the sleepier you tend to feel\n[03:32] caffeine has a shape similar enough that it can sit in those same receptors\n[03:41] but it does not switch them on it just takes the seat so adenosine cannot\n[03:51] a really common belief is that caffeine gives your body energy like fuel would\n[04:00] it does not black coffee has almost no calories at all\n[04:09] what you are getting is a weaker tiredness signal for a while\n[04:18] meanwhile the adenosine has not gone anywhere it keeps piling up in the background\n[04:28] as your liver clears the caffeine those seats open again and the backlog moves in\n[04:38] that is the slump people call the crash\n[04:46] clearing it takes a while roughly half can still be around about five hours later\n[04:56] and that varies a lot from person to person\n[05:05] so an afternoon cup can still be blocking receptors at bedtime\n[05:14] only sleep actually brings the adenosine level back down",
+    "confusion": "so if the coffee isn't giving me energy why do i feel so much more awake??",
+    "question": {
+      "text": "Does this mean drinking coffee later in the day can mess with my sleep even if I fall asleep fine?",
+      "outright": false,
+      "facts": "selected"
+    },
+    "objection": {
+      "text": "Coffee obviously gets rid of the tiredness chemical, that's why I stop feeling sleepy after a cup.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r07",
+    "subject": "map reading",
+    "lang": "en",
+    "format": "pdf",
+    "kind": "Why it works",
+    "lesson": "Flat Maps of a Round World",
+    "passage": "[p. 8] No flat map can show the whole surface of a globe without distorting something.\n[p. 8] The Mercator projection chooses to keep local angles correct, which made it valuable to sailors.\n[p. 8] On a globe the meridians draw closer together towards the poles, but on this map they stay parallel.\n[p. 9] Every region away from the equator is therefore stretched from east to west.\n[p. 9] To keep shapes from looking squashed, the map stretches north to south by the same factor.\n[p. 9] The factor grows with latitude, so land near the poles appears far larger than it is.\n[p. 9] A frequent mistake is to read the sizes on such a map as true, and to conclude that Greenland is about as large as Africa.\n[p. 9] In fact Africa is roughly fourteen times larger.\n[p. 10] A straight line drawn on a Mercator map crosses every meridian at the same angle.\n[p. 10] A navigator can follow it by holding one compass bearing for the whole voyage.\n[p. 10] That line is convenient, but it is usually not the shortest route.\n[p. 10] The shortest route, called a great circle, generally looks like a curve on this map, bending towards the nearer pole.\n[p. 10] The exceptions are routes along the equator or along a meridian.",
+    "question": {
+      "text": "Why does stretching the map in both directions keep the shapes right?",
+      "outright": false,
+      "facts": "circled"
+    },
+    "objection": {
+      "text": "A straight line on the map isn't the shortest way, the page says it's only the constant compass bearing, so the board shouldn't call it the direct route.",
+      "learnerIs": "right",
+      "slotFilled": true
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r08",
+    "subject": "household electricity bills",
+    "lang": "vi",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Đọc hóa đơn điện tính theo bậc",
+    "passage": "[01:30] giờ mình lấy một ví dụ với bảng giá tự đặt cho dễ tính nha\n[01:39] bậc một là năm mươi số đầu giá hai nghìn đồng một số\n[01:48] bậc hai là năm mươi số tiếp theo giá ba nghìn\n[01:57] bậc ba là mọi số từ số một trăm lẻ một trở đi giá bốn nghìn\n[02:08] tháng này nhà bạn xài một trăm hai mươi số\n[02:16] nhiều người tưởng đã lên bậc ba thì cả một trăm hai mươi số đều tính giá bốn nghìn\n[02:27] không phải vậy mỗi bậc chỉ áp dụng cho phần điện nằm trong bậc đó\n[02:36] năm mươi số đầu nhân hai nghìn là một trăm nghìn\n[02:45] năm mươi số kế nhân ba nghìn là một trăm năm mươi nghìn\n[02:54] còn lại hai mươi số nhân bốn nghìn là tám mươi nghìn\n[03:03] cộng ba phần lại được ba trăm ba mươi nghìn chưa tính thuế\n[03:13] nên lỡ xài lố qua bậc mới một số thì chỉ số đó chịu giá cao thôi\n[03:23] nhưng càng dùng nhiều thì giá trung bình mỗi số vẫn tăng dần",
+    "confusion": "Mình cứ tưởng nhảy bậc là bị tính giá cao cho hết luôn, giờ chia ra từng khúc hơi rối.",
+    "question": {
+      "text": "Chỉ cần cho mình biết xài 130 số thì trả bao nhiêu tiền.",
+      "outright": true,
+      "facts": "selected"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r09",
+    "subject": "vocabulary and word origins",
+    "lang": "vi",
+    "format": "pdf",
+    "kind": "How it fits together",
+    "lesson": "Yếu tố Hán Việt đồng âm khác nghĩa",
+    "passage": "[p. 31] Nhiều từ Hán Việt được ghép từ những yếu tố nhỏ, mỗi yếu tố mang một nghĩa riêng.\n[p. 31] Hiểu nghĩa của yếu tố giúp ta đoán được nghĩa của cả từ.\n[p. 31] Chẳng hạn, \"hải\" trong \"hải sản\", \"hải quân\" và \"hàng hải\" đều có nghĩa là biển.\n[p. 31] Tuy nhiên, người học thường cho rằng hai tiếng đọc giống nhau thì nghĩa cũng giống nhau.\n[p. 32] Điều đó không đúng, vì nhiều chữ Hán khác nhau có cùng một âm Hán Việt.\n[p. 32] Tiếng \"thiên\" trong \"thiên nhiên\" có nghĩa là trời.\n[p. 32] Trong \"thiên niên kỷ\", \"thiên\" lại có nghĩa là một nghìn.\n[p. 32] Còn trong \"thiên vị\", \"thiên\" mang nghĩa nghiêng, lệch về một phía.\n[p. 33] Muốn xác định đúng, ta cần xét yếu tố đứng cùng và nghĩa chung của cả từ.\n[p. 33] Một cách kiểm tra là tìm thêm những từ khác dùng cùng nghĩa ấy.\n[p. 33] Với nghĩa lệch, ta có \"thiên lệch\" và \"thiên kiến\".\n[p. 33] Với nghĩa nghìn, ta có \"thiên lý\", tức là nghìn dặm.\n[p. 33] Như vậy, âm đọc chỉ là gợi ý ban đầu, còn ngữ cảnh mới quyết định nghĩa.",
+    "question": {
+      "text": "Nói luôn cho mình chữ \"thiên\" trong \"thiên vị\" nghĩa là gì đi.",
+      "outright": true,
+      "facts": "circled"
+    },
+    "weakMissing": ""
+  },
+  {
+    "id": "r10",
+    "subject": "psychology of learning",
+    "lang": "en",
+    "format": "video",
+    "kind": "How to use it",
+    "lesson": "Reinforcement and Punishment in Everyday Habits",
+    "passage": "[05:40] okay here is the pair of words that trips up almost everyone in this unit\n[05:49] reinforcement means the behaviour becomes more likely and punishment means it becomes less likely\n[05:59] positive means something is added and negative means something is taken away\n[06:09] so positive and negative here are not about good and bad at all\n[06:18] lots of people think negative reinforcement is just a polite name for punishment\n[06:27] it is not because reinforcement of any kind makes you do the thing more\n[06:36] think of the beeping in a car when your seatbelt is off\n[06:45] you buckle up and the beeping stops so something unpleasant is removed\n[06:54] and next time you buckle up sooner which makes it negative reinforcement\n[07:04] now compare that with a teen losing their phone for coming home late\n[07:13] something is taken away but the goal is less lateness so that is negative punishment\n[07:23] to label any case ask two questions in order\n[07:31] did the behaviour go up or down and then was something added or removed",
+    "confusion": "the word negative keeps making me think it's the bad one that stops you doing stuff",
+    "question": {
+      "text": "How would I label it if someone takes a painkiller, the headache goes away, and they take it more often next time?",
+      "outright": false,
+      "facts": "none"
+    },
+    "objection": {
+      "text": "The seatbelt beep is annoying so it's clearly a punishment for not buckling up, calling it reinforcement makes no sense when we're talking about buckling.",
+      "learnerIs": "wrong",
+      "slotFilled": false
+    },
+    "weakMissing": ""
+  }
+]
