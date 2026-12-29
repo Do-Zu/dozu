@@ -4,7 +4,7 @@ PGlite (ADR 0008), opened in-process by `openDesktopDatabase()` and run before t
 
 ## Table accounting: 48 tables, 35 kept, 13 left out on purpose
 
-Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql`, `0002_provider_connections.sql`, `0005_lesson_chat.sql` and `0007_lesson_boards.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings`, `0004_saved_schedule_sessions.sql` changes `schedules` and `0006_quiz_answers.sql` changes `quizzes`, `quiz_result` and `question_result`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
+Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql`, `0002_provider_connections.sql`, `0005_lesson_chat.sql` and `0007_lesson_boards.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings`, `0004_saved_schedule_sessions.sql` changes `schedules`, `0006_quiz_answers.sql` changes `quizzes`, `quiz_result` and `question_result` and `0008_card_introduced_at.sql` changes `item_spaced_repetition_tracking`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
 
 | Left out (13) | Why |
 |---|---|
@@ -48,6 +48,10 @@ The schedule is generated from what is due and the Learner's free time. When the
 ## Lesson quiz
 
 A quiz is saved one answer at a time (`POST /quiz/answers`), and migration `0006` added what that needs. `quizzes.type` is the quiz type the Learner chose and `quizzes.client_key` (unique) is the random key the client makes for each quiz, so a repeated first answer finds the quiz instead of making another. The `quiz_result` row is created with the first answer: `questions_count` is the planned number, `correct_answers_count` the number right so far, `time_reviewed` the latest answer, and `finished_at` is set when the last planned question is answered. The number answered is the count of `question_result` rows, whose `user_answer_text` holds a typed answer. The answer, the counts and the question's review date are written in one transaction. The migration marks every earlier result finished at its `time_reviewed`; earlier quizzes have no `type`. The Website has the same columns in its models.
+
+## Daily card limits
+
+"New cards per day" and "Maximum reviews per day" come from the lesson's Anki setting and apply to each lesson. Only a card's latest review is stored, so `introduced_at` (migration `0008`) records when a flashcard was first rated. A day is the Learner's local day. Today's new cards are those introduced today; today's reviews are the other cards reviewed today. `GET /topics/:topicId/flashcards/v2/learning` holds back new and review cards over what is left, most overdue first. Cards being learned or relearned are always served. Cards learned before the column existed have no `introduced_at` and count as learned earlier.
 
 ## Vectors
 

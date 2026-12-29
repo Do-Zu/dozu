@@ -147,6 +147,8 @@ class FlashcardController {
             lastReviewed: ankiResult.lastReviewed ? ankiResult.lastReviewed.toISOString() : null,
             nextReview: ankiResult.nextReview.toISOString(),
             step: ankiResult.step,
+            // Rating a new card is learning it for the first time, which "new cards per day" counts.
+            ...(flashcard.status === 'new' && { introducedAt: ankiResult.lastReviewed?.toISOString() }),
         };
 
         await flashcardService.applySM2ToFlashcard(userId, flashcardId, sm2Info);

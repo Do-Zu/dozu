@@ -1,0 +1,1 @@
+ALTER TABLE "item_spaced_repetition_tracking" ADD COLUMN "introduced_at" timestamp with time zone;

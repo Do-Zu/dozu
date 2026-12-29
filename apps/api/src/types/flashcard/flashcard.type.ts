@@ -50,7 +50,7 @@ export interface IFlashcard {
 
 export type IFlashcardLearningState = Pick<
     IItemSpacedRepetition,
-    'status' | 'lastReviewed' | 'nextReview' | 'repetitionNumber' | 'easinessFactor' | 'reviewInterval' | 'step'
+    'status' | 'lastReviewed' | 'nextReview' | 'repetitionNumber' | 'easinessFactor' | 'reviewInterval' | 'step' | 'introducedAt'
 > & { flashcardId?: number };
 
 export type IFlashcardCreateInput = Pick<IFlashcard, 'front' | 'back'> & { image?: IImageSaveInput | null };

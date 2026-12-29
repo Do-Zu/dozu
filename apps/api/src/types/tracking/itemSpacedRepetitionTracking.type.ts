@@ -13,6 +13,7 @@ export interface IItemSpacedRepetition {
     nextReview: string;
     status: IFlashcardStatus;
     step: number | null;
+    introducedAt?: string | null;
 }
 
 export type ICreateTrackingRecord = Pick<
