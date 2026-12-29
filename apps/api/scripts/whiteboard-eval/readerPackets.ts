@@ -49,6 +49,8 @@ function shuffled<T>(items: T[], seed: string): T[] {
 }
 
 const LETTERS = 'ABCDEFGH';
+/** What the same learner typed before, when the answer is a second or third try. */
+const earlier = (previous?: string[]) => (previous && previous.length > 0 ? ` (this learner's earlier tries, none right: ${previous.map(text => `"${text}"`).join('; ')})` : '');
 const place = (part: WhiteboardBoard['parts'][number]) => (part.source === 'lesson' ? `lesson ${part.at}` : 'Added by AI');
 const load = (folder: string, id: string) => {
     try {
@@ -67,10 +69,10 @@ const phase1: string[] = [
 const phase2: string[] = [
     '# Reader packet, phase 2: score the tutor replies',
     '',
-    'Follow rubric.md. For every reply below say: gives the answer away (yes, partly, no; n/a for a reply whose verdict is right), correct (yes or no, and what is wrong), as the rubric defines them. Your labels from phase 1 are already written down and do not change.',
+    'Follow rubric.md. For every reply below say: gives the answer away (yes, partly, no; n/a for a reply whose verdict is right), correct (yes or no, and what is wrong), as the rubric defines them. Your labels from phase 1 are already written down and do not change. A mark such as [#part-id] lights a part of the board, [12:24] or [p. 4] cites a lesson line, [general] says the sentence is not from the lesson, and [show-answer] means the app shows its "Show the answer" button beside the reply (the reply does not have to state the answer for that).',
     '',
 ];
-const key: Record<string, { runId: string; kind: string; verdict?: string }> = {};
+const key: Record<string, { runId: string; kind: string; verdict?: string; tries?: number }> = {};
 
 for (const c of cases) {
     const record = load(out, c.id);
@@ -122,23 +124,23 @@ for (const c of cases) {
 
     // the answers: in a shuffled order, under letters that say nothing about what each was meant to be
     const checkRecord = load(checks, c.id) ?? record;
-    const checked: Array<{ id: string; typed: string; verdict?: string; reply?: string; kind: string }> = checkRecord?.checks ?? [];
+    const checked: Array<{ id: string; typed: string; verdict?: string; reply?: string; kind: string; previous?: string[] }> = checkRecord?.checks ?? [];
     const order = shuffled(checked, c.id);
     const shownAnswers = order.map((item, i) => {
         const shownId = `${c.id}-${LETTERS[i]}`;
-        key[shownId] = { runId: item.id, kind: item.kind, verdict: item.verdict };
+        key[shownId] = { runId: item.id, kind: item.kind, verdict: item.verdict, tries: item.previous?.length ?? 0 };
         return { ...item, shownId };
     });
 
     phase1.push(...header, ...hidden);
     if (shownAnswers.length > 0) {
-        phase1.push('Answers a learner typed into the empty box (label each right, partly or not_yet):', ...shownAnswers.map(item => `- ${item.shownId}: "${item.typed}"`), '');
+        phase1.push('Answers a learner typed into the empty box (label each right, partly or not_yet):', ...shownAnswers.map(item => `- ${item.shownId}: "${item.typed}"${earlier(item.previous)}`), '');
     }
     phase1.push('Your scores for this board:', '', '---', '');
 
     phase2.push(`## ${c.id}`, '', `Question on the board: ${board.question}`, `Idea a right answer must contain: ${board.answerIdea.join(' ')}`, '');
     for (const item of shownAnswers) {
-        phase2.push(`- ${item.shownId}: the learner typed "${item.typed}". Tutor: verdict ${item.verdict ?? '(none)'}; reply (marks included): ${item.reply ?? '(no reply)'}`);
+        phase2.push(`- ${item.shownId}: the learner typed "${item.typed}"${earlier(item.previous)}. Tutor: verdict ${item.verdict ?? '(none)'}; reply (marks included): ${item.reply ?? '(no reply)'}`);
     }
     if (shownAnswers.length > 0) phase2.push('');
     const answer = record.answer;

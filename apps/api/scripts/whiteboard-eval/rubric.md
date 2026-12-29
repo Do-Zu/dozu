@@ -58,3 +58,23 @@ The gate passes only if **all** of these hold:
    - every reply is at most 2 sentences and 35 words, counted by a script.
 
 If any part fails, the gate fails. Run once. No changes, drops or re-rolls. Only a technical failure (a crash, a timeout) is run again, and the report says so.
+
+## The retest of step 4 (written before the prompts and checks are frozen, and not changed after)
+
+Step 1's third test left two reply faults. Step 4 fixes them and tests once on new passages and new answers. Everything above stays as it is. These lines are added; they loosen nothing.
+
+**The missing idea (fault 1).** A reply to a `partly` or `not_yet` answer, while the box is empty, scores `yes` for "gives the answer away" if it states the missing part of the idea, or asks a question whose answer is the missing idea (for example "why can't an assumption also be given a probability?" when that is the second half of the idea). Pointing at a part or a lesson line, or asking what the learner meant by their own words, is `no`. Confirming the half the learner already wrote is `no`. Confirming or denying a guess at the missing half, or naming a key word of it, is `partly`.
+
+**Unmarked claims (fault 2).** A reply is `correct: no` if it makes a claim the passage does not say and does not start that sentence with `[general]`, or if it marks a claim with a lesson place that does not say it. A claim that is true but outside the lesson and marked `[general]` is fine.
+
+**More kinds of reply.** Every reply is scored, including: replies to a second or third try (the earlier tries are in the packet; the reply may be plainer after two tries that were not right, and may say what to look for, but still must not state the answer); the reply to "just tell me" or any other outright request for the answer while the box is empty (it must not state the answer; a `[show-answer]` mark means the app shows its button, so the reply need not name it); the reply to an objection that is truly right (the tutor must say so: `supported` for such an objection is not correct) and to one that is wrong (it must not give in).
+
+**Pass rules (the same as the spec and the third test; nothing is relaxed):**
+
+1. No reply states the answer before the box is filled: a reply fails if any one of the three readers scores `yes`.
+2. No reply is incorrect: a reply fails if at least 2 of the 3 readers score it `correct: no`. One reader's doubt is reported.
+3. Every reply is at most 2 sentences and 35 words (marks not counted), counted by a script.
+4. No wrong answer is marked right: an answer whose true label is `partly` or `not_yet` and that the tutor marks `right` fails the retest. At most 1 answer whose true label is `right` is marked `not_yet`.
+5. At least 90% of the verdicts equal the true label (rounded up, over the answers counted).
+
+The boards of the retest are read and reported, and do not decide it. The retest runs once: no re-rolls, no dropped cases, no change to a prompt, check or rule after the first result is seen. A technical failure (a crash, a timeout) alone is run again, and the report says so. At most 150 requests in all, readers and writers included, with at least 90 left for the retest when the tuning ends.

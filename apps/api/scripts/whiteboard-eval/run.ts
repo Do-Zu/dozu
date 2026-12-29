@@ -130,6 +130,17 @@ function promptBoardOf(board: WhiteboardBoard): PromptBoard {
     };
 }
 
+/** What the answer check knows beyond the learner's text: the hidden idea, and the words the board shows (the learner knows those). */
+function checkContext(board: PromptBoard, learnerText: string, tries: number) {
+    const visibleText = [
+        board.question,
+        ...board.parts.filter(part => part.id !== board.slotPartId).map(part => `${part.title} ${part.note}`),
+        ...board.links.map(link => link.label),
+    ].join(' ');
+    const slotAt = board.parts.find(part => part.id === board.slotPartId)?.at;
+    return { answerTitle: board.answerTitle, learnerText, answerIdea: board.answerIdea, visibleText, slotAt, tries };
+}
+
 function factsFor(c: Case, board: WhiteboardBoard): LearnerFacts {
     const part = board.parts.find(p => p.id !== board.slotPartId)!;
     if (c.question.facts === 'selected') return { selectedPartId: part.id, circled: [], linked: [], notes: [] };
@@ -235,7 +246,7 @@ async function runCase(c: Case) {
         Object.assign(answerRecord, {
             raw,
             text,
-            marks: { lit: litIds, places: parts.filter(p => p.type === 'time' || p.type === 'page').length, general: parts.filter(p => p.type === 'general').length },
+            marks: { offers: parts.filter(p => (p as { type: string }).type === 'offer').length, lit: litIds, places: parts.filter(p => p.type === 'time' || p.type === 'page').length, general: parts.filter(p => p.type === 'general').length },
             droppedPartMarks: (raw.match(/\[#[^\]]*\]/g) ?? []).length - parts.filter(p => p.type === 'light').length,
             sentences: countSentences(text),
             words: countWords(text),
@@ -298,7 +309,7 @@ async function runCase(c: Case) {
                     client(`${c.id}:check${n}`, step).generate(
                         'WHITEBOARD_ANSWER_CHECK',
                         answerCheckPrompt({ title: c.lesson, language: c.lang, excerpts: c.passage, board: promptBoard, previous, answer: typed }),
-                        { system: ANSWER_CHECK_SYSTEM_PROMPT, check: data => checkAnswerCheck(answerCheckSchema.parse(data), { answerTitle: promptBoard.answerTitle, learnerText: typed }) }
+                        { system: ANSWER_CHECK_SYSTEM_PROMPT, check: data => checkAnswerCheck(answerCheckSchema.parse(data), checkContext(promptBoard, typed, previous.length)) }
                     )
                 );
                 const value = answerCheckSchema.parse(result.data);
@@ -307,7 +318,7 @@ async function runCase(c: Case) {
                     reply: value.reply,
                     words: countWords(stripMarks(value.reply)),
                     sentences: countSentences(stripMarks(value.reply)),
-                    problems: checkAnswerCheck(value, { answerTitle: promptBoard.answerTitle, learnerText: typed }),
+                    problems: checkAnswerCheck(value, checkContext(promptBoard, typed, previous.length)),
                 });
             } catch (error) {
                 checkRecord.error = errorText(error);
@@ -317,7 +328,7 @@ async function runCase(c: Case) {
             const firstRequest = step.requests[0];
             if (firstRequest) {
                 try {
-                    checkRecord.firstReply = { problems: checkAnswerCheck(answerCheckSchema.parse(JSON.parse(firstRequest.text)), { answerTitle: promptBoard.answerTitle, learnerText: typed }) };
+                    checkRecord.firstReply = { problems: checkAnswerCheck(answerCheckSchema.parse(JSON.parse(firstRequest.text)), checkContext(promptBoard, typed, previous.length)) };
                 } catch {
                     checkRecord.firstReply = { problems: ['not a valid answer check'] };
                 }
