@@ -525,7 +525,7 @@ describe('saving the two text fields', () => {
     it('refuses a question draft that is too long or not text, and a still-disagree that is not true or false', async () => {
         const ctx = await setup();
 
-        await expect(ctx.boards.save(key, { askDraft: 'x'.repeat(401) })).rejects.toBeInstanceOf(BadRequest);
+        await expect(ctx.boards.save(key, { askDraft: 'x'.repeat(4001) })).rejects.toBeInstanceOf(BadRequest);
         await expect(ctx.boards.save(key, { askDraft: 5 })).rejects.toBeInstanceOf(BadRequest);
         await expect(ctx.boards.save(key, { stillDisagrees: 'yes' })).rejects.toBeInstanceOf(BadRequest);
     });

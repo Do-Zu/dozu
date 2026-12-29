@@ -57,7 +57,9 @@ describe('no plaintext Provider keys in the Local Service', () => {
     });
 
     it.each(['key_value', 'provider_llm_api_keys', 'keyValue'])('no source file mentions %s', forbidden => {
-        expect(files.filter(file => file.text.includes(forbidden)).map(file => file.name)).toEqual([]);
+        // `past_key_values` is the voice model's own name for its decoder cache (ONNX graph inputs), not a secret.
+        const mentions = files.filter(file => file.text.replaceAll('past_key_values', '').includes(forbidden));
+        expect(mentions.map(file => file.name)).toEqual([]);
     });
 
     it('no model or schema defines a column named like an API key, secret or token', () => {
