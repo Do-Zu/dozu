@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState, RefObject, memo, useMemo, CSSProperties } from 'react';
+import { useEffect, useState, useRef, RefObject, memo, useMemo, CSSProperties } from 'react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import useSelectMenu from '../../hooks/useSelectMenu';
 import { useStuck } from '../../hooks/useStuck';
 import type { PagePiece } from '../../utils/boardPassage.utils';
 import { pagePiecesOfRange } from '../../utils/pdfSelection.utils';
+import { isFromSelectMenu } from '../../utils/selectMenu.utils';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LifeBuoy } from 'lucide-react';
@@ -41,6 +42,7 @@ const SelectMenu = ({ refNode }: Props) => {
     const [pieces, setPieces] = useState<PagePiece[]>([]);
     const tBoard = useTranslations('lessonBoard');
     const stuck = useStuck();
+    const menuRef = useRef<HTMLDivElement>(null);
 
     function getSelectionDirection(selection: Selection): SelectionDirection {
         if (selection.rangeCount === 0) return 'forward';
@@ -50,12 +52,15 @@ const SelectMenu = ({ refNode }: Props) => {
     }
 
     useEffect(() => {
-        function onSelectStart() {
+        function onSelectStart(event: Event) {
+            // selecting text in the menu's own dialog would otherwise remove the menu, and the dialog with it
+            if (isFromSelectMenu(event.target, menuRef.current)) return;
             setState('selecting');
             setSelectingText('');
         }
 
-        function onMouseUp() {
+        function onMouseUp(event: MouseEvent) {
+            if (isFromSelectMenu(event.target, menuRef.current)) return;
             const node = refNode?.current;
             const selection = document.getSelection();
             const anchorNode = selection?.anchorNode;
@@ -133,6 +138,7 @@ const SelectMenu = ({ refNode }: Props) => {
 
     return (
         <div
+            ref={menuRef}
             className={cn(
                 'flex flex-row gap-2 rounded-lg border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-sm',
                 // a fourth action makes the bar too wide for a narrow window: it takes a second row instead
