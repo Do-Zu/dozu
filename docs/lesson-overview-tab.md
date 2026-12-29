@@ -24,7 +24,7 @@ Computed by fixed rules, with no AI call.
 | --- | --- | --- |
 | 1 | Review due flashcards | yes |
 | 2 | Answer due quiz questions | yes |
-| 3 | Learn new cards, shown as at most 20 | no, marked "Optional" |
+| 3 | Learn new cards, within "new cards per day" | no, marked "Optional" |
 
 - Start opens the Flashcards or Quiz tab and begins that session.
 - Only the first unfinished task has the highlighted (dark) Start button.
@@ -32,7 +32,7 @@ Computed by fixed rules, with no AI call.
 - "Overdue" (red tag) means due before today.
 - Done (green): nothing left due and something in the lesson was reviewed today. This is approximate, since only each card's latest review is saved. Show the next due date. Done rows carry no counts.
 - Nothing yet (no cards, no quiz): "Generate flashcards" and "Take a quiz".
-- The 20-per-day limit is display only. The study screen does not change.
+- The daily limits of the lesson's Anki setting apply to the study screen, and the counts follow it: new cards and reviews over today's limit are not counted, on the Today rows or in "later today". The progress bar still counts them as due or not started.
 - Video watching, mindmap and note are not tasks: nothing records them.
 
 ## Progress
@@ -75,7 +75,7 @@ Added after the first design, approved 2026-12-22. Canvas frame "6. Model picker
 
 ## Not in this work
 
-Video, mindmap or note tracking; "quiz later" (the flashcard deferred backlog: starting it needs an AI generation and leaves the page, so it stays where it is today); enforcing daily card limits; creating content from chat; chat for media, text or website lessons; mobile layout.
+Video, mindmap or note tracking; "quiz later" (the flashcard deferred backlog: starting it needs an AI generation and leaves the page, so it stays where it is today); creating content from chat; chat for media, text or website lessons; mobile layout.
 
 ## Delivery
 
