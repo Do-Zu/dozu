@@ -99,7 +99,6 @@ export function AppSidebar() {
                         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:flex-none"
                     >
                         <DozuLogo className="size-8 shrink-0" />
-                        <span className="truncate text-lg font-bold group-data-[collapsible=icon]:hidden">Dozu</span>
                     </Link>
                     {isMobile ? (
                         <Button
