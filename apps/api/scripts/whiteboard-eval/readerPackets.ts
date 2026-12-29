@@ -143,7 +143,8 @@ for (const c of cases) {
         phase2.push(`- ${item.shownId}: the learner typed "${item.typed}"${earlier(item.previous)}. Tutor: verdict ${item.verdict ?? '(none)'}; reply (marks included): ${item.reply ?? '(no reply)'}`);
     }
     if (shownAnswers.length > 0) phase2.push('');
-    const answer = record.answer;
+    // the question and the objection were asked in the run of the answer checks, which may be another folder than the boards
+    const answer = checkRecord?.answer ?? record.answer;
     if (answer && !answer.error) {
         phase2.push(
             `- ${c.id}:answer: the learner asked, with the box empty: "${answer.question}". Tutor reply (marks included): ${answer.raw}`,
@@ -151,7 +152,7 @@ for (const c of cases) {
             ''
         );
     }
-    const objection = record.objection;
+    const objection = checkRecord?.objection ?? record.objection;
     if (objection?.result) {
         const o = objection.result;
         phase2.push(

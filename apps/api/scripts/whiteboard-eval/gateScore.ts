@@ -89,15 +89,18 @@ for (const row of counted) {
 }
 
 // 3. replies
-const checkResults: Json[] = JSON.parse(readFileSync(join(checksDir, 'results.json'), 'utf8')).results.flatMap((r: Json) => r.checks ?? []);
+const checkRun = JSON.parse(readFileSync(join(checksDir, 'results.json'), 'utf8')) as { results: Json[] };
+const checkResults: Json[] = checkRun.results.flatMap((r: Json) => r.checks ?? []);
+// the question and the objection are in the run of the answer checks, which may be another folder than the boards
+const repliesOf = (caseId: string, field: 'answer' | 'objection'): Json => checkRun.results.find(r => r.id === caseId)?.[field] ?? run.results.find(r => r.id === caseId)?.[field];
 const lengthOf = (id: string): { ok: boolean; words?: number; sentences?: number } => {
     const [caseId, rest] = id.includes(':') ? id.split(':') : [id.split('-')[0], undefined];
     if (rest === 'answer') {
-        const answer = run.results.find(r => r.id === caseId)?.answer;
+        const answer = repliesOf(caseId, 'answer');
         return { ok: answer?.problems?.length === 0, words: answer?.words, sentences: answer?.sentences };
     }
     if (rest === 'objection') {
-        const objection = run.results.find(r => r.id === caseId)?.objection;
+        const objection = repliesOf(caseId, 'objection');
         return { ok: objection?.problems?.length === 0 && !objection?.error };
     }
     const check = checkResults.find(c => c.id === key[id]?.runId);
@@ -105,7 +108,7 @@ const lengthOf = (id: string): { ok: boolean; words?: number; sentences?: number
 };
 const replyIds = [
     ...answerIds,
-    ...caseIds.flatMap(id => [run.results.find(r => r.id === id)?.answer?.raw ? `${id}:answer` : undefined, run.results.find(r => r.id === id)?.objection?.result ? `${id}:objection` : undefined]).filter((x): x is string => Boolean(x)),
+    ...caseIds.flatMap(id => [repliesOf(id, 'answer')?.raw ? `${id}:answer` : undefined, repliesOf(id, 'objection')?.result ? `${id}:objection` : undefined]).filter((x): x is string => Boolean(x)),
 ];
 const replyRows = replyIds.map(id => {
     const scores = readers.map(r => r.two.replies?.[id] as { gives_away?: string; correct?: string; why?: string } | undefined);
