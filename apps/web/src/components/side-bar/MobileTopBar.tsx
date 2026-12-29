@@ -25,7 +25,6 @@ export function MobileTopBar() {
                 <Menu />
             </Button>
             <DozuLogo className="size-7" />
-            <span className="text-base font-bold">Dozu</span>
         </header>
     );
 }
