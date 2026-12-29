@@ -81,6 +81,9 @@
         },
         "board": {
             "label": "Board",
+            "correctionKept": "Tutor's correction for this board",
+            "askBoard": "Ask about this board",
+            "disagree": "I disagree",
             "yourAnswer": "Your answer",
             "answerPlaceholder": "Type your answer here",
             "count": "{count} of {max}",
@@ -104,6 +107,48 @@
             "back": "Back to the lesson",
             "kept": "Your board is kept. Open it again from \"I'm stuck here\".",
             "answerNotice": "The answer is shown in the empty box of the board."
+        },
+        "ask": {
+            "label": "Questions about this board",
+            "backToAnswer": "Back to your answer",
+            "placeholder": "Ask about this board",
+            "placeholderPart": "Ask about {part}",
+            "placeholderMore": "Ask something else",
+            "about": "About {part}",
+            "removeScope": "Ask about the whole board instead",
+            "send": "Send question",
+            "stop": "Stop",
+            "writing": "Writing",
+            "stopped": "You stopped this answer",
+            "general": "General knowledge, not from this lesson",
+            "yourQuestion": "Your question",
+            "tutor": "Tutor",
+            "lit": "On the board: {parts}",
+            "litAnnounce": "The answer points at {parts} on the board.",
+            "emptyBox": "the empty box",
+            "failed": "Your AI provider did not answer, so nothing was kept. Your question is back in the box.",
+            "count": "{count} of {max}"
+        },
+        "objection": {
+            "title": "What looks wrong?",
+            "label": "Tell the tutor",
+            "placeholder": "What do you think is wrong or missing?",
+            "check": "Check against the lesson",
+            "checking": "Checking...",
+            "stop": "Stop checking",
+            "failed": "Your AI provider did not answer, so this was not checked. What you wrote is kept.",
+            "supported": "The lesson supports the board.",
+            "tooSimple": "You're right, this board is too simple.",
+            "wrong": "You're right, this board has a mistake.",
+            "atQuote": "At {at} it says:",
+            "correction": "The board should say:",
+            "plain": "The tutor could not word a reply this time. Read the lesson again and try once more.",
+            "back": "Back to the board",
+            "keepGoing": "Keep going with this note",
+            "stillDisagree": "I still disagree, close it",
+            "closeBoard": "Close the board",
+            "supportedNote": "A board you still disagree with cannot be saved as a review card.",
+            "doubtedNote": "Your correction stays with the board. It will not be offered as a review card."
         }
     }
 }

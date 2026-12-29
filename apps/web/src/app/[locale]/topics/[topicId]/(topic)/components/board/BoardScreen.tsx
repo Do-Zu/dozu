@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Whiteboard from '@/components/whiteboard/Whiteboard';
 import { Button } from '@/components/ui/button';
@@ -8,10 +9,14 @@ import { cn } from '@/lib/utils';
 import { useLessonBoard } from '../../context/LessonBoardContext';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { useBackToLesson } from '../../hooks/useBackToLesson';
-import { stripPartMarks } from '../../utils/boardReply.utils';
+import { askKeyAction } from '../../utils/askKeys.utils';
+import { latestLit, stripPartMarks } from '../../utils/boardReply.utils';
 import ChatMarkdown from '../chat/ChatMarkdown';
 import AnswerArea from './AnswerArea';
+import AskArea from './AskArea';
+import BoardConversation from './BoardConversation';
 import ErrorNotice from './ErrorNotice';
+import ObjectionScreen from './ObjectionScreen';
 
 /** F17: after this many tries that are not right the button comes beside the reply. */
 const TRIES_BEFORE_OFFER = 2;
@@ -24,6 +29,21 @@ export default function BoardScreen() {
     const back = useBackToLesson();
     const board = state.board;
     const boardStore = store.getBoardStore();
+    const asking = state.asking !== null;
+
+    // Esc stops an answer that is coming, wherever the focus is. It never closes the board, and with no answer coming it
+    // is left to the board (which clears the selection) and to the field in focus
+    useEffect(() => {
+        if (!asking) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || askKeyAction({ key: event.key, isComposing: event.isComposing, keyCode: event.keyCode }, true) !== 'stop') return;
+            event.preventDefault();
+            event.stopPropagation();
+            store.stopAnswer();
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [asking, store]);
 
     const answer = board?.answer ?? null;
     // the empty box takes the text and the place of the answer once the box is filled; before that it holds nothing
@@ -39,6 +59,7 @@ export default function BoardScreen() {
     }, [board, answer]);
 
     if (!board || !view || !boardStore) return null;
+    if (state.objecting) return <ObjectionScreen />;
 
     const sourceKind = board.passage.kind;
     const last = board.answers.at(-1);
@@ -70,7 +91,14 @@ export default function BoardScreen() {
             <h2 className="text-xl font-semibold leading-snug">{board.view.question}</h2>
 
             <div className="h-[clamp(340px,56vh,600px)] shrink-0 overflow-hidden rounded-2xl border">
-                <Whiteboard board={view} store={boardStore} filledWith={answer?.title} className="size-full" />
+                <Whiteboard
+                    board={view}
+                    store={boardStore}
+                    filledWith={answer?.title}
+                    litIds={latestLit(board.messages, state.asking)}
+                    onAskAboutPart={(partId) => store.openAsk(partId)}
+                    className="size-full"
+                />
             </div>
 
             {/* what the check said: one panel at a time, in the order the learner needs it */}
@@ -136,9 +164,35 @@ export default function BoardScreen() {
                 )}
             </div>
 
-            <AnswerArea />
+            <BoardConversation />
+
+            {state.mode === 'question' ? <AskArea /> : <AnswerArea />}
+
+            {board.objections.some((o) => o.verdict !== 'supported' && o.correction) && (
+                <div className="space-y-1 rounded-xl bg-muted px-4 py-3 text-sm">
+                    <p className="font-medium">{t('correctionKept')}</p>
+                    <ul className="list-disc space-y-1 pl-5">
+                        {board.objections
+                            .filter((o) => o.verdict !== 'supported' && o.correction)
+                            .map((o) => (
+                                <li key={o.id}>{o.correction}</li>
+                            ))}
+                    </ul>
+                </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+                <div className="flex flex-wrap items-center gap-1">
+                    {state.mode !== 'question' && (
+                        <Button type="button" variant="ghost" className="h-11 gap-2 px-4 text-muted-foreground" onClick={() => store.openAsk()}>
+                            <MessageCircle aria-hidden />
+                            {t('askBoard')}
+                        </Button>
+                    )}
+                    <Button type="button" variant="ghost" className="h-11 px-4 text-muted-foreground" onClick={() => store.openObjection()}>
+                        {t('disagree')}
+                    </Button>
+                </div>
                 {answer ? (
                     <Button
                         type="button"
