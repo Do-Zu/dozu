@@ -1030,3 +1030,35 @@ The prompts, checks and pass rules were frozen and committed at `812d502` before
 - With the box empty a supported objection may have no quote (the quote would be the one line that must not be quoted); the page then writes a plain pointer.
 - Stopping before any text arrived saves nothing, so the question goes back to the box.
 - The parts lit by the latest answer stay lit until the next question, and the saved message keeps them, so a reopened board lights them again. A later answer that lit nothing (a stopped one, or one with no part marks) clears the lighting, before and after a reload alike.
+
+## Step 5 prep: tutor retest on the connected provider
+
+Issue [Do-Zu/dozu#184](https://github.com/Do-Zu/dozu/issues/184). Branch `claude/whiteboard-tutor-tune`, off `origin/dev` (`01f7190`, PR #183 merged).
+
+**Status: the gate has not been run.** It is blocked on computer use for the Desktop App, see below. No gate result exists yet, so no rule is passed or failed.
+
+### Tuning made (prompts and their tests only; no check, pass rule or threshold changed)
+
+- `7b4120c` **Vague answers and later tries.** The answer check now says a vague answer is `not_yet` (a topic, the words of the question or board, a hedge, a guess at a name). `partly` needs a specific right claim in the learner's own words. Each later try is judged on its own words, and the later-try prompt says "closer" is not "partly". Tests: `whiteboard.prompt.test.ts`.
+- `0bdd185` **Advice is a claim.** In answers to questions and in answer checks, advice (what to index, what makes a thing slower) carries a lesson mark only when a line gives that advice, otherwise `[general]` or it is left out. Tests: `whiteboard.prompt.test.ts`.
+
+No deterministic check was added. The fault in the retest was an unmarked advice sentence in a streamed answer, which no post-check can see without buffering the answer. That part depends on the prompt and on the next retest.
+
+### Checks run (on `claude/whiteboard-tutor-tune`, after `0bdd185`)
+
+- API: `jest src/services/whiteboard` 10 suites, 280 tests passed (this run included the new prompt tests); `tsc --noEmit` clean; `eslint src/services/whiteboard`: 0 errors, 5 warnings (`Unused eslint-disable directive`, in test files that this change did not touch).
+- Web: `vitest run` 710 tests passed (no web file changed).
+
+### Gate preparation (not run)
+
+- Passages: 10 new passages were written by a fresh Claude request that had seen no prompt, rubric or result (5 English, 5 Vietnamese). They avoid every subject and lesson of the earlier tests. The earlier retest used 6 video and 4 PDF passages; these are all PDF, because a video lesson needs a YouTube transcript that cannot be made in the app. Files are kept outside the repository.
+- A flagged Desktop UI (`NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1`, built into `apps/desktop/ui`, which is git-ignored) was built, and the Desktop App was started once with the Learner's real data folder to check that it starts. It reached `local-service state=ready`. It was then stopped by pid. Nothing was created in the app: no topic, no board, no test data.
+- The launch ran database migrations on the real data folder, and the forced stop left `dozu.lock` in that folder. The next launch should clear it. The user should check this.
+
+### Why the gate is blocked
+
+The Local Service needs the provider key, which only the Desktop App's main process can read (ADR 0010). So the gate can only run through the Desktop App's own window. Computer use for that window needs a one-time set-up in the Claude desktop app on the computer that runs this session, which the remote-control session cannot do. The gate also needs about 100 provider requests through the app's own screens (boards, 60 checks, questions, objections), plus writer and reader requests, and it cannot be driven without the window.
+
+### Not done
+
+Gate run; request count; per-rule results; the test topic and board ids; the stop of processes (the Desktop App is already stopped).
