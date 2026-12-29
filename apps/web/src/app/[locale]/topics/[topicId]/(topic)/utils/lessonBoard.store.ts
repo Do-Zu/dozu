@@ -110,6 +110,8 @@ export interface LessonBoardState {
     /** The board is replacing another: the first request carries `replace`. */
     replacing: boolean;
     mode: BoardMode;
+    /** The learner came back from the question box: the answer box takes the focus once it is there. */
+    focusAnswer: boolean;
     /** What is typed in the question box. */
     askDraft: string;
     /** The part the next question is about (F18: "Ask about this"). */
@@ -169,6 +171,7 @@ const INITIAL: LessonBoardState = {
     unsavedOnClose: false,
     replacing: false,
     mode: 'answer',
+    focusAnswer: false,
     askDraft: '',
     askScope: null,
     asking: null,
@@ -745,7 +748,12 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
 
         /** Back to the answer box. An answer that is still coming goes on. The notice of a failed answer belongs to the question box, so it goes; the question stays in its box. */
         backToAnswer(): void {
-            update({ mode: 'answer', askError: null });
+            update({ mode: 'answer', askError: null, focusAnswer: true });
+        },
+
+        /** The answer box took the focus the learner's way back asked for. */
+        answerFocused(): void {
+            if (state.focusAnswer) update({ focusAnswer: false });
         },
 
         /** Types in the question box. A change is saved a moment later. */

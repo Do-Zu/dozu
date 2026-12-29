@@ -219,6 +219,18 @@ describe('asking about the board', () => {
         expect(store.getState()).toMatchObject({ mode: 'answer', askError: null, askDraft: 'will fail' });
     });
 
+    it('asks the answer box to take the focus when the learner comes back to it, once', async () => {
+        const { store } = await boardWith();
+        expect(store.getState().focusAnswer).toBe(false);
+        store.openAsk();
+        expect(store.getState().focusAnswer).toBe(false);
+
+        store.backToAnswer();
+        expect(store.getState().focusAnswer).toBe(true);
+        store.answerFocused();
+        expect(store.getState().focusAnswer).toBe(false);
+    });
+
     it('a failed answer does not overwrite a new question the learner has typed meanwhile', async () => {
         const { store, channels } = await boardWith();
         type(store, 'old');
