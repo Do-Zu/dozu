@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useLessonBoard } from '../../context/LessonBoardContext';
@@ -21,6 +21,13 @@ export default function BoardConversation() {
     const board = state.board;
     const { asking, askError } = state;
     const lit = latestLit(board?.messages ?? [], asking);
+    // the parts of an answer are announced only once an answer has been written on this screen: a board that is
+    // opened (or reloaded) with answers already on it shows their parts lit and named, and says nothing aloud
+    const [live, setLive] = useState(false);
+    const writing = asking !== null;
+    useEffect(() => {
+        if (writing) setLive(true);
+    }, [writing]);
 
     // what each lit part is called: the empty box has no name until it is filled
     const names = useMemo(() => {
@@ -91,7 +98,7 @@ export default function BoardConversation() {
             )}
             {/* said once when the parts an answer lights change, not with every word */}
             <p role="status" className="sr-only">
-                {lit.length > 0 ? t('litAnnounce', { parts: litNames(lit) }) : ''}
+                {(live || writing) && lit.length > 0 ? t('litAnnounce', { parts: litNames(lit) }) : ''}
             </p>
         </div>
     );

@@ -6,6 +6,7 @@ import {
     type BoardSnapshot,
     type ObjectionResult,
 } from '../../types/lessonBoard.type';
+import { latestLit } from '../boardReply.utils';
 import { createLessonBoardStore, type LessonBoardApi } from '../lessonBoard.store';
 
 const view = {
@@ -239,6 +240,20 @@ describe('asking about the board', () => {
         channels[0].push(new LessonBoardRequestError('x'));
         await run;
         expect(store.getState().askDraft).toBe('new thought');
+    });
+
+    it('a reopened board lights the parts of its latest saved answer again', async () => {
+        const { store } = await boardWith({
+            messages: [
+                { id: 'q1', role: 'user', text: 'one', sentAt: 1 },
+                { id: 'q1:a', role: 'tutor', text: 'The Driver.', lit: ['a'], sentAt: 2 },
+                { id: 'q2', role: 'user', text: 'two', sentAt: 3 },
+                { id: 'q2:a', role: 'tutor', text: 'The slot.', lit: ['a', 'b'], sentAt: 4 },
+            ],
+        });
+        const { board, asking } = store.getState();
+
+        expect(latestLit(board!.messages, asking)).toEqual(['a', 'b']);
     });
 
     it('keeps the answer box and the question box apart, and the typing in both', async () => {
