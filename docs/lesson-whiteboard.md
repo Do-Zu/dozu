@@ -1035,7 +1035,7 @@ The prompts, checks and pass rules were frozen and committed at `812d502` before
 
 Issue [Do-Zu/dozu#184](https://github.com/Do-Zu/dozu/issues/184). Branch `claude/whiteboard-tutor-tune`, off `origin/dev` (`01f7190`, PR #183 merged).
 
-**Status: the gate has not been run.** It is blocked on computer use for the Desktop App, see below. No gate result exists yet, so no rule is passed or failed.
+**Status: the gate has not been run.** The first board could not be made with the connected provider (see "The gate stopped at the first board" below), so no board, answer or reply exists yet, and no rule is passed or failed.
 
 ### Tuning made (prompts and their tests only; no check, pass rule or threshold changed)
 
@@ -1052,13 +1052,20 @@ No deterministic check was added. The fault in the retest was an unmarked advice
 ### Gate preparation (not run)
 
 - Passages: 10 new passages were written by a fresh Claude request that had seen no prompt, rubric or result (5 English, 5 Vietnamese). They avoid every subject and lesson of the earlier tests. The earlier retest used 6 video and 4 PDF passages; these are all PDF, because a video lesson needs a YouTube transcript that cannot be made in the app. Files are kept outside the repository.
-- A flagged Desktop UI (`NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1`, built into `apps/desktop/ui`, which is git-ignored) was built, and the Desktop App was started once with the Learner's real data folder to check that it starts. It reached `local-service state=ready`. It was then stopped by pid. Nothing was created in the app: no topic, no board, no test data.
-- The launch ran database migrations on the real data folder, and the forced stop left `dozu.lock` in that folder. The next launch should clear it. The user should check this.
+- A flagged Desktop UI (`NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1`, built into `apps/desktop/ui`, which is git-ignored) was built, and the Desktop App was started once with the Learner's real data folder to check that it starts. It reached `local-service state=ready`. It was then stopped by pid.
+- The launches ran database migrations on the real data folder, and the forced stops left `dozu.lock` in that folder. The user should check this.
 
-### Why the gate is blocked
+### The gate stopped at the first board
 
-The Local Service needs the provider key, which only the Desktop App's main process can read (ADR 0010). So the gate can only run through the Desktop App's own window. Computer use for that window needs a one-time set-up in the Claude desktop app on the computer that runs this session, which the remote-control session cannot do. The gate also needs about 100 provider requests through the app's own screens (boards, 60 checks, questions, objections), plus writer and reader requests, and it cannot be driven without the window.
+The Local Service needs the provider key, which only the Desktop App's main process can read (ADR 0010). So the gate ran through the Desktop App's own window, with the whiteboard flag built in and the learner's real data folder, on one test lesson made from a 10-page PDF (one passage per page, all PDF; a video lesson needs a YouTube transcript the test could not make).
+
+- Provider kind and model as the app shows them: OpenAI, `gpt-6-luna`.
+- Test lesson: one topic, named "Tutor gate test (10 passages)" in the learner's library. Its id was not read; the name is the way to find it.
+- Board 1, passage 1 ("the whole page"), kind "How it fits together": the app showed "The AI provider could not answer. Invalid schema for response_format 'response': In context=('additionalProperties',), schema must have a 'type' key." No board was saved. The error came from the provider, before any answer, and was not retried.
+- The likely cause is the JSON schema the board format sends with `response_format` (`z.looseObject` in `apps/api/src/ai/schemas/whiteboard.ts`, converted in `structured.ts`), which this provider rejects. This was not confirmed in code. Fixing it is outside this tuning (prompts and checks only), and it would change the schema the feature sends, so it needs a decision.
+- Requests: 1 Claude request (the passage writer) and 1 provider request that failed. The retest is not run, so the 60 answers, the questions, the objections and the readers are not done.
+- Processes: the Desktop App dev run was stopped by pid. The forced stop left `dozu.lock` in the data folder, and the launches ran migrations on it. The user should check both.
 
 ### Not done
 
-Gate run; request count; per-rule results; the test topic and board ids; the stop of processes (the Desktop App is already stopped).
+Gate run; per-rule results; the board, answer and reply counts; the topic id; the fix of the board schema for this provider.
