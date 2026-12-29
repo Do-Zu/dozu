@@ -1,6 +1,6 @@
 import { db } from '@/libs/drizzleClient.lib';
 import { flashcardBacklogItemsTable } from '@/models/flashcardBacklog.model';
-import { sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 class BacklogRepo {
   async countActiveByTopic(userId: number, topicId: number) {
@@ -117,28 +117,32 @@ class BacklogRepo {
 
   async commit(userId: number, topicId: number, itemIds: number[]) {
     if (!itemIds.length) return 0;
-    const result = await db().execute(sql`
-      UPDATE flashcard_backlog_items
-      SET status = 'consumed', consumed_at = NOW()
-      WHERE id = ANY(${itemIds})
-        AND user_id = ${userId}
-        AND topic_id = ${topicId}
-        AND status = 'reserved'
-    `);
-    return result.rowCount ?? 0;
+    // `returning` rather than rowCount: PGlite reports no rowCount.
+    const updated = await db()
+      .update(flashcardBacklogItemsTable)
+      .set({ status: 'consumed', consumedAt: sql`NOW()` })
+      .where(this.reservedItems(userId, topicId, itemIds))
+      .returning({ id: flashcardBacklogItemsTable.id });
+    return updated.length;
   }
 
   async release(userId: number, topicId: number, itemIds: number[]) {
     if (!itemIds.length) return 0;
-    const result = await db().execute(sql`
-      UPDATE flashcard_backlog_items
-      SET status = 'active', reserved_at = NULL, client_request_id = NULL
-      WHERE id = ANY(${itemIds})
-        AND user_id = ${userId}
-        AND topic_id = ${topicId}
-        AND status = 'reserved'
-    `);
-    return result.rowCount ?? 0;
+    const updated = await db()
+      .update(flashcardBacklogItemsTable)
+      .set({ status: 'active', reservedAt: null, clientRequestId: null })
+      .where(this.reservedItems(userId, topicId, itemIds))
+      .returning({ id: flashcardBacklogItemsTable.id });
+    return updated.length;
+  }
+
+  private reservedItems(userId: number, topicId: number, itemIds: number[]) {
+    return and(
+      inArray(flashcardBacklogItemsTable.id, itemIds),
+      eq(flashcardBacklogItemsTable.userId, userId),
+      eq(flashcardBacklogItemsTable.topicId, topicId),
+      eq(flashcardBacklogItemsTable.status, 'reserved'),
+    );
   }
 
   async clear(userId: number, topicId: number, force = false) {
