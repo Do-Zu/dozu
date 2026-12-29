@@ -46,12 +46,12 @@ const DefaultLayout: React.FC<LayoutProps> = ({
 
     const hasSidebar = displaySidebar && displaySidebarInset;
 
-    // Main layout content: `main` takes what is left under the top bar. On narrow windows it scrolls by itself so
-    // that the bar and its menu button stay in view; wider windows scroll the document.
+    // Main layout content: `main` takes what is left under the top bar and scrolls by itself at every window width,
+    // so the document never scrolls and the page's own height (e.g. the lesson's panels) fits the window.
     const layoutContent = (
         <div className="flex h-svh flex-col bg-background transition-colors dark:bg-muted">
             {hasSidebar && <MobileTopBar />}
-            <main className={`min-h-0 flex-1 overflow-auto bg-background md:overflow-visible ${className}`}>
+            <main className={`min-h-0 flex-1 overflow-auto bg-background ${className}`}>
                 {children}
             </main>
             {displayFooter && <Footer />}
