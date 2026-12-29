@@ -1030,3 +1030,61 @@ The prompts, checks and pass rules were frozen and committed at `812d502` before
 - With the box empty a supported objection may have no quote (the quote would be the one line that must not be quoted); the page then writes a plain pointer.
 - Stopping before any text arrived saves nothing, so the question goes back to the box.
 - The parts lit by the latest answer stay lit until the next question, and the saved message keeps them, so a reopened board lights them again. A later answer that lit nothing (a stopped one, or one with no part marks) clears the lighting, before and after a reload alike.
+
+## Step 5 prep: tutor retest on the connected provider
+
+Issue [Do-Zu/dozu#184](https://github.com/Do-Zu/dozu/issues/184). Branch `claude/whiteboard-tutor-tune`, off `origin/dev` (`01f7190`, PR #183 merged).
+
+**Status: the gate is not finished, so no rule is passed or failed.** It was started a second time after a provider fix and was stopped on the user's request during the third board (see "Second start, stopped partway" below).
+
+### Tuning made (prompts and their tests only; no check, pass rule or threshold changed)
+
+- `7b4120c` **Vague answers and later tries.** The answer check now says a vague answer is `not_yet` (a topic, the words of the question or board, a hedge, a guess at a name). `partly` needs a specific right claim in the learner's own words. Each later try is judged on its own words, and the later-try prompt says "closer" is not "partly". Tests: `whiteboard.prompt.test.ts`.
+- `0bdd185` **Advice is a claim.** In answers to questions and in answer checks, advice (what to index, what makes a thing slower) carries a lesson mark only when a line gives that advice, otherwise `[general]` or it is left out. Tests: `whiteboard.prompt.test.ts`.
+
+No deterministic check was added. The fault in the retest was an unmarked advice sentence in a streamed answer, which no post-check can see without buffering the answer. That part depends on the prompt and on the next retest.
+
+### Checks run (on `claude/whiteboard-tutor-tune`, after `0bdd185`)
+
+- API: `jest src/services/whiteboard` 10 suites, 280 tests passed (this run included the new prompt tests); `tsc --noEmit` clean; `eslint src/services/whiteboard`: 0 errors, 5 warnings (`Unused eslint-disable directive`, in test files that this change did not touch).
+- Web: `vitest run` 710 tests passed (no web file changed).
+
+### Gate preparation
+
+- Passages: 10 new passages were written by a fresh Claude request that had seen no prompt, rubric or result (5 English, 5 Vietnamese). They avoid every subject and lesson of the earlier tests. The earlier retest used 6 video and 4 PDF passages; these are all PDF, because a video lesson needs a YouTube transcript that cannot be made in the app. Files are kept outside the repository.
+- A flagged Desktop UI (`NEXT_PUBLIC_DOZU_LESSON_WHITEBOARD=1`, built into `apps/desktop/ui`, which is git-ignored) was built, and the Desktop App was started once with the Learner's real data folder to check that it starts. It reached `local-service state=ready`. It was then stopped by pid.
+- The launches ran database migrations on the real data folder, and the forced stops left `dozu.lock` in that folder. The user should check this.
+
+### First start: stopped at the first board
+
+The Local Service needs the provider key, which only the Desktop App's main process can read (ADR 0010). So the gate ran through the Desktop App's own window, with the whiteboard flag built in and the learner's real data folder, on one test lesson made from a 10-page PDF (one passage per page, all PDF; a video lesson needs a YouTube transcript the test could not make).
+
+- Provider kind and model as the app shows them: OpenAI, `gpt-6-luna`.
+- Test lesson: one topic, named "Tutor gate test (10 passages)" in the learner's library. Its id was not read; the name is the way to find it.
+- Board 1, passage 1 ("the whole page"), kind "How it fits together": the app showed "The AI provider could not answer. Invalid schema for response_format 'response': In context=('additionalProperties',), schema must have a 'type' key." No board was saved. The error came from the provider, before any answer, and was not retried.
+- The likely cause is the JSON schema the board format sends with `response_format` (`z.looseObject` in `apps/api/src/ai/schemas/whiteboard.ts`, converted in `structured.ts`), which this provider rejects. This was not confirmed in code. Fixing it is outside this tuning (prompts and checks only), and it would change the schema the feature sends, so it needs a decision.
+- Requests: 1 Claude request (the passage writer) and 1 provider request that failed. The retest is not run, so the 60 answers, the questions, the objections and the readers are not done.
+- Processes: the Desktop App dev run was stopped by pid. The forced stop left `dozu.lock` in the data folder, and the launches ran migrations on it. The user should check both.
+
+### Fix for the board schema
+
+`05d4b7f` sends OpenAI response schemas as guidance (`strictJsonSchema: false`), and the reply is still validated by the app. Checks after it: `jest src/ai src/services/whiteboard` 27 suites, 516 tests passed; `tsc --noEmit` clean; lint of the two changed files had 0 errors. With it, three boards were made on the connected provider.
+
+### Second start, stopped partway
+
+Same test lesson, provider and model. Answers were written per board by a fresh Claude request and typed in this order: try1, try2, try3, vague, partly, then the question and objection, then clumsy. No reader has labelled any of these, so the verdicts below are not scored.
+
+| Board | Verdicts in typing order | Replies the app could not write | Question / objection |
+| --- | --- | --- | --- |
+| 1 (How it fits together) | not_yet, not_yet, partly, not_yet, partly, partly | 1 of 6 | both sent |
+| 2 (How to use it) | not_yet, not_yet, not_yet, not_yet, partly, right | 2 of 6 | question sent |
+| 3 (How it fits together) | not_yet, not_yet, not_yet, not_yet, fifth not seen | 1 of 5 | neither sent |
+
+- Board 3 showed the hidden answer after the fifth answer was sent, without the test pressing "Show the answer", so the fifth verdict could not be seen. The cause was not looked into.
+- Requests: about 30 of the 200 allowed (writers and provider calls; automatic repair requests are not visible in the app, so the true number may be higher).
+- Boards 1 and 2 were replaced by the next board. Board 3 is still in the test lesson.
+- Processes: the dev app started for this run is no longer running, and no `dozu.lock` was in the data folder afterwards.
+
+### Not done
+
+Boards 4 to 10, the three blind readers, the per-rule results and the topic id. A later run should use new passages for the boards already seen here, or state that they were seen.
