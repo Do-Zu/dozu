@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState, useRef, RefObject, memo, useMemo, CSSProperties } from 'react';
+import { useEffect, useState, useRef, RefObject, memo } from 'react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import useSelectMenu, { selectMenuRowClass } from '../../hooks/useSelectMenu';
 import { useStuck } from '../../hooks/useStuck';
 import type { PagePiece } from '../../utils/boardPassage.utils';
 import { pagePiecesOfRange } from '../../utils/pdfSelection.utils';
-import { isFromSelectMenu } from '../../utils/selectMenu.utils';
+import { isFromSelectMenu, placeSelectMenu, visibleBounds } from '../../utils/selectMenu.utils';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LifeBuoy } from 'lucide-react';
@@ -16,16 +16,14 @@ interface Props {
     refNode: RefObject<HTMLDivElement>;
 }
 
-interface Position {
-    left: number;
-    top: number;
-    width: number;
-    height: number;
+/** The selected text the menu belongs to, and the side of it the Learner finished on. */
+interface Anchor {
+    range: Range;
+    prefer: 'above' | 'below';
 }
 
 type State = 'idle' | 'selecting' | 'selected';
 type SelectionDirection = 'forward' | 'backward';
-const selectMenuHeight = 30;
 
 const SelectMenu = ({ refNode }: Props) => {
     const {
@@ -33,7 +31,7 @@ const SelectMenu = ({ refNode }: Props) => {
         setSelectingContentText: setSelectingText,
         setSelectionContentTimestamp,
     } = useTopicWorkspace();
-    const [position, setPosition] = useState<Position>();
+    const [anchor, setAnchor] = useState<Anchor>();
     const [state, setState] = useState<State>();
     /** The start times of the transcript lines the selection begins and ends in. */
     const [lines, setLines] = useState<{ from: number | null; to: number | null }>({ from: null, to: null });
@@ -96,16 +94,10 @@ const SelectMenu = ({ refNode }: Props) => {
             setState('selected');
             setSelectingText(text);
 
-            const selectionRange = selection.getRangeAt(0);
-            const clientRect = selectionRange.getBoundingClientRect();
-            const direction = getSelectionDirection(selection);
-            const top = direction === 'forward' ? clientRect.bottom : clientRect.top;
-
-            setPosition({
-                left: clientRect?.left,
-                top: top - (selectMenuHeight + 30),
-                width: clientRect.width,
-                height: clientRect.height,
+            setAnchor({
+                // a copy of its own: the page's selection moves into the menu's dialog while that is open
+                range: selection.getRangeAt(0).cloneRange(),
+                prefer: getSelectionDirection(selection) === 'forward' ? 'below' : 'above',
             });
         }
 
@@ -119,18 +111,60 @@ const SelectMenu = ({ refNode }: Props) => {
 
     const { generateFlashcards, generateQuiz, addToNote } = useSelectMenu();
 
-    const styleForYoutubeSegment: CSSProperties = useMemo(
-        () => ({
-            transform: `translate3d(${position?.left}px, ${position?.top}px, 0)`,
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            zIndex: 50,
-        }),
-        [position],
-    );
+    const isOpen = !!selectingText && !!anchor && state === 'selected';
 
-    if (!selectingText || !position || state !== 'selected') {
+    // Placed from the menu's real size, and again whenever the text moves or the menu changes height. The style is
+    // written to the element so that following a scrolling transcript renders nothing. Not a layout effect: the
+    // transcript hands its node over again on each render, after this component's layout effects have run.
+    useEffect(() => {
+        const menu = menuRef.current;
+        const node = refNode.current;
+        if (!isOpen || !menu || !node) return;
+        const panel = node.closest('[data-panel]') ?? document.documentElement;
+
+        function place() {
+            if (!menu || !node || !anchor) return;
+            const text = anchor.range.getBoundingClientRect();
+            const bounds = visibleBounds(panel.getBoundingClientRect(), {
+                width: document.documentElement.clientWidth,
+                height: document.documentElement.clientHeight,
+            });
+            // scrolled out of sight, or no longer on the page: there is nothing to sit next to
+            const list = node.getBoundingClientRect();
+            const inSight =
+                text.height > 0 &&
+                text.bottom > Math.max(bounds.top, list.top) &&
+                text.top < Math.min(bounds.bottom, list.bottom);
+            menu.style.visibility = inSight ? 'visible' : 'hidden';
+            if (!inSight) return;
+
+            const size = { width: menu.offsetWidth, height: menu.scrollHeight + menu.offsetHeight - menu.clientHeight };
+            const spot = placeSelectMenu(text, size, bounds, anchor.prefer);
+            menu.style.maxHeight = spot.maxHeight === undefined ? '' : `${spot.maxHeight}px`;
+            menu.style.overflowY = spot.maxHeight === undefined ? '' : 'auto';
+            menu.style.left = `${spot.left}px`;
+            menu.style.top = `${spot.top}px`;
+            // an ancestor that is transformed makes "fixed" count from itself instead of the window: take that back out
+            const drawn = menu.getBoundingClientRect();
+            menu.style.left = `${2 * spot.left - drawn.left}px`;
+            menu.style.top = `${2 * spot.top - drawn.top}px`;
+        }
+
+        place();
+        const resized = new ResizeObserver(place);
+        resized.observe(menu);
+        resized.observe(panel);
+        // captured, because the scrolling element is inside the panel and scroll events do not bubble
+        document.addEventListener('scroll', place, true);
+        window.addEventListener('resize', place);
+        return () => {
+            resized.disconnect();
+            document.removeEventListener('scroll', place, true);
+            window.removeEventListener('resize', place);
+        };
+    }, [isOpen, anchor, refNode]);
+
+    if (!isOpen) {
         return <></>;
     }
 
@@ -144,8 +178,9 @@ const SelectMenu = ({ refNode }: Props) => {
             onMouseDown={(event) => {
                 if (event.currentTarget.contains(event.target as Node)) event.preventDefault();
             }}
-            className="flex w-[232px] flex-col gap-0.5 rounded-xl border border-border-strong bg-popover p-1 text-popover-foreground shadow-[0_10px_30px_rgba(15,23,42,.16)] dark:shadow-[0_10px_30px_rgba(0,0,0,.6)]"
-            style={styleForYoutubeSegment}
+            className="fixed z-50 flex w-[232px] flex-col gap-0.5 rounded-xl border border-border-strong bg-popover p-1 text-popover-foreground shadow-[0_10px_30px_rgba(15,23,42,.16)] dark:shadow-[0_10px_30px_rgba(0,0,0,.6)]"
+            // not shown before it has been placed
+            style={{ visibility: 'hidden' }}
         >
             {generateFlashcards}
             {generateQuiz}
