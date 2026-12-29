@@ -2,15 +2,12 @@
 
 import { useEffect, useState, useRef, RefObject, memo } from 'react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
-import useSelectMenu, { selectMenuRowClass } from '../../hooks/useSelectMenu';
-import { useStuck } from '../../hooks/useStuck';
+import useSelectMenu from '../../hooks/useSelectMenu';
 import type { PagePiece } from '../../utils/boardPassage.utils';
 import { pagePiecesOfRange } from '../../utils/pdfSelection.utils';
 import { isFromSelectMenu, placeSelectMenu, visibleBounds } from '../../utils/selectMenu.utils';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { LifeBuoy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import StuckMenuItem from './StuckMenuItem';
 
 interface Props {
     refNode: RefObject<HTMLDivElement>;
@@ -37,9 +34,7 @@ const SelectMenu = ({ refNode }: Props) => {
     const [lines, setLines] = useState<{ from: number | null; to: number | null }>({ from: null, to: null });
     // the pages a selection in a PDF touches, with its words on each
     const [pieces, setPieces] = useState<PagePiece[]>([]);
-    const tBoard = useTranslations('lessonBoard');
     const tMenu = useTranslations('generate.selectMenu');
-    const stuck = useStuck();
     const menuRef = useRef<HTMLDivElement>(null);
 
     function getSelectionDirection(selection: Selection): SelectionDirection {
@@ -185,24 +180,16 @@ const SelectMenu = ({ refNode }: Props) => {
             {generateFlashcards}
             {generateQuiz}
             {addToNote}
-            {stuck && (
-                <>
-                    <div aria-hidden className="my-0.5 h-px shrink-0 bg-border" />
-                    <Button
-                        variant="ghost"
-                        className={cn(selectMenuRowClass, 'text-info-soft-foreground hover:text-info-soft-foreground')}
-                        onClick={() => {
-                            stuck.onSelection(selectingText, lines.from, lines.to, pieces);
-                            document.getSelection()?.removeAllRanges();
-                            setSelectingText('');
-                            setState('idle');
-                        }}
-                    >
-                        <LifeBuoy className="size-4" />
-                        {tBoard('stuckOnThis')}
-                    </Button>
-                </>
-            )}
+            <StuckMenuItem
+                selectedText={selectingText}
+                lines={lines}
+                pieces={pieces}
+                onDone={() => {
+                    document.getSelection()?.removeAllRanges();
+                    setSelectingText('');
+                    setState('idle');
+                }}
+            />
         </div>
     );
 };
