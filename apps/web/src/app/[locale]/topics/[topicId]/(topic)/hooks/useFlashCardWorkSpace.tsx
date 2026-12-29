@@ -153,7 +153,7 @@ export default function useFlashCardWorkSpace({
     async function reloadLearningFlashcards() {
         try {
             setLearningFlashcards(await flashcardService.getDueAnkiCardsForTopic(topicId));
-        } catch (error) {
+        } catch {
             toastHelper.showErrorMessage('Failed to update learning flashcards.');
         }
     }
@@ -181,11 +181,9 @@ export default function useFlashCardWorkSpace({
             const updatedMap = new Map(updatedFlashcards.map((f) => [f.flashcardId, f]));
             const deletedSet = new Set(deletedFlashcards);
 
-            let result = prev
+            return prev
                 .map((fc) => applyUpdate(fc, updatedMap))
                 .filter((fc) => applyFilter(fc, deletedSet)) as IDueAnkiCard[];
-
-            return result;
         });
         if (createdFlashcards.length > 0) void reloadLearningFlashcards();
     }
