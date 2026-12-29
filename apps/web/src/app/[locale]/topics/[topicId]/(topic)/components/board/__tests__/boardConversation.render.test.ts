@@ -56,14 +56,14 @@ beforeEach(() => {
 
 describe('the questions about a board', () => {
     it('names the parts an answer lit in words, and announces them to a screen reader only for an answer that is being written now', () => {
-        const saved = show([user('why?'), tutor('The Driver asks first [12:24].', { lit: ['a'] })]);
-        expect(saved).toContain('On the board: Driver');
-        expect(saved).toMatch(/role="status"/);
+        const view = show([user('why?'), tutor('The Driver asks first [12:24].', { lit: ['a'] })]);
+        expect(view).toContain('On the board: Driver');
+        expect(view).toMatch(/role="status"/);
         // an answer saved earlier is on screen after a reload: nothing is announced for it
-        expect(saved).not.toContain('The answer points at');
+        expect(view).not.toContain('The answer points at');
 
-        const live = show([], {}, { id: 'x', question: 'why?', partId: null, text: 'The Driver', lit: ['a'], offersAnswer: false, sentAt: 2 });
-        expect(live).toContain('The answer points at Driver on the board.');
+        const utils = show([], {}, { id: 'x', question: 'why?', partId: null, text: 'The Driver', lit: ['a'], offersAnswer: false, sentAt: 2 });
+        expect(utils).toContain('The answer points at Driver on the board.');
     });
 
     it('calls the empty box "the empty box" until it is filled, then by its text', () => {

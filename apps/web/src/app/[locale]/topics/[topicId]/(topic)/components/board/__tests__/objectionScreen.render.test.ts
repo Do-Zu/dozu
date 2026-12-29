@@ -38,16 +38,16 @@ const show = (asking: unknown) => {
 
 describe('"I disagree" while an answer is being written', () => {
     it('says so and offers Stop, because the question box that held it is not on screen', () => {
-        const html = show({ id: 'x', question: 'why?', partId: null, text: 'The Dri', lit: [], offersAnswer: false, sentAt: 1 });
+        const view = show({ id: 'x', question: 'why?', partId: null, text: 'The Dri', lit: [], offersAnswer: false, sentAt: 1 });
 
-        expect(html).toContain('still writing the answer to your question');
-        expect(html.match(/>Stop</g)?.length).toBe(1);
+        expect(view).toContain('still writing the answer to your question');
+        expect(view.match(/>Stop</g)?.length).toBe(1);
     });
 
     it('has neither when no answer is coming', () => {
-        const html = show(null);
+        const view = show(null);
 
-        expect(html).not.toContain('still writing');
-        expect(html).not.toContain('>Stop<');
+        expect(view).not.toContain('still writing');
+        expect(view).not.toContain('>Stop<');
     });
 });
