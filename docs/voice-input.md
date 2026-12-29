@@ -59,8 +59,37 @@ Web (renderer)                         Local Service
 
 ## Measured
 
-To be filled in after step 6.
+One machine: Windows 11, 16 logical processors, 32 GB. One 6.3 s English sentence spoken by the Windows speech
+synthesiser, which the model wrote out exactly. This shows the pipeline works; it says nothing about accuracy.
+
+| ONNX Runtime memory options | Load | 6 s clip | 60 s clip | Peak added memory | Held after |
+| --- | --- | --- | --- | --- | --- |
+| Defaults | 1.8 s | 1.8 s | 7.5 s | about 3.6 GB | about 2.4 GB (whole process) |
+| **No memory arena (used)** | 1.6 s | 2.9 s | 12.3 s | about 2.9 GB | about 0.6 GB (whole process) |
+
+- No arena is slower and needs about 0.7 GB less at the peak. Turning off prepacking or lowering graph
+  optimisation did not help. The encoder alone needs at least 2.6 GB with any option tried, so the peak cannot go much
+  lower with this model.
+- The UI says "about 3 GB" and suggests 8 GB. The speed test took 3 to 4 s for its 10 s clip.
+- In the built Local Service the embedding model and the voice model ran in the same process. About 360 MB came back
+  after the voice model sat idle.
+
+## Choices made while building
+
+- Silence is judged from the level of the audio, before the model. Very quiet speech can be reported as "nothing
+  heard".
+- A recording longer than 30 s is split into windows of at most 30 s.
+- The speed test runs on a sound Dozu makes itself, so it does not need the microphone.
+- Download needs 500 MB free. A computer is "weak" below 8 GB of memory or with fewer than 4 logical processors.
+- Speed is "good" up to 5 s for 10 s of speech, "fair" up to 10 s, else "slow".
+- The model is unloaded after 2 minutes idle.
+- The microphone uses the browser's default sound processing.
+- Leaving or switching the box cancels a recording. Leaving the page does not stop a download.
 
 ## Not verified
 
-To be filled in after step 6.
+- **Accuracy on real Vietnamese or English speech.**
+- A real microphone: the browser walk fed a synthetic sound in place of the microphone.
+- The Desktop App window, including the Windows microphone permission.
+- A weak computer and a full disk on real hardware (unit tests only).
+- A failed download and retry in the browser (unit tests only).
