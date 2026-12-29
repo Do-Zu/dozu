@@ -154,6 +154,19 @@ describe('answer prompt', () => {
     });
 });
 
+describe('advice that is not from the lesson', () => {
+    it('is marked [general] in an answer to a question, and never carries a lesson mark it does not earn', () => {
+        expect(ANSWER_SYSTEM_PROMPT).toMatch(/Advice is a claim too/);
+        expect(ANSWER_SYSTEM_PROMPT).toMatch(/never let advice stand without a mark/);
+        expect(ANSWER_SYSTEM_PROMPT).toMatch(/what to index or measure/);
+    });
+
+    it('counts advice as a claim in an answer check, so it is marked or left out', () => {
+        expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/Advice is a claim too/);
+        expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/a lesson line must give that advice, or it starts with \[general\]/);
+    });
+});
+
 describe('answer check prompts', () => {
     it('name the three verdicts and the limits of the reply', () => {
         for (const verdict of ['right', 'partly', 'not_yet']) expect(ANSWER_CHECK_SYSTEM_PROMPT).toContain(verdict);
