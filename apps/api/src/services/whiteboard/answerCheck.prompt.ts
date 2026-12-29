@@ -36,8 +36,10 @@ export function answerCheckPrompt(input: {
     board: PromptBoard;
     previous: string[];
     answer: string;
+    /** What the learner said was wrong with the board, where the tutor agreed: it says what the board should say. */
+    corrections?: Array<{ objection: string; correction: string }>;
 }): string {
-    const { title, language, excerpts, board, previous, answer } = input;
+    const { title, language, excerpts, board, previous, answer, corrections = [] } = input;
     const typed = prepareLearnerAnswer(answer);
     const tries = previous.length;
     return [
@@ -45,6 +47,17 @@ export function answerCheckPrompt(input: {
         `Write in the language the learner wrote in. If they wrote nothing useful, write in ${LANGUAGE_NAMES[language]}.`,
         inBlock('lesson', excerpts),
         describeBoard(board, false, tries >= 2),
+        corrections.length > 0
+            ? [
+                  'The learner objected to the board and you agreed that it is wrong or too simple. Where a correction changes the idea above, judge by the corrected idea: an answer that follows it is not wrong for that. Where it only adds to the board, do not ask the answer for the addition. A correction is as secret as the answer: never state it in a reply that is not "right".',
+                  inBlock(
+                      'correction',
+                      corrections
+                          .map(({ objection, correction }) => `- The learner said: "${truncate(objection, 500)}" The board should say: "${truncate(correction, 300)}"`)
+                          .join('\n')
+                  ),
+              ].join('\n')
+            : undefined,
         tries > 0
             ? `Earlier answers that were not right:\n${previous.map(text => `- "${truncate(prepareLearnerAnswer(text), LEARNER_ANSWER_MAX)}"`).join('\n')}`
             : undefined,

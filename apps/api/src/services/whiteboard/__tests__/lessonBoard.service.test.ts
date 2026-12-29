@@ -340,6 +340,58 @@ describe('checking a typed answer', () => {
     });
 });
 
+describe('checking an answer after the tutor agreed the board is wrong', () => {
+    const objection = (id: string, verdict: 'supported' | 'wrong' | 'too_simple', text: string, correction: string) => ({
+        id, verdict, text, correction, reply: 'r', quote: '', at: '', afterAnswer: false, sentAt: 1,
+    });
+    const objected = async (replies: unknown[], objections: unknown[]) => {
+        const world = setup([board, ...replies]);
+        await world.service.make(request());
+        await world.memory.repo.modify(key, world.memory.row!.boardId, row => ({ progress: { ...(row.progress as object), objections } }));
+        return world;
+    };
+    const ask = (service: ReturnType<typeof setup>['service']) => service.checkAnswer({ ...key, title: 'Spark', answer: 'it only books computers' });
+    const right = { verdict: 'right', reply: 'Yes, it reserves them.' };
+
+    it('tells the check what the learner objected and what the board should say instead', async () => {
+        const { service, prompts } = await objected(
+            [right],
+            [
+                objection('a', 'wrong', 'The manager only reserves them', 'The cluster manager reserves machines; the driver starts the work there.'),
+                objection('b', 'too_simple', 'Reports are missing', 'Executors also report back.'),
+                objection('c', 'supported', 'The driver does it all', ''),
+            ]
+        );
+
+        await ask(service);
+
+        const sent = prompts()[1];
+        expect(sent).toContain('<correction>');
+        expect(sent).toContain('The manager only reserves them');
+        expect(sent).toContain('The cluster manager reserves machines; the driver starts the work there.');
+        expect(sent).toContain('Executors also report back.');
+        // an objection the lesson did not bear out changes nothing
+        expect(sent).not.toContain('The driver does it all');
+    });
+
+    it('says nothing about corrections when there are none', async () => {
+        const { service, prompts } = await objected([right], [objection('c', 'supported', 'The driver does it all', '')]);
+
+        await ask(service);
+
+        expect(prompts()[1]).not.toContain('correction');
+    });
+
+    it('keeps the correction out of a reply that is not right, as it does the idea', async () => {
+        const stating = { verdict: 'not_yet', reply: 'Think about who reserves the machines.' };
+        const { service, model } = await objected([stating], [objection('a', 'wrong', 'That is not it', 'The manager reserves machines.')]);
+
+        await expect(ask(service)).resolves.toMatchObject({ verdict: 'not_yet' });
+        // the board, the check, and the check sent back: the reply brings the words of the correction
+        expect(model.doGenerateCalls).toHaveLength(3);
+    });
+});
+
 describe('showing the answer (F17)', () => {
     it('never waits for the provider, marks the board shown, and keeps the learner’s tries', async () => {
         const { service, model, memory } = setup([board]);

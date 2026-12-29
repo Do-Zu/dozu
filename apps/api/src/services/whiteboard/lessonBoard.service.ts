@@ -412,6 +412,10 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
             const { excerpts } = readPassage(source, row.passage as BoardPassage);
 
             const learnerText = prepareLearnerAnswer(request.answer);
+            // a tutor that agreed the board is wrong or too simple does not go on grading by the old board
+            const accepted = progress.objections
+                .filter(entry => entry.verdict !== 'supported' && entry.correction)
+                .map(({ text, correction }) => ({ objection: text, correction }));
             const asked = answerCheckPrompt({
                 title,
                 language: progress.language,
@@ -419,6 +423,7 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                 board: promptBoardOf(board),
                 previous: progress.answers.map(answer => answer.text),
                 answer: learnerText,
+                corrections: accepted,
             });
 
             // what the learner already knows of the board: a reply may reuse those words, but not the hidden idea's
@@ -427,11 +432,13 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                 board.question,
                 ...board.parts.filter(part => part.id !== board.slotPartId).map(part => `${part.title} ${part.note}`),
                 ...board.links.map(link => link.label),
+                ...accepted.map(entry => entry.objection),
             ].join(' ');
             const checkContext = {
                 answerTitle: board.answerTitle,
                 learnerText,
-                answerIdea: board.answerIdea,
+                // a correction can state the answer: a reply must not bring its words either
+                answerIdea: [...board.answerIdea, ...accepted.map(entry => entry.correction)],
                 visibleText,
                 slotAt: slot?.at,
                 // every earlier answer was not right: a right one fills the box and ends the tries
