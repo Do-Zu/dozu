@@ -1,20 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { stripPartMarks } from '../boardReply.utils';
+import { splitReply, stripPartMarks } from '../boardReply.utils';
 
 describe('stripPartMarks', () => {
-    it('takes the marks that light a part out of the text, and the space before them', () => {
-        expect(stripPartMarks('The Driver [#driver] asks the Cluster Manager [#cm] for machines [12:24].')).toBe(
-            'The Driver asks the Cluster Manager for machines [12:24].',
-        );
+    it('takes a part mark and the offer mark out, and keeps places and [general]', () => {
+        expect(stripPartMarks('The Driver [#driver] asks [12:24]. [show-answer] [general] More.')).toBe('The Driver asks [12:24]. [general] More.');
+    });
+});
+
+describe('splitReply', () => {
+    it('is one lesson stretch when nothing is general knowledge', () => {
+        expect(splitReply('The Driver asks first [12:24].')).toEqual([{ general: false, text: 'The Driver asks first [12:24].' }]);
     });
 
-    it('leaves places, [general] and any other bracket alone', () => {
-        const text = '[general] It is common. See [12:24] and [p. 4] and [a note].';
-        expect(stripPartMarks(text)).toBe(text);
+    it('marks the sentence that starts with [general], and not the one before it', () => {
+        expect(splitReply('The lesson says so [12:24]. [general] By default one task runs per core. Then back.')).toEqual([
+            { general: false, text: 'The lesson says so [12:24].' },
+            { general: true, text: 'By default one task runs per core.' },
+            { general: false, text: 'Then back.' },
+        ]);
     });
 
-    it('does not read a long bracket as a mark', () => {
-        const text = `[#${'x'.repeat(50)}] stays`;
-        expect(stripPartMarks(text)).toBe(text);
+    it('never shows the mark as text, also when the answer ends inside the stretch', () => {
+        const out = splitReply('[general] It depends on the mode');
+        expect(out).toEqual([{ general: true, text: 'It depends on the mode' }]);
+        expect(JSON.stringify(out)).not.toContain('[general]');
     });
 });

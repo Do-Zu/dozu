@@ -5,6 +5,8 @@ import {
     type BoardOverview,
     type BoardSnapshot,
     type MakeOutcome,
+    type AskEvent,
+    type ObjectionResult,
 } from '../../types/lessonBoard.type';
 import { createLessonBoardStore, type BoardRequest, type LessonBoardApi } from '../lessonBoard.store';
 
@@ -68,6 +70,10 @@ function later<T>() {
     return { promise, resolve, reject };
 }
 
+async function* events(list: AskEvent[]): AsyncGenerator<AskEvent> {
+    for (const event of list) yield event;
+}
+
 function setup(overview: Partial<BoardOverview> = {}) {
     const api = {
         overview: vi.fn<LessonBoardApi['overview']>(async () => ({
@@ -83,6 +89,8 @@ function setup(overview: Partial<BoardOverview> = {}) {
             async () => ({ verdict: 'not_yet', reply: 'Not quite.', tries: 1, answer: null }) as AnswerResult,
         ),
         reveal: vi.fn<LessonBoardApi['reveal']>(async () => ({ answer: reveal })),
+        ask: vi.fn<LessonBoardApi['ask']>(() => events([])),
+        object: vi.fn<LessonBoardApi['object']>(async () => ({ verdict: 'supported', reply: 'The lesson says so.', quote: 'q', at: '12:38', correction: '' }) as ObjectionResult),
         remove: vi.fn<LessonBoardApi['remove']>(async () => undefined),
     };
     const store = createLessonBoardStore({ api, language: () => 'en', saveDelayMs: 1000 });

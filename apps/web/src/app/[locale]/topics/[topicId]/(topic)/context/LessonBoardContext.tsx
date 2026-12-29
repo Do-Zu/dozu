@@ -31,6 +31,8 @@ export function LessonBoardProvider({ topicId, children }: { topicId: number; ch
             save: (body) => lessonBoardService.save(topicId, body),
             checkAnswer: (answer, signal) => lessonBoardService.checkAnswer(topicId, answer, signal),
             reveal: () => lessonBoardService.reveal(topicId),
+            ask: (body, signal) => lessonBoardService.ask(topicId, body, signal),
+            object: (body, signal) => lessonBoardService.object(topicId, body, signal),
             remove: () => lessonBoardService.remove(topicId),
         },
         language: () => language.current,
