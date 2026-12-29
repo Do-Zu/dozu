@@ -46,3 +46,13 @@ describe('ease of a card in review', () => {
         expect(card.easinessFactor).toBe('5.000');
     });
 });
+
+describe('the default maximum interval', () => {
+    it('brings a card back within a year even after a long run of on-time Easy ratings', () => {
+        let card = reviewCard();
+        for (let i = 0; i < 20; i++) {
+            card = scheduler.schedule(card, IAnkiRating.EASY);
+            expect(card.reviewInterval).toBeLessThanOrEqual(365);
+        }
+    });
+});
