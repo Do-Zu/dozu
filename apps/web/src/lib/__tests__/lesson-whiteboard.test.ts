@@ -9,19 +9,19 @@ const load = async (flag?: string, extra: Record<string, string> = {}) => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe('the setting that shows the lesson whiteboard', () => {
-    it('is off by default, in the Website and in the Desktop App', async () => {
-        expect(await load()).toBe(false);
-        expect(await load(undefined, { NEXT_PUBLIC_DOZU_TARGET: 'desktop' })).toBe(false);
-        expect(await load(undefined, { NODE_ENV: 'development' })).toBe(false);
+describe('the setting that hides the lesson whiteboard', () => {
+    it('shows it by default, in the Website and in the Desktop App', async () => {
+        expect(await load()).toBe(true);
+        expect(await load(undefined, { NEXT_PUBLIC_DOZU_TARGET: 'desktop' })).toBe(true);
+        expect(await load(undefined, { NODE_ENV: 'development' })).toBe(true);
     });
 
-    it('is turned on by the exact value 1, in either build', async () => {
-        expect(await load('1')).toBe(true);
-        expect(await load('1', { NEXT_PUBLIC_DOZU_TARGET: 'desktop' })).toBe(true);
+    it('hides it for the exact value 0, in either build', async () => {
+        expect(await load('0')).toBe(false);
+        expect(await load('0', { NEXT_PUBLIC_DOZU_TARGET: 'desktop' })).toBe(false);
     });
 
-    it('stays off for anything else', async () => {
-        for (const value of ['0', 'true', 'yes', ' 1', '']) expect(await load(value)).toBe(false);
+    it('keeps showing it for anything else', async () => {
+        for (const value of ['1', 'false', 'off', ' 0', '']) expect(await load(value)).toBe(true);
     });
 });
