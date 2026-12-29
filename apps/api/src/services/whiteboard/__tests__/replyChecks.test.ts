@@ -3,6 +3,7 @@ import type { LessonUnit } from '@/services/chat/lessonSource';
 import {
     LEARNER_ANSWER_MAX,
     checkAnswerCheck,
+    newIdeaWords,
     checkExplanation,
     checkObjection,
     countSentences,
@@ -111,6 +112,62 @@ describe('checking an answer check', () => {
     it('holds the reply to its limits', () => {
         expect(checkAnswerCheck(check('partly', 'One. Two. Three.'), context).join(' ')).toMatch(/sentences/);
         expect(checkAnswerCheck(check('not_yet', ''), context).join(' ')).toMatch(/empty/);
+    });
+});
+
+describe('the idea of the box in a reply that is not right', () => {
+    const idea = ['The same number of molecules take up more space, because the fixed pattern is more open than liquid water. The molecules do not get lighter: the mass is the same.'];
+    const visible = 'When water freezes and its molecules lock into the new pattern, what changes to make the same molecules less dense? Hydrogen bonds hexagon pattern';
+    const context = { answerTitle: 'Takes more space', learnerText: 'The molecules get spaced out in the hexagon pattern so ice takes up more room. Also the bonds make them lighter.', answerIdea: idea, visibleText: visible };
+    const check = (reply: string, verdict: 'partly' | 'not_yet' = 'partly') => ({ verdict, reply });
+
+    it('finds the words of the idea that neither the learner nor the board used', () => {
+        expect(newIdeaWords('The mass is the same, but the pattern is more open than water.', idea, [context.learnerText, visible])).toEqual(expect.arrayContaining(['mass', 'open']));
+        expect(newIdeaWords('Look at the Hydrogen bonds part.', idea, [context.learnerText, visible])).toEqual([]);
+    });
+
+    it('matches words by their first letters, so "spaced" in the answer covers "space" in the idea', () => {
+        expect(newIdeaWords('You said spaced out.', idea, [context.learnerText, visible])).toEqual([]);
+    });
+
+    it('refuses a reply that brings two or more words of the idea the learner did not have', () => {
+        const problems = checkAnswerCheck(check('Look at "lighter": is the mass the same once the pattern is more open?'), context);
+
+        expect(problems.join(' ')).toMatch(/missing idea/);
+    });
+
+    it('lets one shared word through, because a good pointer may use a common word', () => {
+        expect(checkAnswerCheck(check('Look at "lighter": what happens to the mass when the pattern forms [#bond]?'), context)).toEqual([]);
+    });
+
+    it('leaves Vietnamese replies to the readers, whose words are too short to compare', () => {
+        const vi = { answerTitle: 'Đếm số phần nửa', learnerText: 'chia thì nhỏ đi', answerIdea: ['Phép chia đang hỏi có bao nhiêu phần một phần hai nằm trong 6.'], visibleText: '' };
+
+        expect(checkAnswerCheck({ verdict: 'partly', reply: 'Bạn xem lại phép chia: trong 6 có bao nhiêu phần hai?' }, vi)).toEqual([]);
+    });
+
+    it('does not judge a right reply or a check run without the idea', () => {
+        expect(checkAnswerCheck({ verdict: 'right', reply: 'Yes: the mass is the same, the pattern is more open.' }, context)).toEqual([]);
+        expect(checkAnswerCheck(check('The mass is the same and the pattern is more open.'), { answerTitle: 'x', learnerText: 'y' })).toEqual([]);
+    });
+});
+
+describe('pointing at the line that holds the answer', () => {
+    const context = { answerTitle: 'Assumes no effect', learnerText: 'the p is the chance it does nothing', slotAt: 'p. 88', tries: 1 };
+    const check = (reply: string, verdict: 'partly' | 'not_yet' = 'not_yet') => ({ verdict, reply });
+
+    it('is not done by a not_yet reply before two tries were not right', () => {
+        expect(checkAnswerCheck(check('Reread the line that defines a p-value [p. 88].'), context).join(' ')).toMatch(/holds the answer/);
+        expect(checkAnswerCheck(check('Reread the line that defines a p-value [p.88].'), context).join(' ')).toMatch(/holds the answer/);
+    });
+
+    it('is allowed from the third try on, and for a place that is not the line', () => {
+        expect(checkAnswerCheck(check('Reread the line that defines a p-value [p. 88].'), { ...context, tries: 2 })).toEqual([]);
+        expect(checkAnswerCheck(check('Reread the line about sample size [p. 90].'), context)).toEqual([]);
+    });
+
+    it('is not held against a partly reply, which names what is right with its line', () => {
+        expect(checkAnswerCheck(check('That it assumes no effect is right [p. 88]. What did you mean by "chance"?', 'partly'), context)).toEqual([]);
     });
 });
 

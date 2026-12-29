@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import Spinner from '@/components/ui/spinner';
@@ -23,6 +23,14 @@ export default function AnswerArea() {
     const typed = state.draft.trim().length > 0;
     const tried = (state.board?.answers.length ?? 0) > 0 || state.checkError !== null;
     const count = Array.from(state.draft).length;
+
+    // the learner came back from the question box, whose button is gone now: focus goes to the box they came back to
+    const wantsFocus = state.focusAnswer;
+    useEffect(() => {
+        if (!wantsFocus) return;
+        ref.current?.focus({ preventScroll: true });
+        store.answerFocused();
+    }, [wantsFocus, store]);
 
     if (!state.board) return null;
 

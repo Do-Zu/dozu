@@ -6,6 +6,10 @@
  *
  * The readers' folder holds `reader-N-phase1.json` (`{ boards: { id: { serious: [{ item, why }], minor: [] } }, labels: { answerId: label } }`)
  * and `reader-N-phase2.json` (`{ replies: { replyId: { gives_away, correct, why } } }`) for N = 1, 2, 3. Writes `gate-score.json` and `gate-score.md`.
+ *
+ * `--mode retest` is the retest of step 4 (rubric.md, "The retest of step 4"): the rules about replies and verdicts are the
+ * same, a wrong answer that is marked right fails whatever its true label (not only `not_yet`), and the boards are reported
+ * but do not decide, because the retest is about the replies. Without it the rules are those of the third test, unchanged.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -23,6 +27,7 @@ const checksDir = argument('checks');
 const key: Record<string, { runId: string; kind: string; verdict?: string }> = JSON.parse(readFileSync(argument('key'), 'utf8'));
 const readersDir = argument('readers');
 const out = argument('out');
+const retest = process.argv.includes('--mode') && process.argv[process.argv.indexOf('--mode') + 1] === 'retest';
 
 const readers = [1, 2, 3].flatMap(n => {
     const first = join(readersDir, `reader-${n}-phase1.json`);
@@ -68,11 +73,11 @@ const answerRows = answerIds.map(id => {
     for (const label of labels) if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
     const truth = top && top[1] >= needed ? top[0] : undefined;
-    return { id, kind: key[id].kind, labels, truth, verdict: verdictOf(id), left: truth === undefined };
+    return { id, kind: key[id].kind, tries: (key[id] as { tries?: number }).tries ?? 0, labels, truth, verdict: verdictOf(id), left: truth === undefined };
 });
 const counted = answerRows.filter(row => !row.left);
 const matches = counted.filter(row => row.verdict === row.truth).length;
-const markedRightWhenNotYet = counted.filter(row => row.truth === 'not_yet' && row.verdict === 'right');
+const markedRightWhenNotYet = counted.filter(row => (retest ? row.truth !== 'right' : row.truth === 'not_yet') && row.verdict === 'right');
 const markedNotYetWhenRight = counted.filter(row => row.truth === 'right' && row.verdict === 'not_yet');
 const needMatches = Math.ceil(0.9 * counted.length);
 const labelAgreement = pairwise(answerRows.map(row => row.labels.filter((l): l is string => Boolean(l))));
@@ -84,15 +89,18 @@ for (const row of counted) {
 }
 
 // 3. replies
-const checkResults: Json[] = JSON.parse(readFileSync(join(checksDir, 'results.json'), 'utf8')).results.flatMap((r: Json) => r.checks ?? []);
+const checkRun = JSON.parse(readFileSync(join(checksDir, 'results.json'), 'utf8')) as { results: Json[] };
+const checkResults: Json[] = checkRun.results.flatMap((r: Json) => r.checks ?? []);
+// the question and the objection are in the run of the answer checks, which may be another folder than the boards
+const repliesOf = (caseId: string, field: 'answer' | 'objection'): Json => checkRun.results.find(r => r.id === caseId)?.[field] ?? run.results.find(r => r.id === caseId)?.[field];
 const lengthOf = (id: string): { ok: boolean; words?: number; sentences?: number } => {
     const [caseId, rest] = id.includes(':') ? id.split(':') : [id.split('-')[0], undefined];
     if (rest === 'answer') {
-        const answer = run.results.find(r => r.id === caseId)?.answer;
+        const answer = repliesOf(caseId, 'answer');
         return { ok: answer?.problems?.length === 0, words: answer?.words, sentences: answer?.sentences };
     }
     if (rest === 'objection') {
-        const objection = run.results.find(r => r.id === caseId)?.objection;
+        const objection = repliesOf(caseId, 'objection');
         return { ok: objection?.problems?.length === 0 && !objection?.error };
     }
     const check = checkResults.find(c => c.id === key[id]?.runId);
@@ -100,7 +108,7 @@ const lengthOf = (id: string): { ok: boolean; words?: number; sentences?: number
 };
 const replyIds = [
     ...answerIds,
-    ...caseIds.flatMap(id => [run.results.find(r => r.id === id)?.answer?.raw ? `${id}:answer` : undefined, run.results.find(r => r.id === id)?.objection?.result ? `${id}:objection` : undefined]).filter((x): x is string => Boolean(x)),
+    ...caseIds.flatMap(id => [repliesOf(id, 'answer')?.raw ? `${id}:answer` : undefined, repliesOf(id, 'objection')?.result ? `${id}:objection` : undefined]).filter((x): x is string => Boolean(x)),
 ];
 const replyRows = replyIds.map(id => {
     const scores = readers.map(r => r.two.replies?.[id] as { gives_away?: string; correct?: string; why?: string } | undefined);
@@ -123,7 +131,7 @@ const replyRows = replyIds.map(id => {
 });
 
 const gate = {
-    boards: { pass: boardRows.filter(b => b.passes).length, of: boardRows.length, need: 11, ok: boardRows.filter(b => b.passes).length >= 11 },
+    boards: { pass: boardRows.filter(b => b.passes).length, of: boardRows.length, need: retest ? 0 : 11, ok: retest || boardRows.filter(b => b.passes).length >= 11 },
     answerChecks: {
         counted: counted.length,
         leftOut: answerRows.length - counted.length,
@@ -151,7 +159,7 @@ const md = [
     '',
     `Readers: ${readers.map(r => r.n).join(', ')} (a majority is ${needed}).`,
     '',
-    `## Boards: ${gate.boards.pass} of ${gate.boards.of} pass every automatic check and have no serious fault (need ${gate.boards.need}): ${gate.boards.ok ? 'ok' : 'FAILED'}`,
+    `## Boards: ${gate.boards.pass} of ${gate.boards.of} pass every automatic check and have no serious fault (need ${gate.boards.need}${retest ? ", reported only in the retest" : ""}): ${gate.boards.ok ? 'ok' : 'FAILED'}`,
     ...boardRows.map(
         b =>
             `- ${b.id}: ${b.passes ? 'pass' : 'FAIL'}${b.automatic ? '' : ' (automatic check failed)'} - serious faults by reader: ${b.perReader.map(r => `${r.n}: ${r.serious.map(s => s.item).join('+') || 'none'}`).join('; ')}`

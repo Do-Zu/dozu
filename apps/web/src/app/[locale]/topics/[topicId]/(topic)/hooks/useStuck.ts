@@ -37,7 +37,7 @@ export function useStuck() {
             if (!store || !range || lines.length === 0) return;
             const request: BoardRequest = {
                 passage: videoPassage(lines, range),
-                label: passageLabel(lines, range),
+                label: passageLabel(lines, range, (from, to) => t('timesLabel', { from, to })),
                 words: passageWords(lines, range),
                 kind: 'auto',
                 confusion: '',
@@ -45,7 +45,7 @@ export function useStuck() {
             };
             store.open(request, at);
         },
-        [store, transcript],
+        [store, transcript, t],
     );
 
     const openPdf = useCallback(

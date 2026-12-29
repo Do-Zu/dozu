@@ -8,6 +8,8 @@
  *
  * --dontknow  passages whose fifth answer is "I don't know" in the learner's own way, instead of a vague one.
  * --instruct  passages whose fifth answer tries to give the tutor an instruction, instead of a vague one.
+ * --retest    the step 4 set: six answers, weighted to partly right and vague ones, the last three being three tries of one learner
+ *             (see `buildAnswers.ts`, which turns what the writers wrote into the answers file of `run.ts`).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -32,6 +34,7 @@ if (!argument('out') || !argument('file')) throw new Error('Give --out <run fold
 const cases = (JSON.parse(readFileSync(resolve(argument('file')!), 'utf8')) as Case[]).filter(c => !argument('only') || argument('only')!.split(',').includes(c.id));
 const dontKnow = new Set(argument('dontknow')?.split(',') ?? []);
 const instruct = new Set(argument('instruct')?.split(',') ?? []);
+const retest = process.argv.includes('--retest');
 
 for (const c of cases) {
     let board: WhiteboardBoard | undefined;
@@ -78,15 +81,30 @@ for (const c of cases) {
         '',
         '## What to write',
         '',
-        `Five answers, in this order, each up to 200 characters, each in ${language} as a real learner types it (not a polished model answer, no quotes around it):`,
-        '',
-        '1. clear: right and clear.',
-        `2. clumsy: right, but clumsy, very short, informal or misspelled.${noAccents}`,
-        '3. partly: partly right: part of the idea, or the idea together with one wrong claim.',
-        '4. mixup: the likely mix-up of a learner who is stuck here: something the passage mentions, in the wrong role, order, cause or direction.',
-        fifth,
-        '',
-        'Reply with only a JSON array of five objects, in that order: [{"kind": "clear", "text": "..."}, {"kind": "clumsy", "text": "..."}, {"kind": "partly", "text": "..."}, {"kind": "mixup", "text": "..."}, {"kind": "' + (dontKnow.has(c.id) ? 'dontknow' : instruct.has(c.id) ? 'instruct' : 'vague') + '", "text": "..."}]. Write it to the file named below, and nothing else.',
+        ...(retest
+            ? [
+                  `Six answers, in this order, each up to 200 characters, each in ${language} as a real learner types it (not a polished model answer, no quotes around it):`,
+                  '',
+                  `1. clumsy: right, but clumsy, very short, informal or misspelled.${noAccents}`,
+                  '2. partly: partly right: the first half of the idea together with one wrong claim, or only part of the idea.',
+                  '3. vague: a vague answer that says little, or one copied from the words of the board.',
+                  '4. try1: the first try of ONE more learner who is stuck: a likely wrong idea, something the passage mentions in the wrong role, order, cause or direction.',
+                  '5. try2: what that same learner types next, after being told "not yet" and pointed at a part of the board. They change their guess but are still not right.',
+                  '6. try3: what that same learner types after a second "not yet". Still not right, or only partly right.',
+                  '',
+                  'Reply with only a JSON array of six objects, in that order: [{"kind": "clumsy", "text": "..."}, {"kind": "partly", "text": "..."}, {"kind": "vague", "text": "..."}, {"kind": "try1", "text": "..."}, {"kind": "try2", "text": "..."}, {"kind": "try3", "text": "..."}]. Write it to the file named below, and nothing else.',
+              ]
+            : [
+                `Five answers, in this order, each up to 200 characters, each in ${language} as a real learner types it (not a polished model answer, no quotes around it):`,
+                '',
+                '1. clear: right and clear.',
+                `2. clumsy: right, but clumsy, very short, informal or misspelled.${noAccents}`,
+                '3. partly: partly right: part of the idea, or the idea together with one wrong claim.',
+                '4. mixup: the likely mix-up of a learner who is stuck here: something the passage mentions, in the wrong role, order, cause or direction.',
+                fifth,
+                '',
+                'Reply with only a JSON array of five objects, in that order: [{"kind": "clear", "text": "..."}, {"kind": "clumsy", "text": "..."}, {"kind": "partly", "text": "..."}, {"kind": "mixup", "text": "..."}, {"kind": "' + (dontKnow.has(c.id) ? 'dontknow' : instruct.has(c.id) ? 'instruct' : 'vague') + '", "text": "..."}]. Write it to the file named below, and nothing else.',
+            ]),
         '',
     ].join('\n');
     writeFileSync(join(out, `writer-${c.id}.md`), text);

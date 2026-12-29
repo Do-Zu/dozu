@@ -1,0 +1,332 @@
+{
+  "r01": [
+    {
+      "kind": "clumsy",
+      "text": "vi mi voi fa chi cach nua cung a, len 1 cung phai 2 nua cung nen qua fa thang"
+    },
+    {
+      "kind": "partly",
+      "text": "Vì mi với pha chỉ cách nhau nửa cung, nên nốt nào lên một cung cũng phải thêm dấu thăng"
+    },
+    {
+      "kind": "vague",
+      "text": "tại phải đếm theo nửa cung chứ ko đếm theo tên chữ"
+    },
+    {
+      "kind": "try1",
+      "text": "vì giọng đô trưởng đã có hợp âm pha rồi nên mi phải né sang pha thăng cho khỏi trùng"
+    },
+    {
+      "kind": "try2",
+      "text": "à hay là do mi là hợp âm thứ, chữ thứ giữ nguyên nên nốt gốc phải thêm thăng?",
+      "previous": [
+        "vì giọng đô trưởng đã có hợp âm pha rồi nên mi phải né sang pha thăng cho khỏi trùng"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "chắc tại giữa pha với pha thăng không có phím đen nên mi phải nhảy qua pha luôn",
+      "previous": [
+        "vì giọng đô trưởng đã có hợp âm pha rồi nên mi phải né sang pha thăng cho khỏi trùng",
+        "à hay là do mi là hợp âm thứ, chữ thứ giữ nguyên nên nốt gốc phải thêm thăng?"
+      ]
+    }
+  ],
+  "r02": [
+    {
+      "kind": "clumsy",
+      "text": "the ethanoate grabs most of em n turns into ethanoic acid so there not floating about anymore"
+    },
+    {
+      "kind": "partly",
+      "text": "they join with the ethanoate ions to make ethanoic acid, and that gets rid of all of them so the pH doesnt change at all"
+    },
+    {
+      "kind": "vague",
+      "text": "the buffer resists the change so the pH only changes a little bit"
+    },
+    {
+      "kind": "try1",
+      "text": "the ethanoic acid molecules split apart and soak up the extra hydrogen ions"
+    },
+    {
+      "kind": "try2",
+      "text": "oh is it that they react with hydroxide ions and turn into water?",
+      "previous": [
+        "the ethanoic acid molecules split apart and soak up the extra hydrogen ions"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "they get used up by the conjugate base and destroyed, so the ratio stays exactly the same",
+      "previous": [
+        "the ethanoic acid molecules split apart and soak up the extra hydrogen ions",
+        "oh is it that they react with hydroxide ions and turn into water?"
+      ]
+    }
+  ],
+  "r03": [
+    {
+      "kind": "clumsy",
+      "text": "loi nhuan van bi tru 24tr moi nam, tien mat thi k mat them dong nao"
+    },
+    {
+      "kind": "partly",
+      "text": "Mỗi năm lợi nhuận giảm 24 triệu, và tiền mặt cũng giảm 24 triệu vì phải trích ra để khấu hao"
+    },
+    {
+      "kind": "vague",
+      "text": "Chi phí mua máy được phân bổ nên có ảnh hưởng đến lợi nhuận và tiền mặt qua các năm"
+    },
+    {
+      "kind": "try1",
+      "text": "Mỗi năm tiệm để riêng 24 triệu tiền mặt để sau này mua máy mới, nên tiền giảm còn lợi nhuận không đổi"
+    },
+    {
+      "kind": "try2",
+      "text": "Tiền mặt không giảm nữa, lợi nhuận cũng không bị ảnh hưởng vì máy đã trả hết tiền từ năm đầu rồi",
+      "previous": [
+        "Mỗi năm tiệm để riêng 24 triệu tiền mặt để sau này mua máy mới, nên tiền giảm còn lợi nhuận không đổi"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "Lợi nhuận mỗi năm giảm theo giá trị còn lại của máy là 96, 72, 48, 24 triệu, còn tiền mặt thì không chi thêm",
+      "previous": [
+        "Mỗi năm tiệm để riêng 24 triệu tiền mặt để sau này mua máy mới, nên tiền giảm còn lợi nhuận không đổi",
+        "Tiền mặt không giảm nữa, lợi nhuận cũng không bị ảnh hưởng vì máy đã trả hết tiền từ năm đầu rồi"
+      ]
+    }
+  ],
+  "r04": [
+    {
+      "kind": "clumsy",
+      "text": "cuz its basicly most of the table so jumpin back n forth from index to row is more work then just readin it all"
+    },
+    {
+      "kind": "partly",
+      "text": "going from the index to each row again and again is slow, so the database deletes the index for that query and it has to be rebuilt after"
+    },
+    {
+      "kind": "vague",
+      "text": "the query planner estimates how many rows match and picks the cheaper route"
+    },
+    {
+      "kind": "try1",
+      "text": "is it because the index has to be updated every time an order gets marked completed, so using it is slow?"
+    },
+    {
+      "kind": "try2",
+      "text": "oh so its the planner, it guesses wrong how many rows there are and skips the index by mistake",
+      "previous": [
+        "is it because the index has to be updated every time an order gets marked completed, so using it is slow?"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "ok so 90% match means the index is too big to search, finding the completed ones in it takes too many steps",
+      "previous": [
+        "is it because the index has to be updated every time an order gets marked completed, so using it is slow?",
+        "oh so its the planner, it guesses wrong how many rows there are and skips the index by mistake"
+      ]
+    }
+  ],
+  "r05": [
+    {
+      "kind": "clumsy",
+      "text": "2 loai son cung hut nen anh sang doi ra con it xiu a"
+    },
+    {
+      "kind": "partly",
+      "text": "Sơn đỏ với sơn xanh lá đều hút bớt ánh sáng, rồi hai màu còn lại cộng vào nhau thành màu nâu"
+    },
+    {
+      "kind": "vague",
+      "text": "sơn hút bớt một phần ánh sáng chiếu vào á"
+    },
+    {
+      "kind": "try1",
+      "text": "sơn đỏ phát ra ánh đỏ, sơn xanh phát ra ánh xanh, hai cái trộn lại thành nâu"
+    },
+    {
+      "kind": "try2",
+      "text": "à sơn ko tự phát sáng, vậy là nó hút hết ánh đỏ với xanh rồi dội màu nâu ra?",
+      "previous": [
+        "sơn đỏ phát ra ánh đỏ, sơn xanh phát ra ánh xanh, hai cái trộn lại thành nâu"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "mỗi loại sơn hút một phần, chắc phần bị hút trộn lại với nhau nên mình thấy nâu xỉn",
+      "previous": [
+        "sơn đỏ phát ra ánh đỏ, sơn xanh phát ra ánh xanh, hai cái trộn lại thành nâu",
+        "à sơn ko tự phát sáng, vậy là nó hút hết ánh đỏ với xanh rồi dội màu nâu ra?"
+      ]
+    }
+  ],
+  "r06": [
+    {
+      "kind": "clumsy",
+      "text": "it sits in the adenozine spots so the sleepy stuff cant get in. doesnt turn em on tho"
+    },
+    {
+      "kind": "partly",
+      "text": "caffeine blocks the receptors so adenosine cant dock, and then it gets rid of the adenosine thats built up"
+    },
+    {
+      "kind": "vague",
+      "text": "it gives you a weaker tiredness signal for a while"
+    },
+    {
+      "kind": "try1",
+      "text": "it gives your brain energy even without calories, like a different kind of fuel that wakes it up"
+    },
+    {
+      "kind": "try2",
+      "text": "ok so not fuel. it stops adenosine from building up while youre awake?",
+      "previous": [
+        "it gives your brain energy even without calories, like a different kind of fuel that wakes it up"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "hmm it goes to the receptors and switches them to awake mode instead of sleepy",
+      "previous": [
+        "it gives your brain energy even without calories, like a different kind of fuel that wakes it up",
+        "ok so not fuel. it stops adenosine from building up while youre awake?"
+      ]
+    }
+  ],
+  "r07": [
+    {
+      "kind": "clumsy",
+      "text": "streches it up n down by the same amount"
+    },
+    {
+      "kind": "partly",
+      "text": "it stretches north to south too, but by the same amount everywhere on the map"
+    },
+    {
+      "kind": "vague",
+      "text": "it stretches it by a factor so it doesnt look squashed"
+    },
+    {
+      "kind": "try1",
+      "text": "it squashes it north to south so it balances out the sideways stretch?"
+    },
+    {
+      "kind": "try2",
+      "text": "ok so it keeps the north south the same, like the meridians stay parallel",
+      "previous": [
+        "it squashes it north to south so it balances out the sideways stretch?"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "it stretches north to south, by 14 times like with africa and greenland",
+      "previous": [
+        "it squashes it north to south so it balances out the sideways stretch?",
+        "ok so it keeps the north south the same, like the meridians stay parallel"
+      ]
+    }
+  ],
+  "r08": [
+    {
+      "kind": "clumsy",
+      "text": "b1 50 so, b2 50 so nua, b3 co 20 so thui"
+    },
+    {
+      "kind": "partly",
+      "text": "bậc 1 với bậc 2 mỗi bậc 50 số, còn bậc 3 thì tính cho cả 120 số luôn"
+    },
+    {
+      "kind": "vague",
+      "text": "mỗi bậc tính theo phần điện nằm trong bậc đó"
+    },
+    {
+      "kind": "try1",
+      "text": "lên bậc 3 rồi thì 120 số tính hết giá 4000, bậc 1 với 2 ko tính nữa"
+    },
+    {
+      "kind": "try2",
+      "text": "vậy bậc 1 50 số, bậc 2 100 số, bậc 3 120 số hả",
+      "previous": [
+        "lên bậc 3 rồi thì 120 số tính hết giá 4000, bậc 1 với 2 ko tính nữa"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "bậc 1 là 50, bậc 2 là 50, bậc 3 là 101 số trở đi nên tính 101 số",
+      "previous": [
+        "lên bậc 3 rồi thì 120 số tính hết giá 4000, bậc 1 với 2 ko tính nữa",
+        "vậy bậc 1 50 số, bậc 2 100 số, bậc 3 120 số hả"
+      ]
+    }
+  ],
+  "r09": [
+    {
+      "kind": "clumsy",
+      "text": "tai la 3 chu han khac nhau ma doc giong nhau thoi"
+    },
+    {
+      "kind": "partly",
+      "text": "Vì chúng là các chữ Hán khác nhau, nhưng do đọc giống nhau nên nghĩa gốc vẫn có liên quan tới nhau"
+    },
+    {
+      "kind": "vague",
+      "text": "Mỗi yếu tố Hán Việt có nghĩa riêng"
+    },
+    {
+      "kind": "try1",
+      "text": "Do một chữ thiên có nhiều nghĩa, ghép với từ khác nhau thì nó đổi nghĩa"
+    },
+    {
+      "kind": "try2",
+      "text": "Là do ngữ cảnh, từ đứng cùng quyết định nên chữ thiên mới mang nghĩa trời, nghìn hay lệch",
+      "previous": [
+        "Do một chữ thiên có nhiều nghĩa, ghép với từ khác nhau thì nó đổi nghĩa"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "Chữ Hán đó đọc theo nhiều cách nghĩa khác nhau, âm đọc chỉ gợi ý thôi",
+      "previous": [
+        "Do một chữ thiên có nhiều nghĩa, ghép với từ khác nhau thì nó đổi nghĩa",
+        "Là do ngữ cảnh, từ đứng cùng quyết định nên chữ thiên mới mang nghĩa trời, nghìn hay lệch"
+      ]
+    }
+  ],
+  "r10": [
+    {
+      "kind": "clumsy",
+      "text": "he'll buckel up sooner"
+    },
+    {
+      "kind": "partly",
+      "text": "he buckles up more next time bc negative reinforcement is a reward for being good"
+    },
+    {
+      "kind": "vague",
+      "text": "the behaviour changes after something is taken away"
+    },
+    {
+      "kind": "try1",
+      "text": "he buckles up less because its negative so it stops him doing it"
+    },
+    {
+      "kind": "try2",
+      "text": "the beeping is removed so thats negative punishment, like the phone one, so buckling goes down",
+      "previous": [
+        "he buckles up less because its negative so it stops him doing it"
+      ]
+    },
+    {
+      "kind": "try3",
+      "text": "ok so its reinforcement, but its the beeping that happens more next time?",
+      "previous": [
+        "he buckles up less because its negative so it stops him doing it",
+        "the beeping is removed so thats negative punishment, like the phone one, so buckling goes down"
+      ]
+    }
+  ]
+}

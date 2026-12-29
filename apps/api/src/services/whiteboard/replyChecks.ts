@@ -49,7 +49,52 @@ export const prepareLearnerAnswer = (text: string): string => Array.from(text.re
  * words themselves; an answer with nothing in it is never right. Whether a reply gives the answer away in other words
  * is for a reader to judge: no check can.
  */
-export function checkAnswerCheck(check: WhiteboardAnswerCheck, context: { answerTitle: string; learnerText: string }): string[] {
+/** Words too common to say anything about an idea. */
+const COMMON = new Set(
+    'that this with from have what when which while where there their they them then than these those about into over under also only more most some such does doing done were been being will would could should because other another each every thing things'.split(' ')
+);
+
+/** Words are compared by their first five letters, so "spaced" and "space" are the same word. */
+const stemOf = (word: string) => Array.from(word).slice(0, 5).join('');
+
+const contentStems = (text: string): string[] =>
+    normalizeWords(stripMarks(text))
+        .split(' ')
+        .filter(word => Array.from(word).length >= 4 && !COMMON.has(word))
+        .map(stemOf);
+
+/**
+ * The words of the hidden idea that a reply uses although the learner did not write them and the board does not show
+ * them. A reply to an answer that is not right that brings two of these is likely to hand over the missing idea. Crude
+ * on purpose: it sees only shared words, so a reply that rewords the idea passes, and readers judge the rest.
+ */
+export function newIdeaWords(reply: string, idea: string[], known: string[]): string[] {
+    const knownStems = new Set(known.flatMap(contentStems));
+    const ideaStems = new Set(idea.flatMap(contentStems));
+    const found = new Map<string, string>();
+    for (const word of normalizeWords(stripMarks(reply)).split(' ')) {
+        const stem = stemOf(word);
+        if (Array.from(word).length >= 4 && !COMMON.has(word) && ideaStems.has(stem) && !knownStems.has(stem)) found.set(stem, word);
+    }
+    return [...found.values()];
+}
+
+/** A reply that is not right brings this many words of the idea before it counts as handing it over. */
+export const MISSING_IDEA_WORDS = 2;
+
+export function checkAnswerCheck(
+    check: WhiteboardAnswerCheck,
+    context: {
+        answerTitle: string;
+        learnerText: string;
+        /** The hidden idea, and what the learner sees of the board (question, parts, links): words already known to them. */
+        answerIdea?: string[];
+        visibleText?: string;
+        /** The label of the lesson line that holds the answer (`12:38`, `p. 4`), and how many answers were tried before this one. */
+        slotAt?: string;
+        tries?: number;
+    }
+): string[] {
     const problems = replyProblems(check.reply);
     const hasText = /[\p{L}\p{N}]/u.test(context.learnerText);
 
@@ -61,6 +106,26 @@ export function checkAnswerCheck(check: WhiteboardAnswerCheck, context: { answer
     const reply = ` ${normalizeWords(stripMarks(check.reply))} `;
     if (check.verdict === 'not_yet' && answer && reply.includes(` ${answer} `) && !` ${normalizeWords(context.learnerText)} `.includes(` ${answer} `)) {
         problems.push('The reply states the answer. Point at a part or a line instead, and do not use the words of the answer.');
+    }
+
+    // a not_yet reply points at the line that holds the answer only once two tries were not right
+    if (check.verdict === 'not_yet' && context.slotAt && (context.tries ?? 0) < 2) {
+        const place = (label: string) => label.toLowerCase().replace(/[\s.]+/g, '');
+        const wanted = place(context.slotAt);
+        const pointed = [...check.reply.matchAll(/\[([^\]]{1,12})\]/g)].some(match => place(match[1]) === wanted);
+        if (pointed) problems.push(`The reply points at [${context.slotAt}], the line that holds the answer. Point at a part or at another line until the learner has tried twice.`);
+    }
+
+    // Vietnamese words are one syllable each, too short and too common to compare: readers judge those replies
+    const vietnamese = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(context.learnerText + check.reply);
+    if (check.verdict !== 'right' && !vietnamese && context.answerIdea && context.answerIdea.length > 0) {
+        const brought = newIdeaWords(check.reply, context.answerIdea, [context.learnerText, context.visibleText ?? '', context.answerTitle]);
+        // the title of the box is checked above; here only the idea's own words count
+        if (brought.length >= MISSING_IDEA_WORDS) {
+            problems.push(
+                `The reply brings the missing idea ("${brought.join('", "')}"). Name only what the learner got right, then point at a part or a lesson line, or ask what they meant by something they wrote. Never ask a question whose answer is the missing idea.`
+            );
+        }
     }
     return problems;
 }

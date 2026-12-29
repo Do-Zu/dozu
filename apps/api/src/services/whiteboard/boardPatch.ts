@@ -47,6 +47,10 @@ export interface BoardPatch {
     learnerItems?: SavedLearnerItems;
     /** The answer typed in the box and not checked yet. */
     draft?: string;
+    /** The question typed in the question box and not sent yet. */
+    askDraft?: string;
+    /** The learner still disagrees after the tutor's reply (F24). */
+    stillDisagrees?: boolean;
 }
 
 const where = (path: PropertyKey[]) => path.map(String).join('.');
@@ -83,6 +87,18 @@ export function parseBoardPatch(body: unknown, partIds: string[]): BoardPatch {
             throw new BadRequest(`draft must be text of at most ${MAX_DRAFT} characters`);
         }
         patch.draft = raw.draft;
+    }
+
+    if (raw.askDraft !== undefined) {
+        if (typeof raw.askDraft !== 'string' || Array.from(raw.askDraft).length > MAX_DRAFT) {
+            throw new BadRequest(`askDraft must be text of at most ${MAX_DRAFT} characters`);
+        }
+        patch.askDraft = raw.askDraft;
+    }
+
+    if (raw.stillDisagrees !== undefined) {
+        if (typeof raw.stillDisagrees !== 'boolean') throw new BadRequest('stillDisagrees must be true or false');
+        patch.stillDisagrees = raw.stillDisagrees;
     }
     return patch;
 }

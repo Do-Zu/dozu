@@ -21,6 +21,7 @@ import {
 } from '@/repositories/whiteboard/lessonBoard.repo';
 import { loadLessonSource, type LessonSource, type LessonSourceKind } from '@/services/chat/lessonSource';
 import { boardCheck, verifyBoard, type BoardLanguage } from './boardChecks';
+import { readMessages, readObjections, type StoredMessage, type StoredObjection } from './boardMessages';
 import { parseBoardPatch, type SavedLearnerItems } from './boardPatch';
 import { kindPromptOf, parseBoardKind, parsePassage, readPassage, type BoardKind, type BoardPassage } from './boardPassage';
 import { checkAnswerCheck, LEARNER_ANSWER_MAX, prepareLearnerAnswer } from './replyChecks';
@@ -54,6 +55,12 @@ export interface StoredProgress {
     shown: boolean;
     /** What is typed in the box and not checked yet. */
     draft: string;
+    /** What is typed in the question box and not sent yet (one text field at a time: each keeps its own text). */
+    askDraft: string;
+    /** "I disagree", with what the tutor judged. Step 5 reads it to withhold the review card (F24). */
+    objections: StoredObjection[];
+    /** The learner still disagrees after the tutor's reply (F24). */
+    stillDisagrees: boolean;
 }
 
 /** What the box holds, which only leaves the service once the learner has filled it or asked for it. */
@@ -86,6 +93,14 @@ export interface BoardSnapshot {
     answers: StoredAnswer[];
     shown: boolean;
     answer: AnswerReveal | null;
+    /** The questions and answers about this board, in the order they were asked. */
+    messages: StoredMessage[];
+    askDraft: string;
+    /** The corrections are empty until the box is filled: a correction can state the answer. */
+    objections: StoredObjection[];
+    /** A tutor's verdict said the board is wrong or too simple. With `stillDisagrees` it withholds the review card (F24). */
+    doubted: boolean;
+    stillDisagrees: boolean;
     step: LessonBoardRow['step'];
     updatedAt: string;
 }
@@ -113,6 +128,8 @@ export interface AnswerResult {
     tries: number;
     /** The box is filled by this answer. */
     answer: AnswerReveal | null;
+    /** With `answer`: the objections with their corrections, which were withheld until now. */
+    objections?: StoredObjection[];
 }
 
 export interface LessonBoardRepo {
@@ -174,21 +191,27 @@ function optionalText(value: unknown, name: string, limit: number): string {
     return text;
 }
 
-const readProgress = (raw: unknown): StoredProgress => {
+export const readProgress = (raw: unknown): StoredProgress => {
     const value = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<StoredProgress>;
     return {
         language: isLanguage(value.language) ? value.language : 'en',
         answers: Array.isArray(value.answers) ? value.answers : [],
         shown: value.shown === true,
         draft: typeof value.draft === 'string' ? value.draft : '',
+        askDraft: typeof value.askDraft === 'string' ? value.askDraft : '',
+        objections: readObjections(value.objections),
+        stillDisagrees: value.stillDisagrees === true,
     };
 };
 
-const boardOf = (row: LessonBoardRow): WhiteboardBoard => boardSchema.parse(row.board);
+/** The box is filled: the learner was right, or asked for the answer. */
+export const isFilled = (progress: StoredProgress): boolean => progress.shown || progress.answers.some(answer => answer.verdict === 'right');
+
+export const boardOf = (row: LessonBoardRow): WhiteboardBoard => boardSchema.parse(row.board);
 
 const slotOf = (board: WhiteboardBoard) => board.parts.find(part => part.id === board.slotPartId);
 
-const revealOf = (board: WhiteboardBoard): AnswerReveal => {
+export const revealOf = (board: WhiteboardBoard): AnswerReveal => {
     const slot = slotOf(board);
     return { title: board.answerTitle, idea: board.answerIdea, at: slot?.at ?? '', quote: slot?.quote ?? '' };
 };
@@ -206,7 +229,7 @@ function viewOf(board: WhiteboardBoard): BoardView {
     };
 }
 
-const promptBoardOf = (board: WhiteboardBoard): PromptBoard => ({
+export const promptBoardOf = (board: WhiteboardBoard): PromptBoard => ({
     question: board.question,
     parts: board.parts.map(({ id, title, note, source, at }) => ({ id, title, note, source, at })),
     links: board.links.map(({ from, to, label }) => ({ from, to, label })),
@@ -216,10 +239,14 @@ const promptBoardOf = (board: WhiteboardBoard): PromptBoard => ({
     explain: board.explain,
 });
 
+/** The objections as the learner may see them: a correction can state the answer, so it waits for the box to be filled. */
+export const objectionsFor = (objections: StoredObjection[], filled: boolean): StoredObjection[] =>
+    filled ? objections : objections.map(objection => ({ ...objection, correction: '' }));
+
 function snapshotOf(row: LessonBoardRow): BoardSnapshot {
     const board = boardOf(row);
     const progress = readProgress(row.progress);
-    const solved = progress.answers.some(answer => answer.verdict === 'right');
+    const filled = isFilled(progress);
     const items = row.learnerItems as Partial<SavedLearnerItems> | null;
     return {
         boardId: row.boardId,
@@ -232,7 +259,12 @@ function snapshotOf(row: LessonBoardRow): BoardSnapshot {
         draft: progress.draft,
         answers: progress.answers,
         shown: progress.shown,
-        answer: progress.shown || solved ? revealOf(board) : null,
+        answer: filled ? revealOf(board) : null,
+        messages: readMessages(row.messages),
+        askDraft: progress.askDraft,
+        objections: objectionsFor(progress.objections, filled),
+        doubted: progress.objections.some(objection => objection.verdict !== 'supported'),
+        stillDisagrees: progress.stillDisagrees,
         step: row.step,
         updatedAt: row.updatedAt.toISOString(),
     };
@@ -318,7 +350,7 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
             if (board.better === 'chat' && request.makeAnyway !== true) return { outcome: 'chat', reason: 'better_chat' };
             if (board.needsScreen && !screenNote && request.ignoreScreen !== true) return { outcome: 'needs_screen' };
 
-            const progress: StoredProgress = { language, answers: [], shown: false, draft: '' };
+            const progress: StoredProgress = { language, answers: [], shown: false, draft: '', askDraft: '', objections: [], stillDisagrees: false };
             const row = await deps.repo.replace(key, {
                 passage,
                 kind,
@@ -336,13 +368,24 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
             const board = boardOf(row);
             const patch = parseBoardPatch(body, board.parts.map(part => part.id));
 
-            if (patch.learnerItems === undefined && patch.draft === undefined) return { updatedAt: row.updatedAt.toISOString() };
+            if (patch.learnerItems === undefined && patch.draft === undefined && patch.askDraft === undefined && patch.stillDisagrees === undefined) {
+                return { updatedAt: row.updatedAt.toISOString() };
+            }
 
-            // a draft is put into the progress as it is now: a check or "Show the answer" may have changed it since the read
+            // a draft is put into the progress as it is now: a check, a question, an objection or "Show the answer" may have changed it since the read
             const saved = await deps.repo.modify(key, row.boardId, current => {
                 const change: LessonBoardChange = {};
                 if (patch.learnerItems) change.learnerItems = patch.learnerItems;
-                if (patch.draft !== undefined) change.progress = { ...readProgress(current.progress), draft: patch.draft };
+                if (patch.draft !== undefined || patch.askDraft !== undefined || patch.stillDisagrees !== undefined) {
+                    const now = readProgress(current.progress);
+                    change.progress = {
+                        ...now,
+                        ...(patch.draft !== undefined ? { draft: patch.draft } : {}),
+                        ...(patch.askDraft !== undefined ? { askDraft: patch.askDraft } : {}),
+                        // only a learner who has objected can still disagree
+                        ...(patch.stillDisagrees !== undefined ? { stillDisagrees: patch.stillDisagrees && now.objections.length > 0 } : {}),
+                    };
+                }
                 return change;
             });
             if (!saved) throw new NotFoundError('This lesson has no unfinished board');
@@ -360,7 +403,7 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
             const row = await requireBoard(key);
             const board = boardOf(row);
             const progress = readProgress(row.progress);
-            if (progress.shown || progress.answers.some(answer => answer.verdict === 'right')) {
+            if (isFilled(progress)) {
                 throw new CodedError('The box is already filled', 409, 'already_answered');
             }
 
@@ -378,6 +421,22 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                 answer: learnerText,
             });
 
+            // what the learner already knows of the board: a reply may reuse those words, but not the hidden idea's
+            const slot = slotOf(board);
+            const visibleText = [
+                board.question,
+                ...board.parts.filter(part => part.id !== board.slotPartId).map(part => `${part.title} ${part.note}`),
+                ...board.links.map(link => link.label),
+            ].join(' ');
+            const checkContext = {
+                answerTitle: board.answerTitle,
+                learnerText,
+                answerIdea: board.answerIdea,
+                visibleText,
+                slotAt: slot?.at,
+                // every earlier answer was not right: a right one fills the box and ends the tries
+                tries: progress.answers.length,
+            };
             let verdict: AnswerVerdict;
             let reply: string | null;
             try {
@@ -386,7 +445,7 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                     selection,
                     abortSignal,
                     maxRetries: 0,
-                    check: data => checkAnswerCheck(answerCheckSchema.parse(data), { answerTitle: board.answerTitle, learnerText }),
+                    check: data => checkAnswerCheck(answerCheckSchema.parse(data), checkContext),
                 });
                 ({ verdict, reply } = answerCheckSchema.parse(result.data));
             } catch (error) {
@@ -415,17 +474,18 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                 reply,
                 tries: after.answers.length,
                 answer: verdict === 'right' || after.shown ? revealOf(board) : null,
+                ...(verdict === 'right' || after.shown ? { objections: after.objections } : {}),
             };
         },
 
         /** "Show the answer" (F17): never waits for the provider, and marks the board "shown". */
-        async reveal(key: LessonBoardKey): Promise<{ answer: AnswerReveal }> {
+        async reveal(key: LessonBoardKey): Promise<{ answer: AnswerReveal; objections: StoredObjection[] }> {
             const row = await requireBoard(key);
-            await deps.repo.modify(key, row.boardId, current => {
+            const saved = await deps.repo.modify(key, row.boardId, current => {
                 const now = readProgress(current.progress);
                 return now.shown ? undefined : { progress: { ...now, shown: true } };
             });
-            return { answer: revealOf(boardOf(row)) };
+            return { answer: revealOf(boardOf(row)), objections: readProgress((saved ?? row).progress).objections };
         },
 
         async remove(key: LessonBoardKey): Promise<void> {

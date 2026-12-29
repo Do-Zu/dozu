@@ -11,7 +11,9 @@ export type AnswerPart =
     | { type: 'time'; seconds: number; label: string }
     | { type: 'page'; page: number; label: string }
     | { type: 'general' }
-    | { type: 'light'; partId: string };
+    | { type: 'light'; partId: string }
+    /** `[show-answer]`: the learner asked outright for the answer, so the app offers its button. Never shown as text. */
+    | { type: 'offer' };
 
 export interface AnswerParserOptions {
     /** What the lesson is: a video cites times, a PDF cites pages. */
@@ -28,7 +30,7 @@ const TIME_PART = new RegExp(String.raw`^(${TIME})(?:\s*[-–]\s*${TIME})?$`);
 const PAGE_PART = /^(?:p{1,2}\.?|page|pages|trang)?\s*(\d{1,5})(?:\s*[-–]\s*\d{1,5})?$/i;
 const PART_MARK = /^#([\w-]{1,40})$/;
 /** What a mark that is still being written can look like. */
-const HALF_MARK = /^\[(?:#[\w-]*|[\d:,;\s-]*|g(?:e(?:n(?:e(?:r(?:al?)?)?)?)?)?|(?:p{1,2}|pages?|trang)\.?\s*[\d,;\s-]*)$/i;
+const HALF_MARK = /^\[(?:#[\w-]*|s(?:h(?:o(?:w(?:-(?:a(?:n(?:s(?:w(?:er?)?)?)?)?)?)?)?)?)?|[\d:,;\s-]*|g(?:e(?:n(?:e(?:r(?:al?)?)?)?)?)?|(?:p{1,2}|pages?|trang)\.?\s*[\d,;\s-]*)$/i;
 
 const secondsOf = (time: string) => time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 
@@ -51,6 +53,8 @@ function places(inside: string, kind: AnswerParserOptions['kind']): AnswerPart[]
 /** What one bracket means: its parts (none when the mark is dropped), or `null` when it is only text. */
 function readMark(inside: string, options: AnswerParserOptions): { parts: AnswerPart[]; removed: boolean } | null {
     if (/^general$/i.test(inside.trim())) return { parts: [{ type: 'general' }], removed: false };
+
+    if (/^show-answer$/i.test(inside.trim())) return { parts: [{ type: 'offer' }], removed: true };
 
     const mark = PART_MARK.exec(inside.trim());
     if (mark) {
@@ -147,3 +151,22 @@ export const answerText = (parts: AnswerPart[]): string => parts.map(part => (pa
 export const litPartIds = (parts: AnswerPart[]): string[] => [
     ...new Set(parts.flatMap(part => (part.type === 'light' ? [part.partId] : []))),
 ];
+
+/** The text a part is written as when the answer is passed on whole: the marks the web chat reads, none of the board's own. */
+export function writeAnswerPart(part: AnswerPart): string {
+    switch (part.type) {
+        case 'text':
+            return part.text;
+        case 'time':
+            return `[${part.label}]`;
+        case 'page':
+            return `[p. ${part.label}]`;
+        case 'general':
+            return '[general]';
+        default:
+            return '';
+    }
+}
+
+/** Whether the learner asked for the answer outright and the tutor said so with `[show-answer]`. */
+export const offersAnswer = (parts: AnswerPart[]): boolean => parts.some(part => part.type === 'offer');

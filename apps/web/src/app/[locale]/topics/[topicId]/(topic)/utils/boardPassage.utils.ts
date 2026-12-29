@@ -71,9 +71,13 @@ export function rangeFromSelection(lines: TranscriptLine[], from: number | null,
     return { first: lineAt(lines, a), last: lineAt(lines, b) };
 }
 
-/** "12:10 to 13:15": from the start of the first line to the end of the last. */
-export const passageLabel = (lines: TranscriptLine[], range: LineRange): string =>
-    `${clock(lines[range.first].startTime)} to ${clock(lines[range.last].endTime)}`;
+/** How two times are joined in a label: the words of the screen's language, such as `{from} to {to}`. */
+export type JoinTimes = (from: string, to: string) => string;
+const joinInEnglish: JoinTimes = (from, to) => `${from} to ${to}`;
+
+/** "12:10 to 13:15": from the start of the first line to the end of the last. `join` puts the words of the screen's language between the times. */
+export const passageLabel = (lines: TranscriptLine[], range: LineRange, join: JoinTimes = joinInEnglish): string =>
+    join(clock(lines[range.first].startTime), clock(lines[range.last].endTime));
 
 export type VideoPassage = { kind: 'video'; start: number; end: number };
 /** The words of a selection on a later page than the one it starts on. */
@@ -149,7 +153,7 @@ export function rangeOfPassage(lines: TranscriptLine[], passage: BoardPassage): 
 }
 
 /** "12:10 to 13:15" for a stored video passage: from its first line to the end of its last, or from its two start times when the lines are not at hand. */
-export function storedVideoLabel(lines: TranscriptLine[], passage: VideoPassage): string {
+export function storedVideoLabel(lines: TranscriptLine[], passage: VideoPassage, join: JoinTimes = joinInEnglish): string {
     const range = rangeOfPassage(lines, passage);
-    return range ? passageLabel(lines, range) : `${clock(passage.start)} to ${clock(passage.end)}`;
+    return range ? passageLabel(lines, range, join) : join(clock(passage.start), clock(passage.end));
 }

@@ -11,6 +11,7 @@ import {
     ReactFlowProvider,
     ViewportPortal,
     useReactFlow,
+    useNodesInitialized,
     useStore as useFlowStore,
     type NodeChange,
     type NodeTypes,
@@ -21,6 +22,7 @@ import { useStore } from 'zustand';
 import { cn } from '@/lib/utils';
 import { BoardUiProvider, type BoardUiValue } from './BoardUi';
 import { clampText, type BoardStore } from './boardStore';
+import { barsRoom, fitPadding } from './fit';
 import { distanceToItem, itemBounds, simplifyStroke } from './geometry';
 import { boardKeyIntent, focusIsIdle } from './keys';
 import { layoutBoard, partOrder, partRects, readingOrder } from './layout';
@@ -37,8 +39,9 @@ type Drawn = Exclude<LearnerItem, TextItem>;
 const nodeTypes: NodeTypes = { part: PartNode, item: ItemNode, text: TextNode, draftText: DraftTextNode };
 const edgeTypes: EdgeTypes = { link: LinkEdge };
 
-const px = (n: number): `${number}px` => `${n}px`;
-const FIT = { padding: { top: px(72), bottom: px(96), left: px(28), right: px(28) }, minZoom: 0.25, maxZoom: 1.15 };
+const FIT = { minZoom: 0.25, maxZoom: 1.15 };
+/** Below this width the tools and the zoom bar use smaller buttons, so both stay on one row and leave the parts more room. */
+const COMPACT_BELOW = 760;
 /** How far from the top of the board the bar of a selected thing would be cut off, so it goes below instead. */
 const TOOLBAR_ROOM = 76;
 /** About half the width of the bar of a selected thing, to keep it inside the board. */
@@ -67,6 +70,8 @@ export interface WhiteboardProps {
     filledWith?: string;
     /** "Ask about this" on a selected tutor part. */
     onAskAboutPart?: (partId: string) => void;
+    /** Parts the latest answer lit up. They are marked by colour and by words, for a screen reader too. */
+    litIds?: readonly string[];
     className?: string;
 }
 
@@ -91,7 +96,7 @@ const makeDraft = (tool: Tool, color: ItemColor, from: Point, to: Point, points:
     };
 };
 
-const Board = ({ board, store, filledWith, onAskAboutPart, className }: WhiteboardProps) => {
+const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: WhiteboardProps) => {
     const t = useTranslations('whiteboard');
     const rf = useReactFlow();
     const items = useStore(store, (s) => s.items);
@@ -103,6 +108,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
     const canUndo = useStore(store, (s) => s.past.length > 0);
     const canRedo = useStore(store, (s) => s.future.length > 0);
     const zoomPercent = useFlowStore((s) => Math.round(s.transform[2] * 100));
+    const compact = useFlowStore((s) => s.width > 0 && s.width < COMPACT_BELOW);
     // where the bar of the selected thing goes: above it, or below when there is no room, and kept inside the board
     const toolbarSpot = useFlowStore((s) => {
         const n = selectedId ? s.nodeLookup.get(selectedId) : undefined;
@@ -116,6 +122,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
     const toolbarAlign = toolbarSpot.split(' ')[1] as 'start' | 'center' | 'end';
 
     const wrapRef = useRef<HTMLDivElement>(null);
+    const barsRef = useRef<HTMLDivElement>(null);
     const touched = useRef(false);
     const gesture = useRef<Gesture | null>(null);
     const draftRef = useRef<Drawn | null>(null);
@@ -142,7 +149,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             const isSlot = id === board.slotPartId;
             const title = board.shape === 'steps' && !isSlot ? `${order.indexOf(id) + 1}. ${part.title}` : part.title;
             const source = sourceLabel(part, t);
-            const label = isSlot && !filledWith ? t('emptyBox') : [isSlot ? t('filledBox', { title: filledWith ?? '' }) : title, isSlot ? '' : part.note, source].filter(Boolean).join(', ');
+            const lit = !!litIds?.includes(id);
+            const label = [isSlot && !filledWith ? t('emptyBox') : [isSlot ? t('filledBox', { title: filledWith ?? '' }) : title, isSlot ? '' : part.note, source].filter(Boolean).join(', '), lit ? t('litPart') : ''].filter(Boolean).join(', ');
             out.push({
                 id,
                 type: 'part',
@@ -157,6 +165,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     title,
                     isSlot,
                     filledWith,
+                    lit,
                     size: { w: rect.w, h: rect.h },
                     toolbarBelow: selectedId === id && toolbarBelow,
                     toolbarAlign,
@@ -197,7 +206,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             });
         }
         return out;
-    }, [board, rects, reading, order, items, selectedId, tool, filledWith, editingId, draftText, toolbarBelow, toolbarAlign, t]);
+    }, [board, rects, reading, order, items, selectedId, tool, filledWith, litIds, editingId, draftText, toolbarBelow, toolbarAlign, t]);
 
     const [nodes, setNodes] = useState<AppNode[]>(derived);
     useEffect(() => {
@@ -292,16 +301,41 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
         [tool, editingId, zoomPercent, onAskAboutPart, store, draftText],
     );
 
-    // the view: refit when the board is resized or the lesson is hidden, until the learner has moved the view
+    /** How much of the bottom of the board the tools and the zoom bar cover now, on one row or two. */
+    const bottomRoom = useCallback(() => {
+        const wrap = wrapRef.current;
+        const bars = barsRef.current;
+        if (!wrap || !bars) return barsRoom(0, []);
+        const tops = Array.from(bars.querySelectorAll('[role="toolbar"]'), (bar) => bar.getBoundingClientRect().top);
+        return barsRoom(wrap.getBoundingClientRect().bottom, tops);
+    }, []);
+
+    /** The options for fitView, with the room at the bottom taken from where the bars really are. */
+    const fitOptions = useCallback(
+        (duration: number) => ({ ...FIT, padding: fitPadding(bottomRoom(), wrapRef.current?.clientHeight ?? 0), duration }),
+        [bottomRoom],
+    );
+
+    // the first fit, once React Flow has measured the parts, with the bars where they really are
+    const measured = useNodesInitialized();
+    const firstFit = useRef(false);
     useEffect(() => {
-        const el = wrapRef.current;
-        if (!el) return;
+        if (!measured || firstFit.current) return;
+        firstFit.current = true;
+        if (!touched.current) void rf.fitView(fitOptions(0));
+    }, [measured, rf, fitOptions]);
+
+    // the view: refit when the board is resized, the lesson is hidden or the bars change their rows, until the learner has moved the view
+    useEffect(() => {
+        const wrap = wrapRef.current;
+        if (!wrap) return;
         const ro = new ResizeObserver(() => {
-            if (!touched.current) void rf.fitView({ ...FIT, duration: 0 });
+            if (!touched.current) void rf.fitView(fitOptions(0));
         });
-        ro.observe(el);
+        ro.observe(wrap);
+        if (barsRef.current) ro.observe(barsRef.current);
         return () => ro.disconnect();
-    }, [rf]);
+    }, [rf, fitOptions]);
 
     const zoom = (dir: 1 | -1) => {
         touched.current = true;
@@ -309,7 +343,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
     };
     const fit = () => {
         touched.current = false;
-        void rf.fitView({ ...FIT, duration: 200 });
+        void rf.fitView(fitOptions(200));
     };
     const undo = () => store.getState().undo();
     const redo = () => store.getState().redo();
@@ -318,7 +352,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
 
     const centre = (): Point => {
         const r = wrapRef.current!.getBoundingClientRect();
-        return rf.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + (r.height - 96) / 2 });
+        return rf.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + (r.height - bottomRoom()) / 2 });
     };
 
     /** The keyboard way to add what the pointer adds by dragging: a shape of the usual size, in the middle of the view. */
@@ -581,8 +615,6 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     onNodesChange={onNodesChange}
                     minZoom={0.25}
                     maxZoom={4}
-                    fitView
-                    fitViewOptions={FIT}
                     panOnDrag={tool === 'select' ? true : [1]}
                     zoomOnDoubleClick={false}
                     nodesConnectable={false}
@@ -623,19 +655,20 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                         </Panel>
                     )}
                     {/* one row across the bottom; on a narrow board the zoom panel drops under the tools instead of covering them */}
-                    <Panel position="bottom-left" className="!pointer-events-none !right-0 flex flex-wrap items-end justify-between gap-2">
+                    <Panel ref={barsRef} position="bottom-left" className="!pointer-events-none !right-0 flex flex-wrap items-end justify-between gap-2">
                         <ToolPalette
                             tool={tool}
                             color={color}
                             canUndo={canUndo}
                             canRedo={canRedo}
                             showColors={showColors}
+                            compact={compact}
                             onTool={(next) => store.getState().setTool(next)}
                             onColor={(c) => store.getState().setColor(c)}
                             onUndo={undo}
                             onRedo={redo}
                         />
-                        <ZoomPanel percent={zoomPercent} onIn={() => zoom(1)} onOut={() => zoom(-1)} onFit={fit} />
+                        <ZoomPanel compact={compact} percent={zoomPercent} onIn={() => zoom(1)} onOut={() => zoom(-1)} onFit={fit} />
                     </Panel>
                 </ReactFlow>
             </BoardUiProvider>

@@ -4,16 +4,22 @@ import {
     LessonBoardRequestError,
     type AnswerResult,
     type AnswerReveal,
+    type AskBody,
+    type AskEvent,
     type BoardKind,
+    type BoardMessage,
     type BoardLanguage,
     type BoardOverview,
     type BoardSnapshot,
     type ChatReason,
     type MakeBoardBody,
     type MakeOutcome,
+    type ObjectionBody,
+    type ObjectionResult,
     type SaveBoardBody,
     type StoredAnswer,
 } from '../types/lessonBoard.type';
+import { askFactsOf } from './boardFacts.utils';
 import type { BoardPassage } from './boardPassage.utils';
 
 /**
@@ -55,6 +61,27 @@ export interface BoardError {
     code: GenerateErrorCode;
 }
 
+/** The one field to type in is the answer box or the question box. What was typed in each is kept. */
+export type BoardMode = 'answer' | 'question';
+
+/** The answer being written, as far as it has come. */
+export interface Asking {
+    id: string;
+    question: string;
+    partId: string | null;
+    text: string;
+    /** The parts the answer has lit so far, in the order it named them. */
+    lit: string[];
+    /** The learner asked outright: "Show the answer" comes beside the reply. */
+    offersAnswer: boolean;
+    sentAt: number;
+}
+
+export interface AskError extends BoardError {
+    /** The question that was not answered. It is back in the box. */
+    question: string;
+}
+
 export interface LessonBoardState {
     load: 'idle' | 'loading' | 'ready' | 'error';
     available: boolean;
@@ -82,6 +109,22 @@ export interface LessonBoardState {
     unsavedOnClose: boolean;
     /** The board is replacing another: the first request carries `replace`. */
     replacing: boolean;
+    mode: BoardMode;
+    /** The learner came back from the question box: the answer box takes the focus once it is there. */
+    focusAnswer: boolean;
+    /** What is typed in the question box. */
+    askDraft: string;
+    /** The part the next question is about (F18: "Ask about this"). */
+    askScope: string | null;
+    asking: Asking | null;
+    /** The last answer failed: nothing was kept, and the question is back in the box. */
+    askError: AskError | null;
+    /** "I disagree" is open in place of the board. */
+    objecting: boolean;
+    objectionDraft: string;
+    objectionBusy: boolean;
+    objectionResult: ObjectionResult | null;
+    objectionError: BoardError | null;
 }
 
 export interface LessonBoardApi {
@@ -90,6 +133,9 @@ export interface LessonBoardApi {
     save(body: SaveBoardBody): Promise<unknown>;
     checkAnswer(answer: string, signal: AbortSignal): Promise<AnswerResult>;
     reveal(): Promise<{ answer: AnswerReveal }>;
+    /** An answer as it streams. Closing `signal` ends it. */
+    ask(body: AskBody, signal: AbortSignal): AsyncIterable<AskEvent>;
+    object(body: ObjectionBody, signal: AbortSignal): Promise<ObjectionResult>;
     remove(): Promise<void>;
 }
 
@@ -98,6 +144,9 @@ export interface LessonBoardStoreConfig {
     language: () => BoardLanguage;
     /** How long after the last change a save is sent. */
     saveDelayMs?: number;
+    /** A new id for a question or an objection. */
+    newId?: () => string;
+    now?: () => number;
 }
 
 /** The longest answer: the Local Service refuses more, so the box does not take more. */
@@ -121,6 +170,17 @@ const INITIAL: LessonBoardState = {
     saveFailed: false,
     unsavedOnClose: false,
     replacing: false,
+    mode: 'answer',
+    focusAnswer: false,
+    askDraft: '',
+    askScope: null,
+    asking: null,
+    askError: null,
+    objecting: false,
+    objectionDraft: '',
+    objectionBusy: false,
+    objectionResult: null,
+    objectionError: null,
 };
 
 const isServerCode = (code: unknown): code is (typeof SERVER_ERROR_CODES)[number] =>
@@ -145,7 +205,24 @@ const isAborted = (error: unknown) =>
         error.name === 'AbortError' ||
         (error as { code?: string }).code === 'ERR_CANCELED');
 
-export const clampAnswer = (text: string) => Array.from(text).slice(0, ANSWER_MAX_LENGTH).join('');
+/** The longest question: the Local Service keeps a draft of this many characters. */
+export const ASK_MAX_LENGTH = 400;
+export const OBJECTION_MAX_LENGTH = 500;
+
+const clampTo = (limit: number) => (text: string) => Array.from(text).slice(0, limit).join('');
+export const clampAnswer = clampTo(ANSWER_MAX_LENGTH);
+const clampQuestion = clampTo(ASK_MAX_LENGTH);
+const clampObjection = clampTo(OBJECTION_MAX_LENGTH);
+
+/** A snapshot from an older Local Service has no questions: it reads as a board with none. */
+const withDefaults = (board: BoardSnapshot): BoardSnapshot => ({
+    ...board,
+    messages: board.messages ?? [],
+    askDraft: board.askDraft ?? '',
+    objections: board.objections ?? [],
+    doubted: board.doubted ?? false,
+    stillDisagrees: board.stillDisagrees ?? false,
+});
 
 export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     const saveDelay = config.saveDelayMs ?? 1000;
@@ -153,12 +230,20 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     let boardStore: BoardStore | null = null;
     let unsubscribeBoard: (() => void) | null = null;
     let controller: AbortController | null = null;
+    /** The answer being written has a controller of its own: a check, a reveal or a save never ends it. */
+    let askController: AbortController | null = null;
+    let objectionController: AbortController | null = null;
+    let localId = 0;
+    const newId = config.newId ?? (() => globalThis.crypto?.randomUUID?.() ?? `q-${Date.now()}-${++localId}`);
+    const now = config.now ?? (() => Date.now());
     let saveTimer: ReturnType<typeof setTimeout> | null = null;
     /** What the last save sent, to send only changes. */
     let savedItems = '';
     let savedDraft = '';
+    let savedAskDraft = '';
+    let savedStill = false;
     /** What the Local Service holds, kept when the board closes with changes that were not sent. */
-    let storedBase: { items: string; draft: string } | null = null;
+    let storedBase: { items: string; draft: string; askDraft: string; still: boolean } | null = null;
     let disposed = false;
     const listeners = new Set<() => void>();
 
@@ -174,12 +259,15 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     };
 
     /** Takes the board's own store (items, moved parts, history) from what the Local Service kept. */
-    function openBoard(board: BoardSnapshot, unsentSince: { items: string; draft: string } | null = null) {
+    function openBoard(opened: BoardSnapshot, unsentSince: typeof storedBase = null) {
+        const board = withDefaults(opened);
         unsubscribeBoard?.();
         boardStore = createBoardStore({ saved: board.learnerItems });
         // a board reopened with changes the Local Service never got is compared with what it holds, so they are sent
         savedItems = unsentSince?.items ?? JSON.stringify(boardStore.getState().toSaved());
         savedDraft = unsentSince?.draft ?? board.draft;
+        savedAskDraft = unsentSince?.askDraft ?? board.askDraft;
+        savedStill = unsentSince?.still ?? board.stillDisagrees;
         storedBase = null;
         let last = { items: boardStore.getState().items, moved: boardStore.getState().moved };
         unsubscribeBoard = boardStore.subscribe((s) => {
@@ -199,6 +287,17 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             unsavedOnClose: false,
             error: null,
             replacing: false,
+            // a question typed and not sent is still there: the learner comes back to the box they were in
+            mode: board.askDraft ? 'question' : 'answer',
+            askDraft: board.askDraft,
+            askScope: null,
+            asking: null,
+            askError: null,
+            objecting: false,
+            objectionDraft: '',
+            objectionBusy: false,
+            objectionResult: null,
+            objectionError: null,
         });
         if (unsentSince) scheduleSave();
     }
@@ -209,7 +308,9 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         const items = boardStore.getState().toSaved();
         if (JSON.stringify(items) !== savedItems) patch.learnerItems = items;
         if (state.draft !== savedDraft) patch.draft = state.draft;
-        return patch.learnerItems || patch.draft !== undefined ? patch : null;
+        if (state.askDraft !== savedAskDraft) patch.askDraft = state.askDraft;
+        if (state.board.stillDisagrees && !savedStill) patch.stillDisagrees = true;
+        return patch.learnerItems || patch.draft !== undefined || patch.askDraft !== undefined || patch.stillDisagrees ? patch : null;
     }
 
     function scheduleSave() {
@@ -231,6 +332,8 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             await config.api.save(patch);
             if (sentItems !== null) savedItems = sentItems;
             if (patch.draft !== undefined) savedDraft = patch.draft;
+            if (patch.askDraft !== undefined) savedAskDraft = patch.askDraft;
+            if (patch.stillDisagrees) savedStill = true;
             update({ saveFailed: false, unsavedOnClose: false });
         } catch {
             update({ saveFailed: true });
@@ -308,7 +411,156 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         }
     }
 
-    return {
+    /** The answer so far as the two messages the Local Service keeps: the question, and the text that arrived. */
+    const exchangeOf = (run: Asking, stopped: boolean, saved?: BoardMessage): BoardMessage[] => [
+        { id: run.id, role: 'user', text: run.question, ...(run.partId ? { partId: run.partId } : {}), sentAt: run.sentAt },
+        saved ?? {
+            id: `${run.id}:answer`,
+            role: 'tutor',
+            text: run.text,
+            ...(run.lit.length > 0 ? { lit: run.lit } : {}),
+            ...(run.offersAnswer ? { offersAnswer: true } : {}),
+            ...(stopped ? { stopped: true } : {}),
+            sentAt: run.sentAt,
+        },
+    ];
+
+    /**
+     * Ends the answer being written at once and really stops the request (the Local Service stops the provider). The
+     * text that had arrived stays in the conversation, marked stopped. With none, nothing is kept and the question goes
+     * back to the box.
+     */
+    function stopAnswer(): void {
+        const run = state.asking;
+        if (!run) return;
+        askController?.abort();
+        askController = null;
+        if (run.text.trim() && state.board) {
+            snapshotWith({ messages: [...state.board.messages, ...exchangeOf(run, true)] });
+            update({ asking: null });
+        } else {
+            update({ asking: null, ...giveBack(run.question, run.partId) });
+            scheduleSave();
+        }
+    }
+
+    /** The question comes back to the box, unless the learner has already typed another one there. */
+    const giveBack = (question: string, partId: string | null): Partial<LessonBoardState> =>
+        state.askDraft === '' ? { askDraft: question, askScope: partId, mode: 'question' } : {};
+
+    /** One question: the answer streams in. Sending another stops this one first (F18). */
+    async function ask(): Promise<void> {
+        const board = state.board;
+        const question = state.askDraft.trim();
+        if (!board || state.phase !== 'board' || !question) return;
+        if (state.asking) stopAnswer();
+
+        const run: Asking = { id: newId(), question, partId: state.askScope, text: '', lit: [], offersAnswer: false, sentAt: now() };
+        const mine = new AbortController();
+        askController = mine;
+        const current = () => askController === mine && !mine.signal.aborted;
+        const facts = askFactsOf(
+            board.view,
+            boardStore?.getState() ?? { items: [], moved: {}, selectedId: null },
+            run.partId,
+        );
+        update({ asking: run, askDraft: '', askScope: null, askError: null });
+        scheduleSave();
+
+        try {
+            const body: AskBody = { id: run.id, question, ...(run.partId ? { partId: run.partId } : {}), facts };
+            for await (const event of config.api.ask(body, mine.signal)) {
+                if (!current()) return;
+                const live = state.asking;
+                if (!live) return;
+                if (event.type === 'text') update({ asking: { ...live, text: live.text + event.text } });
+                else if (event.type === 'light')
+                    update({ asking: { ...live, lit: live.lit.includes(event.partId) ? live.lit : [...live.lit, event.partId] } });
+                else if (event.type === 'offer') update({ asking: { ...live, offersAnswer: true } });
+                else {
+                    askController = null;
+                    // the answer as the Local Service kept it, or what arrived when it did not say
+                    if (state.board) snapshotWith({ messages: [...state.board.messages, ...exchangeOf(live, false, event.message)] });
+                    update({ asking: null });
+                    return;
+                }
+            }
+        } catch (error) {
+            if (!current() || isAborted(error)) return; // stopped, or the page was left
+            askController = null;
+            // a failed answer is never kept: the question is back in the box and the learner decides
+            update({
+                asking: null,
+                askError: { ...errorOf(error), question },
+                providerReady: errorOf(error).code === 'no_provider' ? false : state.providerReady,
+                ...giveBack(question, run.partId),
+            });
+            scheduleSave();
+        }
+    }
+
+    /** The objection screen, closed: a check against the lesson that is running stops. */
+    function leaveObjection(): void {
+        objectionController?.abort();
+        objectionController = null;
+        update({ objecting: false, objectionBusy: false, objectionError: null, ...(state.objectionResult ? { objectionResult: null, objectionDraft: '' } : {}) });
+    }
+
+    /** What the box was empty for: a correction can state the answer, so the Local Service sends it once the box is filled. */
+    async function refreshObjections(): Promise<void> {
+        const board = state.board;
+        if (!board || !board.objections.some((o) => o.verdict !== 'supported' && !o.correction)) return;
+        try {
+            const overview = await config.api.overview();
+            if (overview.board && state.board?.boardId === overview.board.boardId) {
+                snapshotWith({ objections: overview.board.objections ?? state.board.objections });
+            }
+        } catch {
+            // the correction shows after the next reload
+        }
+    }
+
+    async function submitObjection(): Promise<void> {
+        const board = state.board;
+        const text = state.objectionDraft.trim();
+        if (!board || !text || state.objectionBusy) return;
+        objectionController?.abort();
+        const mine = new AbortController();
+        objectionController = mine;
+        const id = newId();
+        const sentAt = now();
+        update({ objectionBusy: true, objectionError: null, objectionResult: null });
+        try {
+            const result = await config.api.object({ id, objection: text }, mine.signal);
+            if (objectionController !== mine || mine.signal.aborted) return;
+            objectionController = null;
+            const stored = {
+                id,
+                text,
+                verdict: result.verdict,
+                reply: result.reply,
+                quote: result.quote,
+                at: result.at,
+                correction: result.correction,
+                afterAnswer: !!state.board?.answer,
+                sentAt,
+            };
+            if (state.board) {
+                snapshotWith({
+                    objections: [...state.board.objections, stored],
+                    doubted: state.board.doubted || result.verdict !== 'supported',
+                });
+            }
+            update({ objectionBusy: false, objectionResult: result });
+        } catch (error) {
+            if (objectionController !== mine || mine.signal.aborted || isAborted(error)) return;
+            objectionController = null;
+            // nothing was counted: what the learner wrote stays, and they decide whether to try again
+            update({ objectionBusy: false, objectionError: errorOf(error) });
+        }
+    }
+
+    const store = {
         subscribe(listener: () => void) {
             listeners.add(listener);
             return () => {
@@ -380,14 +632,18 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         async close(): Promise<void> {
             const wasBoard = state.phase === 'board';
             abortRequest();
+            // an answer that is still coming is stopped and what arrived is kept; an objection that is running ends
+            stopAnswer();
+            objectionController?.abort();
+            objectionController = null;
             if (wasBoard) await save();
             // changes the Local Service never got stay on this page only: the learner is told, and reopening sends them
             const unsaved = wasBoard && state.saveFailed;
-            if (unsaved) storedBase = { items: savedItems, draft: savedDraft };
+            if (unsaved) storedBase = { items: savedItems, draft: savedDraft, askDraft: savedAskDraft, still: savedStill };
             // the stored board, as the learner left it: reopening it shows their typing and drawing, not the first copy
             const left =
                 wasBoard && state.board && boardStore
-                    ? { ...state.board, draft: state.draft, learnerItems: boardStore.getState().toSaved() }
+                    ? { ...state.board, draft: state.draft, askDraft: state.askDraft, learnerItems: boardStore.getState().toSaved() }
                     : null;
             update({
                 ...(left ? { board: left, existing: left } : {}),
@@ -399,6 +655,11 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 checking: false,
                 revealing: false,
                 replacing: false,
+                objecting: false,
+                objectionBusy: false,
+                objectionResult: null,
+                objectionError: null,
+                askError: null,
                 ...(wasBoard ? { unsavedOnClose: unsaved } : {}),
             });
         },
@@ -429,6 +690,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 savedDraft = '';
                 snapshotWith({ answers, answer: result.answer ?? state.board?.answer ?? null, draft: '' });
                 update({ checking: false });
+                if (result.answer) void refreshObjections();
                 if (!result.answer) scheduleSave();
             } catch (error) {
                 if (controller !== mine || mine.signal.aborted || isAborted(error)) return;
@@ -472,9 +734,64 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 const { answer } = await config.api.reveal();
                 snapshotWith({ shown: true, answer });
                 update({ revealing: false });
+                void refreshObjections();
             } catch (error) {
                 update({ revealing: false, checkError: errorOf(error) });
             }
+        },
+
+        /** The learner goes to the question box. With a part, the question is about it. What they typed in each box stays. */
+        openAsk(partId?: string): void {
+            if (state.phase !== 'board') return;
+            update({ mode: 'question', objecting: false, ...(partId !== undefined ? { askScope: partId } : {}) });
+        },
+
+        /** Back to the answer box. An answer that is still coming goes on. The notice of a failed answer belongs to the question box, so it goes; the question stays in its box. */
+        backToAnswer(): void {
+            update({ mode: 'answer', askError: null, focusAnswer: true });
+        },
+
+        /** The answer box took the focus the learner's way back asked for. */
+        answerFocused(): void {
+            if (state.focusAnswer) update({ focusAnswer: false });
+        },
+
+        /** Types in the question box. A change is saved a moment later. */
+        setAskDraft(text: string): void {
+            if (state.phase !== 'board') return;
+            update({ askDraft: clampQuestion(text), askError: null });
+            scheduleSave();
+        },
+
+        /** The question is about the whole board again. */
+        clearAskScope(): void {
+            update({ askScope: null });
+        },
+
+        /** Sends the question: one request to the provider. */
+        ask,
+
+        /** Stop, Esc: the answer ends at once. */
+        stopAnswer,
+
+        /** "I disagree", before or after answering. */
+        openObjection(): void {
+            if (state.phase !== 'board' || state.objecting) return;
+            update({ objecting: true, objectionError: null, objectionResult: null });
+        },
+        setObjectionDraft(text: string): void {
+            if (!state.objecting || state.objectionBusy) return;
+            update({ objectionDraft: clampObjection(text), objectionError: null });
+        },
+        /** "Check against the lesson": one request to the provider. */
+        submitObjection,
+        /** "Back to the board" / "Keep going with this note". */
+        closeObjection: leaveObjection,
+        /** "I still disagree, close it": kept with the board (F24: no review card), and the board closes. */
+        async stillDisagree(): Promise<void> {
+            if (!state.board) return;
+            snapshotWith({ stillDisagrees: true });
+            await store.close();
         },
 
         /** Sends what changed now: the board is closing, or the learner leaves the page. */
@@ -484,10 +801,14 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         async discard(): Promise<void> {
             await config.api.remove();
             abortRequest();
+            askController?.abort();
+            askController = null;
+            objectionController?.abort();
+            objectionController = null;
             unsubscribeBoard?.();
             unsubscribeBoard = null;
             boardStore = null;
-            update({ board: null, existing: null, phase: 'closed', draft: '', request: null });
+            update({ board: null, existing: null, phase: 'closed', draft: '', request: null, asking: null, askDraft: '', askScope: null, objecting: false, objectionDraft: '', objectionResult: null });
         },
 
         /** The page is leaving: a request to the provider ends and nothing more is sent. The store can be used again. */
@@ -495,16 +816,24 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             if (saveTimer) clearTimeout(saveTimer);
             saveTimer = null;
             abortRequest();
+            // leaving the page ends an answer that is coming, and what arrived is kept
+            stopAnswer();
+            objectionController?.abort();
+            objectionController = null;
+            update({ objectionBusy: false });
         },
 
         dispose(): void {
             disposed = true;
             if (saveTimer) clearTimeout(saveTimer);
             abortRequest();
+            askController?.abort();
+            objectionController?.abort();
             unsubscribeBoard?.();
             listeners.clear();
         },
     };
+    return store;
 }
 
 export type LessonBoardStore = ReturnType<typeof createLessonBoardStore>;

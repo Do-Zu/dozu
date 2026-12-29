@@ -26,6 +26,7 @@
         "fit": "Show the whole board",
         "zoomLevel": "Zoom {percent}%",
         "askAboutThis": "Ask about this",
+        "litPart": "Mentioned in the answer",
         "yours": "Yours",
         "delete": "Delete",
         "source": {

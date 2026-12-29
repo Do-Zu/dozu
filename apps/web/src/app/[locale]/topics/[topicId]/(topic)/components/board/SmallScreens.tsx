@@ -108,7 +108,7 @@ export function ExistsScreen() {
           ? pdfPages(passage).to > passage.page
               ? tPage('pagesLabel', pdfPages(passage))
               : tPage('pageLabel', { page: passage.page })
-          : storedVideoLabel(transcript.current, passage);
+          : storedVideoLabel(transcript.current, passage, (from, to) => tPage('timesLabel', { from, to }));
     return (
         <div className="flex flex-col items-start gap-4">
             <h2 className="text-xl font-semibold">{t('title')}</h2>
