@@ -150,6 +150,14 @@ export interface LessonBoardStoreConfig {
     now?: () => number;
 }
 
+/** What the Local Service holds of the learner's part of a board, to send only what differs. */
+interface Saved {
+    items: string;
+    draft: string;
+    askDraft: string;
+    still: boolean;
+}
+
 /** The longest answer: the Local Service refuses more, so the box does not take more. */
 export const ANSWER_MAX_LENGTH = 200;
 
@@ -251,8 +259,6 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     let savedDraft = '';
     let savedAskDraft = '';
     let savedStill = false;
-    /** What the Local Service holds, kept when the board closes with changes that were not sent. */
-    let storedBase: { items: string; draft: string; askDraft: string; still: boolean } | null = null;
     let disposed = false;
     const listeners = new Set<() => void>();
 
@@ -268,16 +274,15 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     };
 
     /** Takes the board's own store (items, moved parts, history) from what the Local Service kept. */
-    function openBoard(opened: BoardSnapshot, unsentSince: typeof storedBase = null) {
+    function openBoard(opened: BoardSnapshot, unsentSince: Saved | null = null) {
         const board = withDefaults(opened);
         unsubscribeBoard?.();
         boardStore = createBoardStore({ saved: board.learnerItems });
-        // a board reopened with changes the Local Service never got is compared with what it holds, so they are sent
+        // a board reopened on this page is compared with what the Local Service holds, so what it never got is sent
         savedItems = unsentSince?.items ?? JSON.stringify(boardStore.getState().toSaved());
         savedDraft = unsentSince?.draft ?? board.draft;
         savedAskDraft = unsentSince?.askDraft ?? board.askDraft;
         savedStill = unsentSince?.still ?? board.stillDisagrees;
-        storedBase = null;
         let last = { items: boardStore.getState().items, moved: boardStore.getState().moved };
         unsubscribeBoard = boardStore.subscribe((s) => {
             // selection, tool and colour are not saved: only a change to the items or the moved parts is
@@ -292,7 +297,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             phase: 'board',
             checkError: null,
             checking: false,
-            saveFailed: unsentSince !== null,
+            saveFailed: unsentSince !== null && state.saveFailed,
             unsavedOnClose: false,
             error: null,
             replacing: false,
@@ -569,6 +574,28 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         }
     }
 
+    /** The stored board, as the learner left it: reopening it shows their typing and drawing, not the first copy. */
+    function keepBoard() {
+        if (!boardStore) return;
+        snapshotWith({ draft: state.draft, askDraft: state.askDraft, learnerItems: boardStore.getState().toSaved() });
+    }
+
+    /** The learner leaves what is on screen: its requests stop, and a board is kept and what is not saved is sent. */
+    async function leaveBoard(): Promise<void> {
+        const wasBoard = state.phase === 'board';
+        abortRequest();
+        // an answer that is still coming is stopped and what arrived is kept; an objection that is running ends
+        stopAnswer();
+        objectionController?.abort();
+        objectionController = null;
+        if (!wasBoard) return;
+        // kept at once, because the board can be reopened before the save returns
+        keepBoard();
+        await save();
+        // the learner may have closed the screen while the save was still being sent
+        if (state.phase === 'closed' && state.saveFailed) update({ unsavedOnClose: true });
+    }
+
     const store = {
         subscribe(listener: () => void) {
             listeners.add(listener);
@@ -589,6 +616,8 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
          */
         open(request: BoardRequest, pausedAt: number | null): void {
             if (state.phase === 'making') return;
+            // the button stays in reach with a board open: that board is left as closing it would leave it
+            if (state.phase === 'board') void leaveBoard();
             const phase: BoardPhase = state.existing ? 'exists' : state.providerReady ? 'choose' : 'noProvider';
             update({ request, pausedAt, phase, error: null, chatReason: null, replacing: false });
             if (state.load !== 'ready')
@@ -608,7 +637,11 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
 
         /** F8, "Open the board": the stored board is shown as it was left. */
         openExisting(): void {
-            if (state.existing) openBoard(state.existing, storedBase);
+            const { existing } = state;
+            if (!existing) return;
+            // a board this page holds may have changes the Local Service does not have yet: a save failed or has not returned
+            const unsent = existing.boardId === state.board?.boardId && currentPatch() !== null;
+            openBoard(existing, unsent ? { items: savedItems, draft: savedDraft, askDraft: savedAskDraft, still: savedStill } : null);
         },
 
         /** F8, "Start a new one": the stored board is replaced when the new one is made, not before. */
@@ -640,22 +673,12 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         /** The learner left the board for the lesson: the board is kept, stored and paused. */
         async close(): Promise<void> {
             const wasBoard = state.phase === 'board';
-            abortRequest();
-            // an answer that is still coming is stopped and what arrived is kept; an objection that is running ends
-            stopAnswer();
-            objectionController?.abort();
-            objectionController = null;
-            if (wasBoard) await save();
+            await leaveBoard();
+            // what was typed while the save was being sent is kept too
+            if (wasBoard) keepBoard();
             // changes the Local Service never got stay on this page only: the learner is told, and reopening sends them
-            const unsaved = wasBoard && state.saveFailed;
-            if (unsaved) storedBase = { items: savedItems, draft: savedDraft, askDraft: savedAskDraft, still: savedStill };
-            // the stored board, as the learner left it: reopening it shows their typing and drawing, not the first copy
-            const left =
-                wasBoard && state.board && boardStore
-                    ? { ...state.board, draft: state.draft, askDraft: state.askDraft, learnerItems: boardStore.getState().toSaved() }
-                    : null;
+            const unsaved = state.saveFailed;
             update({
-                ...(left ? { board: left, existing: left } : {}),
                 phase: 'closed',
                 request: null,
                 error: null,
@@ -669,7 +692,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 objectionResult: null,
                 objectionError: null,
                 askError: null,
-                ...(wasBoard ? { unsavedOnClose: unsaved } : {}),
+                ...(wasBoard || unsaved ? { unsavedOnClose: unsaved } : {}),
             });
         },
 

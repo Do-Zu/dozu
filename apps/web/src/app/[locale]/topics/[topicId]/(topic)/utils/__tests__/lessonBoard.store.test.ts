@@ -389,6 +389,96 @@ describe('a board closed with changes that could not be saved', () => {
     });
 });
 
+describe('"I\'m stuck here" pressed with the board open', () => {
+    const rect = { kind: 'rect' as const, color: 'ink' as const, x: 0, y: 0, w: 10, h: 10 };
+
+    /** A board with an answer typed and a shape drawn, not yet saved, and the button pressed again. */
+    async function pressedAgain(save?: LessonBoardApi['save']) {
+        const made = await withBoard();
+        if (save) made.api.save.mockImplementation(save);
+        made.store.setDraft('the driver asks');
+        made.store.getBoardStore()!.getState().addItem(rect);
+        made.store.open(request, 800);
+        return made;
+    }
+
+    const onTheBoard = (store: ReturnType<typeof setup>['store']) => ({
+        phase: store.getState().phase,
+        draft: store.getState().draft,
+        items: store.getBoardStore()!.getState().toSaved().items.length,
+    });
+
+    it('keeps what was typed and drawn when the learner continues the board, and saves it at once', async () => {
+        const { store, api } = await pressedAgain();
+        expect(store.getState().phase).toBe('exists');
+        expect(api.save).toHaveBeenCalledTimes(1);
+        expect(api.save.mock.calls[0][0].draft).toBe('the driver asks');
+        expect(api.save.mock.calls[0][0].learnerItems?.items).toHaveLength(1);
+        store.openExisting();
+        expect(onTheBoard(store)).toEqual({ phase: 'board', draft: 'the driver asks', items: 1 });
+        await vi.advanceTimersByTimeAsync(1100);
+        expect(api.save).toHaveBeenCalledTimes(1);
+        expect(store.getState().saveFailed).toBe(false);
+    });
+
+    it('keeps it when the learner cancels and opens the board again later', async () => {
+        const { store } = await pressedAgain();
+        await store.close();
+        store.open(request, 805);
+        store.openExisting();
+        expect(onTheBoard(store)).toEqual({ phase: 'board', draft: 'the driver asks', items: 1 });
+    });
+
+    it('sends it again when the board is continued before that save has failed', async () => {
+        const pending = later<unknown>();
+        const { store, api } = await pressedAgain(() => pending.promise);
+        store.openExisting();
+        api.save.mockReset();
+        api.save.mockResolvedValue({ updatedAt: 'x' });
+        pending.reject(new Error('offline'));
+        await vi.advanceTimersByTimeAsync(1100);
+        expect(api.save).toHaveBeenCalledTimes(1);
+        expect(api.save.mock.calls[0][0].draft).toBe('the driver asks');
+        expect(api.save.mock.calls[0][0].learnerItems?.items).toHaveLength(1);
+    });
+
+    it('says the changes are not saved when the learner then cancels', async () => {
+        const { store } = await pressedAgain(async () => {
+            throw new Error('offline');
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        await store.close();
+        expect(store.getState()).toMatchObject({ phase: 'closed', unsavedOnClose: true });
+    });
+
+    it('says so too when the save fails after the learner has cancelled', async () => {
+        const pending = later<unknown>();
+        const { store } = await pressedAgain(() => pending.promise);
+        await store.close();
+        pending.reject(new Error('offline'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(store.getState()).toMatchObject({ phase: 'closed', unsavedOnClose: true });
+    });
+
+    it('stops a running check, as closing the board does, and keeps the typed answer', async () => {
+        const { store, api } = await withBoard();
+        const pending = later<AnswerResult>();
+        let signal!: AbortSignal;
+        api.checkAnswer.mockImplementationOnce((_a, s) => {
+            signal = s;
+            return pending.promise;
+        });
+        store.setDraft('the driver');
+        const running = store.check();
+        store.open(request, 800);
+        expect(signal.aborted).toBe(true);
+        pending.resolve({ verdict: 'not_yet', reply: 'Not quite.', tries: 1, answer: null });
+        await running;
+        store.openExisting();
+        expect(store.getState()).toMatchObject({ phase: 'board', draft: 'the driver', checking: false });
+    });
+});
+
 describe('checking the answer', () => {
     it('keeps the typed answer, and counts nothing, when the check fails', async () => {
         const { store, api } = await withBoard();
