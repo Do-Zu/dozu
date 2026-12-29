@@ -18,7 +18,9 @@ const TOOLS: { id: Tool; icon: typeof Type }[] = [
 ];
 
 const bar = 'pointer-events-auto flex items-center gap-0.5 rounded-xl border bg-popover p-1 text-popover-foreground shadow-md';
-const square = 'size-11 rounded-lg';
+const squareRegular = 'size-11 rounded-lg';
+/** On a narrow board: 36 px targets, still well above the 24 px a pointer needs, so the bars fit on one row. */
+const squareCompact = 'size-9 rounded-lg';
 
 export const ToolPalette = ({
     tool,
@@ -26,6 +28,7 @@ export const ToolPalette = ({
     canUndo,
     canRedo,
     showColors,
+    compact,
     onTool,
     onColor,
     onUndo,
@@ -36,12 +39,14 @@ export const ToolPalette = ({
     canUndo: boolean;
     canRedo: boolean;
     showColors: boolean;
+    compact: boolean;
     onTool(tool: Tool): void;
     onColor(color: ItemColor): void;
     onUndo(): void;
     onRedo(): void;
 }) => {
     const t = useTranslations('whiteboard');
+    const square = compact ? squareCompact : squareRegular;
     return (
         <div className="flex flex-col items-start gap-2">
             {showColors && (
@@ -92,8 +97,9 @@ export const ToolPalette = ({
     );
 };
 
-export const ZoomPanel = ({ percent, onIn, onOut, onFit }: { percent: number; onIn(): void; onOut(): void; onFit(): void }) => {
+export const ZoomPanel = ({ percent, compact, onIn, onOut, onFit }: { percent: number; compact: boolean; onIn(): void; onOut(): void; onFit(): void }) => {
     const t = useTranslations('whiteboard');
+    const square = compact ? squareCompact : squareRegular;
     return (
         <div role="toolbar" aria-label={t('zoomLabel')} className={bar}>
             <Button type="button" variant="ghost" size="icon" className={square} aria-label={t('zoomOut')} title={t('zoomOut')} onClick={onOut}>
