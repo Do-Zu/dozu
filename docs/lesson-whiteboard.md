@@ -339,6 +339,8 @@ The quote check proves the words are in the lesson. It cannot prove that they su
 
 One typed answer is one request. The reply is shown only if it is at most two sentences and 35 words (marks not counted), says nothing when the learner wrote nothing but `not_yet`, and for `partly` and `not_yet` does not use the words of the box unless the learner wrote them. A reply that fails is sent back once with the problems listed, like a board. If the second reply fails too, the learner sees the verdict with a plain pointer written by the app, and the typed answer is kept. An answer with no letter or digit is `not_yet`, whatever the AI says. Whether a reply gives the answer away in other words cannot be checked automatically; readers judge it.
 
+A reply to a question is checked while it streams, as long as the box is empty: it may not state the words of the box or the whole line that holds the answer. Words that could be the start of either are held back until the next words arrive. A reply that states one fails like a provider failure: nothing is saved and the question goes back to the box.
+
 ### Answers and lit parts
 
 Answers stream as text and reuse the chat’s marks: `[12:24]` for a place and `[general]` for general knowledge. A new mark, `[#part-id]`, lights up a part and is never shown as text. Unknown marks are dropped.

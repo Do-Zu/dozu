@@ -26,6 +26,9 @@ const MARK = /\[(?:(?:\d{1,2}:)?\d{1,2}:\d{2}|p{1,2}\.?\s*\d{1,5}|#[^\]\s]*|gene
 
 export const stripMarks = (text: string): string => text.replace(MARK, ' ').replace(/\s+/g, ' ').trim();
 
+/** The text with its marks blanked out, every other letter staying where it was. */
+export const blankMarks = (text: string): string => text.replace(MARK, mark => ' '.repeat(mark.length));
+
 /** A reply is at most two sentences and 35 words. Marks do not count. */
 export function replyProblems(text: string): string[] {
     const reply = stripMarks(text);
