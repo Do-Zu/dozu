@@ -190,7 +190,7 @@ From reading the code on 2026-12-25; none of this has been run.
 - The Overview starts a due quiz through `pendingQuizStart` in `context/TopicWorkspaceContext.tsx`. The queue of unsaved answers can live in the same context.
 - API: `apps/api/src/services/quiz/quiz.service.ts`, `repositories/quiz/quiz.repo.ts`, `utils/quiz/quizSm2Helper.ts`. `applySM2ForQuestion` uses the global `db` and must take the transaction instead.
 - `quiz.controller.ts` reads raw `req.query`, so schema defaults and conversions do not apply. New endpoints should use the validated values.
-- `next_review` is stored as a date only, read as midnight UTC. A question becomes due then, which is 07:00 in Vietnam, not at the start of the Learner's day. West of UTC it falls on the evening before. This was so before this work and is unchanged.
+- A review interval of N days is stored in `next_review` as the instant the Nth day starts in the Learner's timezone (the client's `X-Timezone`), for questions and flashcards alike (`startOfDueDay`, #192). Learning steps of minutes are exact times. Rows written before #192 keep their old instant until the next review.
 - A question missed the first time it is answered gets the status `learning`, not `relearning`, so it counts as Weak and not as Wrong. It is due the next day either way.
 - History lists unfinished quizzes too (`finishedAt` is null). The Overview's last quiz score (`getLastQuizScore`) must skip them once the new screen can leave a quiz unfinished.
 - A Website database needs the new columns, and `finished_at` filled for its old results. No Website migration is kept in the repository.
