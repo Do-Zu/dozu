@@ -12,6 +12,7 @@ export const ROUTES = Object.freeze({
     FLASHCARDS_LEARNING: (topicId: string | number) => `/flashcards/learning/${topicId}`,
     SETTING_SCHEDULE_SETUP: '/setting/schedule-setup',
     SETTING_PROVIDERS: '/setting/providers',
+    SETTING_VOICE_INPUT: '/setting/voice-input',
     UNAUTHORIZED: '/unauthorized',
     SCHEDULE: '/schedule',
     LIBRARY: '/library',

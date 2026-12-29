@@ -540,3 +540,43 @@ describe('leaving the lesson', () => {
         expect(store.getState().phase).toBe('making');
     });
 });
+
+describe('spoken text (voice input)', () => {
+    it('goes after what is typed, is saved, and is not sent', async () => {
+        const { store, api } = await withBoard({ draft: 'Because' });
+        store.appendSpoken('answer', ' the body remembers ');
+        expect(store.getState().draft).toBe('Because the body remembers');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ draft: 'Because the body remembers' }));
+        expect(api.checkAnswer).not.toHaveBeenCalled();
+        expect(api.ask).not.toHaveBeenCalled();
+    });
+
+    it('is kept whole over the limit, with checking off until it is shortened', async () => {
+        const { store, api } = await withBoard();
+        const long = 'a'.repeat(250);
+        store.appendSpoken('answer', long);
+        expect(store.getState().draft).toBe(long);
+        await store.check();
+        expect(api.checkAnswer).not.toHaveBeenCalled();
+
+        // it cannot be typed longer, and it can be shortened a letter at a time
+        store.setDraft(`${long}b`);
+        expect(store.getState().draft).toBe(long);
+        store.setDraft(long.slice(1));
+        expect(store.getState().draft).toHaveLength(249);
+        store.setDraft('the memory cells');
+        await store.check();
+        expect(api.checkAnswer).toHaveBeenCalledWith('the memory cells', expect.anything());
+    });
+
+    it('goes to the question box when that is where it was recorded, and a long one is not sent', async () => {
+        const { store, api } = await withBoard();
+        store.openAsk();
+        store.appendSpoken('question', 'why '.repeat(150));
+        expect(store.getState().askDraft.length).toBeGreaterThan(400);
+        expect(store.getState().draft).toBe('');
+        await store.ask();
+        expect(api.ask).not.toHaveBeenCalled();
+    });
+});

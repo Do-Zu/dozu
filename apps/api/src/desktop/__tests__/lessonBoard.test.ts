@@ -225,7 +225,7 @@ describe('the board of a lesson', () => {
             { learnerItems: { format: 1, items: [], moved: { nowhere: { x: 1, y: 1 } } } },
             { learnerItems: { format: 1, items: [{ id: 'a', kind: 'text', color: 'red', x: 1, y: 1, text: '' }], moved: {} } },
             { learnerItems: { format: 1, items: Array.from({ length: 201 }, (_, i) => ({ id: `i${i}`, kind: 'rect', color: 'ink', x: 0, y: 0, w: 1, h: 1 })), moved: {} } },
-            { draft: 'x'.repeat(401) },
+            { draft: 'x'.repeat(4001) },
         ]) {
             expect((await send(topicId, 'PATCH', '', body)).status).toBe(400);
         }

@@ -13,7 +13,7 @@ export const MAX_TEXT = 500;
 export const MAX_STROKE_POINTS = 5000;
 /** Strokes together: far more than a learner draws in a few minutes, and a bound on what one request can store. */
 export const MAX_TOTAL_POINTS = 50_000;
-export const MAX_DRAFT = 400;
+export const MAX_DRAFT = 4000;
 /** Board coordinates are small numbers; anything near this is a mistake or an attack. */
 const REACH = 1_000_000;
 

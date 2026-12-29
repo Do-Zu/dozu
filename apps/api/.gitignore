@@ -61,3 +61,6 @@ drizzle/
 
 # Embedding model files (ADR 0006): ~127 MB, fetched by `pnpm --filter api-services model:fetch`, never committed
 models/
+
+# the voice model a development server downloaded (docs/voice-input.md)
+voice-models/

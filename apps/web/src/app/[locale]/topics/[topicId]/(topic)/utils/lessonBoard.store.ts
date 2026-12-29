@@ -1,3 +1,4 @@
+import { appendSpoken } from '@/lib/voice/audio.utils';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import { SERVER_ERROR_CODES, type GenerateErrorCode } from '@/hooks/generate/generateStream';
 import {
@@ -211,7 +212,15 @@ export const OBJECTION_MAX_LENGTH = 500;
 
 const clampTo = (limit: number) => (text: string) => Array.from(text).slice(0, limit).join('');
 export const clampAnswer = clampTo(ANSWER_MAX_LENGTH);
-const clampQuestion = clampTo(ASK_MAX_LENGTH);
+/**
+ * Typing never passes a box's limit. Spoken text can (it is kept whole, not cut), and then the box takes only changes
+ * that do not make it longer.
+ */
+const clampTyped = (text: string, current: string, limit: number) => clampTo(Math.max(limit, Array.from(current).length))(text);
+export const isOverLimit = (text: string, limit: number) => Array.from(text.trim()).length > limit;
+/** The most spoken text a box keeps: what the Local Service saves as a draft (boardPatch.ts, MAX_DRAFT). */
+const SPOKEN_MAX_LENGTH = 4000;
+const clampSpoken = clampTo(SPOKEN_MAX_LENGTH);
 const clampObjection = clampTo(OBJECTION_MAX_LENGTH);
 
 /** A snapshot from an older Local Service has no questions: it reads as a board with none. */
@@ -452,7 +461,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     async function ask(): Promise<void> {
         const board = state.board;
         const question = state.askDraft.trim();
-        if (!board || state.phase !== 'board' || !question) return;
+        if (!board || state.phase !== 'board' || !question || isOverLimit(question, ASK_MAX_LENGTH)) return;
         if (state.asking) stopAnswer();
 
         const run: Asking = { id: newId(), question, partId: state.askScope, text: '', lit: [], offersAnswer: false, sentAt: now() };
@@ -667,7 +676,17 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         /** Types in the answer box. A change is saved a moment later. */
         setDraft(text: string): void {
             if (state.phase !== 'board' || state.checking || state.board?.answer) return;
-            update({ draft: clampAnswer(text), checkError: null });
+            update({ draft: clampTyped(text, state.draft, ANSWER_MAX_LENGTH), checkError: null });
+            scheduleSave();
+        },
+
+        /** Text from speech goes after what is in the box it was recorded for. Nothing is sent. */
+        appendSpoken(target: 'answer' | 'question', spoken: string): void {
+            if (state.phase !== 'board') return;
+            if (target === 'question') update({ askDraft: clampSpoken(appendSpoken(state.askDraft, spoken)), askError: null });
+            else if (!state.checking && !state.board?.answer)
+                update({ draft: clampSpoken(appendSpoken(state.draft, spoken)), checkError: null });
+            else return;
             scheduleSave();
         },
 
@@ -675,7 +694,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         async check(): Promise<void> {
             const board = state.board;
             const answer = state.draft.trim();
-            if (!board || board.answer || state.checking || !answer) return;
+            if (!board || board.answer || state.checking || !answer || isOverLimit(answer, ANSWER_MAX_LENGTH)) return;
             abortRequest();
             const mine = new AbortController();
             controller = mine;
@@ -759,7 +778,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         /** Types in the question box. A change is saved a moment later. */
         setAskDraft(text: string): void {
             if (state.phase !== 'board') return;
-            update({ askDraft: clampQuestion(text), askError: null });
+            update({ askDraft: clampTyped(text, state.askDraft, ASK_MAX_LENGTH), askError: null });
             scheduleSave();
         },
 

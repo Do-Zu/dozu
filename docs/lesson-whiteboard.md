@@ -438,6 +438,7 @@ This example is shortened: a real board has at least 3 parts. `answerIdea` (one 
 
 ### Saving
 
+- A typed draft is at most the length of its box; a spoken one can be longer (it is kept, and sending is off until it is shortened), so the Local Service keeps a draft of up to 4,000 characters.
 - The learner’s items and moves are saved one second after the last change, and when the board closes. A checked answer and its verdict are saved at once.
 - A stopped answer is saved with the text that had arrived. A failed one is not saved, as in the lesson chat.
 - A failed save is retried on the next change. The learner is told only if the board closes with changes that could not be saved.
@@ -519,6 +520,7 @@ The largest risk is a board that looks right and teaches something wrong, becaus
 | Should finished boards be kept? | No, until learners ask for them | Step 6 |
 | Can a model tell a right answer in a learner’s own words from a wrong one, in English and Vietnamese, without marking down spelling or accents? | Yes on 60 made-up answers (58 matched the readers, no wrong “right”); not tried on real learners | Step 6 |
 | When to add voice? | After step 6. Speech fills the same box, and starting to talk stops the current answer. Typing the answer makes this simpler | Later |
+| Voice input, before step 6 (2026-12-29) | Speech fills the answer box or the question box, on the Learner's computer; nothing is sent automatically ([voice-input.md](voice-input.md)). Recording does not stop an answer that is coming | The Learner asked for it; accuracy on real speech is unverified |
 
 ## Decision log
 

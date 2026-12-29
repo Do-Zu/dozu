@@ -1,0 +1,110 @@
+{
+    "voiceInput": {
+        "tab": "Voice input",
+        "microphone": "Answer by voice",
+        "microphoneQuestion": "Ask by voice",
+        "listening": "Listening",
+        "time": "{now} / {max}",
+        "stop": "Stop",
+        "quiet": "No sound is coming in. Check that the right microphone is on.",
+        "transcribing": "Turning your speech into text on this computer...",
+        "cancel": "Cancel",
+        "written": {
+            "answer": "Written from your voice. Fix anything that is wrong, then press Check. Nothing has been sent.",
+            "question": "Written from your voice. Fix anything that is wrong, then press Send. Nothing has been sent."
+        },
+        "nothing": "Nothing was heard. Check that the right microphone is on, then press the microphone and speak again.",
+        "denied": {
+            "answer": "Dozu is not allowed to use your microphone. Turn it on in Windows Settings, under Privacy & security, Microphone. You can still type your answer.",
+            "question": "Dozu is not allowed to use your microphone. Turn it on in Windows Settings, under Privacy & security, Microphone. You can still type your question."
+        },
+        "noMicrophone": "No microphone was found. Connect one, then try again.",
+        "failed": "Your speech could not be turned into text. Try again, or type it.",
+        "unreachable": "Voice input is not answering. Try again in a moment.",
+        "tryAgain": "Try again",
+        "tooLong": {
+            "answer": "{count} of {max}: too long to check. Shorten it first.",
+            "question": "{count} of {max}: too long to send. Shorten it first."
+        },
+        "dialog": {
+            "title": "Download voice input?",
+            "body": "To answer by voice, Dozu needs a speech-to-text model. It runs on your computer.",
+            "model": "Model",
+            "downloadSize": "Download size",
+            "memoryInUse": "Memory while in use",
+            "suggestedMemory": "Suggested memory",
+            "thisComputer": "This computer",
+            "memory": "Memory",
+            "disk": "Disk space",
+            "processor": "Processor",
+            "about": "About {size}",
+            "size": "{size}",
+            "free": "{size} free",
+            "processors": "{count} logical processors",
+            "enough": "Enough",
+            "belowSuggested": "Below the suggested level",
+            "noSpace": "Not enough disk space. {needed} free is needed. Free at least {more}, then check again.",
+            "weak": "This computer is below the suggested level. Turning speech into text may be slow. You can still download it and test the speed.",
+            "privacy": "Your audio stays on this computer. Only the text is sent, when you press Check or Send.",
+            "notNow": "Not now",
+            "download": "Download",
+            "downloadAnyway": "Download anyway",
+            "checkAgain": "Check again"
+        },
+        "downloading": {
+            "title": "Downloading voice input",
+            "progress": "{done} of {total}",
+            "note": "Dozu checks the file before using it. Cancel removes what was downloaded."
+        },
+        "downloadFailed": {
+            "title": "The download did not finish",
+            "connection": "The connection was lost after {done}. Nothing was installed.",
+            "connectionHelp": "Check your internet connection, then try again. Your answer box is as you left it.",
+            "no_space": "The disk filled up after {done}. Nothing was installed.",
+            "no_spaceHelp": "Free some disk space, then try again.",
+            "corrupt": "The downloaded file did not pass the check. Nothing was installed.",
+            "corruptHelp": "Try again.",
+            "failed": "The file could not be saved on this computer. Nothing was installed.",
+            "failedHelp": "Check that Dozu's data folder can be written to, then try again."
+        },
+        "testing": {
+            "title": "Testing the speed",
+            "body": "Timing a 10 second clip on this computer..."
+        },
+        "ready": {
+            "title": "Ready to use",
+            "body": "Voice input is ready.",
+            "clip": "Test clip",
+            "clipValue": "10 seconds",
+            "took": "Turned into text in",
+            "seconds": "{count} seconds",
+            "speed": "Speed on this computer",
+            "good": "Good",
+            "fair": "Fair",
+            "slow": "Slow",
+            "note": "The test used a sound made by Dozu, not your voice. Your microphone was not used.",
+            "noTime": "The speed could not be timed. You can test it in Settings.",
+            "done": "Done",
+            "start": "Start speaking"
+        },
+        "settings": {
+            "heading": "Voice model on this computer",
+            "installed": "Installed, {size} on disk.",
+            "speed": "10 seconds of speech takes about {count} seconds here.",
+            "notDownloaded": "Not downloaded. About {size}.",
+            "downloading": "Downloading.",
+            "testSpeed": "Test speed",
+            "delete": "Delete",
+            "download": "Download",
+            "privacy": "Audio stays on this computer. Dozu does not keep recordings after they are turned into text.",
+            "unreachable": "Voice input could not be read.",
+            "off": "Voice input is not turned on."
+        },
+        "delete": {
+            "title": "Delete the voice model?",
+            "body": "This frees {size}. Your answers and boards are not affected. To speak again you have to download it again.",
+            "keep": "Keep it",
+            "confirm": "Delete model"
+        }
+    }
+}
