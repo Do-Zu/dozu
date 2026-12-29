@@ -14,7 +14,6 @@ import ankiSettingService from '@/services/anki-setting/ankiSetting.service';
 import { isNil } from '@/utils';
 import { TopicWorkspaceTabValue } from '../types';
 import toastHelper from '@/utils/toast.helper';
-import { IAnkiStatus } from '@/types/anki';
 import ankiUtils from '../utils/anki/anki.utils';
 
 export interface IResponseFlashCardGenerate {
@@ -149,50 +148,14 @@ export default function useFlashCardWorkSpace({
         return !deletedSet.has(flashcard.flashcardId);
     }
 
-    function applyCreateForLearning(list: IDueAnkiCard[], createdList: IFlashcard[]) {
-        const result: IDueAnkiCard[] = [...list];
-        for (const createdItem of createdList) {
-            if (!createdItem.learningState) {
-                toastHelper.showErrorMessage('Failed to update learning flashcards.');
-                break;
-            }
-            let inserted = false;
-            const { flashcardId, front, back, imageUrl, nodeId, learningState } = createdItem;
-            for (let i = 0; i < result.length; ++i) {
-                const card = result[i];
-
-                if (isAfter(new Date(createdItem.learningState.nextReview), new Date(card.nextReview))) continue;
-
-                result.splice(i, 0, {
-                    flashcardId,
-                    front,
-                    back,
-                    imageUrl,
-                    nodeId,
-                    learningState,
-                    nextReview: learningState.nextReview,
-                    status: IAnkiStatus.NEW,
-                });
-                inserted = true;
-                break;
-            }
-
-            if (!inserted) {
-                result.push({
-                    flashcardId,
-                    front,
-                    back,
-                    imageUrl,
-                    nodeId,
-                    learningState,
-                    nextReview: learningState.nextReview,
-                    status: IAnkiStatus.NEW,
-                });
-                inserted = true;
-            }
+    // Which new cards the study screen serves depends on the daily limit, which only the Local Service applies, so
+    // the due list is read again after cards are created instead of appending them here.
+    async function reloadLearningFlashcards() {
+        try {
+            setLearningFlashcards(await flashcardService.getDueAnkiCardsForTopic(topicId));
+        } catch (error) {
+            toastHelper.showErrorMessage('Failed to update learning flashcards.');
         }
-
-        return result;
     }
 
     function onBatchFlashcardsSuccess(data: IBatchFlashcardsInTopicResult) {
@@ -221,10 +184,10 @@ export default function useFlashCardWorkSpace({
             let result = prev
                 .map((fc) => applyUpdate(fc, updatedMap))
                 .filter((fc) => applyFilter(fc, deletedSet)) as IDueAnkiCard[];
-            result = applyCreateForLearning(result, createdFlashcards);
 
             return result;
         });
+        if (createdFlashcards.length > 0) void reloadLearningFlashcards();
     }
 
     function onCreateFlashcardsSuccess(createdFlashcards: IFlashcard[]) {
@@ -233,11 +196,7 @@ export default function useFlashCardWorkSpace({
             const result = applyCreate(prev, createdFlashcards);
             return result;
         });
-        setLearningFlashcards((prev) => {
-            if (!prev) return null;
-            const result = applyCreateForLearning(prev, createdFlashcards);
-            return result;
-        });
+        void reloadLearningFlashcards();
     }
 
     return {
