@@ -162,3 +162,27 @@ describe.each(['prompt', 'json', 'schema'] as const)('check of the caller (%s)',
         expect(seen).toEqual([cards]);
     });
 });
+
+describe.each(['prompt', 'json', 'schema'] as const)('a quiz answer outside its options (%s)', strategy => {
+    const question = { q: 'Which?', o: ['w1', 'w2', 'w3', 'w4'], idx: 3, type: 'MULTIPLE CHOICE' };
+    const reply = (patch: object) => {
+        const questions = [{ ...question, ...patch }];
+        return JSON.stringify(strategy === 'schema' ? { elements: questions } : questions);
+    };
+
+    it('is sent back to the model once, and the corrected reply is used', async () => {
+        const model = fakeModel({ replies: [reply({ idx: 9 }), reply({})] });
+
+        const result = await generateStructured({
+            model,
+            capabilities: { structured: strategy },
+            spec: structuredSpecFor('QUIZ')!,
+            prompt: 'Make a quiz',
+        });
+
+        expect(result.data).toMatchObject([{ o: question.o, idx: 3 }]);
+        expect(model.doGenerateCalls).toHaveLength(2);
+        expect(JSON.stringify(model.doGenerateCalls[1].prompt)).toContain('did not match');
+        expect(JSON.stringify(model.doGenerateCalls[1].prompt)).toContain('position of the correct option');
+    });
+});
