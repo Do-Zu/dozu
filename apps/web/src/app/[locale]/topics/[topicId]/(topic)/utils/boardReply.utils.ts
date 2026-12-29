@@ -47,3 +47,10 @@ export function splitReply(text: string): ReplySegment[] {
     }
     return out;
 }
+
+/** The parts the latest answer lit: the one being written, else the last one kept. They stay lit until the next question. */
+export function latestLit(messages: readonly { role: string; lit?: string[] }[], writing: { lit: string[] } | null): string[] {
+    if (writing) return writing.lit;
+    for (let i = messages.length - 1; i >= 0; i -= 1) if (messages[i].role === 'tutor') return messages[i].lit ?? [];
+    return [];
+}

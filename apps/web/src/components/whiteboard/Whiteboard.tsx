@@ -67,6 +67,8 @@ export interface WhiteboardProps {
     filledWith?: string;
     /** "Ask about this" on a selected tutor part. */
     onAskAboutPart?: (partId: string) => void;
+    /** Parts the latest answer lit up. They are marked by colour and by words, for a screen reader too. */
+    litIds?: readonly string[];
     className?: string;
 }
 
@@ -91,7 +93,7 @@ const makeDraft = (tool: Tool, color: ItemColor, from: Point, to: Point, points:
     };
 };
 
-const Board = ({ board, store, filledWith, onAskAboutPart, className }: WhiteboardProps) => {
+const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: WhiteboardProps) => {
     const t = useTranslations('whiteboard');
     const rf = useReactFlow();
     const items = useStore(store, (s) => s.items);
@@ -142,7 +144,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             const isSlot = id === board.slotPartId;
             const title = board.shape === 'steps' && !isSlot ? `${order.indexOf(id) + 1}. ${part.title}` : part.title;
             const source = sourceLabel(part, t);
-            const label = isSlot && !filledWith ? t('emptyBox') : [isSlot ? t('filledBox', { title: filledWith ?? '' }) : title, isSlot ? '' : part.note, source].filter(Boolean).join(', ');
+            const lit = !!litIds?.includes(id);
+            const label = [isSlot && !filledWith ? t('emptyBox') : [isSlot ? t('filledBox', { title: filledWith ?? '' }) : title, isSlot ? '' : part.note, source].filter(Boolean).join(', '), lit ? t('litPart') : ''].filter(Boolean).join(', ');
             out.push({
                 id,
                 type: 'part',
@@ -157,6 +160,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
                     title,
                     isSlot,
                     filledWith,
+                    lit,
                     size: { w: rect.w, h: rect.h },
                     toolbarBelow: selectedId === id && toolbarBelow,
                     toolbarAlign,
@@ -197,7 +201,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, className }: Whiteboa
             });
         }
         return out;
-    }, [board, rects, reading, order, items, selectedId, tool, filledWith, editingId, draftText, toolbarBelow, toolbarAlign, t]);
+    }, [board, rects, reading, order, items, selectedId, tool, filledWith, litIds, editingId, draftText, toolbarBelow, toolbarAlign, t]);
 
     const [nodes, setNodes] = useState<AppNode[]>(derived);
     useEffect(() => {

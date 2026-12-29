@@ -17,6 +17,8 @@ export interface PartData extends Record<string, unknown> {
     isSlot: boolean;
     /** The text of the box once the learner has answered. */
     filledWith?: string;
+    /** The latest answer pointed at this part. */
+    lit: boolean;
     /** For a screen reader: where each link of this part goes. */
     links: { label: string; to: string }[];
     toolbarBelow: boolean;
@@ -29,7 +31,7 @@ export type PartNodeType = Node<PartData, 'part'>;
 const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
     const t = useTranslations('whiteboard');
     const ui = useBoardUi();
-    const { part, isSlot, filledWith, title } = data;
+    const { part, isSlot, filledWith, title, lit } = data;
     const empty = isSlot && !filledWith;
     const filled = isSlot && !!filledWith;
     const source = sourceLabel(part, t);
@@ -66,8 +68,10 @@ const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
                     empty && 'border-2 border-dashed border-brand bg-info-soft text-info-soft-foreground',
                     filled && 'border-2 border-solid border-brand bg-info-soft text-foreground',
                     !isSlot && 'border border-border-strong bg-card text-card-foreground',
+                    lit && 'border-2 border-brand ring-4 ring-info-soft',
                     selected && 'outline outline-2 outline-offset-2 outline-brand',
                 )}
+                data-lit={lit ? 'true' : undefined}
             >
                 {empty ? (
                     <>
@@ -83,6 +87,7 @@ const PartNode = ({ data, selected }: NodeProps<PartNodeType>) => {
                         {source && <span className="mt-0.5 text-xs leading-4 text-muted-foreground">{source}</span>}
                     </>
                 )}
+                {lit && <span className="sr-only">{t('litPart')}</span>}
                 {links.length > 0 && <span className="sr-only">{t('linksTo', { links: links.join('; ') })}</span>}
             </div>
         </>

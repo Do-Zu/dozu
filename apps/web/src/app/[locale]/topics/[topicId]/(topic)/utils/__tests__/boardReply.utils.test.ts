@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitReply, stripPartMarks } from '../boardReply.utils';
+import { latestLit, splitReply, stripPartMarks } from '../boardReply.utils';
 
 describe('stripPartMarks', () => {
     it('takes a part mark and the offer mark out, and keeps places and [general]', () => {
@@ -24,5 +24,20 @@ describe('splitReply', () => {
         const out = splitReply('[general] It depends on the mode');
         expect(out).toEqual([{ general: true, text: 'It depends on the mode' }]);
         expect(JSON.stringify(out)).not.toContain('[general]');
+    });
+});
+
+describe('latestLit', () => {
+    it('is what the answer being written has lit so far, then what the last kept answer lit', () => {
+        const messages = [
+            { role: 'user', text: 'q' },
+            { role: 'tutor', lit: ['a'] },
+            { role: 'user', text: 'q2' },
+            { role: 'tutor', lit: ['b', 'c'] },
+        ];
+        expect(latestLit(messages, { lit: ['x'] })).toEqual(['x']);
+        expect(latestLit(messages, null)).toEqual(['b', 'c']);
+        expect(latestLit([{ role: 'user' }], null)).toEqual([]);
+        expect(latestLit([{ role: 'tutor' }], null)).toEqual([]);
     });
 });
