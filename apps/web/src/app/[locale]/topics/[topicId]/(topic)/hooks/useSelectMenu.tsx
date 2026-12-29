@@ -2,6 +2,8 @@ import { useCallback, useMemo } from 'react';
 import { useTopicWorkspace } from '../context/TopicWorkspaceContext';
 import { IResponseFlashCardGenerate } from './useFlashCardWorkSpace';
 import { useUpdateNoteAsync } from './useNote';
+import noteService from '../service/note.service';
+import toastHelper from '@/utils/toast.helper';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { METHOD_LEARNING } from '@/utils/constants/method';
@@ -92,8 +94,19 @@ export default function useSelectMenu() {
             ? `<p data-reference="${btoa(JSON.stringify(reference))}">${escapedContent}</p>`
             : `<p>${escapedContent}</p>`;
 
+        // `note` stays null until the Note tab is opened, and saving replaces the whole note: read the saved one first
+        let savedNote = note;
+        if (!savedNote) {
+            try {
+                savedNote = await noteService.getNoteForTopic({ topicId });
+            } catch (error) {
+                toastHelper.showErrorMessage(error);
+                return;
+            }
+        }
+
         // Append to existing content
-        const currentContent = note?.content || '';
+        const currentContent = savedNote?.content || '';
         const newContent = currentContent ? `${currentContent}<p></p>${htmlContent}` : htmlContent;
         await updateNoteAsync({ topicId, content: newContent });
     }, [note, getCleanedContent, updateNoteAsync, topicId, getContentReference]);
