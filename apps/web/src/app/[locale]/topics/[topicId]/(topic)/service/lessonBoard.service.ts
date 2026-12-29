@@ -1,10 +1,17 @@
 import { AxiosError } from 'axios';
 import { deleteRequest, getRequest, patchRequest, postRequest } from '@/api/api';
+import { createSseParser, SERVER_ERROR_CODES } from '@/hooks/generate/generateStream';
+import { launchTokenHeaders } from '@/lib/desktop-target';
 import { readProviderRequestError } from '@/utils/ai/providerErrors';
 import {
     LessonBoardRequestError,
     type AnswerResult,
     type AnswerReveal,
+    type AskBody,
+    type AskEvent,
+    type BoardMessage,
+    type ObjectionBody,
+    type ObjectionResult,
     type BoardOverview,
     type MakeBoardBody,
     type MakeOutcome,
@@ -25,6 +32,95 @@ async function call<T>(work: () => Promise<{ status: string; message: string; da
     }
 }
 
+const isServerCode = (code: unknown): code is string =>
+    typeof code === 'string' && (SERVER_ERROR_CODES as readonly string[]).includes(code);
+
+async function httpError(response: Response): Promise<LessonBoardRequestError> {
+    let message = `Request failed (${response.status})`;
+    let code: string | undefined;
+    try {
+        const body = (await response.json()) as { message?: unknown; errorCode?: unknown };
+        if (typeof body?.message === 'string' && body.message) message = body.message;
+        if (typeof body?.errorCode === 'string') code = body.errorCode;
+    } catch {
+        // not JSON: the status is the message
+    }
+    return new LessonBoardRequestError(message, response.status, code);
+}
+
+export interface AskStreamConfig {
+    url: string;
+    fetch?: typeof fetch;
+    headers?: () => Record<string, string>;
+}
+
+/**
+ * An answer to a question, as it streams. The Local Service reads the marks (a mark cut by the end of a chunk is held
+ * until it is whole), so the text here carries whole places and `[general]` only. Closing `signal` ends the request,
+ * and the Local Service stops the provider. A failure throws a `LessonBoardRequestError`.
+ */
+export async function* askStream(body: AskBody, signal: AbortSignal, config: AskStreamConfig): AsyncGenerator<AskEvent, void, unknown> {
+    const response = await (config.fetch ?? globalThis.fetch)(config.url, {
+        method: 'POST',
+        headers: {
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            'Content-Type': 'application/json',
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            Accept: 'text/event-stream',
+            ...config.headers?.(),
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+    if (!response.ok) throw await httpError(response);
+    if (!response.body) throw new LessonBoardRequestError('The response has no body');
+
+    const queue: AskEvent[] = [];
+    let failure: LessonBoardRequestError | null = null;
+    let finished = false;
+    const parser = createSseParser((raw) => {
+        if (finished) return;
+        let packet: { status?: unknown; data?: unknown; event?: unknown; partId?: unknown; message?: unknown; code?: unknown };
+        try {
+            packet = JSON.parse(raw);
+        } catch {
+            return;
+        }
+        if (packet.status === 'error') {
+            finished = true;
+            const message = typeof packet.message === 'string' && packet.message ? packet.message : 'Failed';
+            failure = new LessonBoardRequestError(message, undefined, isServerCode(packet.code) ? packet.code : 'provider_error');
+        } else if (packet.status === 'completed') {
+            finished = true;
+            const message = typeof packet.message === 'object' && packet.message !== null ? (packet.message as BoardMessage) : undefined;
+            queue.push({ type: 'done', message });
+        } else if (packet.event === 'light' && typeof packet.partId === 'string') {
+            queue.push({ type: 'light', partId: packet.partId });
+        } else if (packet.event === 'offer') {
+            queue.push({ type: 'offer' });
+        } else if (typeof packet.data === 'string' && packet.data) {
+            queue.push({ type: 'text', text: packet.data });
+        }
+    });
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    try {
+        while (!finished) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            parser.feed(decoder.decode(value, { stream: true }));
+            while (queue.length > 0) yield queue.shift()!;
+        }
+        if (!finished) parser.flush();
+        while (queue.length > 0) yield queue.shift()!;
+        if (failure) throw failure;
+        if (!finished) throw new LessonBoardRequestError('The connection closed before the answer finished');
+    } finally {
+        await reader.cancel().catch(() => undefined);
+    }
+}
+
 const base = (topicId: number) => `/topics/${topicId}/board`;
 
 export const lessonBoardService = {
@@ -41,6 +137,16 @@ export const lessonBoardService = {
 
     reveal: (topicId: number) =>
         call(() => postRequest<null, { answer: AnswerReveal }>(`${base(topicId)}/reveal`, null)),
+
+    /** The answer is streamed with `fetch`. The Desktop build replaces the `process.env` expression with its address. */
+    ask: (topicId: number, body: AskBody, signal: AbortSignal) =>
+        askStream(body, signal, {
+            url: `${process.env.NEXT_PUBLIC_API_STREAM_SSE_URL}/api/topics/${topicId}/board/questions/stream`,
+            headers: launchTokenHeaders,
+        }),
+
+    object: (topicId: number, body: ObjectionBody, signal: AbortSignal) =>
+        call(() => postRequest<ObjectionBody, ObjectionResult>(`${base(topicId)}/objections`, body, { signal })),
 
     remove: async (topicId: number) => {
         try {
