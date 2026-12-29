@@ -70,3 +70,45 @@ describe('upgrading a database with the old maximum interval', () => {
         ]);
     });
 });
+
+describe('repairing cards that were already pushed out', () => {
+    const lastReviewed = '2026-01-10T00:00:00Z';
+    // item_id, topic, type, ease, interval, status, next_review
+    const card = (id: number, topic: number, type: string, ease: string, interval: number, status: string, next: string) =>
+        `(${id}, 1, ${topic}, '${type}', ${ease}, ${interval}, '${status}', '${lastReviewed}', '${next}')`;
+
+    it('caps the ease and brings the review inside the maximum of the settings the card follows', async () => {
+        await upgradeFrom0007(`
+            insert into anki_settings (user_id, name, is_default) values (1, 'Default', true);
+            insert into anki_settings (user_id, name, maximum_interval) values (1, 'Chosen', 1000);
+            insert into user_topic_settings (user_id, topic_id, setting_id) values (1, 2, 2);
+            insert into item_spaced_repetition_tracking
+                (item_id, user_id, topic_id, type, easiness_factor, review_interval, status, last_reviewed, next_review)
+            values
+                ${[
+                    card(1, 1, 'flashcard', '8.82', 35550, 'review', '2123-05-12T00:00:00Z'),
+                    card(2, 2, 'flashcard', '9.90', 35000, 'review', '2121-11-07T00:00:00Z'),
+                    card(3, 1, 'flashcard', '2.50', 10, 'review', '2026-01-20T00:00:00Z'),
+                    card(4, 1, 'flashcard', '6.00', 36500, 'relearning', '2026-01-10T00:10:00Z'),
+                    card(5, 1, 'question', '5.50', 900, 'review', '2028-06-28T00:00:00Z'),
+                ].join(',')};
+        `);
+
+        const repaired = await rows(`
+            select item_id, easiness_factor as ease, review_interval as days, next_review
+            from item_spaced_repetition_tracking order by item_id
+        `);
+
+        expect(repaired).toEqual([
+            // Follows the default settings: 365 days after the last review.
+            { item_id: 1, ease: '5.00', days: 365, next_review: new Date('2027-01-10T00:00:00Z') },
+            // Its lesson uses settings with a 1000 day maximum.
+            { item_id: 2, ease: '5.00', days: 1000, next_review: new Date('2028-10-06T00:00:00Z') },
+            { item_id: 3, ease: '2.50', days: 10, next_review: new Date('2026-01-20T00:00:00Z') },
+            // Waiting on a relearning step of minutes: only its numbers change.
+            { item_id: 4, ease: '5.00', days: 365, next_review: new Date('2026-01-10T00:10:00Z') },
+            // Quiz questions are scheduled by another algorithm and are not touched.
+            { item_id: 5, ease: '5.50', days: 900, next_review: new Date('2028-06-28T00:00:00Z') },
+        ]);
+    });
+});
