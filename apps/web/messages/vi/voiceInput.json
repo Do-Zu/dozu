@@ -1,0 +1,110 @@
+{
+    "voiceInput": {
+        "tab": "Nhập bằng giọng nói",
+        "microphone": "Trả lời bằng giọng nói",
+        "microphoneQuestion": "Hỏi bằng giọng nói",
+        "listening": "Đang nghe",
+        "time": "{now} / {max}",
+        "stop": "Dừng",
+        "quiet": "Không có âm thanh nào đến. Hãy kiểm tra xem đúng micrô đang bật chưa.",
+        "transcribing": "Đang chuyển giọng nói thành chữ trên máy này...",
+        "cancel": "Hủy",
+        "written": {
+            "answer": "Được viết từ giọng nói của bạn. Sửa chỗ sai rồi bấm Kiểm tra. Chưa gửi gì cả.",
+            "question": "Được viết từ giọng nói của bạn. Sửa chỗ sai rồi bấm Gửi. Chưa gửi gì cả."
+        },
+        "nothing": "Không nghe thấy gì. Hãy kiểm tra xem đúng micrô đang bật chưa, rồi bấm micrô và nói lại.",
+        "denied": {
+            "answer": "Dozu không được phép dùng micrô của bạn. Hãy bật trong Cài đặt Windows, mục Quyền riêng tư & bảo mật, Micrô. Bạn vẫn có thể gõ câu trả lời.",
+            "question": "Dozu không được phép dùng micrô của bạn. Hãy bật trong Cài đặt Windows, mục Quyền riêng tư & bảo mật, Micrô. Bạn vẫn có thể gõ câu hỏi."
+        },
+        "noMicrophone": "Không tìm thấy micrô. Hãy cắm micrô rồi thử lại.",
+        "failed": "Không chuyển được giọng nói thành chữ. Hãy thử lại hoặc gõ chữ.",
+        "unreachable": "Tính năng giọng nói chưa phản hồi. Hãy thử lại sau giây lát.",
+        "tryAgain": "Thử lại",
+        "tooLong": {
+            "answer": "{count} trên {max}: quá dài để kiểm tra. Hãy rút ngắn trước.",
+            "question": "{count} trên {max}: quá dài để gửi. Hãy rút ngắn trước."
+        },
+        "dialog": {
+            "title": "Tải tính năng nhập bằng giọng nói?",
+            "body": "Để trả lời bằng giọng nói, Dozu cần tải một mô hình chuyển giọng nói thành chữ. Mô hình chạy trên máy của bạn.",
+            "model": "Mô hình",
+            "downloadSize": "Dung lượng tải",
+            "memoryInUse": "Bộ nhớ khi đang dùng",
+            "suggestedMemory": "Bộ nhớ đề xuất",
+            "thisComputer": "Máy của bạn",
+            "memory": "Bộ nhớ",
+            "disk": "Ổ đĩa",
+            "processor": "Bộ xử lý",
+            "about": "Khoảng {size}",
+            "size": "{size}",
+            "free": "{size} trống",
+            "processors": "{count} bộ xử lý logic",
+            "enough": "Đủ",
+            "belowSuggested": "Thấp hơn mức đề xuất",
+            "noSpace": "Không đủ dung lượng trống. Cần {needed}. Hãy giải phóng ít nhất {more} rồi kiểm tra lại.",
+            "weak": "Máy này thấp hơn mức đề xuất. Chuyển giọng nói thành chữ có thể chậm. Bạn vẫn có thể tải và thử tốc độ.",
+            "privacy": "Âm thanh ở lại trên máy này. Chỉ phần chữ được gửi đi, khi bạn bấm Kiểm tra hoặc Gửi.",
+            "notNow": "Để sau",
+            "download": "Tải xuống",
+            "downloadAnyway": "Vẫn tải xuống",
+            "checkAgain": "Kiểm tra lại"
+        },
+        "downloading": {
+            "title": "Đang tải tính năng giọng nói",
+            "progress": "{done} trên {total}",
+            "note": "Dozu kiểm tra tệp trước khi dùng. Hủy sẽ xóa phần đã tải."
+        },
+        "downloadFailed": {
+            "title": "Tải xuống chưa xong",
+            "connection": "Mất kết nối sau {done}. Chưa cài đặt gì cả.",
+            "connectionHelp": "Hãy kiểm tra kết nối mạng rồi thử lại. Ô trả lời của bạn vẫn như cũ.",
+            "no_space": "Ổ đĩa đầy sau {done}. Chưa cài đặt gì cả.",
+            "no_spaceHelp": "Hãy giải phóng dung lượng rồi thử lại.",
+            "corrupt": "Tệp tải về không qua được bước kiểm tra. Chưa cài đặt gì cả.",
+            "corruptHelp": "Hãy thử lại.",
+            "failed": "Không lưu được tệp trên máy này. Chưa cài đặt gì cả.",
+            "failedHelp": "Hãy kiểm tra xem thư mục dữ liệu của Dozu có ghi được không, rồi thử lại."
+        },
+        "testing": {
+            "title": "Đang thử tốc độ",
+            "body": "Đang đo một đoạn 10 giây trên máy này..."
+        },
+        "ready": {
+            "title": "Sẵn sàng dùng",
+            "body": "Tính năng nhập bằng giọng nói đã sẵn sàng.",
+            "clip": "Đoạn thử",
+            "clipValue": "10 giây",
+            "took": "Chuyển thành chữ trong",
+            "seconds": "{count} giây",
+            "speed": "Tốc độ trên máy này",
+            "good": "Tốt",
+            "fair": "Tạm được",
+            "slow": "Chậm",
+            "note": "Phép thử dùng âm thanh do Dozu tạo ra, không phải giọng của bạn. Micrô của bạn không được dùng.",
+            "noTime": "Không đo được tốc độ. Bạn có thể thử trong Cài đặt.",
+            "done": "Xong",
+            "start": "Bắt đầu nói"
+        },
+        "settings": {
+            "heading": "Mô hình giọng nói trên máy này",
+            "installed": "Đã cài, chiếm {size} trên ổ đĩa.",
+            "speed": "10 giây lời nói mất khoảng {count} giây trên máy này.",
+            "notDownloaded": "Chưa tải. Khoảng {size}.",
+            "downloading": "Đang tải.",
+            "testSpeed": "Thử tốc độ",
+            "delete": "Xóa",
+            "download": "Tải xuống",
+            "privacy": "Âm thanh ở lại trên máy này. Dozu không giữ bản ghi âm sau khi đã chuyển thành chữ.",
+            "unreachable": "Không đọc được trạng thái giọng nói.",
+            "off": "Tính năng nhập bằng giọng nói chưa được bật."
+        },
+        "delete": {
+            "title": "Xóa mô hình giọng nói?",
+            "body": "Việc này giải phóng {size}. Câu trả lời và bảng của bạn không bị ảnh hưởng. Muốn nói lại, bạn phải tải lại.",
+            "keep": "Giữ lại",
+            "confirm": "Xóa mô hình"
+        }
+    }
+}

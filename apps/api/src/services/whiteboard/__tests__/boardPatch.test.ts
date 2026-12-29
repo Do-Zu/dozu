@@ -95,9 +95,9 @@ describe('what a PATCH of a board may hold', () => {
         expect(refused({ learnerItems: saved({ items: strokes }) })).toMatch(/points/);
     });
 
-    it('cuts nothing silently: a draft over 400 characters is refused, and it must be text', () => {
-        expect(() => parseBoardPatch({ draft: 'a'.repeat(400) }, partIds)).not.toThrow();
-        expect(refused({ draft: 'a'.repeat(401) })).toMatch(/draft/);
+    it('cuts nothing silently: a draft over 4000 characters is refused, and it must be text', () => {
+        expect(() => parseBoardPatch({ draft: 'a'.repeat(4000) }, partIds)).not.toThrow();
+        expect(refused({ draft: 'a'.repeat(4001) })).toMatch(/draft/);
         expect(refused({ draft: 5 })).toMatch(/draft/);
     });
 });

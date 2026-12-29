@@ -2,6 +2,7 @@
     "settings": {
         "title": "Cài đặt",
         "profile": "Hồ sơ",
-        "schedule": "Lịch học"
+        "schedule": "Lịch học",
+        "voiceInput": "Nhập bằng giọng nói"
     }
 }
