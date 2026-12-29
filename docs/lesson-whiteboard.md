@@ -337,7 +337,7 @@ The quote check proves the words are in the lesson. It cannot prove that they su
 
 ### Checking an answer
 
-One typed answer is one request. The reply is shown only if it is at most two sentences and 35 words (marks not counted), says nothing when the learner wrote nothing but `not_yet`, and for `partly` and `not_yet` does not use the words of the box unless the learner wrote them. A reply that fails is sent back once with the problems listed, like a board. If the second reply fails too, the learner sees the verdict with a plain pointer written by the app, and the typed answer is kept. Whether a reply gives the answer away in other words cannot be checked automatically; readers judge it.
+One typed answer is one request. The reply is shown only if it is at most two sentences and 35 words (marks not counted), says nothing when the learner wrote nothing but `not_yet`, and for `partly` and `not_yet` does not use the words of the box unless the learner wrote them. A reply that fails is sent back once with the problems listed, like a board. If the second reply fails too, the learner sees the verdict with a plain pointer written by the app, and the typed answer is kept. An answer with no letter or digit is `not_yet`, whatever the AI says. Whether a reply gives the answer away in other words cannot be checked automatically; readers judge it.
 
 ### Answers and lit parts
 

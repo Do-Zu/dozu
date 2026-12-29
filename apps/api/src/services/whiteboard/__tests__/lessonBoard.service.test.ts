@@ -300,6 +300,15 @@ describe('checking a typed answer', () => {
         expect((memory.row!.progress as { answers: unknown[] }).answers).toEqual([{ text: 'it splits the code', verdict: 'not_yet', reply: null }]);
     });
 
+    it('never takes an answer with no letter or digit as right or partly, even when the model says so twice', async () => {
+        for (const verdict of ['right', 'partly']) {
+            const { service } = await made([{ verdict, reply: 'Yes, that is it [12:24].' }]);
+
+            await expect(ask(service, ' ?! ')).resolves.toEqual({ verdict: 'not_yet', reply: null, tries: 1, answer: null });
+            expect((await service.overview(key)).board).toMatchObject({ answer: null, answers: [{ text: '?!', verdict: 'not_yet', reply: null }] });
+        }
+    });
+
     it('is a failure, not a verdict, when the provider fails or the reply cannot be read: nothing is saved', async () => {
         const failed = await made([new Error('boom')]);
         await expect(ask(failed.service, 'x')).rejects.toThrow('boom');

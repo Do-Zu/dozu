@@ -24,7 +24,7 @@ import { boardCheck, verifyBoard, type BoardLanguage } from './boardChecks';
 import { readMessages, readObjections, type StoredMessage, type StoredObjection } from './boardMessages';
 import { parseBoardPatch, type SavedLearnerItems } from './boardPatch';
 import { kindPromptOf, parseBoardKind, parsePassage, readPassage, type BoardKind, type BoardPassage } from './boardPassage';
-import { checkAnswerCheck, LEARNER_ANSWER_MAX, prepareLearnerAnswer } from './replyChecks';
+import { checkAnswerCheck, LEARNER_ANSWER_MAX, prepareLearnerAnswer, saysSomething } from './replyChecks';
 import {
     ANSWER_CHECK_SYSTEM_PROMPT,
     answerCheckPrompt,
@@ -456,6 +456,8 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                 reply = null;
             }
             if (abortSignal?.aborted) throw new BadRequest('The request was cancelled');
+            // a model that misbehaves twice still gives a verdict: it cannot fill the box for an answer of marks alone
+            if (!saysSomething(learnerText)) verdict = 'not_yet';
 
             // an answer is kept with its verdict at once, added to the progress as it is now: the learner may have shown
             // the answer or saved a draft while the provider was working, and neither is undone

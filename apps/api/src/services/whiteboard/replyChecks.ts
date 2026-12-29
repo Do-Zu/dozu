@@ -82,6 +82,9 @@ export function newIdeaWords(reply: string, idea: string[], known: string[]): st
 /** A reply that is not right brings this many words of the idea before it counts as handing it over. */
 export const MISSING_IDEA_WORDS = 2;
 
+/** An answer of marks alone (`?`, `...`) says nothing: it is never right or partly, whatever the model says. */
+export const saysSomething = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);
+
 export function checkAnswerCheck(
     check: WhiteboardAnswerCheck,
     context: {
@@ -96,9 +99,8 @@ export function checkAnswerCheck(
     }
 ): string[] {
     const problems = replyProblems(check.reply);
-    const hasText = /[\p{L}\p{N}]/u.test(context.learnerText);
 
-    if (!hasText && check.verdict !== 'not_yet') {
+    if (!saysSomething(context.learnerText) && check.verdict !== 'not_yet') {
         problems.push('The learner wrote nothing, so the verdict is not_yet. Point at a part or a line of the lesson.');
     }
 
