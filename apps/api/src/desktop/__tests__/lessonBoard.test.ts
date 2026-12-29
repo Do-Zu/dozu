@@ -33,6 +33,9 @@ let replies: string[];
 let failWith: number | undefined;
 let hang: boolean;
 let runnerClosed: number;
+/** What the runner streams for a question: one chunk each. With `streamHold` it then waits for the connection to close. */
+let streamChunks: string[];
+let streamHold: boolean;
 
 const textOf = (content: unknown): string =>
     typeof content === 'string' ? content : (content as Array<{ text?: string }>).map(part => part.text ?? '').join('');
@@ -55,6 +58,21 @@ beforeAll(async () => {
                 if (!res.writableFinished) runnerClosed++;
             });
             if (hang) return;
+            if (JSON.parse(raw).stream === true) {
+                if (failWith) {
+                    res.writeHead(failWith, { 'content-type': 'application/json' });
+                    res.end(JSON.stringify({ error: { message: `fake ${failWith}` } }));
+                    return;
+                }
+                const piece = (content: string, finish: string | null = null) =>
+                    `data: ${JSON.stringify({ id: 'c', object: 'chat.completion.chunk', created: 1, model: 'fake-model', choices: [{ index: 0, delta: content ? { role: 'assistant', content } : {}, finish_reason: finish }] })}\n\n`;
+                res.writeHead(200, { 'content-type': 'text/event-stream' });
+                streamChunks.forEach(part => res.write(piece(part)));
+                if (streamHold) return;
+                res.write(piece('', 'stop'));
+                res.end('data: [DONE]\n\n');
+                return;
+            }
             if (failWith) {
                 res.writeHead(failWith, { 'content-type': 'application/json' });
                 res.end(JSON.stringify({ error: { message: `fake ${failWith}` } }));
@@ -93,6 +111,8 @@ beforeEach(() => {
     failWith = undefined;
     hang = false;
     runnerClosed = 0;
+    streamChunks = ['The Driver first needs resources [#dri', 'ver] [12:2', '4]. [general] Clusters are groups of machines.'];
+    streamHold = false;
     connect();
 });
 
@@ -367,6 +387,92 @@ describe('the board of a lesson', () => {
         expect((await overview(topicId)).board).toBeNull();
         const left = await db.execute(sql`select count(*)::int as n from lesson_boards where topic_id = ${topicId}`);
         expect((left.rows[0] as { n: number }).n).toBe(0);
+    });
+});
+
+/** The packets of a streamed answer, as the browser reads them. */
+async function questionPackets(topicId: number, body: Record<string, unknown>, signal?: AbortSignal) {
+    const response = await send(topicId, 'POST', '/questions/stream', body, signal);
+    const raw = await response.text();
+    return { status: response.status, raw, packets: raw.split('\n\n').filter(Boolean).map(line => JSON.parse(line.replace(/^data: /, ''))) };
+}
+
+describe('questions and objections over HTTP', () => {
+    it('streams an answer with whole marks and lit parts, saves it with the board, and never sends the hidden answer', async () => {
+        const topicId = await createLesson();
+        await make(topicId);
+
+        const { status, raw, packets } = await questionPackets(topicId, { id: 'q1', question: 'Why does the driver ask?', facts: { circled: ['driver'] } });
+
+        expect(status).toBe(200);
+        expect(packets[0]).toEqual({ status: 'connected' });
+        const text = packets.map(packet => (typeof packet.data === 'string' ? packet.data : '')).join('');
+        expect(text).toBe('The Driver first needs resources [12:24]. [general] Clusters are groups of machines.');
+        expect(packets.filter(packet => packet.event === 'light')).toEqual([{ status: 'connected', event: 'light', partId: 'driver' }]);
+        expect(packets.at(-1)).toMatchObject({ status: 'completed', message: { id: 'q1:a', lit: ['driver'] } });
+        for (const secret of ['Launches executors', 'starts executors']) expect(raw).not.toContain(secret);
+        expect(prompts.at(-1)).toContain('Circled: driver');
+        const kept = (await overview(topicId)).board.messages;
+        expect(kept.map((message: { id: string }) => message.id)).toEqual(['q1', 'q1:a']);
+    });
+
+    it('stops the provider and keeps what had arrived when the learner stops the answer', async () => {
+        const topicId = await createLesson();
+        await make(topicId);
+        streamHold = true;
+        streamChunks = ['The Driver first needs resources. '];
+        const stop = new AbortController();
+
+        const pending = questionPackets(topicId, { id: 'q2', question: 'Why?' }, stop.signal).catch(error => error);
+        await waitFor(() => prompts.length === 2);
+        await new Promise(r => setTimeout(r, 300));
+        stop.abort();
+        await pending;
+        await waitFor(() => runnerClosed >= 1);
+        let kept: Array<{ id: string; stopped?: boolean; text: string }> = [];
+        for (let i = 0; i < 50 && kept.length < 2; i++) {
+            await new Promise(r => setTimeout(r, 40));
+            kept = (await overview(topicId)).board.messages;
+        }
+
+        expect(runnerClosed).toBeGreaterThanOrEqual(1);
+        expect(kept[1]).toMatchObject({ id: 'q2:a', stopped: true, text: 'The Driver first needs resources. ' });
+    });
+
+    it('saves nothing for an answer that failed', async () => {
+        const topicId = await createLesson();
+        await make(topicId);
+        failWith = 429;
+
+        const { status } = await questionPackets(topicId, { id: 'q3', question: 'Why?' });
+
+        expect([200, 429]).toContain(status);
+        expect((await overview(topicId)).board.messages).toEqual([]);
+    });
+
+    it('refuses a question about a part the board does not have, and one for a lesson with no board', async () => {
+        const topicId = await createLesson();
+        expect((await send(topicId, 'POST', '/questions/stream', { id: 'q4', question: 'x' })).status).toBe(404);
+        await make(topicId);
+        expect((await send(topicId, 'POST', '/questions/stream', { id: 'q4', question: 'x', partId: 'ghost' })).status).toBe(400);
+    });
+
+    it('judges an objection, keeps it with the board, and holds its correction back until the answer is shown', async () => {
+        const topicId = await createLesson();
+        await make(topicId);
+        replies = [JSON.stringify({ verdict: 'too_simple', reply: 'The board leaves out that they report back.', quote: '', at: '', correction: 'The manager launches executors, and they report back.' })];
+
+        const response = await send(topicId, 'POST', '/objections', { id: 'o1', objection: 'It leaves out the reporting' });
+        const text = await response.text();
+
+        expect(response.status).toBe(200);
+        expect(JSON.parse(text).data).toMatchObject({ verdict: 'too_simple', correction: '' });
+        expect(text).not.toContain('launches executors');
+        expect((await overview(topicId)).board).toMatchObject({ doubted: true });
+        const revealed = await (await send(topicId, 'POST', '/reveal')).json();
+        expect(revealed.data.objections[0].correction).toContain('launches executors');
+        expect((await send(topicId, 'PATCH', '', { stillDisagrees: true, askDraft: 'later' })).status).toBe(200);
+        expect((await overview(topicId)).board).toMatchObject({ stillDisagrees: true, askDraft: 'later' });
     });
 });
 
