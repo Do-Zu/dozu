@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-import { answerText, createAnswerParser, litPartIds, parseAnswer, type AnswerParserOptions, type AnswerPart } from '../answerMarks';
+import { answerText, createAnswerParser, litPartIds, offersAnswer, parseAnswer, writeAnswerPart, type AnswerParserOptions, type AnswerPart } from '../answerMarks';
 
 const video: AnswerParserOptions = { kind: 'video', partIds: ['driver', 'slot', 'exec'] };
 const pdf: AnswerParserOptions = { kind: 'pdf', partIds: ['driver', 'slot', 'exec'] };
@@ -155,3 +155,63 @@ describe('marks in a board answer', () => {
         expect(text).toBe(' Executors are processes that run tasks .');
     });
 });
+
+describe('the show-answer mark', () => {
+    it('is read, never shown as text, and closes the gap', () => {
+        const parts = parseAnswer('You can press the button. [show-answer] It is on the board.', video);
+
+        expect(offersAnswer(parts)).toBe(true);
+        expect(answerText(parts)).toBe('You can press the button. It is on the board.');
+        expect(offersAnswer(parseAnswer('No mark here.', video))).toBe(false);
+    });
+
+    it('is the same in any case, and a lookalike stays text', () => {
+        expect(offersAnswer(parseAnswer('[Show-Answer]', video))).toBe(true);
+        expect(parseAnswer('[show answer]', video)).toEqual([{ type: 'text', text: '[show answer]' }]);
+    });
+});
+
+describe('every way a real stream can cut a reply', () => {
+    const replies: Array<[string, AnswerParserOptions, string]> = [
+        ['video', video, 'The Driver [#driver] first asks [12:24] for resources, [12:24, 13:02]. [general] A cluster is a group of machines [#ghost]. [show-answer] Done [#slot].'],
+        ['pdf', pdf, 'Chữ [p. 4] and [trang 7] show [#exec]; [general] this is not in the lesson [p. 4-5]. [show-answer]'],
+    ];
+
+    it.each(replies)('gives the same parts for a %s reply cut at any one place, and one character at a time', (_name, options, reply) => {
+        const expected = parseAnswer(reply, options);
+        for (let cut = 0; cut <= reply.length; cut++) {
+            expect(streamed([reply.slice(0, cut), reply.slice(cut)], options)).toEqual(expected);
+        }
+        expect(streamed([...reply], options)).toEqual(expected);
+    });
+
+    it.each(replies)('gives the same parts for a %s reply cut at any two places', (_name, options, reply) => {
+        const expected = parseAnswer(reply, options);
+        for (let a = 0; a <= reply.length; a += 3) {
+            for (let b = a; b <= reply.length; b += 2) {
+                expect(streamed([reply.slice(0, a), reply.slice(a, b), reply.slice(b)], options)).toEqual(expected);
+            }
+        }
+    });
+
+    it('never lets a board mark through in the text that is passed on, wherever the cut is', () => {
+        const reply = replies[0][2];
+        for (let cut = 0; cut <= reply.length; cut++) {
+            const parser = createAnswerParser(video);
+            const passed = [...parser.push(reply.slice(0, cut)), ...parser.push(reply.slice(cut)), ...parser.end()].map(writeAnswerPart).join('');
+            expect(passed).not.toMatch(/\[#|show-answer/);
+            expect(passed).toContain('[12:24]');
+            expect(passed).toContain('[general]');
+        }
+    });
+
+    it('writes a page back as [p. n] and a place as it was read', () => {
+        expect(parseAnswer('x [trang 7] y [12:24-12:38]', { ...pdf }).map(writeAnswerPart).join('')).toBe('x [p. 7] y [12:24-12:38]');
+        expect(parseAnswer('[12:24-12:38]', video).map(writeAnswerPart).join('')).toBe('[12:24-12:38]');
+    });
+
+    it('drops a half-written show-answer when the answer is stopped', () => {
+        for (const half of ['[show', '[show-ans', '[s']) expect(streamed(['Press it ', half], video)).toEqual([{ type: 'text', text: 'Press it ' }]);
+    });
+});
+
