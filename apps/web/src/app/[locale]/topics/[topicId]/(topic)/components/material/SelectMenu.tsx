@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef, RefObject, memo, useMemo, CSSProperties } from 'react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
-import useSelectMenu from '../../hooks/useSelectMenu';
+import useSelectMenu, { selectMenuRowClass } from '../../hooks/useSelectMenu';
 import { useStuck } from '../../hooks/useStuck';
 import type { PagePiece } from '../../utils/boardPassage.utils';
 import { pagePiecesOfRange } from '../../utils/pdfSelection.utils';
@@ -25,7 +25,6 @@ interface Position {
 
 type State = 'idle' | 'selecting' | 'selected';
 type SelectionDirection = 'forward' | 'backward';
-const selectMenuWidth = 200;
 const selectMenuHeight = 30;
 
 const SelectMenu = ({ refNode }: Props) => {
@@ -41,6 +40,7 @@ const SelectMenu = ({ refNode }: Props) => {
     // the pages a selection in a PDF touches, with its words on each
     const [pieces, setPieces] = useState<PagePiece[]>([]);
     const tBoard = useTranslations('lessonBoard');
+    const tMenu = useTranslations('generate.selectMenu');
     const stuck = useStuck();
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -122,8 +122,6 @@ const SelectMenu = ({ refNode }: Props) => {
     const styleForYoutubeSegment: CSSProperties = useMemo(
         () => ({
             transform: `translate3d(${position?.left}px, ${position?.top}px, 0)`,
-            minWidth: `${selectMenuWidth}px`,
-            minHeight: `${selectMenuHeight}px`,
             position: 'absolute',
             top: 0,
             left: 0,
@@ -139,32 +137,36 @@ const SelectMenu = ({ refNode }: Props) => {
     return (
         <div
             ref={menuRef}
-            className={cn(
-                'flex flex-row gap-2 rounded-lg border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-sm',
-                // a fourth action makes the bar too wide for a narrow window: it takes a second row instead
-                stuck && 'max-w-[26rem] flex-wrap',
-            )}
+            role="toolbar"
+            aria-orientation="vertical"
+            aria-label={tMenu('label')}
+            // a press on the menu must not clear the selection; presses in its dialog reach here too and are left alone
+            onMouseDown={(event) => {
+                if (event.currentTarget.contains(event.target as Node)) event.preventDefault();
+            }}
+            className="flex w-[232px] flex-col gap-0.5 rounded-xl border border-border-strong bg-popover p-1 text-popover-foreground shadow-[0_10px_30px_rgba(15,23,42,.16)] dark:shadow-[0_10px_30px_rgba(0,0,0,.6)]"
             style={styleForYoutubeSegment}
         >
             {generateFlashcards}
             {generateQuiz}
             {addToNote}
             {stuck && (
-                <Button
-                    variant="ghost"
-                    className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent"
-                    // the press must not clear the selection before it is read
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                        stuck.onSelection(selectingText, lines.from, lines.to, pieces);
-                        document.getSelection()?.removeAllRanges();
-                        setSelectingText('');
-                        setState('idle');
-                    }}
-                >
-                    <LifeBuoy className="size-4" />
-                    {tBoard('stuckOnThis')}
-                </Button>
+                <>
+                    <div aria-hidden className="my-0.5 h-px shrink-0 bg-border" />
+                    <Button
+                        variant="ghost"
+                        className={cn(selectMenuRowClass, 'text-info-soft-foreground hover:text-info-soft-foreground')}
+                        onClick={() => {
+                            stuck.onSelection(selectingText, lines.from, lines.to, pieces);
+                            document.getSelection()?.removeAllRanges();
+                            setSelectingText('');
+                            setState('idle');
+                        }}
+                    >
+                        <LifeBuoy className="size-4" />
+                        {tBoard('stuckOnThis')}
+                    </Button>
+                </>
             )}
         </div>
     );

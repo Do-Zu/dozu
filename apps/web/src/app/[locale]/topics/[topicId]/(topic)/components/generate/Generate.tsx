@@ -4,6 +4,7 @@ import { GenerateProvider, useGenerateContext } from '../../context/GenerateCont
 import { Loader2, Square } from 'lucide-react';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { CustomizeProperties } from '@/app/[locale]/topics/[topicId]/(topic)/components/generate/CustomizeProperties';
 import { isNilOrEmpty } from '@/utils';
@@ -22,6 +23,8 @@ interface IProps<TRes> {
     customGenerateTrigger?: (startGenerate: IStartGenerateFn) => ReactNode;
     /** Leaves out the "customize" control that flashcard and quiz generators otherwise have. */
     withoutCustomize?: boolean;
+    /** Puts the "customize" control after the trigger, as the end of the trigger's own row in a vertical menu. */
+    customizeAsRowEnd?: boolean;
     /** Required type describing what to generate (domain-specific). */
     type: IGenerateType;
     /** Optional custom UI when "generating" (after request sent). Overrides the default spinner. */
@@ -54,6 +57,7 @@ function GenerateContent<TRes>({
     trigger,
     customGenerateTrigger,
     withoutCustomize,
+    customizeAsRowEnd,
     generateNode,
     previewComponent,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -152,7 +156,7 @@ function GenerateContent<TRes>({
                     <p className="text-sm text-muted-foreground">{t('stoppedKept')}</p>
                 )}
                 {keptItems && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                         <span className="text-sm text-muted-foreground">{t('keptItems', { count: items.length })}</span>
                         <Button className="rounded-2xl" onClick={applyKeptItems}>
                             {t('useItems')}
@@ -184,7 +188,11 @@ function GenerateContent<TRes>({
         if (type === 'flashcard' || type === 'quiz' || type === MultiNodeGenerateEnum.MULTI_NODE_FLASHCARD)
             return (
                 <CustomizeProperties
-                    className="mx-3"
+                    className={
+                        customizeAsRowEnd
+                            ? 'size-10 shrink-0 rounded-lg border-0 bg-transparent p-0 text-muted-foreground focus-visible:bg-accent data-[state=open]:bg-accent'
+                            : 'mx-3'
+                    }
                     method={type}
                     generateTrigger={customGenerateTrigger ?? trigger}
                     onGenerate={(content, options) => handleStartGenerate(content, options)}
@@ -194,10 +202,13 @@ function GenerateContent<TRes>({
         return <></>;
     };
 
+    const main = trigger ? trigger(handleStartGenerate) : <div className="py-4">{defaultTrigger}</div>;
+
     return (
-        <div className="flex items-center justify-center">
-            {renderCustomize()}
-            {trigger ? trigger(handleStartGenerate) : <div className="py-4">{defaultTrigger}</div>}
+        <div className={cn('flex items-center justify-center', customizeAsRowEnd && 'w-full gap-0.5')}>
+            {!customizeAsRowEnd && renderCustomize()}
+            {main}
+            {customizeAsRowEnd && renderCustomize()}
         </div>
     );
 }

@@ -3,12 +3,18 @@ import { useTopicWorkspace } from '../context/TopicWorkspaceContext';
 import { IResponseFlashCardGenerate } from './useFlashCardWorkSpace';
 import { useUpdateNoteAsync } from './useNote';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { METHOD_LEARNING } from '@/utils/constants/method';
 import { FlashcardTabEnum } from '../components/flashcard/FlashcardContent';
 import LoadingNode from '../components/common/LoadingNode';
+import { useTranslations } from 'next-intl';
 import { Layers, ListChecks, NotebookText } from 'lucide-react';
 import Generate from '../components/generate/Generate';
 import DefaultGenerateButton from '../components/generate/DefaultGenerateButton';
+
+/** One row of the selection menu: every action in it looks the same. */
+export const selectMenuRowClass =
+    'h-10 w-full shrink-0 justify-start gap-2.5 rounded-lg px-2.5 text-sm font-medium focus-visible:bg-accent';
 
 interface GenerateFlashcardsProps {
     content: string;
@@ -16,22 +22,24 @@ interface GenerateFlashcardsProps {
 }
 
 function GenerateFlashcards({ content, onGenerateFlashcardsSuccess }: GenerateFlashcardsProps) {
+    const t = useTranslations('generate.selectMenu');
     return (
         <Generate
             trigger={(startGenerate) => (
                 <Button
                     onClick={() => startGenerate(content)}
                     variant="ghost"
-                    className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent"
+                    className={cn(selectMenuRowClass, 'min-w-0 flex-1')}
                 >
                     <Layers className="size-4" />
-                    Flashcards
+                    {t('flashcards')}
                 </Button>
             )}
             customGenerateTrigger={(startGenerate) => <DefaultGenerateButton onClick={() => startGenerate(content)} />}
             type={METHOD_LEARNING.FLASHCARD}
-            registerNode={<LoadingNode title="Generating" />}
-            generateNode={<LoadingNode title="Generating" />}
+            registerNode={<LoadingNode title={t('generating')} />}
+            generateNode={<LoadingNode title={t('generating')} />}
+            customizeAsRowEnd
             onSuccess={onGenerateFlashcardsSuccess}
         />
     );
@@ -47,6 +55,7 @@ export default function useSelectMenu() {
         note,
         getContentReference,
     } = useTopicWorkspace();
+    const t = useTranslations('generate.selectMenu');
 
     const getCleanedContent = useCallback(() => {
         return selectingContentText.replace(/\s+/g, ' ');
@@ -101,32 +110,32 @@ export default function useSelectMenu() {
 
     const GenerateQuizComponent = useMemo(
         () => (
-            <Button variant="ghost" className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent">
+            <Button variant="ghost" className={selectMenuRowClass}>
                 <ListChecks className="size-4" />
-                Quiz
+                {t('quiz')}
             </Button>
         ),
-        [],
+        [t],
     );
 
     const AddToNoteComponent = useMemo(
         () => (
             <Button
                 variant="ghost"
-                className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-accent"
+                className={selectMenuRowClass}
                 onClick={onAddToNoteClick}
             >
                 {updateNoteLoading ? (
-                    <LoadingNode title="Saving" />
+                    <LoadingNode title={t('saving')} />
                 ) : (
                     <>
                         <NotebookText className="size-4" />
-                        Add to note
+                        {t('addToNote')}
                     </>
                 )}
             </Button>
         ),
-        [onAddToNoteClick, updateNoteLoading],
+        [onAddToNoteClick, updateNoteLoading, t],
     );
 
     return {

@@ -54,6 +54,14 @@
                 "wait": "This may take a few moments"
             }
         },
+        "selectMenu": {
+            "label": "Selected text actions",
+            "flashcards": "Flashcards",
+            "quiz": "Quiz",
+            "addToNote": "Add to note",
+            "generating": "Generating",
+            "saving": "Saving"
+        },
         "customize": {
             "title": "Customize",
             "types": {
@@ -83,7 +91,8 @@
                 "generate": "Generate"
             },
             "toasts": {
-                "invalidAmount": "Invalid Amount"
+                "invalidAmount": "Invalid Amount",
+                "selectType": "Select at least one type to generate content."
             }
         }
     }
