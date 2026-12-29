@@ -1,14 +1,13 @@
 'use client';
 
 import { BarChart3, Calendar, Folder, Home, MessageCircle, Settings, ShieldCheck, X, LucideIcon } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import TreeView from '@/app/[locale]/home/components/package/TreeView';
-import logo from '@/app/icon.png';
+import { DozuLogo } from '@/components/brand/DozuLogo';
 import {
     Sidebar,
     SidebarContent,
@@ -99,7 +98,7 @@ export function AppSidebar() {
                         aria-label="Dozu"
                         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:flex-none"
                     >
-                        <Image src={logo} alt="" width={32} height={32} className="size-8 shrink-0 object-contain" />
+                        <DozuLogo className="size-8 shrink-0" />
                         <span className="truncate text-lg font-bold group-data-[collapsible=icon]:hidden">Dozu</span>
                     </Link>
                     {isMobile ? (
