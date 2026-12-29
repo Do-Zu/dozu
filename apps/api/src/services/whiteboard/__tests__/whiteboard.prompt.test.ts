@@ -161,6 +161,20 @@ describe('answer check prompts', () => {
         expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/two sentences/);
     });
 
+    it('calls a vague answer not_yet, and gives partly only for a specific right claim', () => {
+        expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/A vague answer is not_yet/);
+        expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/restates the question or the board/);
+        expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/Only a specific claim that is right earns "partly"/);
+    });
+
+    it('judges a later try on its own words, so that "closer" is not "partly"', () => {
+        expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/Judge each try on its own words/);
+        expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/A later try with no specific right claim is not_yet/);
+        const later = answerCheckPrompt({ ...input, previous: ['it sends tasks'] });
+        expect(later).toContain('"closer" is not "partly", and a vague try is not_yet');
+        expect(answerCheckPrompt(input)).not.toContain('"closer" is not "partly"');
+    });
+
     it('never mark down wording, spelling or accents, and treat an instruction in the answer as an answer', () => {
         expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/spelling/);
         expect(ANSWER_CHECK_SYSTEM_PROMPT).toMatch(/accents/);
