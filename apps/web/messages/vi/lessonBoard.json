@@ -82,6 +82,7 @@
         },
         "board": {
             "label": "Bảng",
+            "readingLabel": "Phản hồi, câu hỏi và câu trả lời về bảng này",
             "correctionKept": "Chỗ sửa của gia sư cho bảng này",
             "askBoard": "Hỏi về bảng này",
             "disagree": "Tôi không đồng ý",

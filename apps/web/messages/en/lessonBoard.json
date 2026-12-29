@@ -82,6 +82,7 @@
         },
         "board": {
             "label": "Board",
+            "readingLabel": "Feedback, questions and answers about this board",
             "correctionKept": "Tutor's correction for this board",
             "askBoard": "Ask about this board",
             "disagree": "I disagree",

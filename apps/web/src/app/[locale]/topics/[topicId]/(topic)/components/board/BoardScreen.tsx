@@ -11,11 +11,13 @@ import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { useBackToLesson } from '../../hooks/useBackToLesson';
 import { askKeyAction } from '../../utils/askKeys.utils';
 import { latestLit, stripPartMarks } from '../../utils/boardReply.utils';
+import { feedbackKey } from '../../utils/followEnd.utils';
 import ChatMarkdown from '../chat/ChatMarkdown';
 import AnswerArea from './AnswerArea';
 import AskArea from './AskArea';
 import BoardConversation from './BoardConversation';
 import ErrorNotice from './ErrorNotice';
+import FollowArea from './FollowArea';
 import ObjectionScreen from './ObjectionScreen';
 
 /** F17: after this many tries that are not right the button comes beside the reply. */
@@ -36,7 +38,12 @@ export default function BoardScreen() {
     useEffect(() => {
         if (!asking) return;
         const onKey = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape' || askKeyAction({ key: event.key, isComposing: event.isComposing, keyCode: event.keyCode }, true) !== 'stop') return;
+            if (
+                event.key !== 'Escape' ||
+                askKeyAction({ key: event.key, isComposing: event.isComposing, keyCode: event.keyCode }, true) !==
+                    'stop'
+            )
+                return;
             event.preventDefault();
             event.stopPropagation();
             store.stopAnswer();
@@ -86,11 +93,23 @@ export default function BoardScreen() {
         />
     );
 
-    return (
-        <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-semibold leading-snug">{board.view.question}</h2>
+    const corrections = board.objections.filter((o) => o.verdict !== 'supported' && o.correction);
+    const nothingToRead =
+        !state.checkError &&
+        !last &&
+        !answer &&
+        board.messages.length === 0 &&
+        !state.asking &&
+        !state.askError &&
+        corrections.length === 0;
 
-            <div className="h-[clamp(340px,56vh,600px)] shrink-0 overflow-hidden rounded-2xl border">
+    // The board and the box stay in view and take the height of the panel: what is read between them scrolls in its own area.
+    // On a panel too short for that, the whole panel scrolls instead.
+    return (
+        <div className="flex h-full min-h-[34rem] flex-col gap-4">
+            <h2 className="shrink-0 text-xl font-semibold leading-snug">{board.view.question}</h2>
+
+            <div className="max-h-[600px] min-h-[13rem] flex-[3_1_0] overflow-hidden rounded-2xl border">
                 <Whiteboard
                     board={view}
                     store={boardStore}
@@ -101,128 +120,152 @@ export default function BoardScreen() {
                 />
             </div>
 
-            {/* what the check said: one panel at a time, in the order the learner needs it */}
-            <div aria-live="polite" className="flex flex-col gap-3">
-                {state.checkError && (
-                    <ErrorNotice
-                        error={{
-                            ...state.checkError,
-                            message:
-                                state.checkError.code === 'no_provider' ? state.checkError.message : t('checkFailed'),
-                        }}
-                    >
-                        {!answer && <div className="pt-2">{showAnswerButton}</div>}
-                    </ErrorNotice>
-                )}
+            <FollowArea
+                label={t('readingLabel')}
+                feedback={feedbackKey({
+                    tries: board.answers.length,
+                    answerTitle: answer?.title ?? null,
+                    failed: state.checkError !== null,
+                })}
+                askingId={state.asking?.id ?? null}
+                empty={nothingToRead}
+            >
+                {/* what the check said: one panel at a time, in the order the learner needs it */}
+                <div aria-live="polite" className="flex flex-col gap-3">
+                    {state.checkError && (
+                        <ErrorNotice
+                            error={{
+                                ...state.checkError,
+                                message:
+                                    state.checkError.code === 'no_provider'
+                                        ? state.checkError.message
+                                        : t('checkFailed'),
+                            }}
+                        >
+                            {!answer && <div className="pt-2">{showAnswerButton}</div>}
+                        </ErrorNotice>
+                    )}
 
-                {last && !answer && !state.checkError && (
-                    <div
-                        className={cn(
-                            'flex flex-wrap items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm',
-                            last.verdict === 'right'
-                                ? 'bg-success-soft text-success-soft-foreground'
-                                : 'bg-warning-soft text-warning-soft-foreground',
-                        )}
-                    >
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <p>
-                                <strong>{t(`verdict.${last.verdict}`)}</strong>
-                            </p>
-                            {last.reply ? markdown(last.reply) : <p>{t('plainReply')}</p>}
+                    {last && !answer && !state.checkError && (
+                        <div
+                            className={cn(
+                                'flex flex-wrap items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm',
+                                last.verdict === 'right'
+                                    ? 'bg-success-soft text-success-soft-foreground'
+                                    : 'bg-warning-soft text-warning-soft-foreground',
+                            )}
+                        >
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <p>
+                                    <strong>{t(`verdict.${last.verdict}`)}</strong>
+                                </p>
+                                {last.reply ? markdown(last.reply) : <p>{t('plainReply')}</p>}
+                            </div>
+                            {offerAnswer && showAnswerButton}
                         </div>
-                        {offerAnswer && showAnswerButton}
-                    </div>
-                )}
+                    )}
 
-                {last && answer && last.verdict === 'right' && (
-                    <div className="space-y-1 rounded-xl bg-success-soft px-4 py-3 text-sm text-success-soft-foreground">
-                        <p>
-                            <strong>{t('verdict.right')}</strong>
+                    {last && answer && last.verdict === 'right' && (
+                        <div className="space-y-1 rounded-xl bg-success-soft px-4 py-3 text-sm text-success-soft-foreground">
+                            <p>
+                                <strong>{t('verdict.right')}</strong>
+                            </p>
+                            {last.reply && markdown(last.reply)}
+                        </div>
+                    )}
+
+                    {answer && (
+                        <div className="space-y-2 rounded-xl bg-info-soft px-4 py-3 text-sm text-info-soft-foreground">
+                            <p>
+                                <strong>{t('shownTitle')}</strong> {answer.idea.join(' ')}
+                            </p>
+                            <div>{markdown(t('shownFrom', { at: `[${answer.at}]` }))}</div>
+                            {answer.quote && (
+                                <blockquote className="border-l-2 border-info-border pl-3 italic">
+                                    {answer.quote}
+                                </blockquote>
+                            )}
+                        </div>
+                    )}
+
+                    {(board.answers.length > 1 ||
+                        (board.answers.length > 0 && answer && last?.verdict !== 'right')) && (
+                        <p className="text-sm-compact text-muted-foreground">
+                            {t('firstTry', { text: board.answers[0].text })}
                         </p>
-                        {last.reply && markdown(last.reply)}
-                    </div>
-                )}
+                    )}
+                </div>
 
-                {answer && (
-                    <div className="space-y-2 rounded-xl bg-info-soft px-4 py-3 text-sm text-info-soft-foreground">
-                        <p>
-                            <strong>{t('shownTitle')}</strong> {answer.idea.join(' ')}
-                        </p>
-                        <div>{markdown(t('shownFrom', { at: `[${answer.at}]` }))}</div>
-                        {answer.quote && (
-                            <blockquote className="border-l-2 border-info-border pl-3 italic">
-                                {answer.quote}
-                            </blockquote>
-                        )}
-                    </div>
-                )}
+                <BoardConversation />
 
-                {(board.answers.length > 1 || (board.answers.length > 0 && answer && last?.verdict !== 'right')) && (
-                    <p className="text-sm-compact text-muted-foreground">
-                        {t('firstTry', { text: board.answers[0].text })}
-                    </p>
-                )}
-            </div>
-
-            <BoardConversation />
-
-            {state.mode === 'question' ? <AskArea /> : <AnswerArea />}
-
-            {board.objections.some((o) => o.verdict !== 'supported' && o.correction) && (
-                <div className="space-y-1 rounded-xl bg-muted px-4 py-3 text-sm">
-                    <p className="font-medium">{t('correctionKept')}</p>
-                    <ul className="list-disc space-y-1 pl-5">
-                        {board.objections
-                            .filter((o) => o.verdict !== 'supported' && o.correction)
-                            .map((o) => (
+                {corrections.length > 0 && (
+                    <div className="space-y-1 rounded-xl bg-muted px-4 py-3 text-sm">
+                        <p className="font-medium">{t('correctionKept')}</p>
+                        <ul className="list-disc space-y-1 pl-5">
+                            {corrections.map((o) => (
                                 <li key={o.id}>{o.correction}</li>
                             ))}
-                    </ul>
-                </div>
-            )}
+                        </ul>
+                    </div>
+                )}
+            </FollowArea>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
-                <div className="flex flex-wrap items-center gap-1">
-                    {state.mode !== 'question' && (
-                        <Button type="button" variant="ghost" className="h-11 gap-2 px-4 text-muted-foreground" onClick={() => store.openAsk()}>
-                            <MessageCircle aria-hidden />
-                            {t('askBoard')}
+            <div className="flex shrink-0 flex-col gap-3">
+                {state.mode === 'question' ? <AskArea /> : <AnswerArea />}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+                    <div className="flex flex-wrap items-center gap-1">
+                        {state.mode !== 'question' && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-11 gap-2 px-4 text-muted-foreground"
+                                onClick={() => store.openAsk()}
+                            >
+                                <MessageCircle aria-hidden />
+                                {t('askBoard')}
+                            </Button>
+                        )}
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-11 px-4 text-muted-foreground"
+                            onClick={() => store.openObjection()}
+                        >
+                            {t('disagree')}
+                        </Button>
+                    </div>
+                    {answer ? (
+                        <Button
+                            type="button"
+                            className="h-11 px-5"
+                            onClick={() => {
+                                void store.close();
+                                back.go();
+                            }}
+                        >
+                            {t('back')}
+                        </Button>
+                    ) : offerAnswer || state.checkError ? (
+                        // the button is already beside the reply, or in the notice of a failed check
+                        <span />
+                    ) : (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-11 px-4 text-muted-foreground"
+                            disabled={state.revealing}
+                            onClick={reveal}
+                        >
+                            {t('showAnswer')}
                         </Button>
                     )}
-                    <Button type="button" variant="ghost" className="h-11 px-4 text-muted-foreground" onClick={() => store.openObjection()}>
-                        {t('disagree')}
-                    </Button>
+                    {state.saveFailed && (
+                        <p role="status" className="text-sm-compact text-muted-foreground">
+                            {t('saveFailed')}
+                        </p>
+                    )}
                 </div>
-                {answer ? (
-                    <Button
-                        type="button"
-                        className="h-11 px-5"
-                        onClick={() => {
-                            void store.close();
-                            back.go();
-                        }}
-                    >
-                        {t('back')}
-                    </Button>
-                ) : offerAnswer || state.checkError ? (
-                    // the button is already beside the reply, or in the notice of a failed check
-                    <span />
-                ) : (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        className="h-11 px-4 text-muted-foreground"
-                        disabled={state.revealing}
-                        onClick={reveal}
-                    >
-                        {t('showAnswer')}
-                    </Button>
-                )}
-                {state.saveFailed && (
-                    <p role="status" className="text-sm-compact text-muted-foreground">
-                        {t('saveFailed')}
-                    </p>
-                )}
             </div>
         </div>
     );
