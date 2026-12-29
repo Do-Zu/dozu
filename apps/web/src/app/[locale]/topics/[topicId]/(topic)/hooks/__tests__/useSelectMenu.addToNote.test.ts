@@ -21,6 +21,7 @@ vi.mock('../../context/TopicWorkspaceContext', () => ({
 }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 // the menu's other rows are not under test, and pull in the whole workspace
+// eslint-disable-next-line @typescript-eslint/naming-convention -- the module's own export name
 vi.mock('../../components/flashcard/FlashcardContent', () => ({ FlashcardTabEnum: {} }));
 vi.mock('../../components/generate/Generate', () => ({ default: () => null }));
 vi.mock('../../components/generate/DefaultGenerateButton', () => ({ default: () => null }));
@@ -28,8 +29,7 @@ vi.mock('../../components/common/LoadingNode', () => ({ default: () => null }));
 
 const SAVED = '<p>what I wrote yesterday</p>';
 
-const serverHas = (note: Partial<INote> | null) =>
-    api.getRequest.mockResolvedValue({ status: 'success', data: note });
+const serverHas = (note: Partial<INote> | null) => api.getRequest.mockResolvedValue({ status: 'success', data: note });
 
 /** Renders the hook as the selection menu does, and presses its "Add to note" row. */
 async function pressAddToNote() {
