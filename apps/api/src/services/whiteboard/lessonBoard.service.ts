@@ -421,6 +421,22 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                 answer: learnerText,
             });
 
+            // what the learner already knows of the board: a reply may reuse those words, but not the hidden idea's
+            const slot = slotOf(board);
+            const visibleText = [
+                board.question,
+                ...board.parts.filter(part => part.id !== board.slotPartId).map(part => `${part.title} ${part.note}`),
+                ...board.links.map(link => link.label),
+            ].join(' ');
+            const checkContext = {
+                answerTitle: board.answerTitle,
+                learnerText,
+                answerIdea: board.answerIdea,
+                visibleText,
+                slotAt: slot?.at,
+                // every earlier answer was not right: a right one fills the box and ends the tries
+                tries: progress.answers.length,
+            };
             let verdict: AnswerVerdict;
             let reply: string | null;
             try {
@@ -429,7 +445,7 @@ export function createLessonBoardService(deps: LessonBoardDeps = defaultDeps) {
                     selection,
                     abortSignal,
                     maxRetries: 0,
-                    check: data => checkAnswerCheck(answerCheckSchema.parse(data), { answerTitle: board.answerTitle, learnerText }),
+                    check: data => checkAnswerCheck(answerCheckSchema.parse(data), checkContext),
                 });
                 ({ verdict, reply } = answerCheckSchema.parse(result.data));
             } catch (error) {
