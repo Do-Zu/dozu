@@ -28,6 +28,21 @@
             "keptItems": "{count, plural, one {# item was generated before it stopped.} other {# items were generated before it stopped.}}",
             "signinAction": "Open AI providers"
         },
+        "mindmap": {
+            "reading": "Reading your lesson",
+            "readingHint": "The first topics appear in a moment",
+            "drawing": "Drawing your mind map",
+            "soFar": "{count, plural, one {# topic} other {# topics}} so far",
+            "stoppedAfter": "Stopped after {count, plural, one {# topic} other {# topics}}",
+            "failedAfter": "{reason} after {count, plural, one {# topic} other {# topics}}",
+            "notSaved": "Not saved yet",
+            "keep": "Keep this map",
+            "discard": "Discard",
+            "saved": "Mind map saved",
+            "topics": "{count, plural, one {# topic} other {# topics}}",
+            "nothingArrived": "No topics arrived, so your mind map has not changed.",
+            "createManually": "Create manually"
+        },
         "fileTab": {
             "validations": {
                 "fileRejected": "File rejected. Only {types} files up to {size}MB are allowed."
