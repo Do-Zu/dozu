@@ -23,6 +23,7 @@ import { useRequireTopic } from '../../../context/useRequireTopic';
 import { useRequireLearningFlashcards } from '../../../context/useRequireFlashcardContent';
 import LearningFlashcardsEmptyState from './LearningFlashcardsEmptyState';
 import useAnkiSettings from '../../../hooks/useAnkiSettings';
+import { singleFlight } from '../../../hooks/flashcard/singleFlight';
 import DataStatus from '@/components/errors/DataStatus';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 
@@ -92,6 +93,9 @@ export default function LearningFlashcards() {
     const currentFlashcard = flashcards[0];
 
     const [shouldShowTrackingOptions, setShouldShowTrackingOptions] = useState<boolean>(false);
+
+    // A double click or a repeated key must not rate the same card twice
+    const [saveOnce] = useState(singleFlight);
 
     const { loading: reviewFlashcardLoading, execute: reviewFlashcardAsync } = usePost<
         IFlashcardReviewByAnkiPayload,
@@ -189,11 +193,13 @@ export default function LearningFlashcards() {
         async (rating: IAnkiRating) => {
             if (!shouldShowTrackingOptions) return;
             const { flashcardId } = currentFlashcard;
-            await reviewFlashcardAsync({
-                topicId,
-                flashcardId,
-                rating,
-            });
+            await saveOnce(() =>
+                reviewFlashcardAsync({
+                    topicId,
+                    flashcardId,
+                    rating,
+                }),
+            );
         },
         [flashcards, currentFlashcard, studied, q, topicId, reviewFlashcardAsync, shouldShowTrackingOptions],
     );
@@ -281,6 +287,7 @@ export default function LearningFlashcards() {
                     isAnimating={isAnimating}
                     onFlip={flipWithAnimation}
                     handleRatingClick={handleReviewFlashcardClick}
+                    isSaving={reviewFlashcardLoading}
                     flashcardStatusCounts={flashcardCounts || { new: 0, learning: 0, review: 0 }}
                 />
             )}

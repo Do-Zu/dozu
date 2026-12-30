@@ -13,6 +13,7 @@ import { Eye } from 'lucide-react';
 import flashcardService from '@/services/flashcard/flashcard.service';
 import { IAnkiSetting } from '@/types/anki-setting/ankiSetting.type';
 import FlashcardsPanelControls from '../node/FlashcardsPanelControls';
+import { cn } from '@/lib/utils';
 
 interface Props {
     flashcard: IDueAnkiCard;
@@ -22,6 +23,8 @@ interface Props {
     isAnimating: boolean;
     onFlip: () => void;
     handleRatingClick: (rating: IAnkiRating) => void;
+    /** A rating is being saved: the rating options are dimmed and take no clicks. */
+    isSaving?: boolean;
     flashcardStatusCounts: IAnkiCardStatusCounts;
     onClose?: () => void;
     isPanelFullscreen?: boolean;
@@ -37,6 +40,7 @@ export default function LearningCard({
     isAnimating,
     onFlip,
     handleRatingClick,
+    isSaving = false,
     flashcardStatusCounts,
     onClose,
     isPanelFullscreen,
@@ -108,7 +112,12 @@ export default function LearningCard({
                         onClick={onFlip}
                     />
                     {shouldShowTrackingOptions ? (
-                        <div className="grid grid-cols-12 gap-4 mt-4 w-[70%] h-[18%] mb-2">
+                        <div
+                            className={cn(
+                                'grid grid-cols-12 gap-4 mt-4 w-[70%] h-[18%] mb-2',
+                                isSaving && 'pointer-events-none opacity-50',
+                            )}
+                        >
                             {learningOptions.map((option, index) => {
                                 // Get the interval list if available, otherwise the array is empty
                                 const intervals = flashcardService.getNextReviewByRatings(
@@ -136,7 +145,7 @@ export default function LearningCard({
                                                     className="col-span-3 h-full flex flex-col gap-0 justify-center items-center rounded-lg p-2
                    bg-surface-raised cursor-pointer"
                                                     onClick={() => handleRatingClick(option.rating)}
-                                                    aria-disabled={!found?.interval}
+                                                    aria-disabled={isSaving || !found?.interval}
                                                 >
                                                     {option.icon}
                                                     <Label className="text-lg">
