@@ -4,7 +4,6 @@ import React, { useCallback, useState } from 'react';
 import { useActionStore } from './context/ActionContext';
 import { useTranslations } from 'next-intl';
 import uploadService from '@/services/upload';
-import topicService from '@/services/topic/topic.service';
 import { resourceService } from './services/contentCreation.service';
 import { Modal } from '@/components/modal/Modal';
 
@@ -47,28 +46,29 @@ export const UploadModal: React.FC = () => {
 
             toastManager.showProgress('Creating topic workspace...');
 
-            const topic = await topicService.createTopic({
-                name: fileName,
-                description: '',
-            });
+            const { topicId } = await resourceService.createTopicWith(
+                { name: fileName, description: '' },
+                async (topicId) => {
+                    const uploadToastId = toastManager.showProgress(`Starting Upload ${truncate(fileName, 50)}...`);
 
-            const { topicId } = topic;
+                    setIsOpen(false);
 
-            const uploadToastId = toastManager.showProgress(`Starting Upload ${truncate(fileName, 50)}...`);
+                    const fileUploadResult = await uploadService.uploadFile(file, ({ progress }) => {
+                        toastManager.updateProgress(
+                            uploadToastId,
+                            `Uploading ${truncate(fileName, 50)}... ${progress}%`,
+                        );
+                    });
 
-            setIsOpen(false);
+                    toastManager.showProgress('Adding content to workspace...');
 
-            const fileUploadResult = await uploadService.uploadFile(file, ({ progress }) => {
-                toastManager.updateProgress(uploadToastId, `Uploading ${truncate(fileName, 50)}... ${progress}%`);
-            });
-
-            toastManager.showProgress('Adding content to workspace...');
-
-            await resourceService.insertContentTopic({
-                contentType: RESOURCE_CONTENT_TYPE.FILE,
-                payload: fileUploadResult,
-                topicId,
-            });
+                    await resourceService.insertContentTopic({
+                        contentType: RESOURCE_CONTENT_TYPE.FILE,
+                        payload: fileUploadResult,
+                        topicId,
+                    });
+                },
+            );
 
             toastManager.dismissAll();
             toastManager.showSuccess('Ready! Redirecting to workspace...');
