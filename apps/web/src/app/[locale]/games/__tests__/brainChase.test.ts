@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BrainChaseProvider, useBrainChase } from '../brain-chase/context/brainChaseContext';
-import { renderContext } from './renderContext';
+import { mountContext } from './mountContext';
 
 const server = vi.hoisted(() => ({ cards: [] as { flashcardId: number; front: string; back: string }[] }));
 
@@ -17,7 +17,7 @@ vi.mock('@/hooks/useFetch', () => {
 });
 
 const card = (flashcardId: number) => ({ flashcardId, front: `front ${flashcardId}`, back: `back ${flashcardId}` });
-const play = () => renderContext(BrainChaseProvider, useBrainChase, '7');
+const play = () => mountContext(BrainChaseProvider, useBrainChase, '7');
 
 afterEach(() => void vi.unstubAllGlobals());
 
@@ -28,7 +28,6 @@ describe('Brain Chase questions', () => {
 
         expect(game.current.questions).toEqual([]);
         expect(game.current.currentQuestion).toBe('');
-        game.unmount();
     });
 
     it('still asks the lesson cards after a restart with shuffle off', () => {
@@ -40,6 +39,5 @@ describe('Brain Chase questions', () => {
         act(() => game.current.handleShuffledQuestionGame());
 
         expect(game.current.questions?.map((q) => q.question)).toEqual(['front 1', 'front 2', 'front 3']);
-        game.unmount();
     });
 });
