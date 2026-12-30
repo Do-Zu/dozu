@@ -1,5 +1,6 @@
 import logger from '@/utils/logger';
 import type { LessonSource, LessonUnit } from './lessonSource';
+import { searchTerms, wordCount } from './lessonWords';
 
 /**
  * Picks what of a lesson goes to the model: a lesson that fits the search budget goes in whole; a longer one is
@@ -43,19 +44,14 @@ export interface Retrieval {
     mode: 'full' | 'search' | 'overview';
 }
 
-const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
-
 export const lessonWordCount = (source: LessonSource) => source.units.reduce((sum, unit) => sum + wordCount(unit.text), 0);
-
-const tokenize = (text: string): string[] =>
-    (text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(token => token.length > 1);
 
 /** BM25 over the units. Returns the indices of those that share a word with the query, best first. */
 export function keywordRank(query: string, units: LessonUnit[], limit = MAX_HITS): number[] {
-    const terms = [...new Set(tokenize(query))];
+    const terms = [...new Set(searchTerms(query))];
     if (terms.length === 0 || units.length === 0) return [];
 
-    const documents = units.map(unit => tokenize(unit.text));
+    const documents = units.map(unit => searchTerms(unit.text));
     const averageLength = documents.reduce((sum, d) => sum + d.length, 0) / documents.length || 1;
     const scores = new Array<number>(units.length).fill(0);
 
@@ -96,8 +92,8 @@ function unitOfHit(source: LessonSource, hit: SemanticHit): number | undefined {
     if (typeof hit.page !== 'number') return undefined;
 
     const onPage = unitsOfPage(source.units, hit.page);
-    const words = new Set(tokenize(hit.text ?? ''));
-    const overlap = (i: number) => tokenize(source.units[i].text).filter(token => words.has(token)).length;
+    const words = new Set(searchTerms(hit.text ?? ''));
+    const overlap = (i: number) => searchTerms(source.units[i].text).filter(token => words.has(token)).length;
     // the chunk of the page that shares the most words with the passage that matched
     return onPage.reduce<number | undefined>((best, i) => (best === undefined || overlap(i) > overlap(best) ? i : best), undefined);
 }

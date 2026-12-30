@@ -2,6 +2,7 @@ import { getInputSetByTopicId } from '@/repositories/inputSet.repo';
 import { extractPdfText } from '@/services/pdf/pdfText.service';
 import { localFileStore } from '@/services/uploads/files/localFileStore.service';
 import logger from '@/utils/logger';
+import { wordPieces } from './lessonWords';
 
 export type LessonSourceKind = 'video' | 'pdf';
 
@@ -39,10 +40,10 @@ export function unitsFromTranscript(content: unknown): LessonUnit[] {
 /** Each page cut into chunks of about `wordsPerChunk` words. No chunk spans two pages. */
 export function unitsFromPages(pages: string[], wordsPerChunk = WORDS_PER_PDF_CHUNK): LessonUnit[] {
     return pages.flatMap((raw, index) => {
-        const words = clean(raw ?? '').split(' ').filter(Boolean);
+        const words = wordPieces(clean(raw ?? ''));
         const units: LessonUnit[] = [];
         for (let at = 0; at < words.length; at += wordsPerChunk) {
-            units.push({ text: words.slice(at, at + wordsPerChunk).join(' '), page: index + 1 });
+            units.push({ text: words.slice(at, at + wordsPerChunk).join('').trim(), page: index + 1 });
         }
         return units;
     });

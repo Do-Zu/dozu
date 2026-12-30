@@ -2,6 +2,7 @@ import {
     formatExcerpts,
     formatTime,
     keywordRank,
+    lessonWordCount,
     mentionedUnits,
     OVERVIEW_BUDGET_WORDS,
     retrieveLesson,
@@ -173,5 +174,46 @@ describe('lesson text', () => {
             { text: 'three', page: 1 },
             { text: 'four', page: 3 },
         ]);
+    });
+});
+
+describe('lessons in Chinese and Japanese, which put no space between words', () => {
+    const chinese = '光合作用把光能转化为化学能。';
+    const japanese = '光合成は光のエネルギーを化学エネルギーに変えます。';
+    const pdf = (pages: string[]): LessonSource => ({ kind: 'pdf', units: unitsFromPages(pages) });
+
+    it.each([
+        ['Chinese', chinese],
+        ['Japanese', japanese],
+    ])('counts the words of %s text and cuts its pages into chunks', (_, sentence) => {
+        const page = sentence.repeat(100);
+        const source = pdf([page]);
+
+        expect(lessonWordCount(source)).toBeGreaterThan(500);
+        expect(source.units.length).toBeGreaterThan(4);
+        // nothing is added or lost by cutting
+        expect(source.units.map(unit => unit.text).join('')).toBe(page);
+    });
+
+    it('sends only part of a long lesson', async () => {
+        const source = pdf(Array.from({ length: 200 }, () => chinese.repeat(20)));
+
+        const { indices, mode } = await retrieveLesson({ ...ask, question: '总结', queries: ['总结'], source });
+
+        const sent = indices.reduce((sum, i) => sum + source.units[i].text.length, 0);
+        expect(mode).not.toBe('full');
+        expect(sent).toBeLessThan(8000);
+    });
+
+    it('finds by keyword, also a word of one character', () => {
+        const units = [{ text: chinese }, { text: '端粒会随着细胞分裂而缩短，血液里的糖会升高。' }, { text: japanese }];
+
+        expect(keywordRank('端粒是什么', units)[0]).toBe(1);
+        expect(keywordRank('糖', units)).toEqual([1]);
+        expect(keywordRank('エネルギー', units)).toEqual([2]);
+    });
+
+    it('leaves the words of spaced languages as they were', () => {
+        expect(unitsFromPages(["it's a state-of-the-art test"], 2).map(unit => unit.text)).toEqual(["it's a", 'state-of-the-art test']);
     });
 });
