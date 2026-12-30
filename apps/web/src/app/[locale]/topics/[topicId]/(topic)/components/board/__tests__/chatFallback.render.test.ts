@@ -33,7 +33,7 @@ describe('the chat answer in place of a board, before its question is sent', () 
 
     it('does not show an earlier reply or an earlier failure', () => {
         expect(show({ messages: [{ id: '1', role: 'assistant', content: 'Earlier reply' }] })).not.toContain('Earlier reply');
-        const failed = show({ pending: { ...other, answer: '', status: 'failed', error: { message: 'x', code: 'provider_error' } } });
-        expect(failed).not.toContain('error notice');
+        const view = show({ pending: { ...other, answer: '', status: 'failed', error: { message: 'x', code: 'provider_error' } } });
+        expect(view).not.toContain('error notice');
     });
 });
