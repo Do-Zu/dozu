@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import Spinner from '@/components/ui/spinner';
@@ -8,6 +8,7 @@ import { useLessonBoard } from '../../context/LessonBoardContext';
 import { useLessonChat } from '../../context/LessonChatContext';
 import { useBackToLesson } from '../../hooks/useBackToLesson';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
+import { replyTo } from '../../utils/lessonChat.store';
 import ChatMarkdown from '../chat/ChatMarkdown';
 import ErrorNotice from './ErrorNotice';
 
@@ -23,11 +24,16 @@ export default function ChatFallback() {
     const { seekTo, setPageNumber } = useTopicWorkspace();
     const back = useBackToLesson();
     const asked = useRef<unknown>(null);
+    /** The question this screen sent: only its reply is shown here. */
+    const [sent, setSent] = useState<string | null>(null);
     const request = state.request;
+    // the chat writes one reply at a time and drops a question sent meanwhile
+    const busy = chat.pending?.status === 'streaming';
 
     // one question for each time the learner lands here; a second press of the same button is the chat's own retry
     useEffect(() => {
-        if (!request || asked.current === request) return;
+        // while another reply is coming this one waits: it is sent when that one ends
+        if (!request || asked.current === request || busy) return;
         asked.current = request;
         void chatStore.load();
         const text = request.passage.kind === 'pdf' && request.passage.text ? request.passage.text.slice(0, 300) : '';
@@ -36,12 +42,13 @@ export default function ChatFallback() {
             : request.confusion.trim()
               ? t('questionWith', { label: request.label, confusion: request.confusion.trim() })
               : t('question', { label: request.label });
+        setSent(question);
         void chatStore.send(question, state.pausedAt === null ? null : Math.floor(state.pausedAt));
-    }, [request, chatStore, state.pausedAt, t]);
+    }, [request, busy, chatStore, state.pausedAt, t]);
 
-    const pending = chat.pending;
+    const { answer, pending } = replyTo(chat, sent);
     const streaming = pending?.status === 'streaming';
-    const latest = pending?.answer || [...chat.messages].reverse().find((m) => m.role === 'assistant')?.content || '';
+    const thinking = sent === null ? busy : streaming && !answer;
     const title =
         state.chatReason === 'term'
             ? t('titleTerm')
@@ -54,16 +61,16 @@ export default function ChatFallback() {
             <h2 className="text-xl font-semibold">{title}</h2>
             {state.chatReason === 'failed_checks' && <p className="text-md text-muted-foreground">{t('bodyFailed')}</p>}
 
-            {streaming && !pending?.answer && (
+            {thinking && (
                 <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Spinner aria-hidden className="size-4" />
                     {t('thinking')}
                 </p>
             )}
-            {latest && (
+            {answer && (
                 <div className="w-full max-w-prose text-md leading-relaxed">
                     <ChatMarkdown
-                        text={latest}
+                        text={answer}
                         sourceKind={chat.sourceKind}
                         onSeek={seekTo}
                         onGoToPage={setPageNumber}
@@ -95,7 +102,8 @@ export default function ChatFallback() {
                     type="button"
                     className="h-11 px-5"
                     onClick={() => {
-                        chatStore.stop();
+                        // a reply to another question is not this screen's to stop
+                        if (streaming) chatStore.stop();
                         void store.close();
                         back.go();
                     }}
@@ -108,10 +116,7 @@ export default function ChatFallback() {
                         variant="outline"
                         className="h-11 px-5"
                         disabled={streaming}
-                        onClick={() => {
-                            chatStore.stop();
-                            void store.makeAnyway();
-                        }}
+                        onClick={() => void store.makeAnyway()}
                     >
                         {state.chatReason === 'failed_checks' ? t('tryBoard') : t('makeAnyway')}
                     </Button>

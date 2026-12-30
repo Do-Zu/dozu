@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ILessonChatView } from '../../types/lessonChat.type';
-import { createLessonChatStore } from '../lessonChat.store';
+import { createLessonChatStore, replyTo } from '../lessonChat.store';
 
 const view = (patch: Partial<ILessonChatView> = {}): ILessonChatView => ({
     available: true,
@@ -141,5 +141,28 @@ describe('createLessonChatStore', () => {
         await store.clear();
 
         expect(contents(store)).toEqual([]);
+    });
+});
+
+describe('what the chat holds for one question', () => {
+    const saved = (messageId: number, role: 'user' | 'assistant', content: string) => ({ messageId, role, content, createdAt: '' });
+
+    it('is nothing while another question is being answered, then its own reply, streaming and kept', async () => {
+        const server = fakeStream();
+        const store = storeWith(server.fetch, async () => view({ messages: [saved(1, 'user', 'old'), saved(2, 'assistant', 'old reply')] }));
+        await store.load();
+        const done = store.send('Chat tab question', null);
+        await tick();
+        server.write({ status: 'connected', data: 'Chat tab reply' });
+        await tick();
+
+        expect(replyTo(store.getState(), null)).toEqual({ answer: '', pending: null });
+        expect(replyTo(store.getState(), 'Stuck question')).toEqual({ answer: '', pending: null });
+        expect(replyTo(store.getState(), 'Chat tab question')).toMatchObject({ answer: 'Chat tab reply', pending: { status: 'streaming' } });
+
+        server.write({ status: 'completed' });
+        await done;
+        expect(replyTo(store.getState(), 'Stuck question')).toEqual({ answer: '', pending: null });
+        expect(replyTo(store.getState(), ' Chat tab question ')).toEqual({ answer: 'Chat tab reply', pending: null });
     });
 });
