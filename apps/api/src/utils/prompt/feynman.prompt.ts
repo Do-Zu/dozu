@@ -17,7 +17,8 @@ function createFeynmanPromptGenerateQuestion(content: string, topic?: string): s
         maxQuestions: 10,
         maxHints: 7,
         maxGaps: 6,
-        contentTruncateLength: 5000,
+        // the whole content: cutting it dropped the later cards without a word. A model too small for it says so.
+        contentTruncateLength: Number.POSITIVE_INFINITY,
         educationLevel: 'beginner',
     });
 }
