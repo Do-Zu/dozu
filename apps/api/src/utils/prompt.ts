@@ -57,8 +57,15 @@ const generatePromptText = (content: string, type: TYPE_PROMPT, options?: IGener
             return createCustomMindmapPrompt(content, undefined, options?.mindmapGenerateOptions ?? {});
         case 'FEYNMAN_QUESTION':
             return createFeynmanPromptGenerateQuestion(content);
-        case 'FEYNMAN_REVIEW':
-            return createFeynmanEvaluationPrompt(content);
+        case 'FEYNMAN_REVIEW': {
+            // `content` is the Learner's explanation alone: what they were asked and the lesson are their own fields
+            const { questions, lessonText } = options?.feynmanReviewOptions ?? {};
+            return createFeynmanEvaluationPrompt(content, undefined, typeof lessonText === 'string' ? lessonText : '', {
+                questions: Array.isArray(questions) ? questions.filter(question => typeof question === 'string') : [],
+                // the whole lesson: a cut one would have no support for what its later parts say
+                contentTruncateLength: Number.POSITIVE_INFINITY,
+            });
+        }
         case 'SHORT_SUMMARY':
             return summaryPrompt.createShortSummaryPrompt(content);
         case 'MULTI_NODE_FLASHCARD':
