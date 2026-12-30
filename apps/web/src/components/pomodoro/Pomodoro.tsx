@@ -26,6 +26,7 @@ import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { toast } from '@/hooks/use-toast';
 import useClickOutSide from '@/hooks/useClickOutSide';
+import { ITimerAnchor, readTimer } from './pomodoroClock';
 
 export type TypePosition = 'top-center' | 'bottom-center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 export type TypeMode = 'countdown' | 'stopwatch';
@@ -43,7 +44,7 @@ type TypeEditTimer = 'minute' | 'hour';
 
 const DEFAULT_MINUTE_COUNT_DOWN = 45; // minutes
 const DEFAULT_MINUTE_BREAK_TIME_COUNT_DOWN = 5; // minutes
-const DEFAULT_TIME_SUB_COUNT_DOWN = 1000; // 1s
+const TICK_MS = 250; // the display is read from the clock, so ticking often only keeps it from lagging
 
 const panelVariants: Variants = {
     open: {
@@ -268,21 +269,23 @@ export default function Pomodoro({
         }
     };
 
+    const anchorRef = useRef<ITimerAnchor | null>(null);
+    const isRunning = isActive && !isPause;
+
+    // Note the clock time whenever a run starts: on start, resume, and the change from work to break
+    useEffect(() => {
+        anchorRef.current = isRunning ? { at: Date.now(), seconds: countTimer } : null;
+    }, [isRunning, mode, isBreakTime]);
+
     useInterval(() => {
-        if (!isActive || isPause) return;
-        if (mode === 'countdown') {
-            setCountTimer((prev) => {
-                if (prev <= 1) {
-                    // complete
-                    handleCompleteSession();
-                    return 0;
-                }
-                return prev - 1;
-            });
-        } else {
-            setCountTimer((prev) => prev + 1);
+        if (!anchorRef.current) return;
+        const seconds = readTimer(anchorRef.current, mode, Date.now());
+        setCountTimer(seconds);
+        if (mode === 'countdown' && seconds <= 0) {
+            anchorRef.current = null;
+            handleCompleteSession();
         }
-    }, DEFAULT_TIME_SUB_COUNT_DOWN);
+    }, TICK_MS);
 
     //---------- Render times ---------- //
     const hours = Math.floor(countTimer / 3600);
@@ -517,7 +520,8 @@ export default function Pomodoro({
     useEffect(() => {
         if (!isActive || isPause) return;
         if (!isBreakTime && mode === 'countdown') {
-            if (countTimer === 5 && !hasWarnedFiveSec) {
+            // a slowed-down tick can step over 5, so ring anywhere in the last five seconds
+            if (countTimer > 0 && countTimer <= 5 && !hasWarnedFiveSec) {
                 if (bellAudioRef.current) {
                     bellAudioRef.current.currentTime = 0;
                     // eslint-disable-next-line @typescript-eslint/no-empty-function
