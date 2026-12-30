@@ -72,6 +72,11 @@
                     "question": "Test me on this lesson."
                 }
             },
+            "cutOff": {
+                "message": "This reply was cut off at the model's length limit.",
+                "action": "Continue",
+                "question": "Continue your last reply from where it stopped."
+            },
             "general": "General knowledge, not from this lesson",
             "sharedTime": "Video at {time} is shared with your question",
             "sharedPage": "Page {page} is shared with your question",
