@@ -60,10 +60,11 @@ describe('recording a case', () => {
     });
 
     it('records a provider failure instead of throwing', async () => {
-        const streamer: GuidedStreamer = () =>
-            (async function* () {
-                throw new Error('402 quota exceeded');
-            })();
+        const streamer: GuidedStreamer = () => ({
+            [Symbol.asyncIterator]: () => ({
+                next: () => Promise.reject(new Error('402 quota exceeded')),
+            }),
+        });
         const budget = createRequestBudget({ limit: 5, store: createMemoryBudgetStore() });
         const record = await recordGuidedCase({ case: lesson, streamer, budget });
         expect(record.done).toMatchObject({ stopped: 'provider', steps: 0 });
