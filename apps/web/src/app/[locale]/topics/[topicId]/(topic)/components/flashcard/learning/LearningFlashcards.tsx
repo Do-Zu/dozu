@@ -24,6 +24,7 @@ import { useRequireLearningFlashcards } from '../../../context/useRequireFlashca
 import LearningFlashcardsEmptyState from './LearningFlashcardsEmptyState';
 import useAnkiSettings from '../../../hooks/useAnkiSettings';
 import { singleFlight } from '../../../hooks/flashcard/singleFlight';
+import useRefreshEmptyQueue from '../../../hooks/flashcard/useRefreshEmptyQueue';
 import DataStatus from '@/components/errors/DataStatus';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 
@@ -91,6 +92,7 @@ export default function LearningFlashcards() {
     }, [q.sessionEpoch]);
 
     const currentFlashcard = flashcards[0];
+    useRefreshEmptyQueue(flashcards.length === 0);
 
     const [shouldShowTrackingOptions, setShouldShowTrackingOptions] = useState<boolean>(false);
 

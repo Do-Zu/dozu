@@ -11,6 +11,7 @@ import LearningFlashcardsEmptyState from '../learning/LearningFlashcardsEmptySta
 import flashcardUtils from '../../../utils/flashcard.utils';
 import useAnkiSettings from '../../../hooks/useAnkiSettings';
 import { singleFlight } from '../../../hooks/flashcard/singleFlight';
+import useRefreshEmptyQueue from '../../../hooks/flashcard/useRefreshEmptyQueue';
 import DataStatus from '@/components/errors/DataStatus';
 import { useMindMapContext } from '@/app/[locale]/mindmap/context/MindMapContext';
 import { useTranslations } from 'next-intl';
@@ -35,6 +36,7 @@ export default function NodeFlashcardsLearning({ nodeId, onClose, isFullscreen, 
     const [isAnimating, setIsAnimating] = useState(true);
 
     const currentFlashcard = nodeLearningFlashcards?.[0];
+    useRefreshEmptyQueue(nodeLearningFlashcards.length === 0, nodeId);
 
     const [shouldShowTrackingOptions, setShouldShowTrackingOptions] = useState<boolean>(false);
     const { currentAnkiSetting } = useAnkiSettings();
