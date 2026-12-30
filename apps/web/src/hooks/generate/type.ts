@@ -20,6 +20,7 @@ export interface IGenerateOptions {
     commonGenerateOptions?: ICommonGenerateOptions;
     nodesData?: NodesData;
     mindmapGenerateOptions?: IMindmapGenerateOptions;
+    feynmanReviewOptions?: { questions: string[]; lessonText: string };
 }
 
 export interface IGenerateRequest {

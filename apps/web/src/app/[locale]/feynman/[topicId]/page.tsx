@@ -176,7 +176,8 @@ const FeynmanPage = () => {
     };
 
     const handleSubmitEssay = async () => {
-        await reviewStream.execute(buildReviewRequest(questions, text));
+        const lessonText = handleParseDataOriginToString(getKeysByMethod());
+        await reviewStream.execute(buildReviewRequest(text, questions, lessonText));
     };
 
     const handleGetOriginContentFlashcard = async () => {

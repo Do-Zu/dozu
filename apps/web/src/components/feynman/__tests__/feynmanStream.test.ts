@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildStreamBody, createGenerateStream } from '@/hooks/generate/generateStream';
 import type { GenerateStreamCallbacks } from '@/hooks/generate/generateStream';
-import { buildQuestionRequest, buildReviewContent, buildReviewRequest } from '../feynmanRequests';
+import { buildQuestionRequest, buildReviewRequest } from '../feynmanRequests';
 import { validateFeynmanQuestion } from '../validateFeynman';
 import type { IFeynmanResponseQuestion } from '../types';
 
@@ -49,29 +49,30 @@ describe('the Feynman requests', () => {
         expect(Object.keys(JSON.parse(JSON.stringify(body)))).toEqual(['content', 'type']);
     });
 
-    it('ask for the review with the questions, hints, gaps and the explanation written in the content', () => {
-        const request = buildReviewRequest(QUESTION, 'Leaves have a green pigment.');
+    it('ask for the review with the explanation, the questions and the lesson text as separate fields', () => {
+        const body = buildStreamBody(buildReviewRequest('Leaves have a green pigment.', QUESTION, 'front: Leaves'));
 
-        expect(request.type).toBe('feynman_review');
-        expect(request.content).toBe(
-            [
-                'Questions',
-                'Why do leaves look green?',
-                '',
-                'Hints',
-                'Think of a filter',
-                '',
-                'Detected Gaps',
-                'chlorophyll: Explain it as a pigment',
-                '',
-                'User Explanation',
-                'Leaves have a green pigment.',
-            ].join('\n'),
-        );
+        expect(body).toEqual({
+            content: 'Leaves have a green pigment.',
+            type: 'feynman_review',
+            options: {
+                feynmanReviewOptions: { questions: ['Why do leaves look green?'], lessonText: 'front: Leaves' },
+            },
+        });
     });
 
-    it('still builds a review content when no question was generated', () => {
-        expect(buildReviewContent(null, 'My text')).toContain('User Explanation\nMy text');
+    it('send no hint or gap: those were written by the AI, not by the Learner', () => {
+        const sent = JSON.stringify(buildStreamBody(buildReviewRequest('idk', QUESTION, 'front: Leaves')));
+
+        expect(sent).not.toContain('Think of a filter');
+        expect(sent).not.toContain('chlorophyll');
+    });
+
+    it('still builds a review request when no question was generated', () => {
+        const request = buildReviewRequest('My text', null, '');
+
+        expect(request.content).toBe('My text');
+        expect(request.options?.feynmanReviewOptions?.questions).toEqual([]);
     });
 });
 
