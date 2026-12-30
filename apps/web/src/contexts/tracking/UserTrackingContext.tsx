@@ -3,6 +3,7 @@
 import { postRequest } from '@/api/api';
 import { UserActivity, useUserTracking, UseUserTrackingOptions } from '@/hooks/useUserTracking';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { StudyCounter } from './studyCounter';
 
 // Type definitions for learning tracking
 interface StudySession {
@@ -50,6 +51,7 @@ interface SaveTrackingProgressParams {
     itemsStudied: number;
     correctAnswers: number;
     sessionStartTime: number;
+    timeSpent: number; // milliseconds of active study
     totalItems?: number;
     isTopicCompleted?: boolean;
     forceSync?: boolean; // Allow bypassing validation for explicit saves
@@ -102,7 +104,7 @@ interface UserTrackingContextType {
         accuracy?: number;
     }) => Promise<void>;
     // New method for saving learning progress
-    handleSaveTrackingProgressLearning: (params: SaveTrackingProgressParams) => Promise<void>;
+    handleSaveTrackingProgressLearning: (params: SaveTrackingProgressParams) => Promise<boolean>;
     // Learning session state
     itemsStudiedCount: number;
     correctAnswersCount: number;
@@ -158,9 +160,8 @@ export function UserTrackingProvider({
     const [sessionStartTime, setSessionStartTime] = useState(Date.now());
 
     // Refs for cleanup access
-    const itemsStudiedRef = useRef(0);
-    const correctAnswersRef = useRef(0);
     const sessionStartTimeRef = useRef(Date.now());
+    const [studyCounter] = useState(() => new StudyCounter(Date.now()));
 
     // Update refs whenever activity or isTracking changes
     useEffect(() => {
@@ -168,19 +169,35 @@ export function UserTrackingProvider({
         isTrackingRef.current = isTracking;
     }, [activity, isTracking]);
 
-    // Update learning session refs
+    // Only input counts as study, so the clock needs to hear it
     useEffect(() => {
-        itemsStudiedRef.current = itemsStudiedCount;
-        correctAnswersRef.current = correctAnswersCount;
-        sessionStartTimeRef.current = sessionStartTime;
-    }, [itemsStudiedCount, correctAnswersCount, sessionStartTime]);
+        const onInput = () => studyCounter.input(Date.now());
+        const onVisibility = () =>
+            document.visibilityState === 'hidden' ? studyCounter.input(Date.now()) : studyCounter.wake(Date.now());
+        const inputs = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
 
-    // Learning session methods
+        inputs.forEach((type) => document.addEventListener(type, onInput, true));
+        document.addEventListener('visibilitychange', onVisibility);
+        return () => {
+            inputs.forEach((type) => document.removeEventListener(type, onInput, true));
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+    }, [studyCounter]);
+
+    // Learning session methods. The counter is updated at once: the last card is saved before React renders again.
+    const ratedRef = useRef({ items: 0, correct: 0 });
+    const setRated = (items: number, correct: number) => {
+        ratedRef.current = { items, correct };
+        studyCounter.setRated(items, correct);
+    };
+
     const updateItemsStudied = (count: number) => {
+        setRated(count, ratedRef.current.correct);
         setItemsStudiedCount(count);
     };
 
     const updateCorrectAnswers = (count: number) => {
+        setRated(ratedRef.current.items, count);
         setCorrectAnswersCount(count);
     };
 
@@ -189,6 +206,9 @@ export function UserTrackingProvider({
         setItemsStudiedCount(0);
         setCorrectAnswersCount(0);
         setSessionStartTime(newStartTime);
+        sessionStartTimeRef.current = newStartTime;
+        ratedRef.current = { items: 0, correct: 0 };
+        studyCounter.reset(newStartTime);
     };
 
     // Calculate derived metrics
@@ -265,6 +285,7 @@ export function UserTrackingProvider({
         itemsStudied: number;
         correctAnswers: number;
         sessionStartTime: number;
+        timeSpent: number;
         totalItems?: number;
         isTopicCompleted?: boolean;
         forceSync?: boolean; // Allow bypassing validation for explicit saves
@@ -275,6 +296,7 @@ export function UserTrackingProvider({
                 itemsStudied,
                 correctAnswers,
                 sessionStartTime,
+                timeSpent,
                 totalItems = 0,
                 isTopicCompleted = false,
                 forceSync = false,
@@ -283,18 +305,17 @@ export function UserTrackingProvider({
             // Apply same validation logic as sendTrackingData
             const latestActivity = activityRef.current;
             const wasTracking = isTrackingRef.current;
-            const timeSpent = Date.now() - sessionStartTime;
 
             // Skip API call if conditions not met (unless forced)
             if (!forceSync) {
                 if (!wasTracking || timeSpent <= minSessionTime) {
-                    return;
+                    return false;
                 }
 
                 // Only skip if BOTH no items studied AND no explicit completion AND very short session
                 // This allows progress updates for study time even without items completed
                 if (itemsStudied === 0 && !isTopicCompleted && timeSpent < (minSessionTime * 2)) {
-                    return;
+                    return false;
                 }
             }
 
@@ -331,31 +352,32 @@ export function UserTrackingProvider({
                     window.dispatchEvent(new CustomEvent('progressUpdated'));
                 }, 100);
             }
+            return true;
         } catch (error) {
             throw error;
         }
     };
 
-    // Save current learning session using refs (for cleanup/unmount)
+    // Save what has been studied since the last save (on completion, and again on unmount)
     const saveCurrentLearningSession = async (topicId: string, totalItems: number, isCompleted: boolean = false, forceSync: boolean = false) => {
-        // Check if there was meaningful session activity
-        const currentItems = itemsStudiedRef.current;
-        const sessionTime = Date.now() - sessionStartTimeRef.current;
-        
-        // Skip API call ONLY if no activity at all (just opened and immediately closed)
-        if (!isCompleted && !forceSync && currentItems === 0 && sessionTime < minSessionTime) {
-            return;
+        const report = studyCounter.take(Date.now());
+        if (!report) return;
+
+        let saved = false;
+        try {
+            saved = await handleSaveTrackingProgressLearning({
+                topicId,
+                itemsStudied: report.items,
+                correctAnswers: report.correct,
+                sessionStartTime: sessionStartTimeRef.current,
+                timeSpent: report.activeMs,
+                totalItems,
+                isTopicCompleted: isCompleted,
+                forceSync,
+            });
+        } finally {
+            if (!saved) studyCounter.giveBack(report);
         }
-   
-        return handleSaveTrackingProgressLearning({
-            topicId,
-            itemsStudied: itemsStudiedRef.current,
-            correctAnswers: correctAnswersRef.current,
-            sessionStartTime: sessionStartTimeRef.current,
-            totalItems,
-            isTopicCompleted: isCompleted,
-            forceSync,
-        });
     };
 
     // Function to send final tracking data (with duplicate prevention)
