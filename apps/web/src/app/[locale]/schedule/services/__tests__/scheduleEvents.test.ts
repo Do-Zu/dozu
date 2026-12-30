@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/naming-convention -- days are the keys of the API payload */
 import { describe, expect, it } from 'vitest';
 
-import { toBatchUpdate, toCalendarEvents } from '../scheduleEvents';
+import { calendarMove, toBatchUpdate, toCalendarEvents } from '../scheduleEvents';
 
 const session = (day: string) => ({
     topicId: 3,
@@ -36,5 +36,29 @@ describe('schedule events', () => {
                 endTime: moved.end,
             },
         ]);
+    });
+});
+
+describe('moving the calendar to another day', () => {
+    const wednesday = new Date('2027-03-03T12:00:00');
+    const sunday = new Date('2027-03-07T12:00:00');
+    const nextMonday = new Date('2027-03-08T12:00:00');
+    const saved = { hasUnsavedChanges: false };
+    const unsaved = { hasUnsavedChanges: true };
+
+    it('loads the week of a day that is not in the one on screen, as stepping through days does', () => {
+        expect(calendarMove(wednesday, sunday, saved)).toBe('show');
+        expect(calendarMove(sunday, nextMonday, saved)).toBe('load');
+        expect(calendarMove(nextMonday, sunday, saved)).toBe('load');
+    });
+
+    it('does not replace a week with unsaved changes', () => {
+        expect(calendarMove(wednesday, nextMonday, unsaved)).toBe('blocked');
+        expect(calendarMove(wednesday, sunday, unsaved)).toBe('show');
+    });
+
+    it('loads the week on screen again when asked, unless it has unsaved changes', () => {
+        expect(calendarMove(wednesday, wednesday, { ...saved, reload: true })).toBe('load');
+        expect(calendarMove(wednesday, wednesday, { ...unsaved, reload: true })).toBe('blocked');
     });
 });

@@ -2,7 +2,7 @@
 
 import { postRequest } from '@/api/api';
 import { generateSchedule } from '@/app/[locale]/schedule/services/schedule.service';
-import { toBatchUpdate, toCalendarEvents } from '@/app/[locale]/schedule/services/scheduleEvents';
+import { calendarMove, toBatchUpdate, toCalendarEvents } from '@/app/[locale]/schedule/services/scheduleEvents';
 import { ScheduleData, type ScheduleGenerateRequest } from '@/app/[locale]/schedule/types/schedule.type';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -77,7 +77,8 @@ type ContextType = {
     discardChanges: () => void;
     onChangeView?: (view: View) => void;
     onEventClick?: (event: CalendarEvent) => void;
-    handleChangeWeek: (type: 'next' | 'previous') => void;
+    /** Shows `target`, loading its week if need be. `reload` loads it even when it is the week on screen. */
+    goToDate: (target: Date, options?: { reload?: boolean }) => Promise<void>;
     handleGetGenerateScheduleEvent: (date: Date) => Promise<void>;
     enableHotkeys?: boolean;
     today: Date;
@@ -206,15 +207,19 @@ const Calendar = ({
         loadEvents(toCalendarEvents(schedules));
     }, [response]);
 
-    const handleChangeWeek = useCallback(
-        async (type: 'next' | 'previous') => {
-            const dateNextWeek = type === 'next' ? addWeeks(date, 1) : subWeeks(date, 1);
-            await handleGetGenerateScheduleEvent(dateNextWeek);
+    const hasUnsavedChanges = events !== savedEvents;
 
-            setDate(dateNextWeek);
-        },
-        [date],
-    );
+    const goToDate = async (target: Date, { reload = false }: { reload?: boolean } = {}) => {
+        const move = calendarMove(date, target, { hasUnsavedChanges, reload });
+
+        if (move === 'blocked') {
+            toast({ description: t('message') });
+            return;
+        }
+        if (move === 'load') await handleGetGenerateScheduleEvent(target);
+
+        setDate(target);
+    };
 
     useEffect(() => {
         if (response) {
@@ -233,14 +238,14 @@ const Calendar = ({
                 setDate,
                 events,
                 setEvents,
-                hasUnsavedChanges: events !== savedEvents,
+                hasUnsavedChanges,
                 isSaving,
                 saveChanges,
                 discardChanges: () => setEvents(savedEvents),
                 locale,
                 enableHotkeys,
                 onEventClick,
-                handleChangeWeek,
+                goToDate,
                 handleGetGenerateScheduleEvent,
                 onChangeView,
                 today: new Date(),
@@ -403,15 +408,15 @@ CalendarViewTrigger.displayName = 'CalendarViewTrigger';
 
 const CalendarNextTrigger = forwardRef<HTMLButtonElement, React.HTMLAttributes<HTMLButtonElement>>(
     ({ children, onClick, ...props }, ref) => {
-        const { date, setDate, view, enableHotkeys, handleChangeWeek } = useCalendar();
+        const { date, view, enableHotkeys, goToDate } = useCalendar();
 
-        const next = useCallback(() => {
+        const next = () => {
             if (view === 'day') {
-                setDate(addDays(date, 1));
+                goToDate(addDays(date, 1));
             } else if (view === 'week') {
-                handleChangeWeek('next');
+                goToDate(addWeeks(date, 1));
             }
-        }, [date, view, setDate]);
+        };
 
         useHotkeys('ArrowRight', () => next(), {
             enabled: enableHotkeys,
@@ -437,19 +442,19 @@ CalendarNextTrigger.displayName = 'CalendarNextTrigger';
 
 const CalendarPrevTrigger = forwardRef<HTMLButtonElement, React.HTMLAttributes<HTMLButtonElement>>(
     ({ children, onClick, ...props }, ref) => {
-        const { date, setDate, view, enableHotkeys, handleChangeWeek } = useCalendar();
+        const { date, view, enableHotkeys, goToDate } = useCalendar();
 
         useHotkeys('ArrowLeft', () => prev(), {
             enabled: enableHotkeys,
         });
 
-        const prev = useCallback(() => {
+        const prev = () => {
             if (view === 'day') {
-                setDate(subDays(date, 1));
+                goToDate(subDays(date, 1));
             } else if (view === 'week') {
-                handleChangeWeek('previous');
+                goToDate(subWeeks(date, 1));
             }
-        }, [date, view, setDate]);
+        };
 
         return (
             <Button
@@ -471,27 +476,18 @@ CalendarPrevTrigger.displayName = 'CalendarPrevTrigger';
 
 const CalendarTodayTrigger = forwardRef<HTMLButtonElement, React.HTMLAttributes<HTMLButtonElement>>(
     ({ children, onClick, ...props }, ref) => {
-        const { setDate, enableHotkeys, today, view, handleGetGenerateScheduleEvent } = useCalendar();
+        const { goToDate, enableHotkeys, today, view } = useCalendar();
 
         useHotkeys('t', () => jumpToToday(), {
             enabled: enableHotkeys,
         });
 
-        const jumpToToday = useCallback(() => {
-            setDate(today);
-        }, [today, setDate]);
+        const jumpToToday = () => goToDate(today);
 
         const handleClickCallback = (e: React.MouseEvent<HTMLButtonElement>) => {
-            jumpToToday();
+            // The week view loads the current week again; the day view only when today is in another week.
+            goToDate(today, { reload: view === 'week' });
             onClick?.(e);
-
-            if (view === 'week') {
-                // If the current view is 'week', fetch events for the current week
-                handleGetGenerateScheduleEvent(today);
-            } else if (view === 'day') {
-                // If the current view is 'day', fetch events for the current day
-                // Current logic will be inherited from week, so no need to call again
-            }
         };
 
         return (
