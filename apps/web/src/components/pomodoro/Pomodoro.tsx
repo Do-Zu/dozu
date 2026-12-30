@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { idbPutAudio, idbGetObjectUrl, idbDeleteAudio } from '@/lib/DBIndex/indexedDbAudio';
+import { idbPutAudio, idbDeleteAudio } from '@/lib/DBIndex/indexedDbAudio';
+import { playableSoundSrc } from '@/lib/DBIndex/playableSoundSrc';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion, Variants } from 'framer-motion';
@@ -26,6 +27,7 @@ import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { toast } from '@/hooks/use-toast';
 import useClickOutSide from '@/hooks/useClickOutSide';
+import { ITimerAnchor, readTimer } from './pomodoroClock';
 
 export type TypePosition = 'top-center' | 'bottom-center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 export type TypeMode = 'countdown' | 'stopwatch';
@@ -43,7 +45,7 @@ type TypeEditTimer = 'minute' | 'hour';
 
 const DEFAULT_MINUTE_COUNT_DOWN = 45; // minutes
 const DEFAULT_MINUTE_BREAK_TIME_COUNT_DOWN = 5; // minutes
-const DEFAULT_TIME_SUB_COUNT_DOWN = 1000; // 1s
+const TICK_MS = 250; // the display is read from the clock, so ticking often only keeps it from lagging
 
 const panelVariants: Variants = {
     open: {
@@ -268,21 +270,23 @@ export default function Pomodoro({
         }
     };
 
+    const anchorRef = useRef<ITimerAnchor | null>(null);
+    const isRunning = isActive && !isPause;
+
+    // Note the clock time whenever a run starts: on start, resume, and the change from work to break
+    useEffect(() => {
+        anchorRef.current = isRunning ? { at: Date.now(), seconds: countTimer } : null;
+    }, [isRunning, mode, isBreakTime]);
+
     useInterval(() => {
-        if (!isActive || isPause) return;
-        if (mode === 'countdown') {
-            setCountTimer((prev) => {
-                if (prev <= 1) {
-                    // complete
-                    handleCompleteSession();
-                    return 0;
-                }
-                return prev - 1;
-            });
-        } else {
-            setCountTimer((prev) => prev + 1);
+        if (!anchorRef.current) return;
+        const seconds = readTimer(anchorRef.current, mode, Date.now());
+        setCountTimer(seconds);
+        if (mode === 'countdown' && seconds <= 0) {
+            anchorRef.current = null;
+            handleCompleteSession();
         }
-    }, DEFAULT_TIME_SUB_COUNT_DOWN);
+    }, TICK_MS);
 
     //---------- Render times ---------- //
     const hours = Math.floor(countTimer / 3600);
@@ -451,31 +455,22 @@ export default function Pomodoro({
         const selected = ambientSounds.find((s) => s.id === id);
         if (!selected) return;
         const prepare = async () => {
-            let src = selected.src;
-            if (src.startsWith('indexeddb:')) {
-                const realId = src.replace('indexeddb:', '');
-                if (idbObjectUrlRef.current) {
-                    try {
-                        URL.revokeObjectURL(idbObjectUrlRef.current);
-                    } catch {
-                        /* empty */
-                    }
-                    idbObjectUrlRef.current = null;
-                }
-                try {
-                    const objUrl = await idbGetObjectUrl(realId);
-                    if (objUrl) {
-                        idbObjectUrlRef.current = objUrl;
-                        src = objUrl;
-                    } else {
-                        toast({ description: tPomodoro('ambient.notFound') });
-                        return;
-                    }
-                } catch {
-                    toast({ description: tPomodoro('ambient.loadFailed') });
-                    return;
-                }
+            if (idbObjectUrlRef.current) {
+                URL.revokeObjectURL(idbObjectUrlRef.current);
+                idbObjectUrlRef.current = null;
             }
+            let src: string | undefined;
+            try {
+                src = await playableSoundSrc(selected.src);
+            } catch {
+                toast({ description: tPomodoro('ambient.loadFailed') });
+                return;
+            }
+            if (!src) {
+                toast({ description: tPomodoro('ambient.notFound') });
+                return;
+            }
+            if (src !== selected.src) idbObjectUrlRef.current = src;
             if (!ambientAudioRef.current) {
                 ambientAudioRef.current = new Audio(src);
             } else {
@@ -517,7 +512,8 @@ export default function Pomodoro({
     useEffect(() => {
         if (!isActive || isPause) return;
         if (!isBreakTime && mode === 'countdown') {
-            if (countTimer === 5 && !hasWarnedFiveSec) {
+            // a slowed-down tick can step over 5, so ring anywhere in the last five seconds
+            if (countTimer > 0 && countTimer <= 5 && !hasWarnedFiveSec) {
                 if (bellAudioRef.current) {
                     bellAudioRef.current.currentTime = 0;
                     // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -532,8 +528,7 @@ export default function Pomodoro({
     }, [countTimer, isActive, isPause, mode, isBreakTime, hasWarnedFiveSec]);
 
     // Upload custom sound
-    const MAX_CUSTOM_SOUND_SIZE_MB = 30; // allow larger when using IndexedDB
-    const LARGE_FILE_THRESHOLD_MB = 5; // switch to IndexedDB for files larger than this
+    const MAX_CUSTOM_SOUND_SIZE_MB = 30;
 
     const fileToDataUrl = (file: File): Promise<string> => {
         return new Promise((resolve, reject) => {
@@ -566,17 +561,14 @@ export default function Pomodoro({
         }
         const baseName = file.name.replace(/\.[^.]+$/, '');
         let src: string | null = null;
-        if (sizeMB > LARGE_FILE_THRESHOLD_MB) {
-            try {
-                await idbPutAudio(id, baseName, file);
-                src = `indexeddb:${id}`;
-            } catch {
-                toast({ description: tPomodoro('ambient.indexedDbFallback') });
-            }
+        try {
+            await idbPutAudio(id, baseName, file);
+            src = `indexeddb:${id}`;
+        } catch {
+            toast({ description: tPomodoro('ambient.indexedDbFallback') });
         }
         if (!src) {
             try {
-                // For small files only; larger go to IDB above
                 src = await fileToDataUrl(file);
             } catch {
                 try {

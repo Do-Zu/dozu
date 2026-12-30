@@ -10,6 +10,8 @@ import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 import LearningFlashcardsEmptyState from '../learning/LearningFlashcardsEmptyState';
 import flashcardUtils from '../../../utils/flashcard.utils';
 import useAnkiSettings from '../../../hooks/useAnkiSettings';
+import { singleFlight } from '../../../hooks/flashcard/singleFlight';
+import useRefreshEmptyQueue from '../../../hooks/flashcard/useRefreshEmptyQueue';
 import DataStatus from '@/components/errors/DataStatus';
 import { useMindMapContext } from '@/app/[locale]/mindmap/context/MindMapContext';
 import { useTranslations } from 'next-intl';
@@ -34,9 +36,13 @@ export default function NodeFlashcardsLearning({ nodeId, onClose, isFullscreen, 
     const [isAnimating, setIsAnimating] = useState(true);
 
     const currentFlashcard = nodeLearningFlashcards?.[0];
+    useRefreshEmptyQueue(nodeLearningFlashcards.length === 0, nodeId);
 
     const [shouldShowTrackingOptions, setShouldShowTrackingOptions] = useState<boolean>(false);
     const { currentAnkiSetting } = useAnkiSettings();
+
+    // A double click or a repeated key must not rate the same card twice
+    const [saveOnce] = useState(singleFlight);
 
     const { loading: reviewFlashcardLoading, execute: reviewFlashcardAsync } = usePost<
         IFlashcardReviewByAnkiPayload,
@@ -74,7 +80,7 @@ export default function NodeFlashcardsLearning({ nodeId, onClose, isFullscreen, 
         async (rating: IAnkiRating) => {
             if (!shouldShowTrackingOptions || !currentFlashcard) return;
             const { flashcardId } = currentFlashcard;
-            await reviewFlashcardAsync({ topicId, flashcardId, rating });
+            await saveOnce(() => reviewFlashcardAsync({ topicId, flashcardId, rating }));
         },
         [nodeLearningFlashcards, currentFlashcard, topicId, reviewFlashcardAsync, shouldShowTrackingOptions],
     );
@@ -97,6 +103,7 @@ export default function NodeFlashcardsLearning({ nodeId, onClose, isFullscreen, 
                 isAnimating={isAnimating}
                 onFlip={flipWithAnimation}
                 handleRatingClick={handleReviewFlashcardClick}
+                isSaving={reviewFlashcardLoading}
                 flashcardStatusCounts={flashcardStatusCounts}
                 onClose={onClose}
                 isPanelFullscreen={isFullscreen}
