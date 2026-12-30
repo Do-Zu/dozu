@@ -205,3 +205,43 @@ describe('a day with no room', () => {
         expect(data.statistics).toMatchObject({ totalItems: 1, scheduledItems: 0, waitingItems: 1 });
     });
 });
+
+describe('a generated week, read again', () => {
+    it('has no session of a deleted lesson', async () => {
+        const kept = await dueCard('2027-03-04T09:00:00');
+        const deleted = await dueCard('2027-03-04T09:00:00');
+        expect(days(await generate())).toHaveLength(2);
+
+        await request('DELETE', `/topics/${deleted.topicId}`);
+
+        expect(days(await generate())).toEqual([`${kept.topicId} 2027-03-04`]);
+    });
+
+    it('follows a change of free time', async () => {
+        const card = await dueCard('2027-03-04T09:00:00');
+        expect(days(await generate())).toEqual([`${card.topicId} 2027-03-04`]);
+
+        await setFreeTime(freeEveryDayBut(['Thursday']));
+
+        expect(days(await generate())).toEqual([`${card.topicId} 2027-03-05`]);
+    });
+
+    it('drops what has been reviewed', async () => {
+        const card = await dueCard('2027-03-03T05:00:00');
+        expect(days(await generate())).toEqual([`${card.topicId} 2027-03-03`]);
+
+        await request('PATCH', `/topics/${card.topicId}/flashcards/${card.flashcardId}/review`, { rating: 4 });
+
+        expect(days(await generate()).filter(session => session.endsWith('2027-03-03'))).toEqual([]);
+    });
+
+    it('moves what was due yesterday to today once the day changes', async () => {
+        const card = await dueCard('2027-03-03T09:00:00');
+        at('2027-03-03T23:59:00');
+        expect(days(await generate())).toEqual([`${card.topicId} 2027-03-03`]);
+
+        at('2027-03-04T00:01:00');
+
+        expect(days(await generate())).toEqual([`${card.topicId} 2027-03-04`]);
+    });
+});

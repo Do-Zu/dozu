@@ -58,6 +58,9 @@ const DEFINE_DEFAULT_FREE_TIME: FreeTimeSlotDays = {
 
 const USER_PREFERRED_SESSION_LEARNING = 'morning';
 
+/** Every memoised week's key starts with this. */
+export const SCHEDULE_MEMO_PREFIX = 'schedule-personal:';
+
 /** Before anything can be due: a window that starts here holds everything overdue. */
 const EARLIEST_DAY = '1970-01-01';
 
@@ -187,7 +190,7 @@ export class ScheduleService {
         // What is overdue goes on today, so a week generated yesterday is not today's.
         const today = toCalendarDay(getSystemDate(), timezone);
 
-        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}:${today}`;
+        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `${SCHEDULE_MEMO_PREFIX}${userId}:${fromDateString}:${toDateString}:${today}`;
 
         const cachedSchedule = this.cache.get<Awaited<ReturnType<ScheduleService['generateSchedule']>>>(KEY_MEMCACHE_SCHEDULE_PERSONAL);
 
