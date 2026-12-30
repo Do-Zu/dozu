@@ -105,13 +105,14 @@ export function mentionedUnits(source: LessonSource, question: string): number[]
         return [...times].map(([, a, b, c]) => unitAtTime(source.units, c ? +a * 3600 + +b * 60 + +c : +a * 60 + +b));
     }
     const pages = question.matchAll(/(?:\bpage|\bp\.|\btrang)\s*(\d{1,5})/giu);
-    return [...pages].flatMap(([, page]) => unitsOfPage(source.units, +page).slice(0, 3));
+    // every chunk of a named page: the answer may be anywhere on it, and the budget still applies
+    return [...pages].flatMap(([, page]) => unitsOfPage(source.units, +page));
 }
 
 /** The units around where the Learner is. */
 function unitsAtPosition(source: LessonSource, position: number | undefined): number[] {
     if (position === undefined) return [];
-    if (source.kind === 'pdf') return unitsOfPage(source.units, position).slice(0, 2);
+    if (source.kind === 'pdf') return unitsOfPage(source.units, position);
     const at = unitAtTime(source.units, position);
     return at > 0 ? [at, at - 1] : [at];
 }

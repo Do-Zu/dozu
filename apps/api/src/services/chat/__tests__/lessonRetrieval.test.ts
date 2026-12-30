@@ -113,6 +113,35 @@ describe('retrieveLesson', () => {
     });
 });
 
+describe('a question about one page', () => {
+    /** 10 pages of 600 words, each page cut into 5 chunks: 6,000 words. */
+    const source: LessonSource = {
+        kind: 'pdf',
+        units: unitsFromPages(Array.from({ length: 10 }, (_, i) => `${filler(599)} end${i + 1}`)),
+    };
+    const page7 = source.units.flatMap((unit, i) => (unit.page === 7 ? [i] : []));
+
+    it.each([
+        ['What does page 7 say?', undefined],
+        ['Giải thích trang 7', undefined],
+        ['explain this page', 7],
+    ])('sends every chunk of that page: %s', async (question, position) => {
+        const { indices } = await retrieveLesson({ source, question, queries: [question], scope: 'part', position });
+
+        expect(page7).toHaveLength(5);
+        expect(indices).toEqual(expect.arrayContaining(page7));
+        expect(words(source, indices)).toBeLessThanOrEqual(SEARCH_BUDGET_WORDS);
+    });
+
+    it('stays within the budget when the page is longer than it, and starts from its first chunk', async () => {
+        const long: LessonSource = { kind: 'pdf', units: unitsFromPages([filler(3000)]) };
+
+        const { indices } = await retrieveLesson({ ...ask, source: long, position: 1 });
+
+        expect(indices).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    });
+});
+
 describe('keywordRank', () => {
     const units = [{ text: 'cortisol is a hormone' }, { text: 'Căng thẳng làm tăng cortisol' }, { text: 'nothing here' }];
 
