@@ -94,6 +94,7 @@ const FeynmanPage = () => {
     const { isGenerating: isGeneratingReview } = reviewStream;
 
     const htmlRefOlder = useRef(html);
+    const textLengthRef = useRef(0);
 
     const textRef = useRef(text);
     const htmlRef = useRef(html);
@@ -177,6 +178,10 @@ const FeynmanPage = () => {
     };
 
     const handleSubmitEssay = async () => {
+        if (textLengthRef.current > maxLengthExplain) {
+            toast({ description: tFeynman('messages.explanationTooLong', { max: maxLengthExplain }) });
+            return;
+        }
         const lessonText = handleParseDataOriginToString(getKeysByMethod());
         await reviewStream.execute(buildReviewRequest(text, questions, lessonText));
     };
@@ -408,6 +413,7 @@ const FeynmanPage = () => {
                             value={text}
                             onChange={handleChange}
                             onChangeHtml={setHtml}
+                            onLengthChange={(length) => (textLengthRef.current = length)}
                             maxLength={maxLengthExplain}
                             minWordLength={minWordLength}
                         />

@@ -7,7 +7,7 @@ import { validateFeynmanReview } from '../validateFeynman';
 import type { IFeynmanReviewedResponse } from '../types';
 
 /**
- * What the Feynman page does with a finished review, and what it asks for. The page is rendered once by React's
+ * What the Feynman page does with a finished review and with a long explanation. The page is rendered once by React's
  * server renderer; its children are replaced so the test can call what they would call.
  */
 const page = vi.hoisted(() => ({
@@ -83,6 +83,17 @@ describe('the Feynman page', () => {
             expect.objectContaining({
                 options: { feynmanReviewOptions: { questions: [], lessonText: 'front: Leaves\nback: Green' } },
             }),
+        );
+    });
+
+    it('says why instead of submitting an explanation past the limit', async () => {
+        page.editor.onLengthChange(4001);
+
+        await page.actions.onSubmit();
+
+        expect(reviewStream().execute).not.toHaveBeenCalled();
+        expect(page.toast).toHaveBeenCalledWith(
+            expect.objectContaining({ description: 'messages.explanationTooLong' }),
         );
     });
 });
