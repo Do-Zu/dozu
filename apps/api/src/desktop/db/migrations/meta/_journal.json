@@ -57,6 +57,13 @@
       "when": 1798473853444,
       "tag": "0007_lesson_boards",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798603498975,
+      "tag": "0008_orphan_tracking",
+      "breakpoints": true
     }
   ]
 }
