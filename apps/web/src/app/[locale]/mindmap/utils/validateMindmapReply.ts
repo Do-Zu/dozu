@@ -19,7 +19,7 @@ function hasCycle(edges: GeneratedEdge[]): boolean {
     }
 
     // Takes away, one by one, the nodes nothing leads to any more. What cannot be taken away is on or under a cycle.
-    const free = [...incoming.keys()].filter((id) => incoming.get(id) === 0);
+    const free = Array.from(incoming.keys()).filter((id) => incoming.get(id) === 0);
     for (let i = 0; i < free.length; ++i) {
         for (const { source, target } of edges) {
             if (source !== free[i]) continue;
