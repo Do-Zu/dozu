@@ -209,10 +209,7 @@ export const getLayoutedElements = async (
             }) ?? [];
 
         //expand layout due to algorithm not adjusting for node size
-        console.log('type', options['elk.algorithm']);
         if (options['elk.algorithm'] == 'org.eclipse.elk.stress') {
-            console.log('is mindmap layout');
-
             layoutedNodes.forEach((node) => {
                 node.position.x *= 1.2;
             });
