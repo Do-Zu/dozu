@@ -1,6 +1,7 @@
 /**
  * #200: tracking rows belong to one item of one type. Flashcard and question ids both start at 1, so the topic list's
- * counts must not pick up a question's row. Over real HTTP on the Desktop App's database.
+ * counts must not pick up a question's row, and deleting a card or question must delete its row. Over real HTTP on the
+ * Desktop App's database.
  */
 import express from 'express';
 import fs from 'node:fs';
@@ -121,5 +122,49 @@ describe('the topic list', () => {
         // The same numbers the lesson itself shows.
         const lesson = await send('GET', `/topics/${topicId}`);
         expect(lesson.data.flashcardCounts).toEqual(listed.flashcardCounts);
+    });
+});
+
+describe('deleting', () => {
+    it("removes the schedule of the flashcards deleted from the lesson's card list, and of nothing else", async () => {
+        const topicId = await createTopic();
+        const otherTopicId = await createTopic();
+        await addCard(topicId, 201);
+        await addCard(topicId, 202);
+        await addQuestion(topicId, 201);
+        await addCard(otherTopicId, 203);
+
+        // 203 is another lesson's card, so this lesson's delete touches neither it nor its schedule.
+        const response = await send('DELETE', `/topics/${topicId}/flashcards/v2`, { flashcards: [201, 203] });
+
+        expect(response).toEqual({ status: 200, data: [201] });
+        expect(await trackedIn(topicId)).toEqual(['flashcard:202', 'question:201']);
+        expect(await trackedIn(otherTopicId)).toEqual(['flashcard:203']);
+    });
+
+    it('removes the schedule of the flashcards deleted from the flashcard editor', async () => {
+        const topicId = await createTopic();
+        await addCard(topicId, 301);
+        await addCard(topicId, 302);
+        await addQuestion(topicId, 301);
+
+        const response = await send('POST', `/topics/${topicId}/flashcards/batch/changes`, {
+            flashcardsDeleted: [301],
+        });
+
+        expect(response.status).toBe(201);
+        expect(await trackedIn(topicId)).toEqual(['flashcard:302', 'question:301']);
+    });
+
+    it('removes the schedule of deleted questions, and keeps the flashcards with the same ids', async () => {
+        const topicId = await createTopic();
+        await addCard(topicId, 401);
+        await addQuestion(topicId, 401);
+        await addQuestion(topicId, 402);
+
+        const response = await send('POST', `/questions/batch?topicId=${topicId}`, { delete: [401] });
+
+        expect(response.status).toBe(201);
+        expect(await trackedIn(topicId)).toEqual(['flashcard:401', 'question:402']);
     });
 });
