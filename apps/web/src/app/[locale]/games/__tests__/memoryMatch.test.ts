@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryMatchProvider, useMemoryMatch } from '../memory-match/context/MemoryMatchContext';
+import { BatchManager } from '../memory-match/utils/BatchManager';
 import { renderContext } from './renderContext';
 
 vi.mock('@/hooks/useFetch', () => {
@@ -65,6 +66,31 @@ describe('a Memory Match game', () => {
         finishPerfectly(game);
 
         expect(game.current.stats).toMatchObject({ moves: 4, matches: 3, accuracy: 75 });
+        game.unmount();
+    });
+
+    it('saves the progress of the finished batch once', () => {
+        const game = play();
+        finishPerfectly(game);
+
+        const saved = BatchManager.getBatchProgress(7);
+        expect(saved.completedBatches).toHaveLength(1);
+        expect(saved.overallStats).toMatchObject({ totalGamesCompleted: 1, averageAccuracy: 100 });
+        expect([...saved.cardProgress.keys()].sort()).toEqual([1, 2, 3]);
+        expect(game.current.gameStatus).toBe('completed');
+        game.unmount();
+    });
+
+    it('adds the next game to the saved progress after Play again', () => {
+        const game = play();
+        finishPerfectly(game);
+        act(() => game.current.resetGame());
+        act(() => game.current.startGame());
+        finishPerfectly(game);
+
+        const saved = BatchManager.getBatchProgress(7);
+        expect(saved.overallStats.totalGamesCompleted).toBe(2);
+        expect(saved.cardProgress.get(1)?.timesPlayed).toBe(2);
         game.unmount();
     });
 });

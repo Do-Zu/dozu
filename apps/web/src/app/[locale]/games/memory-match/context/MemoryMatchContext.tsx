@@ -519,14 +519,14 @@ export function MemoryMatchProvider({
     // Update state
     dispatch({ type: 'SET_CURRENT_BATCH', payload: completedBatch });
     dispatch({ type: 'SET_BATCH_PROGRESS', payload: updatedProgress });
-    
-    // Check if topic is completed
-    if (BatchManager.isTopicMastered(updatedProgress)) {
-      dispatch({ type: 'SET_GAME_STATUS', payload: 'completed' });
-    } else {
-      dispatch({ type: 'SET_GAME_STATUS', payload: 'batch-completed' });
-    }
   }, [state.currentBatch, state.batchProgress, state.stats, topicId]);
+
+  // Save the batch once the game is over; this render has its final stats
+  useEffect(() => {
+    if (state.gameStatus === 'completed' && !state.currentBatch?.isCompleted) {
+      completeBatch();
+    }
+  }, [state.gameStatus, state.currentBatch, completeBatch]);
 
   const updateBatchStrategy = useCallback((strategy: Partial<IBatchSelectionStrategy>) => {
     const newStrategy = { ...state.batchStrategy, ...strategy };
