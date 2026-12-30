@@ -4,9 +4,11 @@ import { IResponseFlashCardGenerate } from '../../../hooks/useFlashCardWorkSpace
 import { FlashcardTabEnum } from '../FlashcardContent';
 import { METHOD_LEARNING } from '@/utils/constants/method';
 import FlashcardStreamPreview from './FlashcardStreamPreview';
+import { useTabShown } from '../../workspace/KeepAliveTab';
 
 export default function GenerateFlashcards({ message }: { message?: string }) {
     const { setGeneratingFlashcards, setFlashcardTab, setTab } = useTopicWorkspace();
+    const shown = useTabShown();
 
     return (
         <div className="flex flex-col gap-2">
@@ -14,7 +16,8 @@ export default function GenerateFlashcards({ message }: { message?: string }) {
                 type="flashcard"
                 previewComponent={(raw) => <FlashcardStreamPreview raw={raw} />}
                 onSuccess={(data: IResponseFlashCardGenerate[]) => {
-                    setTab(METHOD_LEARNING.FLASHCARD);
+                    // a Learner who has moved on is not pulled back; the cards wait in the flashcard editor
+                    if (shown) setTab(METHOD_LEARNING.FLASHCARD);
                     setFlashcardTab(FlashcardTabEnum.EDIT);
                     setGeneratingFlashcards(data);
                 }}

@@ -12,6 +12,7 @@ import DataStatus from '@/components/errors/DataStatus';
 import { ICustomOptions, IGenerateType, IStartGenerateFn, MultiNodeGenerateEnum } from '../../types/generate.type';
 import useGenerateStream from '@/hooks/generate/useGenerateStream';
 import { IGenerateOptions, ValidateGeneratedDataFn } from '@/hooks/generate/type';
+import { useKeepTabMounted } from '../workspace/KeepAliveTab';
 
 /**
  * Props for the reusable Generate<TRes> component.
@@ -126,6 +127,8 @@ function GenerateContent<TRes>({
         onSuccess?.(checked?.ok ? checked.data : kept);
         reset();
     };
+    // Another tab must not cancel a running generation, or throw away what a stopped one produced.
+    useKeepTabMounted(isGenerating || keptItems);
 
     if (isGenerating) {
         return (

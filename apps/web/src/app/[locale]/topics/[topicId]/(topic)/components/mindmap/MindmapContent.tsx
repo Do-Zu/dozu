@@ -36,6 +36,7 @@ import MindmapGenerate from './components/MindmapGenerate';
 import RoadmapButtonPanel from '@/app/[locale]/mindmap/components/RoadmapButtonPanel';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import Roadmap from './components/Roadmap';
+import { useKeepTabMounted } from '../workspace/KeepAliveTab';
 import { IGeneratedMindmapReply } from '@/app/[locale]/mindmap/utils/validateMindmapReply';
 
 //set react flow to use custom nodes & edges
@@ -96,6 +97,9 @@ const MindmapContent = () => {
     const flashcardsViewMode = nodePanelMode.mode === 'flashcard' ? nodePanelMode.data.viewMode : 'idle';
 
     const isRoadmapPanelOpen = nodePanelMode.mode === 'roadmap';
+
+    // Generated cards of several nodes are only in this preview until they are saved.
+    useKeepTabMounted(flashcardsViewMode === 'multiNodePreview');
 
     function onFlashcardsViewOpen(viewMode: FlashcardsViewMode) {
         dispatch(closeSheet());

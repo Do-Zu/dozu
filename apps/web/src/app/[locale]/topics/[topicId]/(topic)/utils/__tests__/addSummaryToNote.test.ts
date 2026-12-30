@@ -4,7 +4,11 @@ import { addSummaryToNote } from '../addSummaryToNote.utils';
 const add = (saved: unknown) => {
     const save = vi.fn().mockResolvedValue(saved);
     const onSaved = vi.fn();
-    return { save, onSaved, done: addSummaryToNote({ topicId: 7, content: '<p>a</p>', summary: '<p>b</p>', save, onSaved }) };
+    return {
+        save,
+        onSaved,
+        done: addSummaryToNote({ topicId: 7, content: '<p>a</p>', summary: '<p>b</p>', save, onSaved }),
+    };
 };
 
 describe('adding a generated summary to the note', () => {

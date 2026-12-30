@@ -18,6 +18,7 @@ import { useTranslations } from 'next-intl';
 import useGenerateStream from '@/hooks/generate/useGenerateStream';
 import { useNoteReferences } from '../../hooks/useNoteReferences';
 import { addSummaryToNote } from '../../utils/addSummaryToNote.utils';
+import { useKeepTabMounted } from '../workspace/KeepAliveTab';
 
 import '@/styles/_variables.scss';
 
@@ -86,6 +87,9 @@ export default function NoteTab() {
         setGeneratedSummary('');
         await retry();
     };
+
+    // Another tab must not cancel the summary being written, or drop it or the edits that are not saved yet.
+    useKeepTabMounted(isGenerating || generatedSummary !== '' || content !== (note?.content ?? ''));
 
     if (fetchedNoteError) {
         return <DataStatus variant="error" />;

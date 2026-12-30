@@ -4,7 +4,7 @@ import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { Button } from '@/components/ui/button';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Maximize, Minimize } from 'lucide-react';
-import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
 import { useTranslations } from 'next-intl';
 import { TopicWorkspaceTabValue } from '../../types';
 import LearningMaterial from '../material/LearningMaterial';
@@ -30,6 +30,7 @@ import ScheduleDialog from '../schedule/ScheduleDialog';
 import LessonBoardPanel from '../board/LessonBoardPanel';
 import UnsavedBoardNotice from '../board/UnsavedBoardNotice';
 import { useLessonBoardOptional } from '../../context/LessonBoardContext';
+import { KeepAliveTabsContent } from './KeepAliveTab';
 
 export default function TopicWorkspace(): JSX.Element {
     const tabs = TOPIC_WORKSPACE_TABS;
@@ -154,13 +155,14 @@ export default function TopicWorkspace(): JSX.Element {
 
                                 <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
                                     {tabs.map((t) => (
-                                        <TabsContent
+                                        <KeepAliveTabsContent
                                             key={t.value}
                                             value={t.value}
+                                            active={tab === t.value}
                                             className="m-0 h-full focus-visible:ring-0"
                                         >
                                             <t.component />
-                                        </TabsContent>
+                                        </KeepAliveTabsContent>
                                     ))}
                                 </div>
                             </Tabs>

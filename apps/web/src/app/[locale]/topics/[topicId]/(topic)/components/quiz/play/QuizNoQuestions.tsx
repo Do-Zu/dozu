@@ -7,6 +7,7 @@ import { toast } from '@/hooks/use-toast';
 import { useGenerateContext } from '../../../context/GenerateContext';
 import type { IStartGenerateFn } from '../../../types/generate.type';
 import Generate from '../../generate/Generate';
+import { useKeepTabMounted } from '../../workspace/KeepAliveTab';
 import { saveGeneratedQuestions } from './generatedQuestions.utils';
 import QuizMessage from './QuizMessage';
 
@@ -57,6 +58,9 @@ export default function QuizNoQuestions({ topicId, onCreated, onWriteOwn }: IPro
             shown.current = false;
         };
     }, []);
+
+    // Questions that are generated but not saved yet exist only here.
+    useKeepTabMounted(step.name === 'saving' || step.name === 'failed');
 
     const save = async (generated: IGeneratedQuizItem[]) => {
         if (saving.current) return;
