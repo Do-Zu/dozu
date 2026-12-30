@@ -9,17 +9,16 @@ interface IGenerateContext {
 
 const GenerateContext = createContext<IGenerateContext | undefined>(undefined);
 
-export const GenerateProvider = ({ children }: { children: ReactNode }) => {
-    const DEFAULT_LIST_TYPE = ['Multiple Choice', 'Free Response', 'True or False', 'Fill in the blank'];
-    const DEFAULT_DIFFICULT = 'Medium';
-    const DEFAULT_NUMBER_OF_ITEM = 20;
+/** What a generation uses until the Learner changes it in "customize". */
+export const DEFAULT_GENERATE_OPTIONS: ICommonGenerateOptions = {
+    numberOfItem: 20,
+    difficulty: 'Medium',
+    focus: '',
+    listType: ['Multiple Choice', 'Free Response', 'True or False', 'Fill in the blank'],
+};
 
-    const [options, setOptions] = useState<ICommonGenerateOptions>({
-        numberOfItem: DEFAULT_NUMBER_OF_ITEM,
-        difficulty: DEFAULT_DIFFICULT,
-        focus: '',
-        listType: DEFAULT_LIST_TYPE,
-    });
+export const GenerateProvider = ({ children }: { children: ReactNode }) => {
+    const [options, setOptions] = useState<ICommonGenerateOptions>(DEFAULT_GENERATE_OPTIONS);
 
     const updateOption = <K extends keyof ICommonGenerateOptions>(key: K, value: ICommonGenerateOptions[K]) => {
         setOptions((prev) => ({ ...prev, [key]: value }));
