@@ -3,15 +3,17 @@
 import { Button } from '@/components/ui/button';
 import { Settings, Play, Pause, RefreshCw, ArrowLeft } from 'lucide-react';
 import GameArea from './components/GameArea';
+import NoCardsState from './components/NoCardsState';
 import QuestionArea from './components/QuestionArea';
 import Setting from './components/Setting';
 import { BrainChaseProvider, useBrainChase } from './context/brainChaseContext';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 function BrainChaseGame() {
   const t = useTranslations('games.brainChase');
+  const router = useRouter();
   const {
     gameActive,
     gamePaused,
@@ -28,6 +30,7 @@ function BrainChaseGame() {
     loadError,
     topicId,
     topicInfo,
+    flashcards,
   } = useBrainChase();
 
   // Show loading state
@@ -52,6 +55,8 @@ function BrainChaseGame() {
       </div>
     );
   }
+
+  if (!flashcards?.length) return <NoCardsState onBack={() => router.back()} />;
 
   return (
     <div className="flex flex-col h-[90%] bg-background">

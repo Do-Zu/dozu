@@ -6,6 +6,8 @@
             "description": "Answer questions as fast as you can!",
             "loading": "Loading Game",
             "loadingMessage": "Loading flashcards for Brain Chase...",
+            "emptyTitle": "No flashcards yet",
+            "emptyMessage": "Add flashcards to this topic, then come back to play.",
             "errorTitle": "Error Loading Game",
             "errorMessage": "Failed to load flashcards for this topic.",
             "tryAgain": "Try Again",
