@@ -75,6 +75,18 @@ const toWindow = (fromDate: Date | string, toDate: Date | string, timezone: stri
     };
 };
 
+/** Every day from the first with something due to the end of the window: what a day cannot take moves on to the next. */
+const daysToFill = (dueDays: string[], untilDay: string): string[] => {
+    const days = new Set(dueDays);
+    const [firstDueDay] = [...dueDays].sort();
+
+    for (let day = firstDueDay; day && day < untilDay; day = format(addDays(parseISO(day), 1), 'yyyy-MM-dd')) {
+        days.add(day);
+    }
+
+    return [...days].sort();
+};
+
 /** A topic is placed once per kind of study: what a saved week already places is not generated into it again. */
 const sessionKey = ({ topicId, type }: { topicId: number; type: string }) => `${topicId}:${type}`;
 
@@ -390,11 +402,11 @@ export class ScheduleService {
             (topic1, topic2) => topic1.priority - topic2.priority
         );
 
-        let totalItems = 0;
+        const totalItems = Object.values(scheduleGroupItemPerDate).flat(2).length;
         let scheduledItems = 0;
 
-        for (const date in scheduleGroupItemPerDate) {
-            const listItemGroupedPerDate = scheduleGroupItemPerDate[date];
+        for (const date of daysToFill(Object.keys(scheduleGroupItemPerDate), toDateString)) {
+            const listItemGroupedPerDate = scheduleGroupItemPerDate[date] ?? [];
 
             const dateOfWeek = getDayOfWeek(date);
             const listFreeTimeSlotsOfDay = [...(freeTimeSlotPerDay[dateOfWeek] ?? [])];
@@ -402,7 +414,6 @@ export class ScheduleService {
             // Add all items to waiting queue if no free time
             if (listFreeTimeSlotsOfDay.length === 0) {
                 for (const items of listItemGroupedPerDate) {
-                    totalItems += items.length;
                     scheduleWaitingPriorityQueue.enqueue(items);
                 }
                 continue;
@@ -437,10 +448,11 @@ export class ScheduleService {
 
             // Process items for this date
             for (const items of listItemGroupedPerDate) {
-                totalItems += items.length;
-
-                // Only process if we have viable time slots
-                if (!this.isSlotViable(totalAvailableMinutes)) break;
+                // No room left today: the group waits for a later day
+                if (!this.isSlotViable(totalAvailableMinutes)) {
+                    scheduleWaitingPriorityQueue.enqueue(items);
+                    continue;
+                }
 
                 //  Chunking based on available time
                 const { itemsPerSlot } = this.calculateOptimalItemsPerSlot(items, totalAvailableMinutes);
@@ -451,33 +463,12 @@ export class ScheduleService {
                 for (const chunk of chunks) {
                     if (isEmpty(chunk)) continue;
 
-                    const priority = this.calculatePriority(chunk);
-
-                    const totalMinuteToLearn = this.calculateTimeToLearn({
-                        items: chunk,
-                        minute: this.DEFAULT_MINUTE_LEARN_FOR_EACH_ITEM,
-                        breakTime: this.DEFAULT_EXTRA_MINUTE_FOR_EACH_SESSION,
-                    });
-
-                    const { topicId, reviewDate, topicDescription, type, topicTitle } = chunk.find(t => !!t.topicId)!;
-
-                    const endTime = addMinutes(new Date(chunk[0]?.reviewDate), totalMinuteToLearn);
-
-                    const scheduleItem: IItemScheduleGenerated = {
-                        topicId,
-                        priority,
-                        startTime: formatToIsoLocal(reviewDate),
-                        endTime: formatToIsoLocal(endTime),
-                        title: topicTitle,
-                        description: topicDescription,
-                        type,
-                        amountItem: chunk.length,
-                    };
+                    const { scheduleItem, minutes } = this.toStudySession(chunk);
 
                     dailyPriorityQueue.enqueue(scheduleItem);
 
                     //Calculate the remaining minutes for the remaining study slots
-                    totalAvailableMinutes -= totalMinuteToLearn;
+                    totalAvailableMinutes -= minutes;
                 }
             }
 
@@ -563,6 +554,15 @@ export class ScheduleService {
             }
         }
 
+        // Groups that no day of the window had room for
+        while (!scheduleWaitingPriorityQueue.isEmpty()) {
+            const waitingGroup = scheduleWaitingPriorityQueue.dequeue();
+
+            if (waitingGroup) {
+                waitingTopics.push(this.toStudySession(waitingGroup).scheduleItem);
+            }
+        }
+
         const waitingItems = waitingTopics.reduce((sum, topic) => sum + topic.amountItem, 0);
 
         const efficiency = totalItems > 0 ? (scheduledItems / totalItems) * 100 : 0;
@@ -584,6 +584,32 @@ export class ScheduleService {
                 slotsGenerated,
             },
         };
+    }
+
+    /** A group of items as one session, at the day it is due until a free slot takes it, and the minutes it needs. */
+    private toStudySession(chunk: IGroupTopic[]): { scheduleItem: IItemScheduleGenerated; minutes: number } {
+        const priority = this.calculatePriority(chunk);
+
+        const minutes = this.calculateTimeToLearn({
+            items: chunk,
+            minute: this.DEFAULT_MINUTE_LEARN_FOR_EACH_ITEM,
+            breakTime: this.DEFAULT_EXTRA_MINUTE_FOR_EACH_SESSION,
+        });
+
+        const { topicId, reviewDate, topicDescription, type, topicTitle } = chunk.find(t => !!t.topicId)!;
+
+        const scheduleItem: IItemScheduleGenerated = {
+            topicId,
+            priority,
+            startTime: formatToIsoLocal(reviewDate),
+            endTime: formatToIsoLocal(addMinutes(new Date(chunk[0].reviewDate), minutes)),
+            title: topicTitle,
+            description: topicDescription,
+            type,
+            amountItem: chunk.length,
+        };
+
+        return { scheduleItem, minutes };
     }
 
     /**
