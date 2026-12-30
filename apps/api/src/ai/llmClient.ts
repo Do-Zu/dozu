@@ -12,6 +12,8 @@ import {
 } from './structured';
 import type { ModelSelection, ProviderResolver } from './types';
 
+type ProviderOptions = NonNullable<Parameters<typeof streamText>[0]['providerOptions']>;
+
 export interface GenerateRequest extends CallOptions {
     /** The Learner's choice of model. Leave out to use their default. */
     selection?: ModelSelection;
@@ -21,6 +23,11 @@ export interface GenerateRequest extends CallOptions {
      * schema, and by `stream`.
      */
     check?: ReplyCheck;
+    /**
+     * `stream` only: options for the Provider of the request, such as how much a model thinks before it writes
+     * (`{ openai: { reasoningEffort: 'low' } }`). Not sent when left out; a Provider that does not know one may refuse it.
+     */
+    providerOptions?: ProviderOptions;
 }
 
 /**
@@ -82,7 +89,7 @@ export function createLlmClient(deps: { resolver: ProviderResolver; maxRetries?:
 
             // Streamed as plain text on purpose: the prompt describes the format, so the text on the wire is the
             // text the web client parses. The schema is applied to the whole text below.
-            const result = streamText({ model, prompt, ...options, onError: () => undefined });
+            const result = streamText({ model, prompt, ...options, providerOptions: request.providerOptions, onError: () => undefined });
 
             let text = '';
             try {
