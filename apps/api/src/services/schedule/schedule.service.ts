@@ -324,7 +324,12 @@ export class ScheduleService {
             }
 
             const dueDay = getDateFormatted(item.nextReview);
-            const date = holdsToday && dueDay < today ? today : dueDay;
+            const isOverdue = holdsToday && dueDay < today;
+
+            // A deleted card or question is nothing to catch up on
+            if (isOverdue && item.itemDeleted) continue;
+
+            const date = isOverdue ? today : dueDay;
 
             if (!scheduleMap[date]) {
                 scheduleMap[date] = [];

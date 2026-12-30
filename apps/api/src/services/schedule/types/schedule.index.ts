@@ -12,6 +12,8 @@ export interface ItemTrackingWithTopic {
     status: string;
     topicTitle: string | null;
     topicDescription: string | null;
+    /** Its card or question is gone. */
+    itemDeleted?: boolean;
 }
 export interface IScheduleTopicReview {
     topicId: number;

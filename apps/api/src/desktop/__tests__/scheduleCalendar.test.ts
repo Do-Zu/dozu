@@ -168,6 +168,14 @@ describe('overdue reviews', () => {
         expect(data.statistics).toMatchObject({ totalItems: 3, scheduledItems: 3, waitingItems: 0 });
     });
 
+    it('leaves out a card that has been deleted since it fell due', async () => {
+        const card = await dueCard('2027-02-24T09:00:00');
+
+        await request('DELETE', `/topics/${card.topicId}/flashcards/v2`, { flashcards: [card.flashcardId] });
+
+        expect(days(await generate())).toEqual([]);
+    });
+
     it('leaves a week that does not hold today as it was', async () => {
         const lastWeek = await dueCard('2027-02-24T09:00:00');
 
