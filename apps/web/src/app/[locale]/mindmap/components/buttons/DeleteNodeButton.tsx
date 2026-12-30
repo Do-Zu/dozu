@@ -12,9 +12,9 @@ interface DeleteNodeButtonParams {
 
 const DeleteNodeButton = ({ nodeId }: DeleteNodeButtonParams) => {
     const { screenToFlowPosition, setNodes, setEdges } = useReactFlow<AppNode, AppEdge>();
-    const { edges } = useMindMapContext();
+    const { nodes, edges } = useMindMapContext();
     const handleOnClickDelete = () => {
-        deleteNode({ nodeId: nodeId, edges, setNodes, setEdges });
+        deleteNode({ nodeId: nodeId, nodes, edges, setNodes, setEdges });
     };
     return (
         
