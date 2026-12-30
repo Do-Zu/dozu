@@ -6,6 +6,7 @@ import useSelectMenu from '../../hooks/useSelectMenu';
 import type { PagePiece } from '../../utils/boardPassage.utils';
 import { pagePiecesOfRange } from '../../utils/pdfSelection.utils';
 import { isFromSelectMenu, placeSelectMenu, visibleBounds } from '../../utils/selectMenu.utils';
+import { lineTimesOfRange } from '../../utils/transcriptSelection.utils';
 import { useTranslations } from 'next-intl';
 import StuckMenuItem from './StuckMenuItem';
 
@@ -30,7 +31,7 @@ const SelectMenu = ({ refNode }: Props) => {
     } = useTopicWorkspace();
     const [anchor, setAnchor] = useState<Anchor>();
     const [state, setState] = useState<State>();
-    /** The start times of the transcript lines the selection begins and ends in. */
+    /** The start times of the first and last transcript line the selection has words in. */
     const [lines, setLines] = useState<{ from: number | null; to: number | null }>({ from: null, to: null });
     // the pages a selection in a PDF touches, with its words on each
     const [pieces, setPieces] = useState<PagePiece[]>([]);
@@ -83,7 +84,7 @@ const SelectMenu = ({ refNode }: Props) => {
             };
             const capturedStartTime = startTimeOf(anchorNode);
             setSelectionContentTimestamp(capturedStartTime);
-            setLines({ from: capturedStartTime, to: startTimeOf(selection.focusNode) });
+            setLines(lineTimesOfRange(node, selection.getRangeAt(0)));
             setPieces(pagePiecesOfRange(document, selection.getRangeAt(0)));
 
             setState('selected');

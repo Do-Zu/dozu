@@ -56,6 +56,22 @@ const INITIAL: ILessonChatState = {
 const isServerCode = (code: unknown): code is (typeof SERVER_ERROR_CODES)[number] =>
     typeof code === 'string' && (SERVER_ERROR_CODES as readonly string[]).includes(code);
 
+/**
+ * What the conversation holds for one question: its reply while it is written or after it failed, or the reply that was
+ * kept. Nothing of any other question. `question` is null until it has been sent.
+ */
+export function replyTo(
+    state: Pick<ILessonChatState, 'messages' | 'pending'>,
+    question: string | null,
+): { answer: string; pending: IChatPending | null } {
+    if (question === null) return { answer: '', pending: null };
+    const text = question.trim();
+    if (state.pending?.question === text) return { answer: state.pending.answer, pending: state.pending };
+    const asked = state.messages.map((m) => m.role === 'user' && m.content === text).lastIndexOf(true);
+    const reply = asked === -1 ? undefined : state.messages[asked + 1];
+    return { answer: reply?.role === 'assistant' ? reply.content : '', pending: null };
+}
+
 export function createLessonChatStore(config: ILessonChatStoreConfig) {
     let state = INITIAL;
     let controller: AbortController | null = null;
