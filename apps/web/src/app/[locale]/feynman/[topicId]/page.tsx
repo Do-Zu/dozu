@@ -47,7 +47,7 @@ const FeynmanPage = () => {
     const [history, setHistory] = useState<{ content: string; ts: number }[]>([]);
     const [openReview, setOpenReview] = useState(false);
 
-    const { get, update } = useFeynmanService();
+    const { get, update, saveReview } = useFeynmanService();
 
     const isValidToFetchOriginDataMethod = (): boolean => {
         return !!method && !!topicId;
@@ -88,6 +88,7 @@ const FeynmanPage = () => {
             setReview(generated);
             setStep(2);
             setOpenReview(true);
+            void handleStorageReview(generated);
         },
     });
     const { isGenerating: isGeneratingReview } = reviewStream;
@@ -283,6 +284,22 @@ const FeynmanPage = () => {
             topicId: toNumber(topicId, -1),
             method,
             questions,
+        });
+    }
+
+    // Saved as soon as it arrives: the Save button and the save on leaving only run when the text changes afterwards
+    async function handleStorageReview(generated: IFeynmanReviewedResponse) {
+        if (!topicId || !method) return;
+
+        await saveReview.execute({
+            topicId: toNumber(topicId, -1),
+            method,
+            review: generated,
+            step: 2,
+            questions: questions ?? undefined,
+            explanationText: text || undefined,
+            explanationHtml: html || undefined,
+            highlightedWords,
         });
     }
 

@@ -7,7 +7,7 @@ import { validateFeynmanReview } from '../validateFeynman';
 import type { IFeynmanReviewedResponse } from '../types';
 
 /**
- * What the Feynman page asks for. The page is rendered once by React's
+ * What the Feynman page does with a finished review, and what it asks for. The page is rendered once by React's
  * server renderer; its children are replaced so the test can call what they would call.
  */
 const page = vi.hoisted(() => ({
@@ -64,6 +64,16 @@ describe('the Feynman page', () => {
         // React's server renderer, not Testing Library's render: nothing is mounted that would need cleaning up
         // eslint-disable-next-line testing-library/no-render-in-lifecycle
         renderToStaticMarkup(createElement(FeynmanPage));
+    });
+
+    it('saves the review as soon as its stream succeeds, without waiting for another edit', () => {
+        const review = { improvedExplanation: 'Better' } as IFeynmanReviewedResponse;
+
+        reviewStream().options.onSuccess(review);
+
+        expect(page.updateSession).toHaveBeenCalledWith(
+            expect.objectContaining({ topicId: 1, method: 'flashcard', review, step: 2 }),
+        );
     });
 
     it('sends the lesson text with the review request', async () => {
