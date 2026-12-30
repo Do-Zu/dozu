@@ -7,6 +7,7 @@ export const MAX_ITEMS = 200;
 export const MAX_TEXT = 500;
 /** F11: undo covers the last 50 changes. */
 export const HISTORY_LIMIT = 50;
+/** The points of one marker item: the Local Service refuses a whole save for more (boardPatch.ts, MAX_STROKE_POINTS). */
 const MAX_POINTS = 5000;
 /** Arrow-key steps on one thing, closer together than this, are one change. */
 const JOIN_MS = 600;
@@ -48,6 +49,16 @@ export type BoardStore = StoreApi<BoardStoreState>;
 export const clampText = (text: string): string => {
     const chars = Array.from(text);
     return chars.length <= MAX_TEXT ? text : chars.slice(0, MAX_TEXT).join('');
+};
+
+/** A longer stroke is kept as several, each starting where the one before ends, so nothing drawn is lost. */
+const splitLongStroke = (draft: LearnerItemDraft): LearnerItemDraft[] => {
+    if (draft.kind !== 'marker' || draft.points.length <= MAX_POINTS) return [draft];
+    const pieces: LearnerItemDraft[] = [];
+    for (let from = 0; from < draft.points.length - 1; from += MAX_POINTS - 1) {
+        pieces.push({ ...draft, points: draft.points.slice(from, from + MAX_POINTS) });
+    }
+    return pieces;
 };
 
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -158,12 +169,15 @@ export const createBoardStore = (options: Options = {}): BoardStore => {
             addItem: (draft) => {
                 const cur = get();
                 if (cur.items.length >= MAX_ITEMS) return null;
-                const item = { ...draft, id: makeId() } as LearnerItem;
-                if (item.kind === 'text') item.text = clampText(item.text);
-                change({ items: [...cur.items, item], moved: cur.moved });
+                const added = splitLongStroke(draft)
+                    .slice(0, MAX_ITEMS - cur.items.length)
+                    .map((piece) => ({ ...piece, id: makeId() }) as LearnerItem);
+                for (const item of added) if (item.kind === 'text') item.text = clampText(item.text);
+                const last = added[added.length - 1];
+                change({ items: [...cur.items, ...added], moved: cur.moved });
                 // after text, a rectangle, a circle or an arrow the learner is back to selecting; the marker keeps going
-                set({ selectedId: item.id, tool: cur.tool === 'marker' ? 'marker' : 'select' });
-                return item;
+                set({ selectedId: last.id, tool: cur.tool === 'marker' ? 'marker' : 'select' });
+                return last;
             },
 
             updateItem: (id, patch) => {

@@ -115,6 +115,35 @@ describe('items', () => {
     });
 });
 
+describe('a marker stroke longer than one item may be', () => {
+    const line = (n: number): [number, number][] => Array.from({ length: n }, (_, i) => [i, i % 2]);
+    const strokes = (s: BoardStore) => s.getState().items.map((i) => (i.kind === 'marker' ? i.points : []));
+
+    it('is kept as strokes the Local Service takes (5,000 points each), with nothing drawn left out', () => {
+        const s = make();
+        const drawn = line(12_000);
+        s.getState().addItem({ kind: 'marker', color: 'ink', points: drawn });
+        const pieces = strokes(s);
+        expect(pieces.map((p) => p.length)).toEqual([5000, 5000, 2002]);
+        // each piece starts where the last one ended, so the line has no gap
+        expect([...pieces[0], ...pieces[1].slice(1), ...pieces[2].slice(1)]).toEqual(drawn);
+    });
+
+    it('is one change to undo', () => {
+        const s = make();
+        s.getState().addItem({ kind: 'marker', color: 'ink', points: line(5001) });
+        expect(strokes(s).map((p) => p.length)).toEqual([5000, 2]);
+        s.getState().undo();
+        expect(s.getState().items).toEqual([]);
+    });
+
+    it('is kept when the board is opened again', () => {
+        const s = make();
+        s.getState().addItem({ kind: 'marker', color: 'ink', points: line(6000) });
+        expect(strokes(make(s.getState().toSaved())).map((p) => p.length)).toEqual([5000, 1001]);
+    });
+});
+
 describe('moving', () => {
     it('moves a part by remembering where it was put, and an item by its corner', () => {
         const s = make();
