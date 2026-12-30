@@ -106,6 +106,8 @@ flowchart TD
 ```
 
 - The queries are the rewrites plus the question as typed, so a bad rewrite cannot lose what was asked.
+- A page named in the question, and the PDF page the Learner is on, are taken whole, within the budget.
+- Words are counted and matched with `Intl.Segmenter` in Chinese and Japanese, which put no space between them.
 - If the embedding model cannot load, keywords alone are used.
 - The vectors were made when the lesson's source was added. See [embedding-flow.md](embedding-flow.md).
 - On the Website, meaning search finds the right PDF page but not the exact passage on it.
@@ -128,6 +130,7 @@ stateDiagram-v2
 ```
 
 - A failed reply saves nothing, neither the question nor the part that arrived.
+- A reply that stops at the model's output limit is saved with `truncated` set. The chat says it was cut off and offers **Continue** under the last reply, which asks the model to go on.
 - Nothing is retried automatically, here or on the server, because the Provider may bill every request.
 - With no Provider set up, the question box is replaced by **Connect provider**.
 - With one saved, a chip at the left of the box picks the model. It saves through `PUT /ai/selection`, the same app-wide choice Settings makes, so the chat request itself names no model.
