@@ -13,6 +13,10 @@ export const insertInputSet = async (newInputSet: TypeInsertInputSet): Promise<T
     return insertedInputSet;
 };
 
+export const deleteInputSet = async (inputSetId: number): Promise<void> => {
+    await db.delete(inputSetTable).where(eq(inputSetTable.setId, inputSetId));
+};
+
 export const getInputSetByTopicId = async (
     topicId: number,
     contentType?: ContentTypeInputSet

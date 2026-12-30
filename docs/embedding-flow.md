@@ -63,8 +63,10 @@ flowchart TD
     rows --> tx[("Insert in one transaction,<br/>200 rows per statement")]
     tx --> ok(["Stored"])
 
-    embed -. "model cannot load or run" .-> e503(["503 with what to do<br/>(input set stays, without vectors)"])
+    embed -. "model cannot load or run" .-> e503(["503 with what to do"])
 ```
+
+A source that cannot be embedded is not added: whatever the reason, the Local Service removes the input set row again, and the UI removes the lesson it had just made for the source.
 
 The model reads at most 128 tokens of a text, so longer pages and sentences are cut into passages first (`embedding/chunking.ts`), in the worker, counting with the model's own tokenizer, start and end tokens included:
 
