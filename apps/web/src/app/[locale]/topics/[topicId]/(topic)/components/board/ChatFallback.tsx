@@ -8,6 +8,7 @@ import { useLessonBoard } from '../../context/LessonBoardContext';
 import { useLessonChat } from '../../context/LessonChatContext';
 import { useBackToLesson } from '../../hooks/useBackToLesson';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
+import { chatQuestionOf } from '../../utils/chatQuestion.utils';
 import { replyTo } from '../../utils/lessonChat.store';
 import ChatMarkdown from '../chat/ChatMarkdown';
 import ErrorNotice from './ErrorNotice';
@@ -36,12 +37,7 @@ export default function ChatFallback() {
         if (!request || asked.current === request || busy) return;
         asked.current = request;
         void chatStore.load();
-        const text = request.passage.kind === 'pdf' && request.passage.text ? request.passage.text.slice(0, 300) : '';
-        const question = text
-            ? t('questionSelected', { label: request.label, text })
-            : request.confusion.trim()
-              ? t('questionWith', { label: request.label, confusion: request.confusion.trim() })
-              : t('question', { label: request.label });
+        const question = chatQuestionOf(request, t);
         setSent(question);
         void chatStore.send(question, state.pausedAt === null ? null : Math.floor(state.pausedAt));
     }, [request, busy, chatStore, state.pausedAt, t]);
