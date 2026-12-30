@@ -12,9 +12,14 @@ const spans = [
     { time: '769', start: 23, end: 33 },
 ];
 
-const rows = spans.map(({ time, start, end }) => ({
+/** The box the transcript scrolls in: all three lines are in view. */
+const list = { getBoundingClientRect: () => ({ top: 0, bottom: 150 }) };
+const rows = spans.map(({ time, start, end }, i) => ({
     getAttribute: () => time,
     querySelector: () => ({ start, end }),
+    getBoundingClientRect: () => ({ top: i * 50, bottom: i * 50 + 40 }),
+    parentElement: list,
+    contains: (offset: number | null) => offset !== null && offset >= start && offset <= end,
 }));
 const root = { querySelectorAll: () => rows } as unknown as ParentNode;
 
@@ -22,8 +27,9 @@ function range(startOffset: number, endOffset: number): Range {
     const made = {
         START_TO_START: 0,
         END_TO_END: 2,
-        startContainer: null,
-        endContainer: null,
+        // in this stand-in the node at an end of the range is the offset itself
+        startContainer: startOffset,
+        endContainer: endOffset,
         startOffset,
         endOffset,
         intersectsNode: (line: { start: number; end: number }) => made.startOffset <= line.end && made.endOffset >= line.start,
@@ -46,6 +52,15 @@ describe('the transcript lines of a selection', () => {
         expect(lineTimesOfRange(root, range(15, 27))).toEqual({ from: 744, to: 769 });
         // past the last line, outside every line
         expect(lineTimesOfRange(root, range(11, 500))).toEqual({ from: 744, to: 769 });
+    });
+
+    it('stop at what is in view when the drag left the transcript, as the browser then selects on to its end', () => {
+        // the third line is scrolled below the box: it is left out unless the selection ends in it
+        const scrolled = { ...rows[2], getBoundingClientRect: () => ({ top: 200, bottom: 240 }) };
+        const short = { querySelectorAll: () => [rows[0], rows[1], scrolled] } as unknown as ParentNode;
+
+        expect(lineTimesOfRange(short, range(0, 500))).toEqual({ from: 730, to: 744 });
+        expect(lineTimesOfRange(short, range(0, 27))).toEqual({ from: 730, to: 769 });
     });
 
     it('leave out a line the selection only touches the edge of', () => {
