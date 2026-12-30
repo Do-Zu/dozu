@@ -81,6 +81,12 @@ describe('the redo prompt', () => {
         expect(prompt).toMatch(/remaining steps/i);
     });
 
+    it('says the next part may not come earlier in the lesson than the last accepted one', () => {
+        const prompt = guidedRedoPrompt({ first, language: 'en', final, steps: [step], problems });
+        expect(prompt).toMatch(/not earlier than 01:00/);
+        expect(guidedRedoPrompt({ first, language: 'vi', final, steps: [step], problems })).toMatch(/không sớm hơn 01:00/);
+    });
+
     it('asks for the whole reply when there was no good final object', () => {
         const prompt = guidedRedoPrompt({ first, language: 'en', final: undefined, steps: [], problems });
         expect(prompt).toMatch(/from the final object/i);

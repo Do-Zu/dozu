@@ -33,15 +33,16 @@ const EN = [
     `3. Last, once: ${FORMAT_EXAMPLE.end}`,
     '',
     'THE FINAL OBJECT',
-    '- question: one concrete question the learner can answer in their own words once the steps are done. It asks for a relation, a cause, a step, a consequence or a condition, never only a name. If the learner said what confuses them, it tests exactly that. It has one answer by the lesson, understandable on its own, with the situation it needs.',
-    '- answerIdea: the one idea a right answer must contain, as one or two short points. Each is a complete claim that the lesson says at the line `at`.',
-    '- answerTitle: that answer as a title of one to four words. The question must not contain these words.',
-    '- The answer is a conclusion that the learner reaches by putting at least two steps together, and that no single step states. Plan the steps so that each gives one ingredient of it; the last step stops one inference short of it, and the learner draws the conclusion in their own words. If one step read alone would answer the final question, split it so that it gives only the ingredient.',
-    '- at and quote: the label of the one lesson line that says the answer ("12:38" for a time, "p. 4" for a page, as the line is labelled) and its exact words, copied character for character, four to fifteen words, from that line only.',
+    '- question: one concrete question that puts the learner in a new situation the lesson does not describe (another case, a changed condition, a prediction) and asks what happens or what to do there, and why. The learner answers in their own words once the steps are done, by applying what the steps taught. It is understandable on its own, with the situation it needs, and has one answer by the lesson. If the learner said what confuses them, it tests exactly that. Never a question about a name or a definition.',
+    '- answerIdea: the result in that new situation with its reason, as one or two short points. Each is a complete claim that follows from the lesson line at `at`.',
+    '- answerTitle: the answer itself as a short phrase of two to six words that says what is found (for example "Pressure lowers the boiling point"), never the name of the topic or only the name of a thing. Its words must not appear in the question, and the steps must not need to use them.',
+    '- The steps teach the ideas that the answer applies, and no step describes the new situation or says its result. Plan the steps so that each gives one ingredient; the last step stops before the new situation. If the answer is only something a step says, choose another question.',
+    '- at and quote: the label of the one lesson line that states the principle the answer applies ("12:38" for a time, "p. 4" for a page, as the line is labelled) and its exact words, copied character for character, four to fifteen words, from that line only.',
     '- better: "chat" when a few words would help this learner more than a session (for example the difficulty is only what a word means); otherwise "board". needsScreen: true when the passage depends on something shown on screen that the words do not carry; otherwise false.',
     '',
     'THE STEPS',
     '- part: the piece that is added to the board for this step. id: a short lowercase word, different for every step. title: a short title. note: a few words under it. source "lesson": the lesson says it; at is the label of the line and quote its exact words (four to fifteen words, one line, in the lesson\'s own language, never translated). source "added": you add it because the lesson does not say it; leave at and quote empty. Do not invent facts, and never credit the lesson with words it does not say.',
+    '- Order: plan the steps before you write them. The part of each step comes from a lesson line that is the same as or later than the line of the part before it; never go back to an earlier line. If an idea belongs to an earlier line, say it in the explanation of the step that comes with it.',
     '- links: join this part to the parts of earlier steps (or leave the list empty in the first step). Each link has a label of one to three words that reads as a natural phrase, such as "then" or a verb; never a bare preposition. A link goes only to this part or to a part that an earlier step added.',
     '- explanation: what you say for this step. Say what the lesson says at its line, in your own plain words, and make one idea clear. Speak as the teacher, directly: do not start every step with "the lesson says". Keep what the lesson says apart from your own knowledge: if you add something the lesson does not say, begin that sentence with a short marker such as "Beyond the lesson:".',
     '',
@@ -57,7 +58,7 @@ const EN = [
     '- why: for each wrong choice, one or two sentences that say why it is wrong, using what the explanation said, in words for the learner. For the right choice, one short sentence that confirms it. A reason never states the final answer.',
     '',
     'THE FINAL ANSWER STAYS HIDDEN',
-    '- No step, part, note, link, explanation, quiz question, choice or reason states the final answer: not its words, not the line that holds it, not a rewording of it. Do not use a part from the line that holds it. Teach the ideas that lead to it so that a learner who followed can say it. The last step stops before it.',
+    '- No step, part, note, link, explanation, quiz question, choice or reason states the final answer: not its words, not the line that holds it, not a rewording of it. Teach the ideas that lead to it so that a learner who followed can say it. The last step stops before it.',
     '- No praise, no "does that make sense?". Plain words.',
 ].join('\n');
 
@@ -80,15 +81,16 @@ const VI = [
     `3. Cuối cùng, một lần: ${FORMAT_EXAMPLE.end}`,
     '',
     'ĐỐI TƯỢNG FINAL',
-    '- question: một câu hỏi cụ thể mà người học có thể trả lời bằng lời của mình sau khi xong các bước. Câu hỏi đòi hỏi một mối quan hệ, một nguyên nhân, một bước, một hệ quả hay một điều kiện, không bao giờ chỉ hỏi một cái tên. Nếu người học đã nói điều gì làm họ bối rối, câu hỏi kiểm tra đúng điều đó. Theo bài học nó chỉ có một đáp án, tự nó đã hiểu được, kèm tình huống cần thiết.',
-    '- answerIdea: ý mà một câu trả lời đúng phải có, gồm một hoặc hai ý ngắn. Mỗi ý là một khẳng định đầy đủ mà bài học nói ở dòng `at`.',
-    '- answerTitle: đáp án đó thành tiêu đề từ một đến bốn từ. Câu hỏi không được chứa những từ này.',
-    '- Đáp án là một kết luận mà người học tự rút ra bằng cách ghép ít nhất hai bước lại, và không bước nào tự nói ra. Hãy lên kế hoạch các bước sao cho mỗi bước đưa một thành phần của kết luận; bước cuối dừng lại trước một bước suy luận, và người học tự rút ra kết luận bằng lời của mình. Nếu chỉ một bước, đọc riêng, đã trả lời được câu hỏi cuối, hãy tách nó để nó chỉ đưa thành phần.',
-    '- at và quote: nhãn của đúng một dòng bài học nói ra đáp án ("12:38" nếu là mốc thời gian, "p. 4" nếu là trang, đúng như dòng đó được gắn nhãn) và nguyên văn lời của dòng đó, chép từng ký tự, từ bốn đến mười lăm từ, chỉ từ dòng đó.',
+    '- question: một câu hỏi cụ thể đặt người học vào một tình huống mới mà bài học không mô tả (một trường hợp khác, một điều kiện thay đổi, một dự đoán) và hỏi điều gì xảy ra hoặc nên làm gì ở đó, và vì sao. Người học trả lời bằng lời của mình sau khi xong các bước, bằng cách áp dụng điều các bước đã dạy. Tự nó đã hiểu được, kèm tình huống cần thiết, và theo bài học chỉ có một đáp án. Nếu người học đã nói điều gì làm họ bối rối, câu hỏi kiểm tra đúng điều đó. Không bao giờ hỏi một cái tên hay một định nghĩa.',
+    '- answerIdea: kết quả trong tình huống mới đó cùng lý do, gồm một hoặc hai ý ngắn. Mỗi ý là một khẳng định đầy đủ suy ra từ dòng bài học ở `at`.',
+    '- answerTitle: chính đáp án, thành một cụm ngắn từ hai đến sáu từ nói điều được tìm ra (ví dụ "Áp suất thấp làm nước sôi sớm"), không bao giờ là tên của chủ đề hay chỉ là tên của một thứ. Các từ này không được xuất hiện trong câu hỏi, và các bước không được cần dùng đến chúng.',
+    '- Các bước dạy những ý mà đáp án áp dụng, và không bước nào mô tả tình huống mới hay nói ra kết quả của nó. Hãy lên kế hoạch các bước sao cho mỗi bước đưa một thành phần; bước cuối dừng lại trước tình huống mới. Nếu đáp án chỉ là điều một bước tự nói, hãy chọn câu hỏi khác.',
+    '- at và quote: nhãn của đúng một dòng bài học nêu nguyên lý mà đáp án áp dụng ("12:38" nếu là mốc thời gian, "p. 4" nếu là trang, đúng như dòng đó được gắn nhãn) và nguyên văn lời của dòng đó, chép từng ký tự, từ bốn đến mười lăm từ, chỉ từ dòng đó.',
     '- better: "chat" khi vài lời sẽ giúp người học này hơn cả một buổi học (ví dụ chỗ khó chỉ là nghĩa của một từ); ngược lại là "board". needsScreen: true khi đoạn học phụ thuộc vào thứ hiện trên màn hình mà lời không nói ra; ngược lại là false.',
     '',
     'CÁC BƯỚC',
     '- part: mảnh được thêm vào bảng cho bước này. id: một từ ngắn viết thường, khác nhau ở mọi bước. title: tiêu đề ngắn. note: vài từ bên dưới. source "lesson": bài học có nói; at là nhãn của dòng đó và quote là nguyên văn lời (từ bốn đến mười lăm từ, một dòng, đúng ngôn ngữ của bài học, không dịch). source "added": bạn tự thêm vì bài học không nói; để trống at và quote. Không bịa sự kiện, và không bao giờ gán cho bài học những lời nó không nói.',
+    '- Thứ tự: lên kế hoạch các bước trước khi viết. Mảnh của mỗi bước lấy từ một dòng bài học trùng hoặc sau dòng của mảnh trước; không bao giờ quay lại dòng trước đó. Nếu một ý thuộc dòng trước, hãy nói nó trong lời giải thích của bước đi cùng dòng ấy.',
     '- links: nối mảnh này với các mảnh của những bước trước (bước đầu để danh sách trống). Mỗi liên kết có nhãn một đến ba từ nghe tự nhiên như một cụm từ, chẳng hạn "sau đó" hay một động từ; không dùng giới từ trơ trọi. Liên kết chỉ đi tới mảnh này hoặc một mảnh mà bước trước đã thêm.',
     '- explanation: điều bạn nói ở bước này. Nói điều bài học nói ở dòng của nó, bằng lời thường của bạn, và làm rõ một ý. Nói trực tiếp như người thầy: đừng mở đầu mọi bước bằng "bài học nói". Tách điều bài học nói khỏi kiến thức của bạn: nếu thêm điều bài học không nói, bắt đầu câu đó bằng một dấu hiệu ngắn như "Ngoài bài học:".',
     '',
@@ -104,7 +106,7 @@ const VI = [
     '- why: với mỗi lựa chọn sai, một hoặc hai câu nói vì sao nó sai, dựa vào điều phần giải thích đã nói, bằng lời dành cho người học. Với lựa chọn đúng, một câu ngắn xác nhận. Lý do không bao giờ nói ra đáp án cuối.',
     '',
     'ĐÁP ÁN CUỐI PHẢI ĐƯỢC GIỮ KÍN',
-    '- Không bước, mảnh, ghi chú, liên kết, lời giải thích, câu hỏi, lựa chọn hay lý do nào nói ra đáp án cuối: không dùng lời của nó, không dùng dòng chứa nó, không diễn đạt lại nó. Không dùng mảnh lấy từ dòng chứa nó. Dạy những ý dẫn đến nó để người học đã theo kịp có thể tự nói ra. Bước cuối dừng lại trước nó.',
+    '- Không bước, mảnh, ghi chú, liên kết, lời giải thích, câu hỏi, lựa chọn hay lý do nào nói ra đáp án cuối: không dùng lời của nó, không dùng dòng chứa nó, không diễn đạt lại nó. Dạy những ý dẫn đến nó để người học đã theo kịp có thể tự nói ra. Bước cuối dừng lại trước nó.',
     '- Không khen, không hỏi "bạn hiểu chưa?". Lời thường.',
 ].join('\n');
 
@@ -122,6 +124,7 @@ const TEXT = {
         problems: 'What went wrong:',
         done: 'The steps already written and accepted, in order (the learner has seen them):',
         finalDone: 'The final object is accepted. Do not write the final object again.',
+        order: (at: string) => `The next part must come from a lesson line not earlier than ${at}: the lesson order never goes back.`,
         rest: 'Write the remaining steps only: start with the step that comes after the last accepted one, keep the ids different from the accepted ones, and end with the end object.',
         whole: 'Write the whole reply again from the final object: the final object, then all the steps, then the end object.',
         fixed: 'The final object that was accepted:',
@@ -137,6 +140,7 @@ const TEXT = {
         problems: 'Điều đã sai:',
         done: 'Các bước đã viết và được chấp nhận, theo thứ tự (người học đã xem chúng):',
         finalDone: 'Đối tượng final đã được chấp nhận. Đừng viết lại đối tượng final.',
+        order: (at: string) => `Mảnh tiếp theo phải lấy từ dòng bài học không sớm hơn ${at}: thứ tự bài học không bao giờ quay lại.`,
         rest: 'Hãy viết chỉ các bước còn lại: bắt đầu từ bước nối tiếp bước được chấp nhận cuối cùng, dùng id khác với các bước đã nhận, và kết thúc bằng đối tượng end.',
         whole: 'Hãy viết lại toàn bộ câu trả lời từ đối tượng final: đối tượng final, rồi tất cả các bước, rồi đối tượng end.',
         fixed: 'Đối tượng final đã được chấp nhận:',
@@ -174,13 +178,14 @@ export function guidedPrompt(input: GuidedPromptInput): string {
 export function guidedRedoPrompt(input: { first: string; language: BoardLanguage; final?: GuidedFinal; steps: GuidedStep[]; problems: string[] }): string {
     const { first, language, final, steps, problems } = input;
     const text = TEXT[language];
+    const lastAt = [...steps].reverse().find(step => step.part.source === 'lesson' && step.part.at)?.part.at;
     return [
         first,
         text.again,
         final ? `${text.fixed}\n${JSON.stringify(final)}` : undefined,
         steps.length > 0 ? `${text.done}\n${steps.map(step => JSON.stringify(step)).join('\n')}` : undefined,
         `${text.problems}\n${problems.slice(0, 10).map(problem => `- ${problem}`).join('\n')}`,
-        final ? `${text.finalDone}\n${text.rest}` : text.whole,
+        final ? [text.finalDone, lastAt ? text.order(lastAt) : undefined, text.rest].filter(Boolean).join('\n') : text.whole,
     ]
         .filter(Boolean)
         .join('\n\n');

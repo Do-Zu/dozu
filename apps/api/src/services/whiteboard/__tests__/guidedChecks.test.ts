@@ -166,9 +166,9 @@ describe('the final answer stays hidden', () => {
         expect(leak('The lesson says: so water expands when it freezes, and ice is less dense than liquid water.').join(' ')).toMatch(/answer/i);
     });
 
-    it('refuses a part that points at the line that holds the answer', () => {
+    it('lets a part come from the line the final answer is based on, since the answer applies it', () => {
         const atLine = step({ part: { ...step().part, at: '02:11', quote: 'water expands when it freezes, and ice is less dense' } });
-        expect(problemsOf(atLine).join(' ')).toMatch(/line that holds the final answer/i);
+        expect(problemsOf(atLine)).toEqual([]);
     });
 
     it('lets a step name a word that only looks like the answer when it is not the whole phrase', () => {

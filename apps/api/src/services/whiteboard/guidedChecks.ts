@@ -1,8 +1,8 @@
 import type { LessonUnit } from '@/services/chat/lessonSource';
 import { createAnswerGuard } from './answerGuard';
-import { checkTextLanguage, findQuote, normalizeForQuote, normalizeWords, parsePlace, placeKey, type BoardLanguage } from './boardChecks';
+import { checkTextLanguage, findQuote, normalizeWords, placeKey, type BoardLanguage } from './boardChecks';
 import type { GuidedFinal, GuidedStep } from './guidedFormat';
-import { MIN_LINE_QUOTE, type SecretBox } from './objectionChecks';
+import type { SecretBox } from './objectionChecks';
 
 /**
  * The checks of one step of a guided session, and of its final object, before the learner sees them
@@ -94,8 +94,8 @@ function checkLinks(step: GuidedStep, earlier: GuidedStep[]): string[] {
 const LANGUAGE_TEXT = (step: GuidedStep) =>
     [step.explanation, step.quiz.question, ...step.quiz.choices.flatMap(choice => [choice.text, choice.why]), step.part.note].join(' ');
 
-/** Lesson order: a part from the lesson does not come before the one the learner saw last, and is not at the line of the final answer. */
-function checkOrder(step: GuidedStep, earlier: GuidedStep[], final: GuidedFinal): string[] {
+/** Lesson order: a part from the lesson does not come before the one the learner saw last. */
+function checkOrder(step: GuidedStep, earlier: GuidedStep[]): string[] {
     const problems: string[] = [];
     const key = placeKey(step.part);
     const before = [...earlier].reverse().find(candidate => placeKey(candidate.part));
@@ -106,14 +106,6 @@ function checkOrder(step: GuidedStep, earlier: GuidedStep[], final: GuidedFinal)
         );
     }
 
-    const finalPlace = parsePlace(final.at);
-    const partPlace = step.part.source === 'lesson' ? parsePlace(step.part.at) : null;
-    const sameTime = finalPlace && partPlace && 'seconds' in finalPlace && 'seconds' in partPlace && finalPlace.seconds === partPlace.seconds;
-    const partQuote = normalizeForQuote(step.part.quote);
-    const inLine = partQuote.length >= MIN_LINE_QUOTE && normalizeForQuote(final.quote).includes(partQuote);
-    if (step.part.source === 'lesson' && (sameTime || inLine)) {
-        problems.push(`Part "${step.part.id}" points at the line that holds the final answer. Use a part from another line, and teach the way up to that line.`);
-    }
     return problems;
 }
 
@@ -159,7 +151,7 @@ export function checkStep(step: GuidedStep, progress: GuidedProgress, context: G
         ...checkShape(step),
         ...checkChoiceLengths(step),
         ...checkLinks(step, earlier),
-        ...checkOrder(relabelled, earlier, final),
+        ...checkOrder(relabelled, earlier),
         ...checkTextLanguage(LANGUAGE_TEXT(step), context.language, 'step'),
         ...checkAnswerHidden(step, final),
         ...checkSpoken(step),
