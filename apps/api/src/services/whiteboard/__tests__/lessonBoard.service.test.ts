@@ -300,6 +300,15 @@ describe('checking a typed answer', () => {
         expect((memory.row!.progress as { answers: unknown[] }).answers).toEqual([{ text: 'it splits the code', verdict: 'not_yet', reply: null }]);
     });
 
+    it('never takes an answer with no letter or digit as right or partly, even when the model says so twice', async () => {
+        for (const verdict of ['right', 'partly']) {
+            const { service } = await made([{ verdict, reply: 'Yes, that is it [12:24].' }]);
+
+            await expect(ask(service, ' ?! ')).resolves.toEqual({ verdict: 'not_yet', reply: null, tries: 1, answer: null });
+            expect((await service.overview(key)).board).toMatchObject({ answer: null, answers: [{ text: '?!', verdict: 'not_yet', reply: null }] });
+        }
+    });
+
     it('is a failure, not a verdict, when the provider fails or the reply cannot be read: nothing is saved', async () => {
         const failed = await made([new Error('boom')]);
         await expect(ask(failed.service, 'x')).rejects.toThrow('boom');
@@ -328,6 +337,58 @@ describe('checking a typed answer', () => {
 
         const saved = (memory.row!.progress as { answers: Array<{ text: string }> }).answers[0].text;
         expect(Array.from(saved)).toHaveLength(200);
+    });
+});
+
+describe('checking an answer after the tutor agreed the board is wrong', () => {
+    const objection = (id: string, verdict: 'supported' | 'wrong' | 'too_simple', text: string, correction: string) => ({
+        id, verdict, text, correction, reply: 'r', quote: '', at: '', afterAnswer: false, sentAt: 1,
+    });
+    const objected = async (replies: unknown[], objections: unknown[]) => {
+        const world = setup([board, ...replies]);
+        await world.service.make(request());
+        await world.memory.repo.modify(key, world.memory.row!.boardId, row => ({ progress: { ...(row.progress as object), objections } }));
+        return world;
+    };
+    const ask = (service: ReturnType<typeof setup>['service']) => service.checkAnswer({ ...key, title: 'Spark', answer: 'it only books computers' });
+    const right = { verdict: 'right', reply: 'Yes, it reserves them.' };
+
+    it('tells the check what the learner objected and what the board should say instead', async () => {
+        const { service, prompts } = await objected(
+            [right],
+            [
+                objection('a', 'wrong', 'The manager only reserves them', 'The cluster manager reserves machines; the driver starts the work there.'),
+                objection('b', 'too_simple', 'Reports are missing', 'Executors also report back.'),
+                objection('c', 'supported', 'The driver does it all', ''),
+            ]
+        );
+
+        await ask(service);
+
+        const sent = prompts()[1];
+        expect(sent).toContain('<correction>');
+        expect(sent).toContain('The manager only reserves them');
+        expect(sent).toContain('The cluster manager reserves machines; the driver starts the work there.');
+        expect(sent).toContain('Executors also report back.');
+        // an objection the lesson did not bear out changes nothing
+        expect(sent).not.toContain('The driver does it all');
+    });
+
+    it('says nothing about corrections when there are none', async () => {
+        const { service, prompts } = await objected([right], [objection('c', 'supported', 'The driver does it all', '')]);
+
+        await ask(service);
+
+        expect(prompts()[1]).not.toContain('correction');
+    });
+
+    it('keeps the correction out of a reply that is not right, as it does the idea', async () => {
+        const stating = { verdict: 'not_yet', reply: 'Think about who reserves the machines.' };
+        const { service, model } = await objected([stating], [objection('a', 'wrong', 'That is not it', 'The manager reserves machines.')]);
+
+        await expect(ask(service)).resolves.toMatchObject({ verdict: 'not_yet' });
+        // the board, the check, and the check sent back: the reply brings the words of the correction
+        expect(model.doGenerateCalls).toHaveLength(3);
     });
 });
 

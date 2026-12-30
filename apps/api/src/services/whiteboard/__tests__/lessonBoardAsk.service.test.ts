@@ -446,6 +446,68 @@ describe('a question about the board', () => {
     });
 });
 
+describe('a reply to a question while the box is empty', () => {
+    const streamed = async (deltas: string[], progress?: Record<string, unknown>) => {
+        const ctx = await setup({ progress });
+        const run = await begin(ctx, q('g1'));
+        for (const delta of deltas) {
+            run.call.push(delta);
+            await tick();
+        }
+        run.call.end();
+        const error = (await run.settled) as Error | undefined;
+        return { ctx, run, error, said: textOf(run.events), kept: ctx.memory.row.messages as StoredMessage[] };
+    };
+
+    it('that states the answer fails before any of its words leave, and is not saved', async () => {
+        const { error, said, kept } = await streamed(['It Laun', 'ches exec', 'utors on the worker nodes.']);
+
+        expect(error).toBeInstanceOf(Error);
+        expect(error!.message).not.toMatch(/launches|executors/i);
+        expect(said).toBe('It ');
+        expect(kept).toEqual([]);
+    });
+
+    it('is caught across punctuation and marks, and at the very end of the reply', async () => {
+        for (const deltas of [['It **Launches**, [#slot] [general] executors.'], ['Then it launches ', 'executors']]) {
+            const { error, said, kept } = await streamed(deltas);
+
+            expect(error).toBeInstanceOf(Error);
+            expect(said).not.toMatch(/launches|executors/i);
+            expect(kept).toEqual([]);
+        }
+    });
+
+    it('that only starts like the answer arrives whole', async () => {
+        const reply = 'The cluster manager decides [12:10]. It launches nothing itself; the executors';
+        const { error, said, kept } = await streamed(Array.from(reply));
+
+        expect(error).toBeUndefined();
+        expect(said).toBe(reply);
+        expect(kept[1].text).toBe(reply);
+    });
+
+    it('may state the answer once the box is filled', async () => {
+        const { error, said } = await streamed(['It launches executors.'], { shown: true });
+
+        expect(error).toBeUndefined();
+        expect(said).toBe('It launches executors.');
+    });
+
+    it('keeps no start of the answer when the learner stops it there', async () => {
+        const ctx = await setup();
+        const gone = new AbortController();
+        const run = await begin(ctx, q('g2'), gone.signal);
+        run.call.push('It then launches exec');
+        await tick();
+        gone.abort();
+        await run.done;
+
+        expect(textOf(run.events)).toBe('It then ');
+        expect((ctx.memory.row.messages as StoredMessage[])[1]).toMatchObject({ stopped: true, text: 'It then ' });
+    });
+});
+
 describe('what a board keeps of the questions', () => {
     it('puts an exchange after the ones asked before it and before the ones asked later', () => {
         const message = (id: string, sentAt: number): StoredMessage => ({ id, role: 'user', text: id, sentAt });

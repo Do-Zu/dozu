@@ -16,6 +16,7 @@ import {
     type LessonBoardRow,
 } from '@/repositories/whiteboard/lessonBoard.repo';
 import { loadLessonSource, type LessonSource } from '@/services/chat/lessonSource';
+import { createAnswerGuard } from './answerGuard';
 import { createAnswerParser, writeAnswerPart, type AnswerPart } from './answerMarks';
 import {
     insertExchange,
@@ -125,6 +126,8 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
         partId?: string;
         prompt: string;
         slotFilled: boolean;
+        /** While the box is empty, what the reply must not state. */
+        secret: SecretBox | null;
         partIds: string[];
         kind: 'video' | 'pdf';
         selection: ReturnType<typeof parseModelSelection>;
@@ -133,6 +136,7 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
     }): AsyncGenerator<AskEvent, void, unknown> {
         const { key, boardId, id, question, partId, prompt, slotFilled, partIds, kind, selection, sentAt, abortSignal } = input;
         const parser = createAnswerParser({ kind, partIds });
+        const guard = input.secret ? createAnswerGuard(input.secret) : null;
 
         let text = '';
         const lit: string[] = [];
@@ -140,12 +144,20 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
         let failed = false;
         let completed: StoredMessage | undefined;
 
+        // a reply that states the answer is a failed one: nothing of it is kept, and the question goes back to the box
+        const say = (chunk: string | null): AskEvent[] => {
+            if (chunk === null) throw new StructuredOutputError('The model stated the answer of the empty box', '', []);
+            if (!chunk) return [];
+            text += chunk;
+            return [{ type: 'text', text: chunk }];
+        };
+
         // what the parser hands over, as events: only whole marks reach the web client
         const events = (parts: AnswerPart[]): AskEvent[] => {
             const out: AskEvent[] = [];
             let chunk = '';
             const flush = () => {
-                if (chunk) out.push({ type: 'text', text: chunk });
+                if (chunk) out.push(...say(guard ? guard.push(chunk) : chunk));
                 chunk = '';
             };
             for (const part of parts) {
@@ -163,9 +175,7 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
                         out.push({ type: 'offer' });
                     }
                 } else {
-                    const written = writeAnswerPart(part);
-                    chunk += written;
-                    text += written;
+                    chunk += writeAnswerPart(part);
                 }
             }
             flush();
@@ -185,7 +195,10 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
                 if (abortSignal?.aborted) break;
                 for (const event of events(parser.push(delta))) yield event;
             }
-            if (!abortSignal?.aborted) for (const event of events(parser.end())) yield event;
+            if (!abortSignal?.aborted) {
+                for (const event of events(parser.end())) yield event;
+                if (guard) for (const event of say(guard.end(false))) yield event;
+            }
             if (!text.trim() && !abortSignal?.aborted) throw new ProviderError('The model sent no reply', 502);
         } catch (error) {
             failed = true;
@@ -193,8 +206,10 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
         } finally {
             // Also when the learner stops the answer (or leaves): what they have read stays, marked as stopped. A failed
             // answer is not saved, and neither is a stopped one that had written nothing yet.
+            const stopped = abortSignal?.aborted === true;
+            // words the guard was still holding when the learner stopped are part of what had arrived
+            if (!failed && stopped && guard) text += guard.end(true) ?? '';
             if (!failed && text.trim()) {
-                const stopped = abortSignal?.aborted === true;
                 const message = await keep({ key, boardId, id, question, partId, text, lit, offered, stopped, sentAt });
                 // a consumer that has gone cannot read it: the answer is complete only when nobody stopped it
                 if (message && !stopped) completed = message;
@@ -252,6 +267,7 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
 
             const progress = readProgress(row.progress);
             const slotFilled = isFilled(progress);
+            const secret = slotFilled ? null : secretOf(row);
             const history: PromptTurn[] = readMessages(row.messages).map(message => ({
                 role: message.role === 'user' ? 'user' : 'assistant',
                 content: message.text,
@@ -275,6 +291,7 @@ export function createLessonBoardAskService(deps: LessonBoardAskDeps = defaultDe
                 partId: body.partId,
                 prompt,
                 slotFilled,
+                secret,
                 partIds: board.parts.map(part => part.id),
                 kind: source.kind,
                 selection,

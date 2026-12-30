@@ -26,6 +26,9 @@ const MARK = /\[(?:(?:\d{1,2}:)?\d{1,2}:\d{2}|p{1,2}\.?\s*\d{1,5}|#[^\]\s]*|gene
 
 export const stripMarks = (text: string): string => text.replace(MARK, ' ').replace(/\s+/g, ' ').trim();
 
+/** The text with its marks blanked out, every other letter staying where it was. */
+export const blankMarks = (text: string): string => text.replace(MARK, mark => ' '.repeat(mark.length));
+
 /** A reply is at most two sentences and 35 words. Marks do not count. */
 export function replyProblems(text: string): string[] {
     const reply = stripMarks(text);
@@ -45,8 +48,8 @@ export const LEARNER_ANSWER_MAX = 200;
 export const prepareLearnerAnswer = (text: string): string => Array.from(text.replace(/\s+/g, ' ').trim()).slice(0, LEARNER_ANSWER_MAX).join('');
 
 /**
- * The check of one typed answer. A reply that says "not yet" must not state the answer, unless the learner wrote those
- * words themselves; an answer with nothing in it is never right. Whether a reply gives the answer away in other words
+ * The check of one typed answer. A reply that does not say "right" must not state the answer, unless the learner wrote
+ * those words themselves; an answer with nothing in it is never right. Whether a reply gives the answer away in other words
  * is for a reader to judge: no check can.
  */
 /** Words too common to say anything about an idea. */
@@ -82,6 +85,9 @@ export function newIdeaWords(reply: string, idea: string[], known: string[]): st
 /** A reply that is not right brings this many words of the idea before it counts as handing it over. */
 export const MISSING_IDEA_WORDS = 2;
 
+/** An answer of marks alone (`?`, `...`) says nothing: it is never right or partly, whatever the model says. */
+export const saysSomething = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);
+
 export function checkAnswerCheck(
     check: WhiteboardAnswerCheck,
     context: {
@@ -96,15 +102,14 @@ export function checkAnswerCheck(
     }
 ): string[] {
     const problems = replyProblems(check.reply);
-    const hasText = /[\p{L}\p{N}]/u.test(context.learnerText);
 
-    if (!hasText && check.verdict !== 'not_yet') {
+    if (!saysSomething(context.learnerText) && check.verdict !== 'not_yet') {
         problems.push('The learner wrote nothing, so the verdict is not_yet. Point at a part or a line of the lesson.');
     }
 
     const answer = normalizeWords(context.answerTitle);
     const reply = ` ${normalizeWords(stripMarks(check.reply))} `;
-    if (check.verdict === 'not_yet' && answer && reply.includes(` ${answer} `) && !` ${normalizeWords(context.learnerText)} `.includes(` ${answer} `)) {
+    if (check.verdict !== 'right' && answer && reply.includes(` ${answer} `) && !` ${normalizeWords(context.learnerText)} `.includes(` ${answer} `)) {
         problems.push('The reply states the answer. Point at a part or a line instead, and do not use the words of the answer.');
     }
 

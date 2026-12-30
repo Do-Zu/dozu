@@ -97,6 +97,19 @@ describe('checking an answer check', () => {
         expect(problems.join(' ')).toMatch(/states the answer/);
     });
 
+    it('refuses a partly reply that states the answer too, in English and in Vietnamese', () => {
+        const english = { answerTitle: 'Launches executors', learnerText: 'the manager hands out work' };
+
+        expect(checkAnswerCheck(check('partly', 'Next the manager launches executors [12:24].'), english).join(' ')).toMatch(/states the answer/);
+        expect(checkAnswerCheck(check('partly', 'Gần đúng: ông đánh khi nước triều rút.'), context).join(' ')).toMatch(/states the answer/);
+    });
+
+    it('does not count a partly reply that only repeats what the learner wrote', () => {
+        const learner = { answerTitle: 'launches executors', learnerText: 'it launches executors somewhere' };
+
+        expect(checkAnswerCheck(check('partly', 'You wrote that it launches executors; on which part?'), learner)).toEqual([]);
+    });
+
     it('does not count a not_yet reply that only repeats what the learner wrote', () => {
         const learner = { answerTitle: 'launches executors', learnerText: 'it launches executors maybe?' };
 
@@ -167,7 +180,7 @@ describe('pointing at the line that holds the answer', () => {
     });
 
     it('is not held against a partly reply, which names what is right with its line', () => {
-        expect(checkAnswerCheck(check('That it assumes no effect is right [p. 88]. What did you mean by "chance"?', 'partly'), context)).toEqual([]);
+        expect(checkAnswerCheck(check('That it is about chance is right [p. 88]. What did you mean by "nothing"?', 'partly'), context)).toEqual([]);
     });
 });
 

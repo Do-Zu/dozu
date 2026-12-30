@@ -19,7 +19,7 @@ export interface SecretBox {
 }
 
 /** A quote this short is a word or two, which many lines share: it does not point at the line. */
-const MIN_LINE_QUOTE = 14;
+export const MIN_LINE_QUOTE = 14;
 
 export function checkObjectionSecret(objection: WhiteboardObjection, secret: SecretBox): string[] {
     const problems: string[] = [];
