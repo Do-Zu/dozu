@@ -30,20 +30,41 @@ export interface GeneratedNode {
 
 interface IDeleteNodeParams {
     nodeId: string;
+    nodes: AppNode[];
     edges: AppEdge[];
     setNodes: React.Dispatch<React.SetStateAction<AppNode[]>>; // Setter function for nodes state
     setEdges: React.Dispatch<React.SetStateAction<AppEdge[]>>; // Setter function for edges state
 }
 
-export const deleteNode = ({ nodeId, edges, setNodes, setEdges }: IDeleteNodeParams) => {
-    console.log({ nodeId, edges, setNodes, setEdges });
-    edges.forEach((edge) => {
-        if (edge.source === nodeId) {
-            deleteNode({ nodeId: edge.target, edges, setNodes, setEdges });
+/** The nodes on the way from the root down to `nodeId`, without `nodeId` itself. */
+const getNodeIdsAbove = (nodes: AppNode[], edges: AppEdge[], nodeId: string): Set<string> => {
+    const root = nodes.find((node) => node.data.isRoot);
+    const parentOf = new Map<string, string>();
+    const queue = root ? [root.id] : [];
+    for (let i = 0; i < queue.length; ++i) {
+        for (const { source, target } of edges) {
+            if (source !== queue[i] || target === root?.id || parentOf.has(target)) continue;
+            parentOf.set(target, source);
+            queue.push(target);
         }
-    });
-    setNodes((nds) => nds.filter((node) => node.id !== nodeId));
-    setEdges((eds) => eds.filter((edge) => edge.source !== nodeId && edge.target !== nodeId));
+    }
+
+    const above = new Set<string>();
+    for (let id = parentOf.get(nodeId); id !== undefined; id = parentOf.get(id)) above.add(id);
+    return above;
+};
+
+/**
+ * Removes a node and the branch under it. A saved map can have a cycle: every node is visited once, and an edge that
+ * leads back up to a node above the deleted one is not followed.
+ */
+export const deleteNode = ({ nodeId, nodes, edges, setNodes, setEdges }: IDeleteNodeParams) => {
+    const above = getNodeIdsAbove(nodes, edges, nodeId);
+    const branch = edges.filter((edge) => !above.has(edge.target));
+    const deleted = new Set(getAllChildNodeAndSelfIds({ nodes, edges: branch, nodeId }));
+
+    setNodes((nds) => nds.filter((node) => !deleted.has(node.id)));
+    setEdges((eds) => eds.filter((edge) => !deleted.has(edge.source) && !deleted.has(edge.target)));
 };
 
 interface ISaveMindMapParams {

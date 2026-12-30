@@ -9,6 +9,7 @@ import useActivePomodoro from '@/hooks/useActivePomodoro';
 import flashcardUtils from '../../../utils/flashcard.utils';
 import Flashcard from '../Flashcard';
 import GenerateFlashcards from './GenerateFlashcards';
+import { useTabShown } from '../../workspace/KeepAliveTab';
 import StudyControls from './StudyControls';
 import StarButton from '@/components/flashcard/StarButton';
 import VolumeButton from '@/components/flashcard/VolumeButton';
@@ -67,6 +68,7 @@ export default function FlashcardsBrowse({
     const [viewMode, setViewMode] = useState<ViewMode>('card');
 
     useActivePomodoro();
+    const shown = useTabShown();
 
     // Get starred flashcards from flashcard data
     const starredFlashcards = useMemo(() => {
@@ -84,12 +86,13 @@ export default function FlashcardsBrowse({
             }
         }
 
+        if (!shown) return;
         window.addEventListener('keydown', handleKeyDown);
 
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [flashcards, currentFlashcardIndex]);
+    }, [flashcards, currentFlashcardIndex, shown]);
 
     // Filter flashcards based on filter type
     const filteredFlashcards = useMemo(() => {

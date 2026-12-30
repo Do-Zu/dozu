@@ -1,5 +1,5 @@
 import { BadRequest, InternalServerError, NotFoundError } from '@/core/error';
-import { getInputSetByTopicId, insertInputSet } from '@/repositories/inputSet.repo';
+import { deleteInputSet, getInputSetByTopicId, insertInputSet } from '@/repositories/inputSet.repo';
 import { localFileStore } from '../uploads/files/localFileStore.service';
 import youtubeService from '../youtube/youtube.service';
 import { embeddingService } from '../embedding/v1/embedding.service';
@@ -126,24 +126,32 @@ class InputSetService {
             metadata: formattedMetadata,
         });
 
-        const parseMetaDataBelongTypeForEmbedding = this.resolveResourceMetadata({
-            topicId,
-            contentType,
-            payload: metadata,
-        });
-
-        if (isNilOrEmpty(parseMetaDataBelongTypeForEmbedding)) {
-            throw new BadRequest('Parse Embedding Data Error');
-        }
-
-        // Processing embedding and store vector
+        // A source is added whole or not at all: its vectors are never made later, so a row without them would stay
+        // half-made. (The vectors themselves are stored in one transaction.)
         let embedding = null;
-        if (contentType !== RESOURCE_CONTENT_TYPE.MEDIA) {
-            embedding = await embeddingService.generateEmbedding({
+        try {
+            const parseMetaDataBelongTypeForEmbedding = this.resolveResourceMetadata({
                 topicId,
-                type: contentType,
-                metadata: parseMetaDataBelongTypeForEmbedding!,
+                contentType,
+                payload: metadata,
             });
+
+            if (isNilOrEmpty(parseMetaDataBelongTypeForEmbedding)) {
+                throw new BadRequest('Parse Embedding Data Error');
+            }
+
+            // Processing embedding and store vector
+            if (contentType !== RESOURCE_CONTENT_TYPE.MEDIA) {
+                embedding = await embeddingService.generateEmbedding({
+                    topicId,
+                    type: contentType,
+                    metadata: parseMetaDataBelongTypeForEmbedding!,
+                });
+            }
+        } catch (error) {
+            // why the source could not be added matters more than a removal that failed too
+            await deleteInputSet(inputSet.setId).catch(() => undefined);
+            throw error;
         }
 
         return {

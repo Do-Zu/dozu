@@ -132,6 +132,7 @@ const NodeDetails = ({
         } else {
             deleteNode({
                 nodeId: selectedNodeData?.nodeId,
+                nodes: nodes,
                 edges: edges,
                 setNodes: setNodes,
                 setEdges: setEdges,

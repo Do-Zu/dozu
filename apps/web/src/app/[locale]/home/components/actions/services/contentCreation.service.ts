@@ -58,6 +58,27 @@ class ContentCreationService {
         return youtubePayload;
     };
 
+    /**
+     * Creates a topic and fills it with an imported source. When filling fails the topic is removed again, so that a
+     * failed import leaves no half-made lesson behind for every retry to add to.
+     */
+    public createTopicWith = async (
+        topic: { name: string; description: string },
+        fill: (topicId: number) => Promise<void>,
+    ) => {
+        const { topicId } = await topicService.createTopic(topic);
+
+        try {
+            await fill(topicId);
+        } catch (error) {
+            // why the import failed matters more to the Learner than a removal that failed too
+            await topicService.deleteTopic(topicId).catch(() => undefined);
+            throw error;
+        }
+
+        return { topicId };
+    };
+
     public createTopicContent = async ({
         name,
         description = '',
@@ -69,12 +90,7 @@ class ContentCreationService {
         contentType: ResourceContentType;
         payloadMetaData: IPayloadMetaDataResource;
     }) => {
-        try {
-            const { topicId } = await topicService.createTopic({
-                name,
-                description,
-            });
-
+        return this.createTopicWith({ name, description }, async (topicId) => {
             const payload = {
                 topicId,
                 contentType,
@@ -82,11 +98,7 @@ class ContentCreationService {
             } as InsertContentTopicParams;
 
             await this.insertContentTopic(payload);
-
-            return { topicId };
-        } catch (error) {
-            throw error;
-        }
+        });
     };
 
     /**

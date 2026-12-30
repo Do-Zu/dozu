@@ -2,6 +2,7 @@ import { RefObject, useCallback, useEffect, useRef } from 'react';
 import { keyOrigin, quizHasKeys } from './quizKeyScope.utils';
 import { QuizKeyAction, quizKeyAction } from './quizKeys.utils';
 import type { QuizSession } from './quizSession.store';
+import { useTabShown } from '../../workspace/KeepAliveTab';
 
 const TEXT_FIELD =
     'textarea, select, input:not([type="button"], [type="checkbox"], [type="radio"], [type="submit"]), [contenteditable]:not([contenteditable="false"])';
@@ -27,6 +28,7 @@ function run(session: QuizSession, action: QuizKeyAction) {
  */
 export function useQuizKeys(session: QuizSession, rootRef: RefObject<HTMLElement>) {
     const quizWasLast = useRef(true);
+    const shown = useTabShown();
 
     useEffect(() => {
         const note = (event: Event) => {
@@ -60,6 +62,7 @@ export function useQuizKeys(session: QuizSession, rootRef: RefObject<HTMLElement
             run(session, action);
         };
 
+        if (!shown) return;
         document.addEventListener('pointerdown', note, true);
         document.addEventListener('focusin', note, true);
         document.addEventListener('keydown', onKeyDown);
@@ -68,7 +71,7 @@ export function useQuizKeys(session: QuizSession, rootRef: RefObject<HTMLElement
             document.removeEventListener('focusin', note, true);
             document.removeEventListener('keydown', onKeyDown);
         };
-    }, [session, rootRef]);
+    }, [session, rootRef, shown]);
 
     return useCallback(() => {
         const root = rootRef.current;

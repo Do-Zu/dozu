@@ -36,4 +36,21 @@ describe('validateMindmapReply', () => {
         expect(validateMindmapReply({ nodes: [{ data: { label: 'x' } }], edges: [] } as never).ok).toBe(false);
         expect(validateMindmapReply({ nodes: [node('1')], edges: [{ source: '1' }] } as never).ok).toBe(false);
     });
+
+    const edge = (source: string, target: string) => ({ id: `${source}-${target}`, source, target });
+
+    it.each([
+        ['back to an earlier node', [edge('1', '2'), edge('2', '3'), edge('3', '1')]],
+        ['below the root', [edge('1', '2'), edge('2', '3'), edge('3', '2')]],
+        ['from a node to itself', [edge('1', '2'), edge('2', '2')]],
+    ])('rejects edges that lead %s, which node deletion cannot follow to an end', (_name, edges) => {
+        const result = validateMindmapReply({ nodes: [node('1'), node('2'), node('3')], edges });
+        expect(result.ok).toBe(false);
+        expect(!result.ok && String((result.error as Error).message)).toContain('cycle');
+    });
+
+    it('accepts a node that two branches lead to', () => {
+        const edges = [edge('1', '2'), edge('1', '3'), edge('2', '4'), edge('3', '4')];
+        expect(validateMindmapReply({ nodes: ['1', '2', '3', '4'].map(node), edges }).ok).toBe(true);
+    });
 });

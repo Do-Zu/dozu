@@ -13,6 +13,7 @@ import { Eye } from 'lucide-react';
 import flashcardService from '@/services/flashcard/flashcard.service';
 import { IAnkiSetting } from '@/types/anki-setting/ankiSetting.type';
 import FlashcardsPanelControls from '../node/FlashcardsPanelControls';
+import { useTabShown } from '../../workspace/KeepAliveTab';
 
 interface Props {
     flashcard: IDueAnkiCard;
@@ -54,6 +55,7 @@ export default function LearningCard({
     };
 
     useActivePomodoro();
+    const shown = useTabShown();
 
     useEffect(() => {
         function handleKeyShortcut(event: KeyboardEvent) {
@@ -74,12 +76,13 @@ export default function LearningCard({
             }
         }
 
+        if (!shown) return;
         window.addEventListener('keydown', handleKeyShortcut);
 
         return () => {
             window.removeEventListener('keydown', handleKeyShortcut);
         };
-    }, [handleRatingClick, onFlip]);
+    }, [handleRatingClick, onFlip, shown]);
 
     return (
         <div className="flex bg-gray-background w-full h-full">
