@@ -293,7 +293,8 @@ export const FeynmanEditor: React.FC<EditorProps> = ({
 
     // Keep external value in sync (e.g., restore)
     useEffect(() => {
-        if (editor && editor.getText() !== value) {
+        // `value` is HTML: compared with the plain text it never matched, and each keystroke reset the content
+        if (editor && editor.getHTML() !== value) {
             editor.commands.setContent(value || '', { emitUpdate: false });
         }
     }, [value, editor]);
