@@ -1,4 +1,4 @@
-import { index, integer, pgTable, serial, text, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, serial, text, timestamp, varchar } from 'drizzle-orm/pg-core';
 import { topicsTable } from '../topic/topic.model';
 import { usersTable } from '../user.model';
 
@@ -17,6 +17,8 @@ export const lessonChatMessagesTable = pgTable(
             .references(() => topicsTable.topicId, { onDelete: 'cascade' }),
         role: varchar('role', { length: 16 }).$type<LessonChatRole>().notNull(),
         content: text('content').notNull(),
+        /** A reply that stopped at the model's output limit. */
+        truncated: boolean('truncated').notNull().default(false),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     },
     table => ({

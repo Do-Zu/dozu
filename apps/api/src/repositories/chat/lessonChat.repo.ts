@@ -29,10 +29,15 @@ export const listRecentLessonChatMessages = async (key: LessonChatKey, limit: nu
 };
 
 /** A question and its reply, saved together or not at all. */
-export const insertLessonChatExchange = async (key: LessonChatKey, question: string, answer: string): Promise<void> => {
+export const insertLessonChatExchange = async (
+    key: LessonChatKey,
+    question: string,
+    answer: string,
+    truncated: boolean
+): Promise<void> => {
     await db.insert(lessonChatMessagesTable).values([
         { ...key, role: 'user', content: question },
-        { ...key, role: 'assistant', content: answer },
+        { ...key, role: 'assistant', content: answer, truncated },
     ]);
 };
 

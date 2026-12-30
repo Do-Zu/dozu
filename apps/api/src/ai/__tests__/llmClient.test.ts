@@ -163,6 +163,17 @@ describe('LlmClient.stream', () => {
         expect(await collect(client.stream('SHORT_SUMMARY', 'p'))).toEqual(['Just ', 'words']);
     });
 
+    it('says when the reply stopped at the output limit, and only then', async () => {
+        const onTruncated = jest.fn();
+
+        await collect(clientFor({ stream: ['Done.'] }).client.stream('LESSON_CHAT', 'p', { onTruncated }));
+        expect(onTruncated).not.toHaveBeenCalled();
+
+        const { client } = clientFor({ stream: ['first, the'], streamCutOff: true });
+        expect(await collect(client.stream('LESSON_CHAT', 'p', { onTruncated }))).toEqual(['first, the']);
+        expect(onTruncated).toHaveBeenCalledTimes(1);
+    });
+
     it('throws an error the provider reports in the middle of the stream, instead of ending quietly', async () => {
         const { client } = clientFor({ stream: ['[{"q"'], streamError: new Error('connection reset') });
 

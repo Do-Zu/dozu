@@ -9,6 +9,8 @@ import type { LessonSourceKind } from './lessonSource';
 export interface ChatTurn {
     role: 'user' | 'assistant';
     content: string;
+    /** A reply that stopped at the model's output limit. */
+    truncated?: boolean;
 }
 
 /** Messages of the conversation that go with a question. */
@@ -30,10 +32,18 @@ export const CHAT_SYSTEM_PROMPT = [
 
 const truncate = (text: string, limit: number) => (text.length > limit ? `${text.slice(0, limit)}…` : text);
 
+/** A cut-off reply keeps its end, so the model can go on from there. */
+const turnText = ({ content, truncated }: ChatTurn, limit: number) => {
+    if (!truncated) return truncate(content, limit);
+    const half = Math.floor(limit / 2);
+    const kept = content.length > limit ? `${content.slice(0, half)}…${content.slice(-half)}` : content;
+    return `${kept}\n(This reply was cut off here.)`;
+};
+
 export const formatHistory = (history: ChatTurn[], messages = HISTORY_MESSAGES, chars = 1500) =>
     history
         .slice(-messages)
-        .map(({ role, content }) => `${role === 'user' ? 'Learner' : 'Assistant'}: ${truncate(content, chars)}`)
+        .map(turn => `${turn.role === 'user' ? 'Learner' : 'Assistant'}: ${turnText(turn, chars)}`)
         .join('\n');
 
 const COVERAGE: Record<Retrieval['mode'], Record<LessonSourceKind, string>> = {

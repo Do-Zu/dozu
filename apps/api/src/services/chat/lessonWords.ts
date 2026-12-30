@@ -34,7 +34,11 @@ export const wordCount = (text: string): number => wordPieces(text).length;
 
 /** The words of a text as a keyword search matches them: lower case, without punctuation or single letters. */
 export function searchTerms(text: string): string[] {
-    const runs = text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    const runs =
+        text
+            .normalize('NFC')
+            .toLowerCase()
+            .match(/[\p{L}\p{N}]+/gu) ?? [];
     return (
         runs
             .flatMap(run => (UNSPACED.test(run) ? splitRun(run) : [run]))
