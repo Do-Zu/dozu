@@ -58,6 +58,9 @@ const DEFINE_DEFAULT_FREE_TIME: FreeTimeSlotDays = {
 
 const USER_PREFERRED_SESSION_LEARNING = 'morning';
 
+/** Before anything can be due: a window that starts here holds everything overdue. */
+const EARLIEST_DAY = '1970-01-01';
+
 /** The calendar day (yyyy-MM-dd) a client means: a bare day as it is, an instant as the day it is in `timezone`. */
 const toCalendarDay = (value: Date | string, timezone: string): string =>
     typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : getDateFormattedWithTimeZone(value, timezone);
@@ -181,7 +184,10 @@ export class ScheduleService {
     }) {
         const { userId, fromDateString, toDateString, timezone } = body;
 
-        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
+        // What is overdue goes on today, so a week generated yesterday is not today's.
+        const today = toCalendarDay(getSystemDate(), timezone);
+
+        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}:${today}`;
 
         const cachedSchedule = this.cache.get<Awaited<ReturnType<ScheduleService['generateSchedule']>>>(KEY_MEMCACHE_SCHEDULE_PERSONAL);
 
@@ -193,6 +199,7 @@ export class ScheduleService {
             userId,
             fromDateString,
             toDateString,
+            today,
             timezone,
         });
 
@@ -275,13 +282,17 @@ export class ScheduleService {
         userId: number;
         fromDateString: string;
         toDateString: string;
+        today: string;
         timezone: string;
     }) {
-        const { userId, fromDateString, toDateString } = body;
+        const { userId, fromDateString, toDateString, today } = body;
+
+        // The week that holds today also takes everything overdue, however long ago it was due.
+        const holdsToday = fromDateString <= today && today < toDateString;
 
         const listItemTracking: ItemTrackingWithTopic[] = await scheduleRepo.getListItemTrackingByUserIdInWeek(
             userId,
-            fromDateString,
+            holdsToday ? EARLIEST_DAY : fromDateString,
             toDateString
         );
 
@@ -309,7 +320,8 @@ export class ScheduleService {
                 continue;
             }
 
-            const date = getDateFormatted(item.nextReview);
+            const dueDay = getDateFormatted(item.nextReview);
+            const date = holdsToday && dueDay < today ? today : dueDay;
 
             if (!scheduleMap[date]) {
                 scheduleMap[date] = [];
@@ -323,7 +335,8 @@ export class ScheduleService {
                 easinessFactor: item?.easinessFactor,
                 reviewInterval: item?.reviewInterval,
                 repetition: item?.repetitionNumber,
-                reviewDate: parseISO(date),
+                // The day it was due, not the day it is shown on: priority counts how overdue it is.
+                reviewDate: parseISO(dueDay),
                 timeReview: formatTimeToHHMM(parseISO(date)),
                 status: item?.status,
                 type: item?.type,

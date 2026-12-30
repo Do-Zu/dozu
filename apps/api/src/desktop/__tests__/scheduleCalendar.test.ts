@@ -150,6 +150,32 @@ afterEach(() => {
     jest.useRealTimers();
 });
 
+describe('overdue reviews', () => {
+    it('puts what was missed before this week, or earlier in it, on today', async () => {
+        const lastMonth = await dueCard('2027-02-10T09:00:00');
+        const monday = await dueCard('2027-03-01T09:00:00');
+        const friday = await dueCard('2027-03-05T09:00:00');
+
+        const data = await generate();
+
+        expect(days(data)).toEqual(
+            [
+                `${lastMonth.topicId} 2027-03-03`,
+                `${monday.topicId} 2027-03-03`,
+                `${friday.topicId} 2027-03-05`,
+            ].sort()
+        );
+        expect(data.statistics).toMatchObject({ totalItems: 3, scheduledItems: 3, waitingItems: 0 });
+    });
+
+    it('leaves a week that does not hold today as it was', async () => {
+        const lastWeek = await dueCard('2027-02-24T09:00:00');
+
+        expect(days(await generate(LAST_WEEK))).toEqual([`${lastWeek.topicId} 2027-02-24`]);
+        expect(days(await generate(NEXT_WEEK))).toEqual([]);
+    });
+});
+
 describe('a day with no room', () => {
     it('moves its items to the next day with free time, although nothing is due then', async () => {
         await setFreeTime(freeEveryDayBut(['Thursday', 'Friday']));

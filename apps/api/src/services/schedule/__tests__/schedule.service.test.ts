@@ -265,7 +265,8 @@ describe('ScheduleService - generateRecommendSchedule', () => {
             const result = await scheduleService.generateRecommendSchedule({
                 userId: mockUserId,
                 fromDate: mockFromDate,
-                toDate: mockToDate,
+                // Ends before the mocked today: in a window that holds it, what is overdue all goes on that one day.
+                toDate: '2025-10-18',
                 timezone: mockTimezone,
             });
 
