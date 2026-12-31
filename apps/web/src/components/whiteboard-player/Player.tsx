@@ -147,8 +147,9 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
     }, [phase, state.paused, state.g, state.speed, run, reduced, source, timeline]);
 
     useEffect(() => {
-        onLitChange?.(scene.litAt);
-    }, [scene.litAt, onLitChange]);
+        // the whole picture is no sentence of the lesson: no line is lit
+        onLitChange?.(phase === 'whole' ? '' : scene.litAt);
+    }, [scene.litAt, phase, onLitChange]);
 
     // the camera
     const cameraRef = useRef<Camera>();

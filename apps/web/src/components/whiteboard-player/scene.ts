@@ -67,7 +67,7 @@ export interface SceneState {
      */
     recent: Rect[];
     recentArrows: Rect[];
-    /** The lesson place of the sentence being told. */
+    /** The lesson place of the sentence being told, or the last one told when the step has ended; empty for what the AI adds. */
     litAt: string;
 }
 
@@ -253,8 +253,8 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
     }
     scene.recent = recentRects;
     scene.recentArrows = recentArrows;
-    const at = timeline.sentences[current].sentence.at;
-    scene.litAt = position.calm ? '' : at;
+    const { at, source } = timeline.sentences[current].sentence;
+    scene.litAt = source === 'lesson' ? at : '';
     return scene;
 };
 

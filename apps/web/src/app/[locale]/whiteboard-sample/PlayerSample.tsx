@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 /**
  * A developer page for step 5 of the guided session (docs/whiteboard-guided-session.md): the explaining player on one
  * fixed, checked session, told in the language of the page. No AI, no server. The lesson column is the lesson the
- * session was written from; the line the sentence being told comes from is lit.
+ * session was written from; the line the sentence being told comes from is lit (none for what the AI adds, none for the whole picture).
  */
 export default function PlayerSample() {
     const lang = useLocale() === 'vi' ? 'vi' : 'en';
@@ -22,10 +22,8 @@ export default function PlayerSample() {
     const store = (stores.current[lang] ??= createBoardStore());
     const [lit, setLit] = useState('');
     const [lessonHidden, setLessonHidden] = useState(false);
-    // a sentence with no place in the lesson keeps the last line lit, so the column does not flicker
-    const onLit = useCallback((at: string) => {
-        if (at) setLit(at);
-    }, []);
+    // a line is lit only while a sentence from it is told, or when it was the last one told at the end of a step
+    const onLit = useCallback((at: string) => setLit(at), []);
 
     return (
         <div className="flex h-full min-h-0 gap-6">

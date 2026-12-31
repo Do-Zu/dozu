@@ -101,10 +101,12 @@ describe('the board at a position', () => {
         expect(board(at(13, 0, true)).marks).toHaveLength(2);
     });
 
-    it('lights the lesson line of the sentence, and none when the tutor is calm', () => {
+    it('lights the lesson line of a sentence from the lesson, while it is told and when it was the last one at a step end, and none for what the AI adds', () => {
         expect(board(at(0, 3)).litAt).toBe('04:12');
+        expect(board(at(0, 10, true)).litAt).toBe('04:12');
         expect(board(at(2, 3)).litAt).toBe('');
-        expect(board(at(0, 10, true)).litAt).toBe('');
+        expect(board(at(2, 9, true)).litAt).toBe('');
+        for (const flat of tl.sentences) expect(board(at(flat.g, 2)).litAt).toBe(flat.sentence.source === 'lesson' ? flat.sentence.at : '');
     });
 });
 
