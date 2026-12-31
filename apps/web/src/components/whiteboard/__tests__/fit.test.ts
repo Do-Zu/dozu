@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BARS_GAP, FIT_TOP, barsRoom, fitPadding } from '../fit';
+import { BARS_GAP, FIT_TOP, barsRoom, fitPadding, unionOf, viewToShow } from '../fit';
 
 describe('barsRoom', () => {
     it('is the distance from the bottom of the board to the highest bar, plus a gap', () => {
@@ -41,5 +41,32 @@ describe('fitPadding', () => {
 
     it('never goes negative', () => {
         expect(fitPadding(50, 100).bottom).toBe('0px');
+    });
+});
+
+describe('unionOf', () => {
+    it('is nothing for nothing', () => {
+        expect(unionOf([])).toBeUndefined();
+    });
+
+    it('holds the tutor scene and the learner drawings together', () => {
+        expect(unionOf([{ x: 0, y: 0, w: 100, h: 50 }, { x: -20, y: 40, w: 30, h: 100 }, { x: 90, y: 10, w: 60, h: 5 }])).toEqual({ x: -20, y: 0, w: 170, h: 140 });
+    });
+});
+
+describe('viewToShow', () => {
+    const view = { w: 800, h: 600, top: 36, bottom: 100, left: 12, right: 12 };
+
+    it('shows all of the rectangle in the free part of the board', () => {
+        const rect = { x: -300, y: 50, w: 2000, h: 900 };
+        const v = viewToShow(rect, view);
+        expect(rect.w * v.zoom).toBeLessThanOrEqual(view.w - 24);
+        expect(rect.h * v.zoom).toBeLessThanOrEqual(view.h - 136);
+        expect(rect.x * v.zoom + v.x).toBeGreaterThanOrEqual(12);
+        expect((rect.y + rect.h) * v.zoom + v.y).toBeLessThanOrEqual(view.h - 100);
+    });
+
+    it('does not zoom in past the most', () => {
+        expect(viewToShow({ x: 0, y: 0, w: 10, h: 10 }, view).zoom).toBe(1);
     });
 });

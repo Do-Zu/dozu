@@ -49,6 +49,37 @@
             "ellipse": "Hình tròn của bạn",
             "arrow": "Mũi tên của bạn",
             "marker": "Nét vẽ của bạn"
+        },
+        "player": {
+            "label": "Giải thích từng bước",
+            "readyTitle": "Một lượt giải thích ngắn",
+            "readyIntro": "{count, plural, other {# bước}}. Mình nói từng câu một và vẽ điều câu đó nói. Sau mỗi bước, mình chờ bạn.",
+            "start": "Bắt đầu",
+            "fromLesson": "Từ bài học {at}",
+            "fromLessonPlain": "Từ bài học",
+            "steps": "Các bước",
+            "stepLabel": "Bước {n}/{total}: {name}",
+            "stepEnded": "Bước {n} đã xong: {name}. Hãy chọn việc tiếp theo.",
+            "pause": "Tạm dừng",
+            "play": "Phát",
+            "speed": "Tốc độ {speed}×, đổi tốc độ",
+            "next": "Tiếp: {name}",
+            "seeWhole": "Xem toàn cảnh",
+            "again": "Xem lại",
+            "wholeCaption": "Đó là toàn cảnh. Chạm vào một bước để nghe lại.",
+            "onBoard": "Hiện có gì trên bảng",
+            "arrow": "{from} tới {to}: {label}",
+            "arrowPlain": "{from} tới {to}",
+            "pictureOf": "Hình: {title}. {shows}. {credit}",
+            "chip": "Đang xem lần lượt: {things}",
+            "found": "Cái khớp: {name}",
+            "keys": "Phím cách để tạm dừng và phát.",
+            "licences": {
+                "publicDomain": "Phạm vi công cộng",
+                "cc0": "CC0",
+                "ccBy": "CC BY",
+                "ccBySa": "CC BY-SA"
+            }
         }
     }
 }
