@@ -203,13 +203,18 @@ export function checkLanguage(board: WhiteboardBoard, language: BoardLanguage): 
         board.explain.modelAnswer,
     ].join(' ');
 
+    return checkTextLanguage(written, language, 'board');
+}
+
+/** The language of what the learner reads, by its share of accented words. `what` names it in the problem ("board", "step"). */
+export function checkTextLanguage(written: string, language: BoardLanguage, what: string): string[] {
     const { words, share } = accentedShare(written);
     if (words < MIN_WORDS_FOR_LANGUAGE) return [];
 
     const found: BoardLanguage = share >= VIETNAMESE_SHARE ? 'vi' : 'en';
     if (found === language) return [];
     const name = { en: 'English', vi: 'Vietnamese' };
-    return [`The board is written in ${name[found]}. The language asked for is ${name[language]}. Keep technical terms as the lesson says them and write the rest in ${name[language]}.`];
+    return [`The ${what} is written in ${name[found]}. The language asked for is ${name[language]}. Keep technical terms as the lesson says them and write the rest in ${name[language]}.`];
 }
 
 /** Any part that claims the lesson but whose quote is not at its place stays, labelled "Added by AI". The empty box is left as it is: it has its own check. */
