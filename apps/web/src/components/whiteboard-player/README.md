@@ -37,3 +37,15 @@ and, once it says "Ready", in another:
 ```powershell
 $env:DOZU_UI_URL = 'http://localhost:3000/en/whiteboard-sample'; pnpm --filter dozu-desktop dev
 ```
+
+## The final picture
+
+When the last step ends, the same things are arranged anew for the shape of the board (`wholeLayout.ts`): closer gaps, wider
+and shorter pictures, whichever width of row gives the largest picture. Nothing is dropped and the order, arrows and labels
+keep the promises of the layout. The things glide there once (cut with less movement) and the arrows are drawn in again; tapping
+a step brings back the step layout exactly as it was. The board also takes the room of the controls row, which is empty then.
+It is made again when the board changes size or the lesson column is shown or hidden.
+
+The learner's drawings are stored in the board coordinates of the step layout and never change by looking at the final picture:
+`follow.ts` shows each one moved along with the thing it is on (the nearest one), and a drawing made or moved there is stored by
+the same thing in the step layout.
