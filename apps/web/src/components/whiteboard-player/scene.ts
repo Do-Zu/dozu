@@ -209,14 +209,18 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
     }
 
     // a thing that has not appeared yet is not drawn, even if the camera is on its way to where it will be
-    const visible = new Set(shownNodes.keys());
-    for (const [id, v] of shownNodes) scene.nodes[id] = v;
+    const visible = new Set(Array.from(shownNodes.keys()));
+    shownNodes.forEach((v, id) => {
+        scene.nodes[id] = v;
+    });
     scene.edges = Array.from(edgeView.values());
     const unique = (ids: string[]): string[] => Array.from(new Set(ids));
     scene.focus = position.calm ? [] : unique(focus);
     for (const id of scene.focus) if (visible.has(id)) scene.nodes[id].dim = false;
     if (!position.calm) {
-        for (const id of visible) if (!scene.focus.includes(id)) scene.nodes[id].dim = true;
+        visible.forEach((id) => {
+            if (!scene.focus.includes(id)) scene.nodes[id].dim = true;
+        });
         scene.edges = scene.edges.map((e) => ({ ...e, dim: !focusEdges.includes(e.id) && !(layoutEdgeIn(layout, e.id, scene.focus)) }));
     }
     scene.focusRects = scene.focus.map((id) => layout.targets[id].rect);

@@ -15,7 +15,7 @@ const isUpper = (ch: string): boolean => ch !== ch.toLowerCase() && ch === ch.to
 /** The width of one character, in em. */
 const em = (ch: string): number => {
     if (/[iIl1j.,:;!|'’ ]/.test(ch)) return 0.32;
-    if (/[ftr()\-]/.test(ch)) return 0.4;
+    if (/[ftr()-]/.test(ch)) return 0.4;
     if (/[mwMW@]/.test(ch)) return 0.88;
     if (/[0-9]/.test(ch)) return 0.6;
     if (isUpper(ch)) return 0.7;

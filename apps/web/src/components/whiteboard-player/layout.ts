@@ -1,4 +1,4 @@
-import { bottom, centre, inflate, overlaps, polylineLength, right, segmentCrosses, union, type Point, type Rect } from './geometry';
+import { bottom, centre, inflate, overlaps, right, segmentCrosses, union, type Point, type Rect } from './geometry';
 import { FONT, LINE, textBlock, textWidth } from './text';
 import type { Licence, Move, PictureImage, Session } from './types';
 
@@ -140,7 +140,7 @@ const LABEL_H = 28;
 export const GLYPHS = 6;
 
 export const normalise = (name: string): string => name.trim().toLowerCase().replace(/\s+/g, ' ');
-const slug = (name: string): string => `pic:${normalise(name).replace(/[^\p{L}\p{N}]+/gu, '-')}`;
+const slug = (name: string): string => `pic:${normalise(name).replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/g, '-')}`;
 
 const CARD_TEXT_W = 190;
 const PANEL = { minW: 230, minH: 124 };
@@ -249,6 +249,7 @@ const compareNode = (id: string, move: Extract<Move, { type: 'compare' }>, first
 };
 
 /** How a licence is named, in English; the player passes the names of the language it shows. */
+// eslint-disable-next-line @typescript-eslint/naming-convention -- the keys are the licence ids of the session format
 export const LICENCE_NAMES: Record<Licence, string> = { 'public-domain': 'Public domain', cc0: 'CC0', 'cc-by': 'CC BY', 'cc-by-sa': 'CC BY-SA' };
 
 /** The credit line of a picture: who made it and under what licence. The player writes the same line, so the layout gives it room. */

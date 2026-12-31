@@ -1,7 +1,7 @@
 'use client';
 
 import '@xyflow/react/dist/style.css';
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import {
     applyNodeChanges,
     Background,
@@ -22,21 +22,22 @@ import { useStore } from 'zustand';
 import { cn } from '@/lib/utils';
 import { BoardUiProvider, type BoardUiValue } from './BoardUi';
 import { clampText, type BoardStore } from './boardStore';
-import { barsRoom, fitPadding } from './fit';
+import { barsRoom, FIT_TOP, fitPadding } from './fit';
 import { distanceToItem, itemBounds, simplifyStroke } from './geometry';
 import { boardKeyIntent, focusIsIdle } from './keys';
 import { layoutBoard, partOrder, partRects, readingOrder } from './layout';
 import LinkEdge, { type LinkEdgeType } from './LinkEdge';
 import PartNode, { type PartNodeType } from './PartNode';
+import SceneNode, { SceneContentProvider, type SceneNodeType } from './SceneNode';
 import { DraftTextNode, ItemNode, ItemShape, TextNode, type DraftTextNodeType, type ItemNodeType, type TextNodeType } from './ItemNodes';
 import { sourceLabel } from './sourceLabel';
 import { ToolPalette, ZoomPanel } from './Toolbars';
 import { ITEM_COLORS, type BoardView, type ItemColor, type LearnerItem, type Point, type TextItem, type Tool } from './types';
 
-type AppNode = PartNodeType | ItemNodeType | TextNodeType | DraftTextNodeType;
+type AppNode = PartNodeType | ItemNodeType | TextNodeType | DraftTextNodeType | SceneNodeType;
 type Drawn = Exclude<LearnerItem, TextItem>;
 
-const nodeTypes: NodeTypes = { part: PartNode, item: ItemNode, text: TextNode, draftText: DraftTextNode };
+const nodeTypes: NodeTypes = { part: PartNode, item: ItemNode, text: TextNode, draftText: DraftTextNode, scene: SceneNode };
 const edgeTypes: EdgeTypes = { link: LinkEdge };
 
 const FIT = { minZoom: 0.25, maxZoom: 1.15 };
@@ -62,6 +63,40 @@ const TOOL_CURSOR: Record<Tool, string> = {
     eraser: '[&_.react-flow__pane]:!cursor-cell [&_.react-flow__node]:!cursor-cell',
 };
 
+/** The free part of the board, in pixels: the board's size less the room the bars and the credit take at the edges. */
+export interface SceneViewport {
+    w: number;
+    h: number;
+    top: number;
+    bottom: number;
+    left: number;
+    right: number;
+}
+
+/** Where the board's origin is on the screen and the zoom, as React Flow keeps a viewport. */
+export interface SceneCamera {
+    x: number;
+    y: number;
+    zoom: number;
+}
+
+/**
+ * What a tutor draws on the board besides its parts: content in board coordinates, and where the camera should look.
+ * The camera is the tutor's: it moves when `view.key` changes, and again when the board is resized, until the learner moves the view.
+ */
+export interface WhiteboardScene {
+    content: ReactNode;
+    view: {
+        /** A new key sends the camera to `compute`'s answer, and hands the view back to the tutor after the learner moved it. */
+        key: string | number;
+        /** The camera cuts instead of moving (reduced motion). */
+        instant?: boolean;
+        compute: (viewport: SceneViewport) => SceneCamera;
+    };
+    /** Called with the camera the tutor asked for, so anything drawn over the board can aim at where a thing will be. */
+    onCamera?: (camera: SceneCamera) => void;
+}
+
 export interface WhiteboardProps {
     board: BoardView;
     /** The learner's items, the parts they moved and the history. Kept by the caller, so it outlives this component. */
@@ -72,6 +107,10 @@ export interface WhiteboardProps {
     onAskAboutPart?: (partId: string) => void;
     /** Parts the latest answer lit up. They are marked by colour and by words, for a screen reader too. */
     litIds?: readonly string[];
+    /** A tutor's scene under the learner's marks, with its own camera. The parts are not shown with it, so pass an empty board. */
+    scene?: WhiteboardScene;
+    /** The drawing tools. They are hidden while the tutor speaks, and the chosen tool goes back to select. */
+    showTools?: boolean;
     className?: string;
 }
 
@@ -96,7 +135,7 @@ const makeDraft = (tool: Tool, color: ItemColor, from: Point, to: Point, points:
     };
 };
 
-const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: WhiteboardProps) => {
+const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTools = true, className }: WhiteboardProps) => {
     const t = useTranslations('whiteboard');
     const rf = useReactFlow();
     const items = useStore(store, (s) => s.items);
@@ -137,8 +176,27 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: 
     const reading = useMemo(() => readingOrder(base), [base]);
     const rects = useMemo(() => partRects(base, moved), [base, moved]);
 
+    const hasScene = !!scene;
+    const sceneRef = useRef(scene);
+    useEffect(() => {
+        sceneRef.current = scene;
+    });
+
     const derived = useMemo<AppNode[]>(() => {
         const out: AppNode[] = [];
+        if (hasScene) {
+            out.push({
+                id: 'scene',
+                type: 'scene',
+                position: { x: 0, y: 0 },
+                data: {},
+                zIndex: 0,
+                draggable: false,
+                selectable: false,
+                focusable: false,
+                style: { pointerEvents: 'none' },
+            });
+        }
         const byId = new Map(board.parts.map((p) => [p.id, p]));
         const rectById = new Map(rects.map((r) => [r.id, r.rect]));
         const interactive = tool === 'select';
@@ -206,7 +264,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: 
             });
         }
         return out;
-    }, [board, rects, reading, order, items, selectedId, tool, filledWith, litIds, editingId, draftText, toolbarBelow, toolbarAlign, t]);
+    }, [board, rects, reading, order, items, selectedId, tool, filledWith, litIds, editingId, draftText, toolbarBelow, toolbarAlign, hasScene, t]);
 
     const [nodes, setNodes] = useState<AppNode[]>(derived);
     useEffect(() => {
@@ -316,26 +374,50 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: 
         [bottomRoom],
     );
 
+    /** The tutor's camera: where the scene says to look, in the free part of the board. */
+    const applyView = useCallback(
+        (duration: number) => {
+            const sc = sceneRef.current;
+            const wrap = wrapRef.current;
+            if (!sc || !wrap) return;
+            const camera = sc.view.compute({ w: wrap.clientWidth, h: wrap.clientHeight, top: FIT_TOP, bottom: bottomRoom(), left: 12, right: 12 });
+            void rf.setViewport(camera, { duration });
+            sc.onCamera?.(camera);
+        },
+        [rf, bottomRoom],
+    );
+
     // the first fit, once React Flow has measured the parts, with the bars where they really are
     const measured = useNodesInitialized();
     const firstFit = useRef(false);
     useEffect(() => {
         if (!measured || firstFit.current) return;
         firstFit.current = true;
-        if (!touched.current) void rf.fitView(fitOptions(0));
-    }, [measured, rf, fitOptions]);
+        if (hasScene) applyView(0);
+        else if (!touched.current) void rf.fitView(fitOptions(0));
+    }, [measured, rf, fitOptions, hasScene, applyView]);
+
+    // the tutor looks somewhere new: the camera moves (or cuts), and the view is the tutor's again
+    const viewKey = scene?.view.key;
+    useEffect(() => {
+        if (viewKey === undefined) return;
+        touched.current = false;
+        applyView(sceneRef.current?.view.instant ? 0 : 700);
+    }, [viewKey, applyView]);
 
     // the view: refit when the board is resized, the lesson is hidden or the bars change their rows, until the learner has moved the view
     useEffect(() => {
         const wrap = wrapRef.current;
         if (!wrap) return;
         const ro = new ResizeObserver(() => {
-            if (!touched.current) void rf.fitView(fitOptions(0));
+            if (touched.current) return;
+            if (sceneRef.current) applyView(0);
+            else void rf.fitView(fitOptions(0));
         });
         ro.observe(wrap);
         if (barsRef.current) ro.observe(barsRef.current);
         return () => ro.disconnect();
-    }, [rf, fitOptions]);
+    }, [rf, fitOptions, applyView]);
 
     const zoom = (dir: 1 | -1) => {
         touched.current = true;
@@ -343,7 +425,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: 
     };
     const fit = () => {
         touched.current = false;
-        void rf.fitView(fitOptions(200));
+        if (sceneRef.current) applyView(200);
+        else void rf.fitView(fitOptions(200));
     };
     const undo = () => store.getState().undo();
     const redo = () => store.getState().redo();
@@ -578,6 +661,16 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: 
 
     const showColors = tool !== 'select' && tool !== 'eraser';
 
+    // while the tutor speaks the drawing tools are away: a half-drawn thing is dropped and the tool goes back to select
+    useEffect(() => {
+        if (showTools) return;
+        store.getState().setTool('select');
+        gesture.current = null;
+        draftRef.current = null;
+        setDraft(null);
+        setDraftText(null);
+    }, [showTools, store]);
+
     return (
         <div
             ref={wrapRef}
@@ -656,18 +749,22 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: 
                     )}
                     {/* one row across the bottom; on a narrow board the zoom panel drops under the tools instead of covering them */}
                     <Panel ref={barsRef} position="bottom-left" className="!pointer-events-none !right-0 flex flex-wrap items-end justify-between gap-2">
-                        <ToolPalette
-                            tool={tool}
-                            color={color}
-                            canUndo={canUndo}
-                            canRedo={canRedo}
-                            showColors={showColors}
-                            compact={compact}
-                            onTool={(next) => store.getState().setTool(next)}
-                            onColor={(c) => store.getState().setColor(c)}
-                            onUndo={undo}
-                            onRedo={redo}
-                        />
+                        {showTools ? (
+                            <ToolPalette
+                                tool={tool}
+                                color={color}
+                                canUndo={canUndo}
+                                canRedo={canRedo}
+                                showColors={showColors}
+                                compact={compact}
+                                onTool={(next) => store.getState().setTool(next)}
+                                onColor={(c) => store.getState().setColor(c)}
+                                onUndo={undo}
+                                onRedo={redo}
+                            />
+                        ) : (
+                            <span />
+                        )}
                         <ZoomPanel compact={compact} percent={zoomPercent} onIn={() => zoom(1)} onOut={() => zoom(-1)} onFit={fit} />
                     </Panel>
                 </ReactFlow>
@@ -679,7 +776,9 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, className }: 
 /** The whiteboard: React Flow with the tutor's parts, the learner's own marks and the tools. */
 export const Whiteboard = (props: WhiteboardProps) => (
     <ReactFlowProvider>
-        <Board {...props} />
+        <SceneContentProvider value={props.scene?.content ?? null}>
+            <Board {...props} />
+        </SceneContentProvider>
     </ReactFlowProvider>
 );
 
