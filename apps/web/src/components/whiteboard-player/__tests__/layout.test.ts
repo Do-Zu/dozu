@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { right } from '../geometry';
-import { arrowCrossings, layoutSession, normalise, ROW_WIDTH } from '../layout';
+import { ARROW_CLEAR, arrowCrossings, layoutSession, normalise, ROW_WIDTH, tipOf } from '../layout';
 import { IMMUNE_SAMPLES } from '../samples/immune';
 import type { Session } from '../types';
 import { generateSession } from './generate';
@@ -84,6 +84,22 @@ describe('the layout of the sample', () => {
         check(narrow);
         check(wide);
         expect(ROW_WIDTH).toBe(980);
+    });
+});
+
+describe('the head of an arrow', () => {
+    it('is the last stretch of its path, through the bends', () => {
+        expect(tipOf([{ x: 0, y: 0 }, { x: 100, y: 0 }])).toEqual([{ x: 100 - ARROW_CLEAR, y: 0 }, { x: 100, y: 0 }]);
+        const bent = tipOf([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 10 }]);
+        expect(bent).toEqual([{ x: 100 - (ARROW_CLEAR - 10), y: 0 }, { x: 100, y: 0 }, { x: 100, y: 10 }]);
+        expect(tipOf([{ x: 0, y: 0 }, { x: 0, y: 10 }])).toEqual([{ x: 0, y: 0 }, { x: 0, y: 10 }]);
+    });
+
+    it.each(['en', 'vi'] as const)('is never under the label of its arrow in the sample in %s, at any row width the player may choose', (lang) => {
+        for (const rowWidth of [520, 720, 920, 1120, 1320, 1520]) {
+            const layout = layoutSession(IMMUNE_SAMPLES[lang].session, { rowWidth });
+            if (!layout.issues.length) check(layout);
+        }
     });
 });
 

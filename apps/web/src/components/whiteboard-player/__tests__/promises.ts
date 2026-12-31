@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { bottom, inflate, overlaps, right, segmentCrosses, type Rect } from '../geometry';
-import type { SceneLayout } from '../layout';
+import { tipOf, type SceneLayout } from '../layout';
 
 export const inside = (outer: Rect, inner: Rect) => inner.x >= outer.x - 0.01 && inner.y >= outer.y - 0.01 && right(inner) <= right(outer) + 0.01 && bottom(inner) <= bottom(outer) + 0.01;
 
@@ -105,6 +105,12 @@ export const check = (layout: SceneLayout) => {
     for (const l of labels) {
         for (const n of layout.nodes) expect(overlaps(l.r, n.rect), `label of ${l.id} over ${n.id}`).toBe(false);
         for (const m of labels) if (m.id !== l.id) expect(overlaps(l.r, m.r), `labels of ${l.id} and ${m.id}`).toBe(false);
+    }
+    // a label leaves the head of its arrow and a short piece of line before it, so the direction reads
+    for (const e of layout.edges) {
+        if (!e.labelRect) continue;
+        const tip = tipOf(e.path);
+        tip.slice(1).forEach((q, k) => expect(segmentCrosses(tip[k], q, e.labelRect!), `the label of ${e.id} covers its arrowhead`).toBe(false));
     }
     // nothing lies outside the bounds
     for (const r of [...rects, ...labels.map((l) => l.r)]) expect(inside(layout.bounds, r)).toBe(true);

@@ -771,19 +771,63 @@ const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], iss
     return corners;
 };
 
-/** Puts the label of an arrow on its path where it overlaps nothing: the middle of the longest stretch first. */
+/** How much of an arrow's last stretch no label may cover: its head and a short piece of line before it, so the direction reads. */
+export const ARROW_CLEAR = 34;
+
+/** The last `length` units of a path, as the points of a line that ends where the path ends. */
+export const tipOf = (path: readonly Point[], length: number = ARROW_CLEAR): Point[] => {
+    const tip: Point[] = [path[path.length - 1]];
+    let left = length;
+    for (let i = path.length - 1; i > 0 && left > 0; i--) {
+        const [a, b] = [path[i - 1], path[i]];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        if (len >= left) {
+            tip.unshift({ x: b.x + ((a.x - b.x) * left) / (len || 1), y: b.y + ((a.y - b.y) * left) / (len || 1) });
+            return tip;
+        }
+        tip.unshift(a);
+        left -= len;
+    }
+    return tip;
+};
+
+/**
+ * Puts the label of an arrow on its path where it overlaps nothing, the middle of the longest stretch first, and leaves its
+ * head and the line just before it free. When the arrow is too short for that, the label goes beside the line instead.
+ */
 const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[], taken: Rect[], lines: Point[][] = []): Rect | undefined => {
     const segments = path
         .slice(1)
         .map((p, i) => ({ a: path[i], b: p, len: Math.hypot(p.x - path[i].x, p.y - path[i].y) }))
         .sort((p, q) => q.len - p.len);
-    for (const f of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9, 0.03, 0.97]) {
+    const tip = tipOf(path);
+    const free = (r: Rect, own: boolean): boolean => {
+        const fat = inflate(r, 3);
+        if (solids.some((o) => overlaps(fat, o)) || taken.some((o) => overlaps(fat, o))) return false;
+        if (lines.some((l) => l.slice(1).some((q, k) => segmentCrosses(l[k], q, fat)))) return false;
+        // the arrow's own head and the line before it stay visible; beside the line it is the label's own edge that must clear them
+        return !tip.slice(1).some((q, k) => segmentCrosses(tip[k], q, own ? fat : r));
+    };
+    const fractions = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9, 0.03, 0.97];
+    for (const f of fractions) {
         for (const s of segments) {
             const cx = s.a.x + (s.b.x - s.a.x) * f;
             const cy = s.a.y + (s.b.y - s.a.y) * f;
             const r: Rect = { x: Math.round(cx - size.w / 2), y: Math.round(cy - size.h / 2), w: size.w, h: size.h };
-            const fat = inflate(r, 3);
-            if (!solids.some((o) => overlaps(fat, o)) && !taken.some((o) => overlaps(fat, o)) && !lines.some((l) => l.slice(1).some((q, k) => segmentCrosses(l[k], q, fat)))) return r;
+            if (free(r, true)) return r;
+        }
+    }
+    for (const f of fractions) {
+        for (const s of segments) {
+            if (s.len < 1) continue;
+            const [ux, uy] = [(s.b.x - s.a.x) / s.len, (s.b.y - s.a.y) / s.len];
+            const reach = (Math.abs(uy) * size.w + Math.abs(ux) * size.h) / 2 + 8;
+            for (const side of [1, -1]) {
+                const cx = s.a.x + (s.b.x - s.a.x) * f - uy * reach * side;
+                const cy = s.a.y + (s.b.y - s.a.y) * f + ux * reach * side;
+                const r: Rect = { x: Math.round(cx - size.w / 2), y: Math.round(cy - size.h / 2), w: size.w, h: size.h };
+                if (free(r, false)) return r;
+            }
         }
     }
     return undefined;
