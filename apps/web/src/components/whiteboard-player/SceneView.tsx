@@ -41,6 +41,9 @@ const FADED = 0.2;
 const tween = (m: Motion, duration: number, delay = 0): Transition => (m.reduced ? { duration: 0 } : { duration: duration / m.speed, delay: delay / m.speed, ease: EASE });
 const spring = (m: Motion): Transition => (m.reduced ? { duration: 0 } : { type: 'spring', stiffness: 380 / m.speed, damping: 26, mass: 0.8 });
 
+/** A rectangle the layout gives in board coordinates (a chip, a side of a comparison), as it is inside its thing. */
+const within = (rect: Rect, of: Rect): Rect => ({ x: rect.x - of.x, y: rect.y - of.y, w: rect.w, h: rect.h });
+
 const boxStyle = (rect: Rect): CSSProperties => ({ position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h });
 
 /** The glyphs of a search: six shapes that differ at a glance, in the order the sessions list them. */
@@ -211,13 +214,13 @@ const PictureView = ({ node, view, m, hold }: { node: PictureNode; view: NodeVie
     );
 };
 
-const ChipView = ({ chip, found, scan, done, m, faded }: { chip: Chip; found: boolean; scan: boolean; done: boolean; m: Motion; faded: boolean }) => {
+const ChipView = ({ chip, origin, found, scan, done, m, faded }: { chip: Chip; origin: Rect; found: boolean; scan: boolean; done: boolean; m: Motion; faded: boolean }) => {
     const lit = scan && !done;
     const chosen = found && done;
     const passed = done ? !found : false;
     return (
         <motion.div
-            style={boxStyle(chip.rect)}
+            style={boxStyle(within(chip.rect, origin))}
             animate={{ opacity: faded ? FADED : passed ? 0.4 : 1 }}
             transition={tween(m, 0.3)}
             className="flex flex-col items-center"
@@ -245,7 +248,7 @@ const StripView = ({ node, view, scene, m }: { node: StripNode; view: NodeView; 
         <Thing id={node.id} rect={node.rect} view={view} m={m}>
             <div className="size-full rounded-xl border-2 border-border-strong bg-card shadow-sm">
                 {node.chips.map((c) => (
-                    <ChipView key={c.id} chip={c} found={c.id === node.found} scan={node.chips.indexOf(c) === looking.scan} done={looking.done} m={m} faded={scene.faded.includes(c.id)} />
+                    <ChipView key={c.id} chip={c} origin={node.rect} found={c.id === node.found} scan={node.chips.indexOf(c) === looking.scan} done={looking.done} m={m} faded={scene.faded.includes(c.id)} />
                 ))}
             </div>
         </Thing>
@@ -282,7 +285,7 @@ const CompareView = ({ node, view, scene, m }: { node: CompareNode; view: NodeVi
                 return (
                     <motion.div
                         key={c.id}
-                        style={boxStyle(c.rect)}
+                        style={boxStyle(within(c.rect, node.rect))}
                         className={`rounded-lg border-2 bg-card p-3.5 ${i === 0 ? 'border-blue-600/70 dark:border-blue-400/70' : 'border-[#c2410c]/70'}`}
                         animate={{ opacity: faded ? FADED : 1 }}
                         transition={tween(m, 0.4)}
@@ -359,7 +362,7 @@ const fractions = (path: readonly Point[]): number[] => {
 
 /** The dashed way a sent thing goes. */
 const Track = ({ edge }: { edge: SceneEdge }) => (
-    <motion.path d={pathData(edge.path)} fill="none" stroke="#c2410c" strokeOpacity={0.55} strokeWidth={2.5} strokeDasharray="2 8" strokeLinecap="round" strokeLinejoin="round" exit={{ opacity: 0 }} />
+    <motion.path d={pathData(edge.path)} fill="none" stroke="#c2410c" strokeOpacity={0.55} strokeWidth={2.5} strokeDasharray="2 8" strokeLinecap="round" strokeLinejoin="round" initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
 );
 
 /** A sent thing: a pill that travels along the way of its arrow. With less movement it sits in the middle of the way. */
@@ -373,8 +376,8 @@ const Token = ({ edge, m }: { edge: SceneEdge; m: Motion }) => {
     return (
         <motion.div
             className="absolute left-0 top-0"
-            initial={still ? { x: mid.x, y: mid.y } : { x: xs[0], y: ys[0], opacity: 0 }}
-            animate={still ? { x: mid.x, y: mid.y } : { x: xs, y: ys, opacity: 1 }}
+            initial={still ? { x: mid.x, y: mid.y, opacity: 1 } : { x: xs[0], y: ys[0], opacity: 0 }}
+            animate={still ? { x: mid.x, y: mid.y, opacity: 1 } : { x: xs, y: ys, opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={still ? { duration: 0 } : { x: run, y: run, opacity: { duration: 0.3, delay: 0.3 / m.speed } }}
         >

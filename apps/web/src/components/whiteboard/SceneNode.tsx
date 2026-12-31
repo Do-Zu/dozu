@@ -16,7 +16,12 @@ export type SceneNodeType = Node<Record<string, never>, 'scene'>;
 const SceneNode = (_props: NodeProps<SceneNodeType>) => {
     void _props;
     const content = useContext(SceneContent);
-    return <div className="pointer-events-none absolute left-0 top-0 size-px overflow-visible">{content}</div>;
+    // one pixel that React Flow can measure (a node of no size stays hidden); the content is drawn from its corner
+    return (
+        <div className="pointer-events-none relative size-px overflow-visible">
+            <div className="absolute left-0 top-0 overflow-visible">{content}</div>
+        </div>
+    );
 };
 
 export default memo(SceneNode);

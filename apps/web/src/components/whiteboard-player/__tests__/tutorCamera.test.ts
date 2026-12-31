@@ -44,3 +44,15 @@ describe('the tutor camera', () => {
         expect(contains(visibleRect(next, viewport), rect) || next.zoom >= MIN_ZOOM - 0.001).toBe(true);
     });
 });
+
+describe('the width of a row', () => {
+    it('follows the board, within what is readable', async () => {
+        const { rowWidthFor } = await import('../tutorCamera');
+        const { ROW_WIDTH } = await import('../layout');
+        expect(rowWidthFor(0)).toBe(ROW_WIDTH);
+        expect(rowWidthFor(5000)).toBe(ROW_WIDTH);
+        expect(rowWidthFor(630)).toBeGreaterThanOrEqual(520);
+        expect(rowWidthFor(630)).toBeLessThan(ROW_WIDTH);
+        expect(rowWidthFor(300)).toBe(520);
+    });
+});

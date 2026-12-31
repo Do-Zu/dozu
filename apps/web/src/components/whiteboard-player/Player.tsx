@@ -14,7 +14,7 @@ import { initialState, makeTimeline, position, reduce, settleMs, stepProgress, t
 import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
 import SceneView from './SceneView';
 import { boardAt } from './scene';
-import { tutorCamera } from './tutorCamera';
+import { rowWidthFor, tutorCamera } from './tutorCamera';
 import type { Licence, Session } from './types';
 import { timerSource, type WordSource } from './wordSource';
 
@@ -56,9 +56,9 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
     const node = openId ? (layout.nodes.find((n) => n.id === openId && n.kind === 'picture') as PictureNode | undefined) : undefined;
     if (node) last.current = node;
     const shown = node ?? last.current;
-    const side = Math.max(160, Math.min(440, size.w * 0.42, size.h - 150));
+    const side = Math.max(160, Math.min(440, size.w * 0.42, size.h - 180));
     const left = (size.w - side) / 2;
-    const top = Math.max(10, (size.h - side - 72) / 2);
+    const top = Math.max(10, (size.h - side - 80) / 2 - 20);
     const target = shown && camera ? toScreen({ x: shown.rect.x + shown.tile.x, y: shown.rect.y + shown.tile.y, w: shown.tile.w, h: shown.tile.h }, camera) : { x: left, y: top, w: side, h: side };
     return (
         <AnimatePresence custom={target}>
@@ -78,7 +78,7 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
                         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed picture of the session */}
                         <img src={node.image.src} alt="" className="size-full object-cover" draggable={false} />
                     </div>
-                    <motion.figcaption exit={{ opacity: 0, transition: { duration: 0.15 } }} className="mt-2 rounded-lg bg-card px-3 py-2 text-[16px] leading-[22px] text-body-foreground shadow-lg" style={{ width: side }}>
+                    <motion.figcaption initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="mt-2 rounded-lg bg-card px-3 py-2 text-[16px] leading-[22px] text-body-foreground shadow-lg" style={{ width: side }}>
                         <span className="block font-semibold">{credit(node)}</span>
                         <span className="block text-muted-foreground">{node.image.note}</span>
                     </motion.figcaption>
@@ -99,7 +99,17 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
         () => ({ 'public-domain': t('licences.publicDomain'), cc0: t('licences.cc0'), 'cc-by': t('licences.ccBy'), 'cc-by-sa': t('licences.ccBySa') }),
         [t],
     );
-    const layout = useMemo(() => layoutSession(session, { licenceNames: licences }), [session, licences]);
+    // the size of the board, for the rows of things and for the picture that opens large
+    const boardRef = useRef<HTMLDivElement>(null);
+    const [size, setSize] = useState({ w: 0, h: 0 });
+    useEffect(() => {
+        const el = boardRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+        ro.observe(el);
+        setSize({ w: el.clientWidth, h: el.clientHeight });
+        return () => ro.disconnect();
+    }, []);
 
     const [state, dispatch] = useReducer((s: ReturnType<typeof initialState>, a: Action) => reduce(timeline, s, a), undefined, initialState);
     // a run of the word source ends when the learner starts the same sentence again, so each of those starts a new one
@@ -113,6 +123,12 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
     const store = given ?? (own.current ??= createBoardStore());
 
     const phase = state.phase;
+    // the rows follow the width of the board until the session starts, and stay as they are after
+    const [rowWidth, setRowWidth] = useState(() => rowWidthFor(0));
+    useEffect(() => {
+        if (phase === 'ready' && size.w > 0) setRowWidth(rowWidthFor(size.w));
+    }, [phase, size.w]);
+    const layout = useMemo(() => layoutSession(session, { licenceNames: licences, rowWidth }), [session, licences, rowWidth]);
     const here = timeline.sentences[state.g];
     const pos = useMemo(() => position(timeline, state), [timeline, state]);
     const scene = useMemo(() => boardAt(session, layout, pos, timeline), [session, layout, pos, timeline]);
@@ -155,18 +171,6 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
         }),
         [layout, scene, animate, reduced, state.speed, viewKey, compute, onCamera],
     );
-
-    // the size of the board, for the picture that opens large
-    const boardRef = useRef<HTMLDivElement>(null);
-    const [size, setSize] = useState({ w: 0, h: 0 });
-    useEffect(() => {
-        const el = boardRef.current;
-        if (!el) return;
-        const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
-        ro.observe(el);
-        setSize({ w: el.clientWidth, h: el.clientHeight });
-        return () => ro.disconnect();
-    }, []);
 
     // focus follows what the learner has to do next
     const rootRef = useRef<HTMLElement>(null);
@@ -279,45 +283,48 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
                 </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                {phase === 'telling' && (
-                    <div className="flex items-center gap-2">
-                        <Button ref={pauseRef} type="button" variant="outline" size="icon" className={cn('size-11 rounded-full', FOCUS)} aria-label={state.paused ? t('play') : t('pause')} title={`${state.paused ? t('play') : t('pause')} (${t('keys')})`} onClick={() => act({ type: 'togglePause' })}>
-                            {state.paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-                        </Button>
-                        <Button type="button" variant="outline" className={cn('min-h-11 min-w-12 rounded-full px-3 text-[16px] tabular-nums', FOCUS)} aria-label={t('speed', { speed: state.speed })} onClick={() => act({ type: 'faster' })}>
-                            {state.speed}×
-                        </Button>
-                    </div>
-                )}
-                <nav aria-label={t('steps')} className="min-w-[220px] flex-1 basis-[300px]">
-                    <ol ref={trackRef} className="flex gap-2">
-                        {steps.map((s, i) => {
-                            const current = phase !== 'ready' && phase !== 'whole' && i === stepIndex;
-                            return (
-                                <li key={i} style={{ flex: `${s.count} 1 0` }} className="min-w-0">
-                                    <button
-                                        type="button"
-                                        aria-current={current ? 'step' : undefined}
-                                        aria-label={t('stepLabel', { n: i + 1, total: steps.length, name: s.name })}
-                                        title={s.name}
-                                        onClick={() => act({ type: 'jump', step: i })}
-                                        className={cn('flex min-h-11 w-full flex-col justify-end gap-1.5 rounded-md px-0.5 pb-1 text-left', FOCUS)}
-                                    >
-                                        <span className={cn('truncate text-sm leading-5', current ? 'font-semibold text-body-foreground' : 'text-muted-foreground')}>{s.name}</span>
-                                        <span aria-hidden className="flex h-1.5 gap-0.5">
-                                            {progress[i].map((p, k) => (
-                                                <span key={k} className="relative flex-1 overflow-hidden rounded-full bg-border-strong/60">
-                                                    <span className="absolute inset-y-0 left-0 bg-blue-600 dark:bg-blue-400" style={{ width: `${Math.round(p * 100)}%` }} />
-                                                </span>
-                                            ))}
-                                        </span>
-                                    </button>
-                                </li>
-                            );
-                        })}
-                    </ol>
-                </nav>
+            <nav aria-label={t('steps')}>
+                <ol ref={trackRef} className="flex gap-2">
+                    {steps.map((s, i) => {
+                        const current = phase !== 'ready' && phase !== 'whole' && i === stepIndex;
+                        return (
+                            <li key={i} style={{ flex: `${s.count} 1 0` }} className="min-w-0">
+                                <button
+                                    type="button"
+                                    aria-current={current ? 'step' : undefined}
+                                    aria-label={t('stepLabel', { n: i + 1, total: steps.length, name: s.name })}
+                                    title={s.name}
+                                    onClick={() => act({ type: 'jump', step: i })}
+                                    className={cn('flex min-h-11 w-full flex-col justify-end gap-1.5 rounded-md px-0.5 pb-1 text-left', FOCUS)}
+                                >
+                                    <span className={cn('truncate text-sm leading-5', current ? 'font-semibold text-body-foreground' : 'text-muted-foreground')}>{s.name}</span>
+                                    <span aria-hidden className="flex h-1.5 gap-0.5">
+                                        {progress[i].map((p, k) => (
+                                            <span key={k} className="relative flex-1 overflow-hidden rounded-full bg-border-strong/60">
+                                                <span className="absolute inset-y-0 left-0 bg-blue-600 dark:bg-blue-400" style={{ width: `${Math.round(p * 100)}%` }} />
+                                            </span>
+                                        ))}
+                                    </span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ol>
+            </nav>
+
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                    {phase === 'telling' && (
+                        <>
+                            <Button ref={pauseRef} type="button" variant="outline" size="icon" className={cn('size-11 rounded-full', FOCUS)} aria-label={state.paused ? t('play') : t('pause')} title={`${state.paused ? t('play') : t('pause')} (${t('keys')})`} onClick={() => act({ type: 'togglePause' })}>
+                                {state.paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+                            </Button>
+                            <Button type="button" variant="outline" className={cn('min-h-11 min-w-12 rounded-full px-3 text-[16px] tabular-nums', FOCUS)} aria-label={t('speed', { speed: state.speed })} onClick={() => act({ type: 'faster' })}>
+                                {state.speed}×
+                            </Button>
+                        </>
+                    )}
+                </div>
                 {phase === 'ended' && (
                     <div className="flex flex-wrap items-center gap-2">
                         <Button type="button" variant="outline" data-testid="player-again" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'again' })}>

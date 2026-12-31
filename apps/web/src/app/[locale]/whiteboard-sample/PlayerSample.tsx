@@ -1,7 +1,9 @@
 'use client';
 
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import Player from '@/components/whiteboard-player/Player';
 import { IMMUNE_SAMPLES } from '@/components/whiteboard-player/samples/immune';
@@ -19,6 +21,7 @@ export default function PlayerSample() {
     const stores = useRef<Record<string, BoardStore>>({});
     const store = (stores.current[lang] ??= createBoardStore());
     const [lit, setLit] = useState('');
+    const [lessonHidden, setLessonHidden] = useState(false);
     // a sentence with no place in the lesson keeps the last line lit, so the column does not flicker
     const onLit = useCallback((at: string) => {
         if (at) setLit(at);
@@ -26,7 +29,7 @@ export default function PlayerSample() {
 
     return (
         <div className="flex h-full min-h-0 gap-6">
-            <aside className="hidden w-[360px] shrink-0 flex-col gap-2 overflow-auto md:flex" aria-label={`${sample.lesson.name} (${sample.lesson.passage})`}>
+            <aside className={cn('hidden w-[360px] shrink-0 flex-col gap-2 overflow-auto md:flex', lessonHidden && 'md:hidden')} aria-label={`${sample.lesson.name} (${sample.lesson.passage})`}>
                 <div className="text-sm text-muted-foreground">
                     {sample.lesson.name} · {sample.lesson.passage}
                 </div>
@@ -45,6 +48,9 @@ export default function PlayerSample() {
             <section className="flex min-w-0 flex-1 flex-col gap-3">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                     <h1 className="text-lg font-semibold leading-7 text-foreground">{sample.lesson.question}</h1>
+                    <Button type="button" variant="ghost" size="icon" className="max-md:hidden" aria-label={lessonHidden ? 'Show the lesson' : 'Hide the lesson, more room'} title={lessonHidden ? 'Show the lesson' : 'Hide the lesson, more room'} onClick={() => setLessonHidden((v) => !v)}>
+                        {lessonHidden ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+                    </Button>
                     <a className="text-sm text-muted-foreground underline underline-offset-2" href={`/${other}/whiteboard-sample`}>
                         {other === 'vi' ? 'Tiếng Việt' : 'English'}
                     </a>
