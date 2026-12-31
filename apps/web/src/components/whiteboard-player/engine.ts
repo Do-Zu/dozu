@@ -165,5 +165,30 @@ export const settleMs = (sentence: Pick<Sentence, 'moves'>): number => {
     return Math.min(6000, 700 + Math.round(play * 0.6));
 };
 
-/** The word at which the move with this number starts, among `count` moves of a sentence of `words` words. The first starts at once. */
-export const moveStartWord = (words: number, count: number, index: number): number => (index <= 0 || count <= 1 ? 0 : Math.ceil((words * index) / count));
+/** When a move of a sentence plays, in words shown: `start` is the word at which it starts. A picture opens large and lands (shrinks into its place) at `land`. */
+export interface MoveTime {
+    start: number;
+    land?: number;
+}
+
+/**
+ * Spreads the moves of a sentence over its words: the first starts at once, the others one after the other. A picture
+ * takes the first half of the sentence to be seen large; what comes after it starts when it has landed, and what comes
+ * before it fits into the first third. All of it depends on the words alone, so the board follows from the position.
+ */
+export const moveTimes = (words: number, moves: Move[]): MoveTime[] => {
+    const count = moves.length;
+    if (count === 0) return [];
+    const cap = (v: number): number => Math.max(0, Math.min(words, v));
+    const p = moves.findIndex((m) => m.type === 'picture');
+    if (p < 0) return moves.map((_, i) => ({ start: cap(i === 0 ? 0 : Math.ceil((words * i) / count)) }));
+    const early = Math.ceil(words * 0.3);
+    const pictureStart = p === 0 ? 0 : cap(early);
+    const land = cap(Math.max(pictureStart + 1, Math.ceil(words * 0.6)));
+    const after = count - p - 1;
+    return moves.map((_, i) => {
+        if (i < p) return { start: cap(Math.ceil((early * i) / p)) };
+        if (i === p) return { start: pictureStart, land };
+        return { start: cap(land + Math.ceil(((words - land) * (i - p - 1)) / Math.max(1, after))) };
+    });
+};

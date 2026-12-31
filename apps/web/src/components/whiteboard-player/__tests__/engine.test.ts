@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPEEDS, initialState, makeTimeline, position, reduce, settleMs, stepProgress, wordsOf, type Action, type PlayerState, type Timeline } from '../engine';
+import { SPEEDS, initialState, makeTimeline, moveTimes, position, reduce, settleMs, stepProgress, wordsOf, type Action, type PlayerState, type Timeline } from '../engine';
 import type { Session } from '../types';
 
 const sentence = (say: string, moves: Session['steps'][number]['sentences'][number]['moves'] = []) => ({ say, source: 'added' as const, at: '', moves });
@@ -177,5 +177,45 @@ describe('settling time', () => {
         expect(plain).toBeGreaterThan(300);
         expect(picture).toBeGreaterThan(plain);
         expect(settleMs(sentence('a b c', [{ type: 'send', from: 'a', to: 'b', what: 'x' }]))).toBeGreaterThan(plain);
+    });
+});
+
+describe('when the moves of a sentence play', () => {
+    const place = (id: string) => ({ type: 'place' as const, id, shape: 'box', name: id });
+    const picture = { type: 'picture' as const, of: 'x', words: ['a', 'b'], shows: 'x', kind: 'photo' as const };
+
+    it('starts the first move at once and spreads the others over the words', () => {
+        expect(moveTimes(8, [])).toEqual([]);
+        expect(moveTimes(8, [place('a')])).toEqual([{ start: 0 }]);
+        expect(moveTimes(8, [place('a'), place('b'), place('c'), place('d')])).toEqual([{ start: 0 }, { start: 2 }, { start: 4 }, { start: 6 }]);
+        expect(moveTimes(2, [place('a'), place('b'), place('c')])).toEqual([{ start: 0 }, { start: 1 }, { start: 2 }]);
+    });
+
+    it('lets a picture open large for the first half of the sentence, and starts what follows when it has landed', () => {
+        const times = moveTimes(10, [picture, place('a'), place('b')]);
+        expect(times[0]).toEqual({ start: 0, land: 6 });
+        expect(times[1].start).toBe(6);
+        expect(times[2].start).toBeGreaterThan(6);
+        expect(times[2].start).toBeLessThanOrEqual(10);
+    });
+
+    it('fits what comes before a picture into the first third', () => {
+        const times = moveTimes(10, [place('a'), place('b'), picture]);
+        expect(times.map((t) => t.start)).toEqual([0, 2, 3]);
+        expect(times[2].land).toBe(6);
+    });
+
+    it('never starts a move after the last word, and always lands a picture on a word that is told', () => {
+        for (const words of [1, 2, 3, 5, 11]) {
+            for (const moves of [[picture], [picture, place('a')], [place('a'), picture, place('b')]]) {
+                for (const t of moveTimes(words, moves)) {
+                    expect(t.start).toBeLessThanOrEqual(words);
+                    if (t.land !== undefined) {
+                        expect(t.land).toBeGreaterThan(t.start === words ? -1 : t.start - 1);
+                        expect(t.land).toBeLessThanOrEqual(words);
+                    }
+                }
+            }
+        }
     });
 });

@@ -1,0 +1,676 @@
+import { bottom, centre, inflate, overlaps, polylineLength, right, segmentCrosses, union, type Point, type Rect } from './geometry';
+import { FONT, LINE, textBlock, textWidth } from './text';
+import type { Licence, Move, PictureImage, Session } from './types';
+
+/**
+ * Automatic layout of a whole session: where every thing, arrow and label goes, from the moves alone. The AI never
+ * gives positions. The layout does not depend on the position of the playback, so nothing moves when something new
+ * appears, and a thing is where the learner saw it before. Things go in rows in the order they are first named; a
+ * thing is as high as it needs to be, and rows are centred, so that things named one after the other sit side by
+ * side and the arrows between them are straight.
+ *
+ * What the layout promises (and `layout.test.ts` checks, for the sample and for generated sessions): no two things
+ * overlap, no arrow crosses a thing it does not join, no label overlaps a thing or another label.
+ */
+
+export interface Trigger {
+    /** The sentence (`g`, as in `engine.ts`) whose move creates it, and the number of that move. */
+    g: number;
+    move: number;
+}
+
+export interface Chip {
+    id: string;
+    label: string;
+    rect: Rect;
+    /** The glyph number, from the list of glyphs. */
+    glyph: number;
+}
+
+export interface CompareCard {
+    id: string;
+    name: string;
+    shows: string;
+    lines: string[];
+    nameLines: string[];
+    rect: Rect;
+}
+
+interface NodeBase {
+    id: string;
+    rect: Rect;
+    /** What a person who cannot see the board is told. */
+    label: string;
+    first: Trigger;
+}
+
+export interface CardNode extends NodeBase {
+    kind: 'card' | 'panel';
+    shape: string;
+    icon: string;
+    lines: string[];
+}
+
+export interface PictureNode extends NodeBase {
+    kind: 'picture';
+    of: string;
+    shows: string;
+    image?: PictureImage;
+    titleLines: string[];
+    creditLines: string[];
+    /** The picture or the drawing, inside the node. */
+    tile: Rect;
+}
+
+export interface StripNode extends NodeBase {
+    kind: 'strip';
+    chips: Chip[];
+    /** The chip that fits, if one does. */
+    found?: string;
+}
+
+export interface WriteNode extends NodeBase {
+    kind: 'write';
+    text: string;
+    as: 'words' | 'numbers' | 'formula';
+    lines: string[];
+    size: number;
+    lineHeight: number;
+}
+
+export interface CompareNode extends NodeBase {
+    kind: 'compare';
+    on: string;
+    onLines: string[];
+    cards: [CompareCard, CompareCard];
+}
+
+export type SceneNode = CardNode | PictureNode | StripNode | WriteNode | CompareNode;
+
+export interface SceneEdge {
+    id: string;
+    kind: 'connect' | 'send';
+    /** What an arrow joins: ids of things, chips or sides of a comparison. */
+    from: string;
+    to: string;
+    /** The label of an arrow, or what a sent thing is. */
+    label: string;
+    /** From the first end to the second; the head is at the last point. */
+    path: Point[];
+    labelRect?: Rect;
+    first: Trigger;
+}
+
+/** What a name can point at: a thing, a chip of a search, a side of a comparison. */
+export interface Target {
+    id: string;
+    /** The thing it is part of (its own id for a thing). */
+    node: string;
+    rect: Rect;
+    label: string;
+    /** The text it holds, for a highlighter. */
+    text: string;
+}
+
+export interface SceneLayout {
+    nodes: SceneNode[];
+    edges: SceneEdge[];
+    targets: Record<string, Target>;
+    /** Lower-case names and ids, and what each points at. */
+    refs: Record<string, string>;
+    bounds: Rect;
+    /** What is wrong with the session: names that point at nothing, things used before they are placed. Empty for a good one. */
+    issues: string[];
+}
+
+export interface LayoutOptions {
+    /** The widest a row may be, in board units. */
+    rowWidth?: number;
+    /** How the licences are named in the language shown (for the room a picture's credit needs). */
+    licenceNames?: Record<Licence, string>;
+}
+
+export const ROW_WIDTH = 980;
+const H_GAP = 88;
+const V_GAP = 56;
+const PAD = 14;
+const EDGE_GAP = 5;
+const LABEL_H = 28;
+
+export const GLYPHS = 6;
+
+export const normalise = (name: string): string => name.trim().toLowerCase().replace(/\s+/g, ' ');
+const slug = (name: string): string => `pic:${normalise(name).replace(/[^\p{L}\p{N}]+/gu, '-')}`;
+
+const CARD_TEXT_W = 190;
+const PANEL = { minW: 230, minH: 124 };
+const PICTURE = { tile: 96, text: 168 };
+const CHIP = { d: 52, minW: 64, row: 6, gap: 6 };
+const WRITE_MAX = 520;
+const CARD_W = 236;
+
+interface Draft {
+    node: SceneNode;
+    labelNeed: Map<string, number>;
+}
+
+/** The width of the label of an arrow, as a pill. */
+export const labelSize = (label: string): { w: number; h: number } => ({ w: textWidth(label, FONT.body) + 24, h: LABEL_H });
+
+const cardNode = (id: string, move: Extract<Move, { type: 'place' }>, first: Trigger): CardNode => {
+    const panel = move.shape === 'box';
+    if (panel) {
+        const block = textBlock(move.name, 250, FONT.name, LINE.name, true);
+        return { kind: 'panel', id, first, label: move.name, shape: 'box', icon: '', lines: block.lines, rect: { x: 0, y: 0, w: Math.max(PANEL.minW, block.w + 2 * PAD + 8), h: Math.max(PANEL.minH, block.h + 2 * PAD + 76) } };
+    }
+    const block = textBlock(move.name, CARD_TEXT_W, FONT.name, LINE.name, true);
+    const glyph = 36;
+    return {
+        kind: 'card',
+        id,
+        first,
+        label: move.name,
+        shape: move.shape,
+        icon: move.icon ?? '',
+        lines: block.lines,
+        rect: { x: 0, y: 0, w: Math.max(150, PAD + glyph + 12 + block.w + PAD + 4), h: Math.max(64, block.h + 2 * PAD + 6) },
+    };
+};
+
+const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first: Trigger, creditText: string): PictureNode => {
+    const title = textBlock(move.of, PICTURE.text, FONT.name, LINE.name, true);
+    const credit = creditText ? textBlock(creditText, PICTURE.text, FONT.body, LINE.body) : { lines: [], w: 0, h: 0 };
+    const textH = title.h + (credit.h ? 6 + credit.h : 0);
+    const inner = Math.max(PICTURE.tile, textH);
+    const w = PAD + PICTURE.tile + 14 + Math.max(title.w, credit.w) + PAD;
+    return {
+        kind: 'picture',
+        id,
+        first,
+        label: move.of,
+        of: move.of,
+        shows: move.shows,
+        image: move.image,
+        titleLines: title.lines,
+        creditLines: credit.lines,
+        tile: { x: PAD, y: PAD + (inner - PICTURE.tile) / 2, w: PICTURE.tile, h: PICTURE.tile },
+        rect: { x: 0, y: 0, w, h: inner + 2 * PAD },
+    };
+};
+
+const stripNode = (id: string, move: Extract<Move, { type: 'search' }>, first: Trigger): StripNode => {
+    // the things looked through are drawn as shapes without words; only the one that fits is named, under its shape
+    const foundIndex = move.found ? move.through.findIndex((label) => normalise(label) === normalise(move.found)) : -1;
+    const rows: Chip[][] = [];
+    move.through.forEach((label, i) => {
+        if (i % CHIP.row === 0) rows.push([]);
+        const named = i === foundIndex;
+        rows[rows.length - 1].push({ id: `${id}#${i}`, label, glyph: i % GLYPHS, rect: { x: 0, y: 0, w: named ? Math.max(CHIP.minW, textWidth(label, FONT.body) + 12) : CHIP.d + 8, h: 0 } });
+    });
+    const rowH = CHIP.d + 6 + LINE.body;
+    let width = 0;
+    rows.forEach((row, r) => {
+        let x = PAD;
+        for (const chip of row) {
+            chip.rect = { x, y: PAD + r * (rowH + CHIP.gap), w: chip.rect.w, h: rowH };
+            x += chip.rect.w + CHIP.gap;
+        }
+        width = Math.max(width, x - CHIP.gap + PAD);
+    });
+    const chips = rows.flat();
+    const found = foundIndex >= 0 ? chips[foundIndex].id : undefined;
+    return { kind: 'strip', id, first, label: move.through.join(', '), chips, found, rect: { x: 0, y: 0, w: width, h: rows.length * rowH + (rows.length - 1) * CHIP.gap + 2 * PAD } };
+};
+
+const writeNode = (id: string, move: Extract<Move, { type: 'write' }>, first: Trigger): WriteNode => {
+    const big = move.as !== 'words';
+    const size = big ? FONT.big : 22;
+    const lineHeight = big ? LINE.big : 30;
+    const block = textBlock(move.text, WRITE_MAX, size, lineHeight, !big);
+    return { kind: 'write', id, first, label: move.text, text: move.text, as: move.as, lines: block.lines, size, lineHeight, rect: { x: 0, y: 0, w: block.w + 28, h: block.h + 20 } };
+};
+
+const compareNode = (id: string, move: Extract<Move, { type: 'compare' }>, first: Trigger): CompareNode => {
+    const inner = CARD_W - 2 * PAD;
+    const side = (key: 'a' | 'b'): CompareCard => {
+        const name = textBlock(move[key], inner, FONT.name, LINE.name, true);
+        const shows = textBlock(key === 'a' ? move.aShows : move.bShows, inner, FONT.body, LINE.body);
+        return { id: `${id}:${key}`, name: move[key], shows: key === 'a' ? move.aShows : move.bShows, nameLines: name.lines, lines: shows.lines, rect: { x: 0, y: 0, w: CARD_W, h: name.h + 6 + shows.h + 2 * PAD } };
+    };
+    const a = side('a');
+    const b = side('b');
+    const cardH = Math.max(a.rect.h, b.rect.h);
+    const width = 2 * CARD_W + 28 + 2 * PAD;
+    const onBlock = textBlock(move.on, width - 2 * PAD, FONT.body, LINE.body);
+    const top = PAD + onBlock.h + 12;
+    a.rect = { x: PAD, y: top, w: CARD_W, h: cardH };
+    b.rect = { x: PAD + CARD_W + 28, y: top, w: CARD_W, h: cardH };
+    return { kind: 'compare', id, first, label: move.on, on: move.on, onLines: onBlock.lines, cards: [a, b], rect: { x: 0, y: 0, w: width, h: top + cardH + PAD } };
+};
+
+/** How a licence is named, in English; the player passes the names of the language it shows. */
+export const LICENCE_NAMES: Record<Licence, string> = { 'public-domain': 'Public domain', cc0: 'CC0', 'cc-by': 'CC BY', 'cc-by-sa': 'CC BY-SA' };
+
+/** The credit line of a picture: who made it and under what licence. The player writes the same line, so the layout gives it room. */
+export const creditLine = (image: PictureImage, names: Record<Licence, string>): string => `${image.maker}. ${names[image.licence] ?? image.licence}`;
+
+interface RawEdge {
+    id: string;
+    kind: 'connect' | 'send';
+    from: string;
+    to: string;
+    label: string;
+    first: Trigger;
+}
+
+export const layoutSession = (session: Session, options: LayoutOptions = {}): SceneLayout => {
+    const rowWidth = options.rowWidth ?? ROW_WIDTH;
+    const licenceNames = options.licenceNames ?? LICENCE_NAMES;
+    const issues: string[] = [];
+    const nodes: SceneNode[] = [];
+    const refs: Record<string, string> = {};
+    const nodeOf: Record<string, string> = {};
+    const rawEdges: RawEdge[] = [];
+    const draftTargets: Record<string, { node: string; label: string; text: string }> = {};
+
+    const known = (id: string, node: string, label: string, text = ''): void => {
+        draftTargets[id] = { node, label, text };
+        nodeOf[id] = node;
+    };
+    const name = (key: string, id: string, at: string): void => {
+        const k = normalise(key);
+        if (!k) return;
+        if (refs[k] && refs[k] !== id) issues.push(`${at}: the name “${key}” is used for two things`);
+        refs[k] = id;
+    };
+    const add = (node: SceneNode, names: string[], at: string, text = ''): void => {
+        if (nodeOf[node.id]) issues.push(`${at}: the id “${node.id}” is used twice`);
+        nodes.push(node);
+        known(node.id, node.id, node.label, text);
+        names.forEach((n) => name(n, node.id, at));
+    };
+
+    let g = 0;
+    // pass 1: the things, in the order they are named
+    for (const step of session.steps) {
+        for (const sentence of step.sentences) {
+            sentence.moves.forEach((move, m) => {
+                const first: Trigger = { g, move: m };
+                const at = `sentence ${g + 1}, move ${m + 1} (${move.type})`;
+                switch (move.type) {
+                    case 'place':
+                        add(cardNode(move.id, move, first), [move.id, move.name], at);
+                        break;
+                    case 'picture': {
+                        const id = slug(move.of);
+                        add(pictureNode(id, move, first, move.image ? creditLine(move.image, licenceNames) : ''), [id, move.of], at);
+                        break;
+                    }
+                    case 'search': {
+                        const id = `search:${g}.${m}`;
+                        const strip = stripNode(id, move, first);
+                        add(strip, [id], at);
+                        strip.chips.forEach((c) => {
+                            known(c.id, id, c.label, c.label);
+                            name(c.label, c.id, at);
+                        });
+                        if (move.found && !strip.found) issues.push(`${at}: “${move.found}” is not one of the things looked through`);
+                        break;
+                    }
+                    case 'write':
+                        add(writeNode(move.id, move, first), [move.id], at, move.text);
+                        break;
+                    case 'compare': {
+                        const id = `compare:${g}.${m}`;
+                        const cmp = compareNode(id, move, first);
+                        add(cmp, [id], at);
+                        cmp.cards.forEach((c) => {
+                            known(c.id, id, c.name, c.shows);
+                            name(c.name, c.id, at);
+                        });
+                        break;
+                    }
+                    default:
+                        break;
+                }
+            });
+            g += 1;
+        }
+    }
+
+    // pass 2: the arrows, and every name a move uses must point at something placed before
+    const where = new Map<string, Trigger>();
+    nodes.forEach((n) => {
+        where.set(n.id, n.first);
+        if (n.kind === 'strip') n.chips.forEach((c) => where.set(c.id, n.first));
+        if (n.kind === 'compare') n.cards.forEach((c) => where.set(c.id, n.first));
+    });
+    const use = (ref: string, at: Trigger, what: string): string | undefined => {
+        const id = refs[normalise(ref)] ?? (draftTargets[ref] ? ref : undefined);
+        const label = `sentence ${at.g + 1}, move ${at.move + 1} (${what})`;
+        if (!id) {
+            issues.push(`${label}: “${ref}” is not on the board`);
+            return undefined;
+        }
+        const w = where.get(id);
+        if (w && (w.g > at.g || (w.g === at.g && w.move > at.move))) issues.push(`${label}: “${ref}” is used before it is placed`);
+        return id;
+    };
+    g = 0;
+    for (const step of session.steps) {
+        for (const sentence of step.sentences) {
+            sentence.moves.forEach((move, m) => {
+                const at: Trigger = { g, move: m };
+                if (move.type === 'connect' || move.type === 'send') {
+                    const from = use(move.from, at, move.type);
+                    const to = use(move.to, at, move.type);
+                    if (from && to) {
+                        if (nodeOf[from] === nodeOf[to]) issues.push(`sentence ${g + 1}, move ${m + 1} (${move.type}): both ends are the same thing`);
+                        else rawEdges.push({ id: `e${g}.${m}`, kind: move.type, from, to, label: move.type === 'connect' ? move.label : move.what, first: at });
+                    }
+                } else if (move.type === 'keep') {
+                    [...move.stay, ...move.go].forEach((ref) => use(ref, at, 'keep'));
+                } else if (move.type === 'mark') {
+                    const id = use(move.id, at, 'mark');
+                    const text = id ? draftTargets[id]?.text : '';
+                    if (id && !normalise(text).includes(normalise(move.words))) issues.push(`sentence ${g + 1}, move ${m + 1} (mark): “${move.words}” is not in “${text}”`);
+                }
+            });
+            g += 1;
+        }
+    }
+
+    // rows: things in the order they are named; the gap after a thing leaves room for the labels of the arrows to the next
+    const labelBetween = (a: string, b: string): number =>
+        rawEdges
+            .filter((e) => e.kind === 'connect' && e.label && ((nodeOf[e.from] === a && nodeOf[e.to] === b) || (nodeOf[e.from] === b && nodeOf[e.to] === a)))
+            .reduce((w, e) => Math.max(w, labelSize(e.label).w), 0);
+    const rows: SceneNode[][] = [];
+    let used = 0;
+    for (const node of nodes) {
+        const row = rows[rows.length - 1];
+        const gap = row ? Math.max(H_GAP, labelBetween(row[row.length - 1].id, node.id) + 44) : 0;
+        if (row && used + gap + node.rect.w <= rowWidth) {
+            used += gap + node.rect.w;
+            row.push(node);
+        } else {
+            rows.push([node]);
+            used = node.rect.w;
+        }
+    }
+    const rowRects: Rect[] = [];
+    let y = 0;
+    for (const row of rows) {
+        const h = Math.max(...row.map((n) => n.rect.h));
+        let x = 0;
+        row.forEach((node, i) => {
+            if (i > 0) x += Math.max(H_GAP, labelBetween(row[i - 1].id, node.id) + 44);
+            node.rect = { x, y: y + (h - node.rect.h) / 2, w: node.rect.w, h: node.rect.h };
+            x += node.rect.w;
+        });
+        rowRects.push({ x: 0, y, w: x, h });
+        y += h + V_GAP;
+    }
+    // the row of things is centred on the widest row, so a short row does not hug the left edge
+    const widest = Math.max(0, ...rowRects.map((r) => r.w));
+    rows.forEach((row, i) => {
+        const shift = Math.round((widest - rowRects[i].w) / 2);
+        row.forEach((node) => (node.rect = { ...node.rect, x: node.rect.x + shift }));
+        rowRects[i] = { ...rowRects[i], x: shift };
+    });
+
+    // targets: absolute rectangles of things, chips and sides of comparisons
+    const targets: Record<string, Target> = {};
+    for (const node of nodes) {
+        targets[node.id] = { id: node.id, node: node.id, rect: node.rect, label: node.label, text: draftTargets[node.id]?.text ?? '' };
+        if (node.kind === 'strip')
+            for (const chip of node.chips) {
+                chip.rect = { ...chip.rect, x: chip.rect.x + node.rect.x, y: chip.rect.y + node.rect.y };
+                targets[chip.id] = { id: chip.id, node: node.id, rect: chip.rect, label: chip.label, text: chip.label };
+            }
+        if (node.kind === 'compare')
+            for (const card of node.cards) {
+                card.rect = { ...card.rect, x: card.rect.x + node.rect.x, y: card.rect.y + node.rect.y };
+                targets[card.id] = { id: card.id, node: node.id, rect: card.rect, label: card.name, text: card.shows };
+            }
+    }
+
+    const obstacles = nodes.map((n) => ({ id: n.id, rect: n.rect }));
+    const bounds0 = union(nodes.map((n) => n.rect));
+    const gutterYs = [bounds0.y - V_GAP / 2, ...rowRects.map((r) => r.y + r.h + V_GAP / 2)];
+    const gutterXs = [bounds0.x - 40, right(bounds0) + 40];
+    rows.forEach((row) => {
+        for (let i = 1; i < row.length; i++) gutterXs.push((right(row[i - 1].rect) + row[i].rect.x) / 2);
+    });
+
+    const edges: SceneEdge[] = [];
+    const labels: Rect[] = [];
+    for (const e of rawEdges) {
+        const a = targets[e.from];
+        const b = targets[e.to];
+        const others = obstacles.filter((o) => o.id !== a.node && o.id !== b.node).map((o) => o.rect);
+        const path = route(targets[a.node].rect, targets[b.node].rect, others, gutterXs, gutterYs, issues, e.id);
+        let labelRect: Rect | undefined;
+        if (e.kind === 'connect' && e.label) {
+            const size = labelSize(e.label);
+            labelRect = placeLabel(path, size, obstacles.map((o) => o.rect), labels);
+            if (!labelRect) issues.push(`${e.id}: no room for the label “${e.label}”`);
+            else labels.push(labelRect);
+        }
+        edges.push({ id: e.id, kind: e.kind, from: e.from, to: e.to, label: e.label, path, labelRect, first: e.first });
+    }
+
+    const everything = [...nodes.map((n) => n.rect), ...edges.flatMap((e) => (e.path.length ? [pathRect(e.path)] : [])), ...labels];
+    return { nodes, edges, targets, refs, bounds: union(everything), issues };
+};
+
+const pathRect = (path: Point[]): Rect => {
+    const xs = path.map((p) => p.x);
+    const ys = path.map((p) => p.y);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+};
+
+type Dir = 0 | 1 | 2 | 3; // east, south, west, north
+const STEP: Point[] = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 },
+];
+const BEND = 220;
+const LANE = 22;
+
+interface Port {
+    at: Point;
+    /** The direction out of the thing. */
+    out: Dir;
+}
+
+const portsOf = (r: Rect): Port[] => {
+    const c = centre(r);
+    return [
+        { at: { x: right(r), y: c.y }, out: 0 },
+        { at: { x: c.x, y: bottom(r) }, out: 1 },
+        { at: { x: r.x, y: c.y }, out: 2 },
+        { at: { x: c.x, y: r.y }, out: 3 },
+    ];
+};
+
+/** A small binary heap of [cost, state]. */
+class Heap {
+    private a: [number, number][] = [];
+    get size(): number {
+        return this.a.length;
+    }
+    push(item: [number, number]): void {
+        const a = this.a;
+        a.push(item);
+        let i = a.length - 1;
+        while (i > 0) {
+            const p = (i - 1) >> 1;
+            if (a[p][0] <= a[i][0]) break;
+            [a[p], a[i]] = [a[i], a[p]];
+            i = p;
+        }
+    }
+    pop(): [number, number] {
+        const a = this.a;
+        const top = a[0];
+        const last = a.pop()!;
+        if (a.length) {
+            a[0] = last;
+            let i = 0;
+            for (;;) {
+                const l = 2 * i + 1;
+                const r = l + 1;
+                let m = i;
+                if (l < a.length && a[l][0] < a[m][0]) m = l;
+                if (r < a.length && a[r][0] < a[m][0]) m = r;
+                if (m === i) break;
+                [a[m], a[i]] = [a[i], a[m]];
+                i = m;
+            }
+        }
+        return top;
+    }
+}
+
+const uniqueSorted = (values: number[]): number[] => Array.from(new Set(values.map((v) => Math.round(v * 100) / 100))).sort((p, q) => p - q);
+
+/**
+ * The way for an arrow from one thing to another: straight lines at right angles that cross no other thing, found by
+ * the cheapest walk (few bends first, then short) over the lines along the sides of the things and through the gaps
+ * between them. It leaves a thing and enters the next one straight on.
+ */
+const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], issues: string[], id: string): Point[] => {
+    const solid = others.map((r) => inflate(r, 6));
+    const own = [inflate(a, -1), inflate(b, -1)];
+    const near = (r: Rect): Rect => inflate(r, LANE);
+    const xs = uniqueSorted([...gx, ...[a, b, ...others].flatMap((r) => [r.x - LANE, right(r) + LANE, r.x + r.w / 2]), a.x, right(a), b.x, right(b)]);
+    const ys = uniqueSorted([...gy, ...[a, b, ...others].flatMap((r) => [r.y - LANE, bottom(r) + LANE, r.y + r.h / 2]), a.y, bottom(a), b.y, bottom(b)]);
+    void near;
+    const nx = xs.length;
+    const ny = ys.length;
+    const xi = new Map(xs.map((v, i) => [v, i]));
+    const yi = new Map(ys.map((v, i) => [v, i]));
+    const free = (p: Point): boolean => !solid.some((r) => p.x > r.x && p.x < right(r) && p.y > r.y && p.y < bottom(r)) && !own.some((r) => p.x > r.x && p.x < right(r) && p.y > r.y && p.y < bottom(r));
+    const clear = (p: Point, q: Point): boolean => !solid.some((r) => segmentCrosses(p, q, r)) && !own.some((r) => segmentCrosses(p, q, r));
+    const idx = (i: number, j: number, d: Dir): number => (j * nx + i) * 4 + d;
+
+    const dist = new Map<number, number>();
+    const from = new Map<number, number>();
+    const heap = new Heap();
+    const starts = portsOf(a);
+    for (const p of starts) {
+        const i = xi.get(Math.round(p.at.x * 100) / 100);
+        const j = yi.get(Math.round(p.at.y * 100) / 100);
+        if (i === undefined || j === undefined) continue;
+        const s = idx(i, j, p.out);
+        dist.set(s, 0);
+        heap.push([0, s]);
+    }
+    const goals = new Map<number, Port>();
+    for (const p of portsOf(b)) {
+        const i = xi.get(Math.round(p.at.x * 100) / 100);
+        const j = yi.get(Math.round(p.at.y * 100) / 100);
+        if (i === undefined || j === undefined) continue;
+        goals.set(j * nx + i, p);
+    }
+    let reached = -1;
+    while (heap.size) {
+        const [cost, state] = heap.pop();
+        if (cost > (dist.get(state) ?? Infinity)) continue;
+        const d = (state % 4) as Dir;
+        const cell = (state - d) / 4;
+        const i = cell % nx;
+        const j = (cell - i) / nx;
+        const goal = goals.get(cell);
+        if (goal && d === ((goal.out + 2) % 4)) {
+            reached = state;
+            break;
+        }
+        const here = { x: xs[i], y: ys[j] };
+        for (const nd of [d, (d + 1) % 4, (d + 3) % 4] as Dir[]) {
+            const ni = i + STEP[nd].x;
+            const nj = j + STEP[nd].y;
+            if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
+            const there = { x: xs[ni], y: ys[nj] };
+            if (!free(there) && !goals.has(nj * nx + ni)) continue;
+            if (!clear(here, there)) continue;
+            const c = cost + Math.hypot(there.x - here.x, there.y - here.y) + (nd === d ? 0 : BEND);
+            const ns = idx(ni, nj, nd);
+            if (c < (dist.get(ns) ?? Infinity)) {
+                dist.set(ns, c);
+                from.set(ns, state);
+                heap.push([c, ns]);
+            }
+        }
+    }
+    if (reached < 0) {
+        issues.push(`${id}: no clear way to draw this arrow`);
+        const ca = centre(a);
+        const cb = centre(b);
+        return [ca, cb];
+    }
+    // the corners of the way, and the head stops short of the thing it enters
+    const points: Point[] = [];
+    for (let s: number | undefined = reached; s !== undefined; s = from.get(s)) {
+        const d = (s % 4) as Dir;
+        const cell = (s - d) / 4;
+        const i = cell % nx;
+        const j = (cell - i) / nx;
+        points.push({ x: xs[i], y: ys[j] });
+    }
+    points.reverse();
+    const corners = points.filter((p, k) => k === 0 || k === points.length - 1 || !((points[k - 1].x === p.x && p.x === points[k + 1].x) || (points[k - 1].y === p.y && p.y === points[k + 1].y)));
+    const last = corners[corners.length - 1];
+    const prev = corners[corners.length - 2];
+    const len = Math.hypot(last.x - prev.x, last.y - prev.y) || 1;
+    corners[corners.length - 1] = { x: last.x - ((last.x - prev.x) / len) * EDGE_GAP, y: last.y - ((last.y - prev.y) / len) * EDGE_GAP };
+    return corners;
+};
+
+/** Puts the label of an arrow on its path where it overlaps nothing: the middle of the longest stretch first. */
+const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[], taken: Rect[]): Rect | undefined => {
+    const segments = path
+        .slice(1)
+        .map((p, i) => ({ a: path[i], b: p, len: Math.hypot(p.x - path[i].x, p.y - path[i].y) }))
+        .sort((p, q) => q.len - p.len);
+    for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+        for (const s of segments) {
+            const cx = s.a.x + (s.b.x - s.a.x) * f;
+            const cy = s.a.y + (s.b.y - s.a.y) * f;
+            const r: Rect = { x: Math.round(cx - size.w / 2), y: Math.round(cy - size.h / 2), w: size.w, h: size.h };
+            const fat = inflate(r, 3);
+            if (!solids.some((o) => overlaps(fat, o)) && !taken.some((o) => overlaps(fat, o))) return r;
+        }
+    }
+    return undefined;
+};
+
+/** Sentences that use a thing, for the layout tests and the screen reader: ids of the things a move points at. */
+export const movesTouching = (layout: SceneLayout, move: Move): string[] => {
+    const id = (ref: string): string[] => {
+        const found = layout.refs[normalise(ref)] ?? (layout.targets[ref] ? ref : undefined);
+        return found ? [found] : [];
+    };
+    switch (move.type) {
+        case 'place':
+            return id(move.id);
+        case 'picture':
+            return id(move.of);
+        case 'connect':
+        case 'send':
+            return [...id(move.from), ...id(move.to)];
+        case 'search':
+            return layout.nodes.filter((n) => n.kind === 'strip' && n.chips.some((c) => normalise(c.label) === normalise(move.through[0] ?? ''))).map((n) => n.id);
+        case 'keep':
+            return [...move.stay, ...move.go].flatMap(id);
+        case 'compare':
+            return layout.nodes.filter((n) => n.kind === 'compare' && n.cards[0].name === move.a && n.cards[1].name === move.b).map((n) => n.id);
+        case 'write':
+            return id(move.id);
+        case 'mark':
+            return id(move.id);
+    }
+};
