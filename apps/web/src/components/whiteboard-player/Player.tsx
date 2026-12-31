@@ -434,7 +434,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 </p>
             </div>
 
-            <nav aria-label={t('steps')}>
+            {/* the names of the steps are as long as the writer made them: the track takes the width it is given and cuts them, and never asks for more */}
+            <nav aria-label={t('steps')} className="[contain:inline-size]">
                 <ol ref={trackRef} className="flex gap-2">
                     {steps.map((s, i) => {
                         const current = phase !== 'ready' && phase !== 'whole' && i === stepIndex;
