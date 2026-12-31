@@ -9,7 +9,7 @@ import type { Phase } from '@/components/whiteboard-player/engine';
 import Player from '@/components/whiteboard-player/Player';
 import { IMMUNE_SAMPLES } from '@/components/whiteboard-player/samples/immune';
 import { cn } from '@/lib/utils';
-import { lessonColumn, START } from './lessonColumn';
+import { lessonColumn, START } from '@/components/whiteboard-player/lessonColumn';
 
 /**
  * A developer page for step 5 of the guided session (docs/whiteboard-guided-session.md): the explaining player on one
