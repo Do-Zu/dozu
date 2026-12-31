@@ -109,7 +109,7 @@ interface ContextType {
     setEdges: (edges: AppEdge[] | ((edges: AppEdge[]) => AppEdge[])) => void;
     onNodesChange: (changes: unknown) => void;
     onEdgesChange: (changes: unknown) => void;
-    saveMindmap: () => Promise<void>;
+    saveMindmap: (options?: { quiet?: boolean }) => Promise<boolean>;
     hasInitialized: boolean;
     fitView: FitView;
     setIsNodeSheetOpen: (open: boolean) => void;

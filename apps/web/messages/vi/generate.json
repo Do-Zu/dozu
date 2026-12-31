@@ -28,6 +28,24 @@
             "keptItems": "{count, plural, other {Đã tạo được # mục trước khi dừng.}}",
             "signinAction": "Mở nhà cung cấp AI"
         },
+        "mindmap": {
+            "popupTitle": "Tạo sơ đồ tư duy",
+            "popupDescription": "Bạn muốn tạo sơ đồ tư duy cho chủ đề này bằng AI hay tự tạo?",
+            "manualCreation": "Tự tạo",
+            "reading": "Đang đọc bài học của bạn",
+            "readingHint": "Các chủ đề đầu tiên sẽ xuất hiện ngay",
+            "drawing": "Đang vẽ sơ đồ tư duy",
+            "soFar": "Đã có {count} chủ đề",
+            "stoppedAfter": "Đã dừng sau {count} chủ đề",
+            "failedAfter": "{reason} sau {count} chủ đề",
+            "notSaved": "Chưa được lưu",
+            "keep": "Giữ sơ đồ này",
+            "discard": "Bỏ",
+            "saved": "Đã lưu sơ đồ tư duy",
+            "topics": "{count} chủ đề",
+            "nothingArrived": "Chưa có chủ đề nào, nên sơ đồ tư duy của bạn không thay đổi.",
+            "createManually": "Tự tạo"
+        },
         "fileTab": {
             "validations": {
                 "fileRejected": "Tệp bị từ chối. Chỉ cho phép các tệp {types} dung lượng tối đa {size}MB."

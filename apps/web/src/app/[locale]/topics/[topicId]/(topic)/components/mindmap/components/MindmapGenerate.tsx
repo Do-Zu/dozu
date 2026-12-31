@@ -1,21 +1,20 @@
 import React, { useState } from 'react';
-import Generate from '../../generate/Generate';
+import { useTranslations } from 'next-intl';
 import CustomizedGenerateOptions from './CustomizedGenerateOptions';
 import DefaultGenerateButton from '../../generate/DefaultGenerateButton';
-import { IStartGenerateFn } from '../../../types/generate.type';
 import { IColorTheme, IMindmapGenerateOptions, IMindmapType } from '@/types/mindmap/mindmap.type';
 import { DEFAULT_THEME } from '../../../constants/mindmap/colorTheme.constant';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 import toastHelper from '@/utils/toast.helper';
-import { IGeneratedMindmapReply, validateMindmapReply } from '@/app/[locale]/mindmap/utils/validateMindmapReply';
+import { isNilOrEmpty } from '@/utils';
+
 interface Props {
-    onHandleBeforeGenerate?: () => void;
-    onSuccess?: (data: IGeneratedMindmapReply) => void;
-    /** Called when the attempt ends, however it ended (completed, stopped or failed). */
-    onFinally?: () => void;
+    /** Starts the generation from the chosen part of the lesson, with the chosen options. */
+    onGenerate: (content: string, options: IMindmapGenerateOptions) => void;
 }
 
-export default function MindmapGenerate({ onHandleBeforeGenerate, onSuccess, onFinally }: Props) {
+export default function MindmapGenerate({ onGenerate }: Props) {
+    const t = useTranslations('generate.stream');
     const [open, setOpen] = useState<boolean>(false);
     const [type, setType] = useState<IMindmapType>('abstract');
     const [colorTheme, setColorTheme] = useState<IColorTheme>(DEFAULT_THEME);
@@ -23,7 +22,7 @@ export default function MindmapGenerate({ onHandleBeforeGenerate, onSuccess, onF
     const [instruction, setInstruction] = useState<string>('');
     const { getLearningMaterialContent } = useTopicWorkspace();
 
-    async function onGenerateClick(startGenerate: IStartGenerateFn) {
+    function onGenerateClick() {
         const mindmapGenerateOptions: IMindmapGenerateOptions = { type, colorTheme, instruction };
         if (!range) {
             toastHelper.showErrorMessage('Range not found.');
@@ -35,37 +34,33 @@ export default function MindmapGenerate({ onHandleBeforeGenerate, onSuccess, onF
         }
         try {
             const content = getLearningMaterialContent(range);
-            await startGenerate(content, { mindmapGenerateOptions });
+            if (isNilOrEmpty(content)) {
+                toastHelper.showErrorMessage(t('noContent'));
+                return;
+            }
+            setOpen(false);
+            onGenerate(content, mindmapGenerateOptions);
         } catch (err) {
             toastHelper.showErrorMessage(err);
         }
     }
 
     return (
-        <Generate<IGeneratedMindmapReply>
-            type="mindmap"
-            onHandleBeforeGenerate={onHandleBeforeGenerate}
-            validateGeneratedData={validateMindmapReply}
-            onSuccess={onSuccess}
-            onFinally={onFinally}
-            trigger={(startGenerate) => (
-                <div className="flex flex-row gap-2 items-center py-4">
-                    <CustomizedGenerateOptions
-                        open={open}
-                        setOpen={setOpen}
-                        type={type}
-                        setType={setType}
-                        colorTheme={colorTheme}
-                        setColorTheme={setColorTheme}
-                        range={range}
-                        setRange={setRange}
-                        instruction={instruction}
-                        setInstruction={setInstruction}
-                        onGenerateClick={() => onGenerateClick(startGenerate)}
-                    />
-                    <DefaultGenerateButton onClick={() => onGenerateClick(startGenerate)} />
-                </div>
-            )}
-        />
+        <div className="flex flex-row items-center justify-center gap-2 py-4">
+            <CustomizedGenerateOptions
+                open={open}
+                setOpen={setOpen}
+                type={type}
+                setType={setType}
+                colorTheme={colorTheme}
+                setColorTheme={setColorTheme}
+                range={range}
+                setRange={setRange}
+                instruction={instruction}
+                setInstruction={setInstruction}
+                onGenerateClick={onGenerateClick}
+            />
+            <DefaultGenerateButton onClick={onGenerateClick} />
+        </div>
     );
 }

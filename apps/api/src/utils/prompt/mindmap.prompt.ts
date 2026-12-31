@@ -152,6 +152,7 @@ IMPORTANT: Return your response as valid JSON that matches this exact structure:
   "nodes": [
     {
       "id": "unique_id",
+      "parent": "id of the parent node, or null for the root node",
       "position": {"x": number, "y": number},
       "data": {
         "label": "Main Topic or Subtopic",
@@ -183,6 +184,8 @@ Guidelines:
 - Neither nodes nor edges should ever be empty, ALWAYS INCLUDE BOTH NODES AND EDGES IN RESPONSE
 - Ensure all node IDs are unique
 - Ensure comprehensive coverage of the provided content, 
+- Every node except the root must have "parent" set to the id of the node it hangs from; the root has "parent": null. There must be one edge from that parent to the node.
+- The mindmap is drawn while you write it, so the order matters: write "nodes" before "edges", write the root node first, and never write a node before its parent. Finish one branch, with all of its sub-nodes, before starting the next branch.
 - Connect nodes with edges, do not create loop and all nodes must be connected
 - Response must follow the language of the content
 - Each node must have a comprehensive summary of the related content including the overall themes and the major ideas covered, stored in the description property of data.

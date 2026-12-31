@@ -71,7 +71,7 @@ const MindmapButtonsPanel = () => {
                 <>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button size="icon-sm" disabled={isSaving} variant="outline" onClick={saveMindmap}>
+                            <Button size="icon-sm" disabled={isSaving} variant="outline" onClick={() => saveMindmap()}>
                                 <Save />
                             </Button>
                         </TooltipTrigger>

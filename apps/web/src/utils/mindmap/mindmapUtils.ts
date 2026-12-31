@@ -9,6 +9,16 @@ import { radialLayoutElkOptions } from '@/app/[locale]/mindmap/constants';
 
 export const elk = new ELK();
 
+const STRESS_LAYOUT_ALGORITHM = 'org.eclipse.elk.stress';
+const RADIAL_LAYOUT_ALGORITHM = 'radial';
+
+// The layout places nodes as points and takes too little account of their size (they are much wider than tall), so
+// its positions are scaled afterwards. Both factors were picked by hand: change them by looking at the result.
+/** The stress layout puts columns too close: move the nodes 20% further apart sideways. */
+const STRESS_HORIZONTAL_SCALE = 1.2;
+/** The radial layout leaves too much room between rows: bring the nodes 30% closer vertically. */
+const RADIAL_VERTICAL_SCALE = 0.7;
+
 export interface GeneratedEdge {
     id: string;
     source: string;
@@ -208,18 +218,13 @@ export const getLayoutedElements = async (
                 };
             }) ?? [];
 
-        //expand layout due to algorithm not adjusting for node size
-        console.log('type', options['elk.algorithm']);
-        if (options['elk.algorithm'] == 'org.eclipse.elk.stress') {
-            console.log('is mindmap layout');
-
+        if (options['elk.algorithm'] === STRESS_LAYOUT_ALGORITHM) {
             layoutedNodes.forEach((node) => {
-                node.position.x *= 1.2;
+                node.position.x *= STRESS_HORIZONTAL_SCALE;
             });
-        } else if (options['elk.algorithm'] == 'radial') {
-            //or Shrink layout vertically
+        } else if (options['elk.algorithm'] === RADIAL_LAYOUT_ALGORITHM) {
             layoutedNodes.forEach((node) => {
-                node.position.y *= 0.7;
+                node.position.y *= RADIAL_VERTICAL_SCALE;
             });
         }
 

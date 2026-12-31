@@ -83,7 +83,8 @@ interface MindMapContextType {
 
     // Actions
     initializeMindmap: () => Promise<void>;
-    saveMindmap: () => Promise<void>;
+    /** Resolves to whether it was saved. `quiet` leaves out the toast for a success, never the one for a failure. */
+    saveMindmap: (options?: { quiet?: boolean }) => Promise<boolean>;
     loadPdfDocument: () => Promise<void>;
     extractTextByRange: (startPage: number, endPage: number) => Promise<PDFTextExtractionResult>;
 
@@ -271,8 +272,8 @@ export const MindMapProvider: React.FC<MindMapProviderProps> = ({ children }) =>
     }, [topicId]);
 
     // Save mindmap
-    const saveMindmap = useCallback(async () => {
-        if (!topicId) return;
+    const saveMindmap = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
+        if (!topicId) return false;
 
         setIsSaving(true);
 
@@ -284,16 +285,20 @@ export const MindMapProvider: React.FC<MindMapProviderProps> = ({ children }) =>
             };
 
             await Axios.post(`/mindmap/${topicId}`, payload);
-            toast({
-                title: 'Success',
-                description: 'Mindmap saved successfully',
-            });
+            if (!quiet) {
+                toast({
+                    title: 'Success',
+                    description: 'Mindmap saved successfully',
+                });
+            }
+            return true;
         } catch (error) {
             toast({
                 title: 'Error',
                 description: 'Failed to save mindmap',
                 variant: 'destructive',
             });
+            return false;
         } finally {
             setIsSaving(false);
         }

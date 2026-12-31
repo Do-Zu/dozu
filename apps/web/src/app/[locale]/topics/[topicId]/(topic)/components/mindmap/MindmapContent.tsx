@@ -7,20 +7,11 @@ import Spinner from '@/components/ui/spinner';
 import { ColorMode, ReactFlow, Controls, Background, BackgroundVariant, Panel } from '@xyflow/react';
 // import { Background, BackgroundVariant, ColorMode, Controls, Panel, ReactFlow, useReactFlow } from '@xyflow/react';
 import { useTheme } from 'next-themes';
+import { useTranslations } from 'next-intl';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import Generate from '../generate/Generate';
-import { v4 as uuidv4 } from 'uuid';
-import { mindmapLayoutElkOptions } from '@/app/[locale]/mindmap/constants';
-import {
-    getFilteredEdges,
-    getFilteredNodes,
-    getLayoutedElements,
-    getUpdatedEdges,
-    GeneratedNode,
-    GeneratedEdge,
-} from '@/utils/mindmap/mindmapUtils';
-import { radialLayoutElkOptions } from '@/app/[locale]/mindmap/constants';
+import { cn } from '@/lib/utils';
+import { getFilteredEdges, getFilteredNodes } from '@/utils/mindmap/mindmapUtils';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import NodeFlashcardsBrowse from '../flashcard/node/NodeFlashcardsBrowse';
 import { useAppSelector } from '@/stores/hooks';
@@ -37,7 +28,15 @@ import RoadmapButtonPanel from '@/app/[locale]/mindmap/components/RoadmapButtonP
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import Roadmap from './components/Roadmap';
 import { useKeepTabMounted, useTabShown } from '../workspace/KeepAliveTab';
-import { IGeneratedMindmapReply } from '@/app/[locale]/mindmap/utils/validateMindmapReply';
+import { useMindmapGeneration } from '../../hooks/useMindmapGeneration';
+import { DEFAULT_GENERATE_OPTIONS } from '../../context/GenerateContext';
+import { AppEdge, AppNode, IMindmapGenerateOptions } from '@/types/mindmap/mindmap.type';
+import {
+    MindmapDrawingBar,
+    MindmapFailedCard,
+    MindmapPartialBar,
+    MindmapSavedBar,
+} from './components/MindmapGenerationBar';
 
 //set react flow to use custom nodes & edges
 const nodeTypes = {
@@ -46,6 +45,9 @@ const nodeTypes = {
 const edgeTypes = {
     floating: FloatingEdge,
 };
+
+const NEWEST_NODE_CLASS = 'rounded-xl ring-2 ring-primary ring-offset-2 ring-offset-background';
+const SAVED_NOTICE_MS = 4000;
 
 type FlashcardsViewMode = 'idle' | 'browse' | 'edit' | 'link' | 'learning' | 'multiNodePreview';
 
@@ -63,6 +65,7 @@ type NodeRoadmapPanelMode = {
 type NodePanelMode = NodeFlashcardPanelMode | NodeRoadmapPanelMode | { mode: 'idle' };
 
 const MindmapContent = () => {
+    const t = useTranslations('generate.mindmap');
     const {
         isLoading,
         nodes,
@@ -79,7 +82,8 @@ const MindmapContent = () => {
     const [showGenerateModal, setShowGenerateModal] = useState(false);
     const [hasShownModal, setHasShownModal] = useState(false);
     const [savePending, setSavePending] = useState(false);
-    const [isGenerating, setIsGenerating] = useState(false);
+    /** How many topics were just saved, while the canvas says so. */
+    const [savedCount, setSavedCount] = useState<number | null>(null);
 
     // node flashcards section
     const dispatch = useDispatch();
@@ -101,6 +105,11 @@ const MindmapContent = () => {
     // Generated cards of several nodes are only in this preview until they are saved.
     useKeepTabMounted(flashcardsViewMode === 'multiNodePreview');
     const shown = useTabShown();
+
+    const generation = useMindmapGeneration({ onGenerated, shown });
+    const isGenerationOpen = generation.phase !== 'idle';
+    // An unfinished map is only on this screen until it is saved.
+    useKeepTabMounted(isGenerationOpen || savePending);
 
     function onFlashcardsViewOpen(viewMode: FlashcardsViewMode) {
         dispatch(closeSheet());
@@ -231,18 +240,18 @@ const MindmapContent = () => {
     const { resolvedTheme } = useTheme();
     const colorMode = resolvedTheme as ColorMode;
 
-    async function onGenerateSuccess(data: IGeneratedMindmapReply) {
-        const updatedMindmapData = getUpdatedMindmapData(data.nodes, data.edges);
-        const layoutedMindmapData = await getLayoutedElements(
-            updatedMindmapData.nodes,
-            updatedMindmapData.edges,
-            radialLayoutElkOptions,
-        );
-        setNodes(layoutedMindmapData.nodes);
-        setEdges(layoutedMindmapData.edges);
+    function onGenerate(content: string, mindmapGenerateOptions: IMindmapGenerateOptions) {
+        dispatch(closeSheet());
+        setNodePanelMode({ mode: 'idle' });
+        setSavedCount(null);
+        generation.start(content, { commonGenerateOptions: DEFAULT_GENERATE_OPTIONS, mindmapGenerateOptions });
+    }
+
+    function onGenerated(map: { nodes: AppNode[]; edges: AppEdge[] }) {
+        setNodes(map.nodes);
+        setEdges(map.edges);
         setSavePending(true);
         setShowGenerateModal(false);
-        setIsGenerating(false);
         setTimeout(function () {
             requestAnimationFrame(() => {
                 fitView({ duration: 800 });
@@ -250,40 +259,29 @@ const MindmapContent = () => {
         }, 100);
     }
 
-    const getUpdatedMindmapData = (nodes: GeneratedNode[], edges: GeneratedEdge[]) => {
-        let updatedEdges = edges.map((edge: any) => ({
-            ...edge,
-            type: 'floating',
-        }));
+    function onCreateManually() {
+        generation.discard();
+        handleManualCreation();
+    }
 
-        const updatedNodes = nodes.map((node: any) => {
-            const oldId = node.id;
-            const newId = uuidv4();
-            updatedEdges = getUpdatedEdges(oldId, newId, updatedEdges);
+    /** Saves the map that was just generated or kept, then has the canvas say so. A failure shows its own toast. */
+    async function saveGeneratedMindmap() {
+        setSavePending(false);
+        if (await saveMindmap({ quiet: true })) setSavedCount(nodes.length);
+    }
 
-            return {
-                ...node,
-                id: newId,
-                data: {
-                    ...node.data,
-                    nodeId: newId,
-                },
-                type: 'custom-react-flow-node',
-            };
-        });
-
-        return { nodes: updatedNodes, edges: updatedEdges };
-    };
-
-    // watch for nodes change
+    // `onGenerated` cannot save by itself: `saveMindmap` sends the nodes of the render it was made in. So it sets
+    // `savePending`, and this saves on the next render, when the new nodes are in place.
     useEffect(() => {
-        if (savePending) {
-            (async () => {
-                setSavePending(false);
-                await saveMindmap();
-            })();
-        }
+        if (savePending) void saveGeneratedMindmap();
     }, [savePending, saveMindmap]);
+
+    // The "Mind map saved" notice goes away by itself. A new notice, or leaving the screen, cancels the old timer.
+    useEffect(() => {
+        if (savedCount === null) return;
+        const timer = setTimeout(() => setSavedCount(null), SAVED_NOTICE_MS);
+        return () => clearTimeout(timer);
+    }, [savedCount]);
 
     if (isLoading) {
         return <Spinner />;
@@ -292,67 +290,108 @@ const MindmapContent = () => {
     const filteredNodes = getFilteredNodes(nodes, hiddenNodeIds);
     const filteredEdges = getFilteredEdges(edges, hiddenNodeIds);
 
+    // While a map is generated the canvas shows it instead of the lesson's own, and nothing on it can be edited.
+    const isDrawing = generation.nodes.length > 0;
+    const newestNodeId = generation.phase === 'running' ? generation.nodes.at(-1)?.id : undefined;
+    const drawnNodes = generation.nodes.map((node) =>
+        node.id === newestNodeId ? { ...node, className: NEWEST_NODE_CLASS } : node,
+    );
+    const isStartPopupOpen = showGenerateModal && !isGenerationOpen;
+    const isPopupOpen = isStartPopupOpen || generation.phase === 'failed';
+
     return (
         <div className="relative size-full">
             <ResizablePanelGroup direction="horizontal">
                 <ResizablePanel defaultSize={50} minSize={35} className={isFlashcardsPanelFullscreen ? 'hidden' : ''}>
                     <ReactFlow
-                        nodes={filteredNodes}
-                        edges={filteredEdges}
+                        nodes={isDrawing ? drawnNodes : filteredNodes}
+                        edges={isDrawing ? generation.edges : filteredEdges}
                         nodeTypes={nodeTypes}
                         edgeTypes={edgeTypes}
-                        onNodesChange={onNodesChange}
-                        onEdgesChange={onEdgesChange}
+                        onNodesChange={isDrawing ? generation.onNodesChange : onNodesChange}
+                        onEdgesChange={isDrawing ? undefined : onEdgesChange}
+                        nodesDraggable={!isGenerationOpen}
+                        nodesConnectable={!isGenerationOpen}
+                        elementsSelectable={!isGenerationOpen}
+                        // no event: the view was moved by the app, not by the Learner
+                        onMoveStart={(event) => event && generation.stopFollowing()}
                         colorMode={colorMode}
                         fitView
                         minZoom={0.001}
                         // a map that is out of sight must not lose its selected nodes to a key pressed elsewhere
-                        deleteKeyCode={shown ? 'Backspace' : null}
-                        className={showGenerateModal ? 'blur-sm' : 'rounded-md'}
+                        deleteKeyCode={shown && !isGenerationOpen ? 'Backspace' : null}
+                        className={isPopupOpen ? 'blur-sm' : 'rounded-md'}
                     >
-                        <MindmapButtonsPanel />
-                        <RoadmapButtonPanel onClick={onRoadmapOpen} />
-                        <MultiNodeGeneratePanel
-                            nodes={nodes}
-                            nodeIds={selectedNodeIds}
-                            onSuccess={onGenerateMultiNodeFlashcardsSuccess}
+                        {!isGenerationOpen && (
+                            <>
+                                <MindmapButtonsPanel />
+                                <RoadmapButtonPanel onClick={onRoadmapOpen} />
+                                <MultiNodeGeneratePanel
+                                    nodes={nodes}
+                                    nodeIds={selectedNodeIds}
+                                    onSuccess={onGenerateMultiNodeFlashcardsSuccess}
+                                />
+                            </>
+                        )}
+                        <Controls
+                            // the generation bar has the bottom of the canvas
+                            position={isGenerationOpen ? 'top-right' : 'bottom-right'}
+                            showInteractive={!isGenerationOpen}
+                            onZoomIn={generation.stopFollowing}
+                            onZoomOut={generation.stopFollowing}
+                            onFitView={generation.stopFollowing}
                         />
-                        <Controls position="bottom-right" />
                         <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
                     </ReactFlow>
 
+                    {generation.phase === 'running' && (
+                        <MindmapDrawingBar count={generation.count} onStop={generation.stop} />
+                    )}
+                    {generation.phase === 'partial' && (
+                        <MindmapPartialBar
+                            count={generation.count}
+                            error={generation.error}
+                            onKeep={generation.keep}
+                            onRetry={generation.retry}
+                            onDiscard={generation.discard}
+                        />
+                    )}
+                    {savedCount !== null && <MindmapSavedBar count={savedCount} />}
+
                     {/* Scoped Modal Overlay */}
-                    {showGenerateModal && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    {(showGenerateModal || isPopupOpen) && (
+                        <div
+                            className={cn(
+                                'pointer-events-none absolute inset-0 flex items-center justify-center',
+                                !isPopupOpen && 'hidden',
+                            )}
+                        >
                             <div
                                 className="pointer-events-auto w-full max-w-sm rounded-lg bg-background p-6 shadow-lg"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <h2 className="mb-2 text-lg font-semibold">Generate Mindmap</h2>
-                                <p className="mb-6 text-sm text-muted-foreground">
-                                    Would you like to generate a mindmap for this topic, or create it manually?
-                                </p>
-                                <div className="flex w-full gap-6">
-                                    <div className="flex-1">
-                                        <div className=" flex items-center justify-center py-4">
-                                            <Button
-                                                disabled={isGenerating}
-                                                variant="outline"
-                                                onClick={handleManualCreation}
-                                                className="w-full"
-                                            >
-                                                Manual Creation
+                                {generation.phase === 'failed' && (
+                                    <MindmapFailedCard
+                                        error={generation.error}
+                                        onRetry={generation.retry}
+                                        onCreateManually={onCreateManually}
+                                    />
+                                )}
+                                {/* Kept while a map is generated, so that the chosen options are still there after it. */}
+                                <div className={cn(!isStartPopupOpen && 'hidden')}>
+                                    <h2 className="mb-2 text-lg font-semibold">{t('popupTitle')}</h2>
+                                    <p className="mb-6 text-sm text-muted-foreground">
+                                        {t('popupDescription')}
+                                    </p>
+                                    <div className="flex w-full gap-6">
+                                        <div className="flex flex-1 items-center justify-center py-4">
+                                            <Button variant="outline" onClick={handleManualCreation} className="w-full">
+                                                {t('manualCreation')}
                                             </Button>
                                         </div>
-                                    </div>
-                                    <div className="flex-1">
-                                        <MindmapGenerate
-                                            onHandleBeforeGenerate={() => {
-                                                setIsGenerating(true);
-                                            }}
-                                            onSuccess={onGenerateSuccess}
-                                            onFinally={() => setIsGenerating(false)}
-                                        />
+                                        <div className="flex-1">
+                                            <MindmapGenerate onGenerate={onGenerate} />
+                                        </div>
                                     </div>
                                 </div>
                             </div>

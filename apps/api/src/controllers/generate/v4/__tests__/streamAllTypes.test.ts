@@ -233,6 +233,25 @@ describe('v4 stream: the options reach the model', () => {
         expect(sent().prompt).not.toContain('Additional Instructions');
     });
 
+    it('mind map: asks for each node with its parent, parents first, so the map can be drawn as it streams', async () => {
+        script = { stream: [REPLY.mindmap] };
+
+        await run({ content: 'c', type: 'mindmap' });
+
+        const { prompt } = sent();
+        expect(prompt).toContain('"parent": "id of the parent node, or null for the root node"');
+        expect(prompt).toContain('never write a node before its parent');
+    });
+
+    it('mind map: a reply whose nodes name their parent is a valid mind map', async () => {
+        const child = { id: '2', parent: '1', position: { x: 0, y: 0 }, data: { label: 'Child', description: '' } };
+        const nodes = [{ ...mindmap.nodes[0], parent: null }, child];
+        const edges = [{ id: 'e', source: '1', target: '2' }];
+        script = { stream: [JSON.stringify({ nodes, edges })] };
+
+        expect((await run({ content: 'c', type: 'mindmap' })).at(-1)).toEqual({ status: 'completed' });
+    });
+
     it('multi-node flashcards: the node list, the options and the full content are in the prompt', async () => {
         script = { stream: [REPLY.multi_node_flashcard] };
 
