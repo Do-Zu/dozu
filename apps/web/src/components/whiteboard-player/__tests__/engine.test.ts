@@ -219,3 +219,73 @@ describe('when the moves of a sentence play', () => {
         }
     });
 });
+
+describe('a session that is still arriving', () => {
+    const first = (n: number, more: boolean): Timeline => makeTimeline({ title: session.title, steps: session.steps.slice(0, n) }, more);
+    const play = (timeline: Timeline, actions: Action[], from: PlayerState = initialState()): PlayerState => actions.reduce((s, a) => reduce(timeline, s, a), from);
+
+    it('says whether more steps are coming, and a session that is whole says no', () => {
+        expect(makeTimeline(session).more).toBe(false);
+        expect(first(2, true).more).toBe(true);
+    });
+
+    it('keeps a place valid when steps arrive after it: the same state gives the same position with more steps', () => {
+        const state = play(first(1, true), [{ type: 'start' }, { type: 'words', shown: 2 }]);
+        expect(position(first(2, true), state)).toEqual(position(first(1, true), state));
+        expect(stepProgress(first(2, true), state)[0]).toEqual(stepProgress(first(1, true), state)[0]);
+    });
+
+    it('does not tell a sentence again, or go on by itself, when a step arrives while the learner reads', () => {
+        const short = first(1, true);
+        const ended = play(short, [{ type: 'start' }, { type: 'finish' }, { type: 'finish' }]);
+        expect(ended.phase).toBe('ended');
+        const grown = first(2, true);
+        expect(reduce(grown, ended, { type: 'arrived' })).toEqual(ended);
+        const telling = play(short, [{ type: 'start' }, { type: 'words', shown: 2 }]);
+        expect(reduce(grown, telling, { type: 'arrived' })).toEqual(telling);
+    });
+
+    it('waits when the learner asks for the next step at the end of the last one there is, and says so', () => {
+        const short = first(1, true);
+        const ended = play(short, [{ type: 'start' }, { type: 'finish' }, { type: 'finish' }]);
+        const asked = reduce(short, ended, { type: 'next' });
+        expect(asked).toMatchObject({ phase: 'ended', g: 1, waiting: true });
+        expect(ended.waiting).toBe(false);
+    });
+
+    it('goes on to the step that arrives, but only for a learner who asked for it', () => {
+        const short = first(1, true);
+        const asked = play(short, [{ type: 'start' }, { type: 'finish' }, { type: 'finish' }, { type: 'next' }]);
+        const next = reduce(first(2, true), asked, { type: 'arrived' });
+        expect(next).toMatchObject({ phase: 'telling', g: 2, shown: 0, waiting: false });
+    });
+
+    it('treats the next step asked for in the middle of the last one there is as asked for at its end', () => {
+        const short = first(1, true);
+        const asked = play(short, [{ type: 'start' }, { type: 'words', shown: 1 }, { type: 'next' }]);
+        expect(asked).toMatchObject({ phase: 'ended', g: 1, shown: 2, waiting: true });
+    });
+
+    it('goes to the whole picture when the learner waited and no more steps come', () => {
+        const short = first(1, true);
+        const asked = play(short, [{ type: 'start' }, { type: 'finish' }, { type: 'finish' }, { type: 'next' }]);
+        expect(reduce(first(1, false), asked, { type: 'arrived' })).toMatchObject({ phase: 'whole', waiting: false });
+        // and keeps waiting while more may still come
+        expect(reduce(first(1, true), asked, { type: 'arrived' })).toEqual(asked);
+    });
+
+    it('shows no whole picture while more steps may come, but one when the session is cut short', () => {
+        const short = first(1, true);
+        const ended = play(short, [{ type: 'start' }, { type: 'finish' }, { type: 'finish' }]);
+        expect(reduce(short, ended, { type: 'whole' })).toEqual(ended);
+        const cut = first(1, false);
+        expect(reduce(cut, ended, { type: 'next' }).phase).toBe('whole');
+        expect(reduce(cut, ended, { type: 'whole' }).phase).toBe('whole');
+    });
+
+    it('stops waiting when the learner does anything else', () => {
+        const short = first(1, true);
+        const asked = play(short, [{ type: 'start' }, { type: 'finish' }, { type: 'finish' }, { type: 'next' }]);
+        for (const action of [{ type: 'again' }, { type: 'jump', step: 0 }, { type: 'togglePause' }] as Action[]) expect(reduce(short, asked, action).waiting, action.type).toBe(false);
+    });
+});

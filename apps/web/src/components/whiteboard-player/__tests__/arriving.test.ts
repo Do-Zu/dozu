@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutArriving } from '../arrivingLayout';
+import { arrivingRowWidth, layoutArriving } from '../arrivingLayout';
 import type { SceneLayout } from '../layout';
 import type { Session } from '../types';
 import { check } from './promises';
@@ -55,4 +55,14 @@ describe('a session that arrives step by step, on every recorded session', () =>
             });
         });
     }
+});
+
+describe('the width of a row for a board', () => {
+    it('follows the width of the board, within what the layout is made for, and has a usual width before the board is measured', () => {
+        expect(arrivingRowWidth({ w: 0, h: 0 })).toBe(980);
+        expect(arrivingRowWidth({ w: 300, h: 400 })).toBe(520);
+        expect(arrivingRowWidth({ w: 640, h: 520 })).toBe(560);
+        expect(arrivingRowWidth({ w: 1000, h: 620 })).toBe(920);
+        expect(arrivingRowWidth({ w: 3000, h: 900 })).toBe(1220);
+    });
 });

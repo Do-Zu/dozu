@@ -49,6 +49,12 @@ const CLEARANCE = 12;
 /** The room outside the things and arrows, where an arrow may go round. */
 const GUTTER = 40;
 
+/** The widest a row of things may be on a board this wide (in pixels): a little under the board's width, within what the layout is made for. Found by trying the recorded sessions on boards of several sizes. */
+export const arrivingRowWidth = (board: { w: number; h: number }): number => {
+    if (!(board.w > 0)) return ROW_WIDTH;
+    return Math.min(1220, Math.max(520, Math.round((board.w - 80) / 10) * 10));
+};
+
 interface Row {
     nodes: SceneNode[];
     /** The line the things of the row are centred on. */
