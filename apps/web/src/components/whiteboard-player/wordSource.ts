@@ -1,7 +1,7 @@
 /**
  * Where the word positions come from. The engine does not care: a source tells it how many words are shown and when the
- * sentence is over. Today a timer does that; a voice later will, from its own word positions, by implementing the same
- * `WordSource` (`voiceSource.ts`: the words lead, a timer drives them when muted or when the voice lets the sentence down).
+ * sentence is over. A timer does that here; a voice does it from its own word positions by implementing the same
+ * `WordSource` (`voiceSource.ts`: the words lead, and this timer drives them when muted or when the voice lets the sentence down).
  */
 
 export interface WordJob {
