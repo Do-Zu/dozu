@@ -40,6 +40,43 @@ and, once it says "Ready", in another:
 $env:DOZU_UI_URL = 'http://localhost:3000/en/whiteboard-sample'; pnpm --filter dozu-desktop dev
 ```
 
+## On a real lesson (a trial, hidden from learners)
+
+On a lesson page, "I'm stuck here" then **Why it works** asks the learner's own AI provider for a step-by-step explanation of the
+passage, and the player tells it in the lesson page's right panel (`LessonBoardPanel` shows `ExplainScreen`). The other three
+kinds, "Not sure, choose for me" and "A term" are as they were, and with the trial off so is "Why it works".
+
+**The switch** is `apps/web/src/lib/whiteboard-explain.ts`: on with `NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN=1` when the web UI is built, and
+in local development (`next dev`); off in what learners get. Nothing else turns it on.
+
+- In a browser, against a Local Service: `pnpm dev:web` and open a lesson.
+- In the Desktop App on this computer, close Dozu first (it keeps one instance). In one terminal `pnpm dev:web`, and once it says "Ready", in another:
+
+```powershell
+$env:DOZU_UI_URL = 'http://localhost:3000'; pnpm --filter dozu-desktop dev
+```
+
+  The dev page reaches the Local Service through the address the Desktop App chooses at launch, so check that a lesson opens and a board
+  can be made before relying on it. The other way is a static export with the switch on (`$env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN = '1'; pnpm --filter dozu-desktop build:ui`, then `pnpm --filter dozu-desktop dev`).
+- A different data folder keeps the real lessons untouched: `$env:DOZU_DATA_DIR = 'D:\some\folder'` before either command.
+
+What it does: the video is paused while the tutor tells (and again whenever the tutor moves to a line of the lesson); the line of the lesson
+behind the sentence is marked in the transcript (`lineAtClock`); for the final picture the lesson folds away and comes back with a step, as
+on the sample page (`lessonColumn.ts`), and the learner can hide or show it; the language is the one the lesson board uses, and the voice
+follows. A quiet line says it is AI-written and that closing it loses it: **nothing is stored**. Closing the panel, leaving the lesson,
+pressing "I'm stuck here" again, or asking again stops the voice and the request to the provider. A board saved earlier stays saved.
+Not in the trial: questions, "Explain it another way", "Say it in my own words", online pictures, saving.
+
+## A session that is still arriving
+
+The Local Service sends the plan first (a title and the names of the steps) and then each step as it passes its checks
+(`POST /topics/:id/board/explanations/stream`, `lessonBoardService.explain`). The player takes it with `arrival` (`arrival.ts`):
+
+- `status`: `arriving` (more may come), `complete`, or `lost` (it stopped; what came is kept and "Try again" starts the whole explanation again, because the service cannot resume).
+- **The board never moves when a step arrives.** `arrivingLayout.ts` lays steps out one after another and only adds: a new thing goes in the row where it fits, or in a new row under everything; arrows are routed around what is already placed, labels and earlier arrows included (`LayoutOptions.careful`, which also keeps arrows apart at their ends). The sample page keeps the old layout, byte for byte. The row width is chosen from the board's width alone (`arrivingRowWidth`), since it cannot be tried against steps that have not come. `__tests__/arriving.test.ts` checks, for 19 recorded sessions at every length, that each layout is the earlier one with things added, and that the layout promises hold.
+- **Waiting:** Next at the end of the last ready step says the next part is not ready and goes on by itself, only because the learner pressed it (`engine.ts`, `waiting`, action `arrived`). Steps that have not come cannot be opened. "Planning" lists the planned step names. The final picture waits until the session is complete, or it was cut short and the learner reached the end of what exists.
+- The recorded sessions (`__tests__/recorded/*.json`, from made-up passages, English and Vietnamese, two of them cut short) are real writer output. With the old layout, two of them (`e02`, `p-g08`) have no room for a label: an arrow of a later step runs through the label of an earlier one. `careful` fixes that.
+
 ## The final picture
 
 When the last step ends, the same things are arranged anew for the shape of the board (`wholeLayout.ts`): closer gaps, wider
