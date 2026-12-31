@@ -1,11 +1,13 @@
 /**
  * Where the word positions come from. The engine does not care: a source tells it how many words are shown and when the
  * sentence is over. Today a timer does that; a voice later will, from its own word positions, by implementing the same
- * `WordSource` (docs/whiteboard-guided-session.md, "Voice and movement": the words lead, a timer drives them when muted).
+ * `WordSource` (`voiceSource.ts`: the words lead, a timer drives them when muted or when the voice lets the sentence down).
  */
 
 export interface WordJob {
-    /** How many words the sentence has. */
+    /** The sentence as it is said. A voice reads it; the timer only counts its words. */
+    text: string;
+    /** How many words the sentence has (as `wordsOf` splits it). */
     words: number;
     /** How many are already shown (a sentence resumed after a pause). */
     from: number;
@@ -20,6 +22,8 @@ export interface WordJob {
 export interface WordListener {
     onWords(shown: number): void;
     onFinish(): void;
+    /** A voice could not read the sentence, so the timer went on in its place (the sentence has to be shown to whoever listened for it). */
+    onFallback?(): void;
 }
 
 export interface WordSource {

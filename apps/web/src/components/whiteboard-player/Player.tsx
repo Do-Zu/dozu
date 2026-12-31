@@ -147,7 +147,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         if (phase !== 'telling' || state.paused) return;
         const now = stateRef.current;
         const flat = timeline.sentences[now.g];
-        const job = { words: flat.words.length, from: now.shown, settleMs: settleMs(flat.sentence), rate: now.speed, instant: reduced };
+        const job = { text: flat.sentence.say, words: flat.words.length, from: now.shown, settleMs: settleMs(flat.sentence), rate: now.speed, instant: reduced };
         const running = source.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }) });
         return () => running.stop();
     }, [phase, state.paused, state.g, state.speed, run, reduced, source, timeline]);

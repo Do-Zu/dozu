@@ -1,0 +1,187 @@
+import { timerSource, type WordJob, type WordListener, type WordSource } from './wordSource';
+import type { VoiceInfo } from './voice';
+
+/**
+ * The words by a voice: the voice's own word positions say how many words are shown, so the captions and the moves
+ * follow what is heard. The voice is one installed in Windows (`voice.ts`); nothing is sent anywhere. Whenever the voice
+ * lets a sentence down (it does not start, fails, goes quiet or never ends), the timer goes on from the same word, so a
+ * sentence is never stuck and never stops halfway.
+ */
+
+/** What of an utterance (`SpeechSynthesisUtterance`) is used. */
+export interface Utterance {
+    voice: unknown;
+    lang: string;
+    rate: number;
+    onstart: ((e?: unknown) => void) | null;
+    onboundary: ((e: { name?: string; charIndex: number }) => void) | null;
+    onend: ((e?: unknown) => void) | null;
+    onerror: ((e: { error?: string }) => void) | null;
+}
+
+/** What of `speechSynthesis` is used. */
+export interface Speaker {
+    speaking?: boolean;
+    pending?: boolean;
+    speak(utterance: never): void;
+    cancel(): void;
+}
+
+/** How long the voice has to start (the first sound comes about 150 to 300 ms after `start`). */
+export const START_MS = 2500;
+/** How long the voice may go without a word or an end before it counts as lost. A long word at the lowest speed takes about a second. */
+export const STALL_MS = 3000;
+/** Voices that let down this many sentences in a row are not asked again until one reads a sentence well. */
+const GIVE_UP_AFTER = 2;
+
+/** Where each word of a text starts: the same words as `wordsOf` (white space apart), by position. */
+export const wordStarts = (text: string): number[] => Array.from(text.matchAll(/\S+/g), (m) => m.index ?? 0);
+
+/** How many words have started by a character position: the number of words shown when the voice reaches it. */
+export const wordsStartedAt = (starts: readonly number[], charIndex: number): number => {
+    let n = 0;
+    while (n < starts.length && starts[n] <= charIndex) n++;
+    return n;
+};
+
+const RATE_MIN = 0.75;
+const RATE_MAX = 1.5;
+
+const browserUtterance = (text: string): Utterance => new window.SpeechSynthesisUtterance(text) as unknown as Utterance;
+
+export interface VoiceSourceOptions {
+    synth: Speaker;
+    voice: VoiceInfo;
+    /** Makes the utterance; the browser's own unless a test says otherwise. */
+    make?: (text: string) => Utterance;
+    /** What goes on when the voice lets a sentence down. */
+    fallback?: WordSource;
+}
+
+export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallback = timerSource }: VoiceSourceOptions): WordSource => {
+    // the utterances being spoken, kept here so that the browser does not collect one before it has ended (it would never say `end`)
+    const held = new Set<Utterance>();
+    let letDown = 0;
+
+    return {
+        start(job: WordJob, listener: WordListener) {
+            const begun = performance.now();
+            const starts = wordStarts(job.text);
+            const rate = Math.min(RATE_MAX, Math.max(RATE_MIN, job.rate > 0 ? job.rate : 1));
+            let shown = job.instant ? job.words : job.from;
+            /** When the last word was shown: the board's time to settle counts from then. */
+            let lastWordAt: number | undefined = shown >= job.words ? begun : undefined;
+            let over = false;
+            let ended = false;
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            let instead: { stop(): void } | undefined;
+            let utterance: Utterance | undefined;
+
+            const cancelVoice = () => {
+                if (utterance && !ended) synth.cancel();
+                if (utterance) {
+                    held.delete(utterance);
+                    // the stale events of this utterance are ignored from now on
+                    utterance.onstart = utterance.onboundary = utterance.onend = utterance.onerror = null;
+                }
+            };
+            const stopAll = () => {
+                over = true;
+                clearTimeout(timer);
+                cancelVoice();
+                instead?.stop();
+                instead = undefined;
+            };
+            const watch = (ms: number, then: () => void) => {
+                clearTimeout(timer);
+                timer = setTimeout(then, ms);
+            };
+            const show = (n: number) => {
+                const next = Math.min(job.words, n);
+                if (next <= shown) return;
+                shown = next;
+                if (shown >= job.words && lastWordAt === undefined) lastWordAt = performance.now();
+                listener.onWords(shown);
+            };
+            const finish = () => {
+                if (over) return;
+                stopAll();
+                letDown = 0;
+                listener.onFinish();
+            };
+            const handOver = () => {
+                if (over) return;
+                // the timer goes on from the word shown, and keeps what is left of the board's time
+                const now = performance.now();
+                const spent = lastWordAt === undefined ? 0 : (now - lastWordAt) * rate;
+                const rest: WordJob = { ...job, from: shown, settleMs: Math.max(0, job.settleMs - spent) };
+                letDown += 1;
+                clearTimeout(timer);
+                cancelVoice();
+                utterance = undefined;
+                listener.onFallback?.();
+                instead = fallback.start(rest, listener);
+            };
+
+            // nothing to say, or a voice that failed again and again: the timer alone
+            if (starts.length === 0 || job.words === 0) {
+                instead = fallback.start(job, listener);
+                return { stop: stopAll };
+            }
+            if (letDown >= GIVE_UP_AFTER) {
+                listener.onFallback?.();
+                instead = fallback.start(job, listener);
+                return { stop: stopAll };
+            }
+
+            // starting again after a pause, a change of speed or the voice turned on: at the word that was being said
+            const offset = job.from > 0 ? starts[Math.min(job.from, starts.length) - 1] : 0;
+            const u = make(job.text.slice(offset));
+            utterance = u;
+            held.add(u);
+            u.voice = voice;
+            u.lang = voice.lang;
+            u.rate = rate;
+            // an event counts only while this utterance is the one being spoken
+            const live = () => !over && utterance === u;
+            u.onstart = () => {
+                if (live()) watch(STALL_MS, handOver);
+            };
+            u.onboundary = (e) => {
+                if (!live() || e.name === 'sentence' || !Number.isFinite(e.charIndex)) return;
+                watch(STALL_MS, handOver);
+                if (!job.instant) show(wordsStartedAt(starts, offset + e.charIndex));
+                else if (wordsStartedAt(starts, offset + e.charIndex) >= job.words) lastWordAt ??= performance.now();
+            };
+            u.onend = () => {
+                if (!live()) return;
+                ended = true;
+                held.delete(u);
+                clearTimeout(timer);
+                if (!job.instant) show(job.words);
+                lastWordAt ??= performance.now();
+                // the board needs its time after the last word; the voice's own silent tail counts as part of it
+                const wait = Math.max(0, lastWordAt + job.settleMs / rate - performance.now());
+                if (wait === 0) finish();
+                else watch(wait, finish);
+            };
+            u.onerror = (e) => {
+                // a stopped voice reports an error too: that is no failure
+                if (!live() || e.error === 'interrupted' || e.error === 'canceled') return;
+                handOver();
+            };
+
+            // the first word needs no wait
+            listener.onWords(shown);
+            if (job.instant) lastWordAt = begun;
+            watch(START_MS, handOver);
+            try {
+                if (synth.speaking || synth.pending) synth.cancel();
+                synth.speak(u as never);
+            } catch {
+                handOver();
+            }
+            return { stop: stopAll };
+        },
+    };
+};

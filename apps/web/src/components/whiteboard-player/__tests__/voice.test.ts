@@ -59,7 +59,7 @@ const fakeSynth = (first: VoiceInfo[] = []) => {
         /** The list changes and `voiceschanged` fires. */
         load: (voices: VoiceInfo[]) => {
             list = voices;
-            [...listeners].forEach((l) => l());
+            Array.from(listeners).forEach((l) => l());
         },
     };
 };
