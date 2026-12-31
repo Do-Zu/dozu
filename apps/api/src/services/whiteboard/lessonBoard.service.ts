@@ -181,9 +181,9 @@ export interface CheckAnswerRequest extends LessonBoardKey {
     model?: unknown;
 }
 
-const isLanguage = (value: unknown): value is BoardLanguage => value === 'en' || value === 'vi';
+export const isLanguage = (value: unknown): value is BoardLanguage => value === 'en' || value === 'vi';
 
-function optionalText(value: unknown, name: string, limit: number): string {
+export function optionalText(value: unknown, name: string, limit: number): string {
     if (value === undefined || value === null) return '';
     if (typeof value !== 'string') throw new BadRequest(`${name} must be text`);
     const text = value.replace(/\s+/g, ' ').trim();

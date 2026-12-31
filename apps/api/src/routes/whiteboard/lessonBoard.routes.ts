@@ -7,6 +7,7 @@ import {
     objectToLessonBoard,
     revealLessonBoardAnswer,
     saveLessonBoard,
+    streamLessonBoardExplanation,
     streamLessonBoardQuestion,
 } from '@/controllers/whiteboard/lessonBoard.controller';
 import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
@@ -24,6 +25,7 @@ router.patch('/', saveLessonBoard);
 router.post('/answers', checkLessonBoardAnswer);
 router.post('/reveal', revealLessonBoardAnswer);
 router.post('/questions/stream', streamLessonBoardQuestion);
+router.post('/explanations/stream', streamLessonBoardExplanation);
 router.post('/objections', objectToLessonBoard);
 router.delete('/', deleteLessonBoard);
 
