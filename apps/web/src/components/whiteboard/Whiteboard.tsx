@@ -721,6 +721,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
     useEffect(() => {
         if (showTools) return;
         store.getState().setTool('select');
+        // a shape left selected at a step end would keep its colour menu over the board while the tutor speaks
+        store.getState().select(null);
         gesture.current = null;
         draftRef.current = null;
         setDraft(null);
