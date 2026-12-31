@@ -606,7 +606,7 @@ describe('the voice source', () => {
             expect(l.onFallback).toHaveBeenCalledTimes(1);
         });
 
-        it('stops asking a voice that has failed twice in a row, until a sentence is read well', () => {
+        it('stops asking a voice that has failed twice in a row, until the voice is turned on again or the next step', () => {
             const { spoken, source } = setup();
             for (let i = 0; i < 2; i++) {
                 const l = listen();
@@ -619,6 +619,40 @@ describe('the voice source', () => {
             expect(third.onFallback).toHaveBeenCalledTimes(1);
             vi.advanceTimersByTime(WORD_MS * 3 + 10);
             expect(third.onFinish).toHaveBeenCalledTimes(1);
+        });
+
+        it('tries the voice again when asked to, after it gave up', () => {
+            const { spoken, source } = setup();
+            for (let i = 0; i < 2; i++) {
+                source.start(job({ settleMs: 0 }), listen());
+                spoken.at(-1)?.fail('synthesis-failed');
+            }
+            source.start(job({ settleMs: 0 }), listen());
+            expect(spoken).toHaveLength(2);
+            source.retry();
+            const l = listen();
+            source.start(job({ settleMs: 0 }), l);
+            expect(spoken).toHaveLength(3);
+            expect(l.onFallback).not.toHaveBeenCalled();
+            spoken[2].start();
+            vi.advanceTimersByTime(1000);
+            spoken[2].end();
+            expect(l.onFinish).toHaveBeenCalledTimes(1);
+        });
+
+        it('gives up again when the voice lets down twice more after being asked to retry', () => {
+            const { spoken, source } = setup();
+            for (let i = 0; i < 2; i++) {
+                source.start(job({ settleMs: 0 }), listen());
+                spoken.at(-1)?.fail('synthesis-failed');
+            }
+            source.retry();
+            for (let i = 0; i < 2; i++) {
+                source.start(job({ settleMs: 0 }), listen());
+                spoken.at(-1)?.fail('synthesis-failed');
+            }
+            source.start(job({ settleMs: 0 }), listen());
+            expect(spoken).toHaveLength(4);
         });
 
         it('forgets one failure after a good sentence', () => {

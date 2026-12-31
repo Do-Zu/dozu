@@ -159,6 +159,9 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         return voice && synth ? createVoiceSource({ synth: synth as unknown as Speaker, voice, fallback: source }) : undefined;
     }, [voice, source]);
     const voiceOn = !!voiceSource && !muted;
+    // a voice that was given up (it let down two sentences in a row) is asked again with each new step, and when the learner turns it on
+    const stepNow = here?.step;
+    useEffect(() => voiceSource?.retry(), [voiceSource, stepNow]);
     const words = voiceOn ? voiceSource : source;
 
     // the words: from the source, one sentence at a time, until the sentence and the board's time to settle are over.
@@ -410,7 +413,10 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                         </>
                     )}
                     {voice && (phase === 'telling' || phase === 'ended') && (
-                        <Button type="button" variant="outline" size="icon" data-testid="player-voice" className={cn('size-11 rounded-full', FOCUS)} aria-label={muted ? t('voiceOn') : t('voiceMute')} title={muted ? t('voiceOn') : t('voiceMute')} onClick={() => setMuted(!muted)}>
+                        <Button type="button" variant="outline" size="icon" data-testid="player-voice" className={cn('size-11 rounded-full', FOCUS)} aria-label={muted ? t('voiceOn') : t('voiceMute')} title={muted ? t('voiceOn') : t('voiceMute')} onClick={() => {
+                                if (muted) voiceSource?.retry();
+                                setMuted(!muted);
+                            }}>
                             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
                         </Button>
                     )}

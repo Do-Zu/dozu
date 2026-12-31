@@ -33,7 +33,7 @@ export const START_MS = 2500;
 export const STALL_MS = 3000;
 /** The least time a voice takes for a word, at normal speed. A voice that ends sooner without a word position said nothing. */
 const MIN_WORD_MS = 60;
-/** Voices that let down this many sentences in a row are not asked again until one reads a sentence well. */
+/** A voice that lets down this many sentences in a row is not asked again until `retry()`: the learner turns the voice on, or a new step begins. */
 const GIVE_UP_AFTER = 2;
 
 /** Where each word of a text starts: the same words as `wordsOf` (white space apart), by position. */
@@ -71,13 +71,21 @@ interface Memory {
     spent: number;
 }
 
-export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallback = timerSource }: VoiceSourceOptions): WordSource => {
+export type VoiceSource = WordSource & {
+    /** Asks the voice again after it was given up (the learner turned it on, or a new step begins). */
+    retry(): void;
+};
+
+export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallback = timerSource }: VoiceSourceOptions): VoiceSource => {
     // the utterances being spoken, kept here so that the browser does not collect one before it has ended (it would never say `end`)
     const held = new Set<Utterance>();
     let letDown = 0;
     let memory: Memory | undefined;
 
     return {
+        retry: () => {
+            letDown = 0;
+        },
         start(job: WordJob, listener: WordListener) {
             const begun = performance.now();
             // a sentence started from its beginning is new; one started again goes on from what was done
