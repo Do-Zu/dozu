@@ -49,16 +49,17 @@ kinds, "Not sure, choose for me" and "A term" are as they were, and with the tri
 **The switch** is `apps/web/src/lib/whiteboard-explain.ts`: on with `NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN=1` when the web UI is built, and
 in local development (`next dev`); off in what learners get. Nothing else turns it on.
 
-- In a browser, against a Local Service: `pnpm dev:web` and open a lesson.
-- In the Desktop App on this computer, close Dozu first (it keeps one instance). In one terminal `pnpm dev:web`, and once it says "Ready", in another:
+- **In the Desktop App, with real lessons** (the way that was tried): build the pages with the switch on, then start the app. Close Dozu first (it keeps one instance). In PowerShell, from the repo root:
 
 ```powershell
-$env:DOZU_UI_URL = 'http://localhost:3000'; pnpm --filter dozu-desktop dev
+$env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN = '1'; pnpm --filter dozu-desktop build:ui
+Remove-Item Env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN
+pnpm --filter dozu-desktop dev
 ```
 
-  The dev page reaches the Local Service through the address the Desktop App chooses at launch, so check that a lesson opens and a board
-  can be made before relying on it. The other way is a static export with the switch on (`$env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN = '1'; pnpm --filter dozu-desktop build:ui`, then `pnpm --filter dozu-desktop dev`).
-- A different data folder keeps the real lessons untouched: `$env:DOZU_DATA_DIR = 'D:\some\folder'` before either command.
+  `build:ui` writes `apps/desktop/ui` (not in git) and takes a few minutes; `dev` builds the Local Service again, so the app has the explaining endpoint. Without the first line the app has the pages learners get, and "Why it works" makes a board as before. To keep the real lessons untouched, set `$env:DOZU_DATA_DIR = 'D:\some\folder'` before `dev`.
+- **With `DOZU_UI_URL` and `pnpm dev:web`** the switch is on too (development), but the dev pages do not know where the Desktop App's Local Service listens (the static export is patched for that; `next dev` is not, so its API calls go to `undefined/api/...` and no lesson opens). It is good for the sample page only.
+- In a browser: `pnpm dev:web` and `pnpm dev:api`, then open a lesson. The switch is on in development.
 
 What it does: the video is paused while the tutor tells (and again whenever the tutor moves to a line of the lesson); the line of the lesson
 behind the sentence is marked in the transcript (`lineAtClock`); for the final picture the lesson folds away and comes back with a step, as
