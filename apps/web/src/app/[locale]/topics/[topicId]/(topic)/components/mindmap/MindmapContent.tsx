@@ -274,6 +274,7 @@ const MindmapContent = () => {
         if (savePending) void saveGeneratedMindmap();
     }, [savePending, saveMindmap]);
 
+    // The "Mind map saved" notice goes away by itself. A new notice, or leaving the screen, cancels the old timer.
     useEffect(() => {
         if (savedCount === null) return;
         const timer = setTimeout(() => setSavedCount(null), SAVED_NOTICE_MS);
