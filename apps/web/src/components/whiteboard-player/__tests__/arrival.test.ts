@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trackSteps, USUAL_SENTENCES, type Arrival } from '../arrival';
+import { lostNoteKey, trackSteps, USUAL_SENTENCES, type Arrival } from '../arrival';
 import { makeTimeline } from '../engine';
 
 const sentence = (say: string) => ({ say, source: 'added' as const, at: '', moves: [] });
@@ -33,5 +33,16 @@ describe('the steps of the track of a session that arrives', () => {
     it('has no planned steps before the plan is known, and none beyond the plan', () => {
         expect(trackSteps(makeTimeline({ title: 't', steps: [] }, true), [], { status: 'arriving', plan: [] })).toEqual([]);
         expect(trackSteps(makeTimeline(session, true), ['One', 'Two'], { status: 'arriving', plan: ['One'] })).toHaveLength(2);
+    });
+});
+
+describe('what the player says when the session stopped before its end', () => {
+    it('says the provider stopped for a lost connection or a provider that stopped, and when the reason is not known', () => {
+        expect(lostNoteKey({ status: 'lost', plan: [] })).toBe('lost');
+        expect(lostNoteKey({ status: 'lost', plan: [], lostBecause: 'provider' })).toBe('lost');
+    });
+
+    it('says the rest did not pass the checks when the provider did answer', () => {
+        expect(lostNoteKey({ status: 'lost', plan: [], lostBecause: 'checks' })).toBe('lostChecks');
     });
 });

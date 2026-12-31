@@ -90,6 +90,7 @@
                 "waiting": "Still writing the next part.",
                 "waitingHint": "It plays as soon as it is ready.",
                 "lost": "Your AI provider stopped responding.",
+                "lostChecks": "The rest did not pass Dozu's checks, so it is left out.",
                 "lostHint": "The steps you have are kept.",
                 "retry": "Try again",
                 "nextStep": "Next step",

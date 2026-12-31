@@ -11,7 +11,7 @@ import { createBoardStore, type BoardStore } from '@/components/whiteboard/board
 import type { BoardView } from '@/components/whiteboard/types';
 import { toScreen, type Camera } from './camera';
 import { arrivingRowWidth, layoutArriving } from './arrivingLayout';
-import { trackSteps, type Arrival } from './arrival';
+import { lostNoteKey, trackSteps, type Arrival } from './arrival';
 import { initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
 import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
 import SceneView from './SceneView';
@@ -371,7 +371,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                         <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-body-foreground shadow-lg">
                             {arrival.status === 'lost' ? (
                                 <p role="status" className="text-[16px] leading-6">
-                                    <b className="font-semibold">{t('arrival.lost')}</b> {t('arrival.lostHint')}
+                                    <b className="font-semibold">{t(`arrival.${lostNoteKey(arrival)}`)}</b> {t('arrival.lostHint')}
                                 </p>
                             ) : (
                                 <p role="status" className="text-[16px] leading-6">
@@ -483,7 +483,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             {lostNote && arrival && (
                 <div className="flex flex-wrap items-center justify-between gap-2" data-testid="player-lost">
                     <p role="status" className="text-[16px] leading-6 text-body-foreground">
-                        <b className="font-semibold">{t('arrival.lost')}</b> {t('arrival.lostHint')}
+                        <b className="font-semibold">{t(`arrival.${lostNoteKey(arrival)}`)}</b> {t('arrival.lostHint')}
                     </p>
                     {arrival.onRetry && (
                         <Button type="button" variant="outline" data-testid="player-retry" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={arrival.onRetry}>

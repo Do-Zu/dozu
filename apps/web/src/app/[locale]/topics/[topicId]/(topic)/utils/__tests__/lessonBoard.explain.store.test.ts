@@ -164,6 +164,32 @@ describe('explaining a passage (the trial)', () => {
         expect(explanation?.steps.map((s) => s.name)).toEqual(['First']);
     });
 
+    it('says why it stopped: the provider stopped or the connection was lost, or what came did not pass the checks of the app', async () => {
+        const reasons: Array<[LessonBoardRequestError, string]> = [
+            [new LessonBoardRequestError('Stopped.', undefined, 'provider_error'), 'provider'],
+            [new LessonBoardRequestError('The connection closed.'), 'provider'],
+            [new LessonBoardRequestError('It did not pass the checks of the app.', undefined, 'invalid_output'), 'checks'],
+        ];
+        for (const [error, because] of reasons) {
+            const { store, channels } = await setup();
+            const run = store.explain();
+            await flush();
+            channels[0].push(plan('First', 'Second'), stepEvent(0, 'First'), error);
+            await run;
+            expect(store.getState().explanation).toMatchObject({ status: 'lost', lostBecause: because });
+        }
+    });
+
+    it('has no reason while it arrives or when it is complete', async () => {
+        const { store, channels } = await setup();
+        const run = store.explain();
+        await flush();
+        expect(store.getState().explanation?.lostBecause).toBeUndefined();
+        channels[0].push(plan('First'), stepEvent(0, 'First'), done);
+        await run;
+        expect(store.getState().explanation?.lostBecause).toBeUndefined();
+    });
+
     it('offers the lesson chat instead when the writer thinks words fit better, and shows no board', async () => {
         const { store, channels } = await setup();
         const run = store.explain();

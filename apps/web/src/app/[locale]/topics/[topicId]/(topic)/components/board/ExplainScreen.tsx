@@ -25,9 +25,10 @@ export default function ExplainScreen({ onPhase }: { onPhase: (phase: Phase) => 
     const session = useMemo<Session>(() => ({ title, steps: steps ?? [] }), [title, steps]);
     const status = explanation?.status ?? 'arriving';
     const plan = explanation?.plan;
+    const lostBecause = explanation?.lostBecause;
     const arrival = useMemo<Arrival>(
-        () => ({ status, plan: plan ?? [], onRetry: () => void store.explain(), onStop: () => store.stopExplaining() }),
-        [status, plan, store],
+        () => ({ status, lostBecause, plan: plan ?? [], onRetry: () => void store.explain(), onStop: () => store.stopExplaining() }),
+        [status, lostBecause, plan, store],
     );
     // two voices at once would be worse than none: the lesson is paused again whenever the tutor moves to a line of it
     const onLit = useCallback(

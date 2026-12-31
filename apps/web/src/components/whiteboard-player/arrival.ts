@@ -7,8 +7,13 @@ import type { Timeline } from './engine';
  */
 export type ArrivalStatus = 'arriving' | 'complete' | 'lost';
 
+/** Why a session stopped: the provider stopped or the connection was lost, or the provider answered and what came did not pass the checks of the app. */
+export type LostBecause = 'provider' | 'checks';
+
 export interface Arrival {
     status: ArrivalStatus;
+    /** With `lost`: why. Not known counts as `provider`. */
+    lostBecause?: LostBecause;
     /** The names of the steps the writer planned, as they came: more than the steps that exist while it writes. */
     plan: string[];
     /** The learner asks for the explanation again (offered when the connection is lost). */
@@ -35,3 +40,6 @@ export const trackSteps = (timeline: Timeline, names: string[], arrival?: Arriva
     const later = arrival.plan.slice(there.length).map((name) => ({ name, count: USUAL_SENTENCES, ready: false }));
     return [...there, ...later];
 };
+
+/** The key of the line that tells the learner a session stopped before its end: it must not blame the provider when the provider did answer. */
+export const lostNoteKey = (arrival: Arrival): 'lost' | 'lostChecks' => (arrival.lostBecause === 'checks' ? 'lostChecks' : 'lost');

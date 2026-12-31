@@ -99,6 +99,8 @@ export interface Explanation {
     steps: PlayerStep[];
     /** `arriving`: more may come. `complete`: every step is there. `lost`: it stopped before the end; what came is kept. */
     status: 'arriving' | 'complete' | 'lost';
+    /** With `lost`: the provider stopped or the connection was lost (`provider`), or it answered and what came did not pass the checks (`checks`). */
+    lostBecause?: 'provider' | 'checks';
     /** The line of the lesson the sentence being told comes from ('' when none). */
     lit: string;
 }
@@ -480,7 +482,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             const failed = errorOf(error);
             if (state.explanation?.id === id && state.explanation.steps.length > 0) {
                 // what came is kept, and told to its end
-                change({ status: 'lost' });
+                change({ status: 'lost', lostBecause: failed.code === 'invalid_output' ? 'checks' : 'provider' });
                 return;
             }
             update({

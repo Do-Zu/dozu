@@ -90,6 +90,7 @@
                 "waiting": "Vẫn đang viết phần tiếp theo.",
                 "waitingHint": "Phần này sẽ phát ngay khi xong.",
                 "lost": "Nhà cung cấp AI đã ngừng phản hồi.",
+                "lostChecks": "Phần còn lại không qua được bước kiểm tra của Dozu nên đã được bỏ đi.",
                 "lostHint": "Các bước đã có vẫn được giữ.",
                 "retry": "Thử lại",
                 "nextStep": "Bước tiếp theo",
