@@ -149,11 +149,6 @@ const CHIP = { d: 52, minW: 64, row: 6, gap: 6 };
 const WRITE_MAX = 520;
 const CARD_W = 236;
 
-interface Draft {
-    node: SceneNode;
-    labelNeed: Map<string, number>;
-}
-
 /** The width of the label of an arrow, as a pill. */
 export const labelSize = (label: string): { w: number; h: number } => ({ w: textWidth(label, FONT.body) + 24, h: LABEL_H });
 
