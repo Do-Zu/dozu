@@ -49,6 +49,37 @@
             "ellipse": "Your circle",
             "arrow": "Your arrow",
             "marker": "Your marker stroke"
+        },
+        "player": {
+            "label": "Step-by-step explanation",
+            "readyTitle": "A short walk-through",
+            "readyIntro": "{count, plural, one {# step} other {# steps}}. I say one sentence at a time and draw what it says. After each step I wait for you.",
+            "start": "Start",
+            "fromLesson": "From your lesson {at}",
+            "fromLessonPlain": "From your lesson",
+            "steps": "Steps",
+            "stepLabel": "Step {n} of {total}: {name}",
+            "stepEnded": "Step {n} is over: {name}. Choose what happens next.",
+            "pause": "Pause",
+            "play": "Play",
+            "speed": "Speed {speed}×, change speed",
+            "next": "Next: {name}",
+            "seeWhole": "See the whole picture",
+            "again": "Show me again",
+            "wholeCaption": "That is the whole picture. Tap any step to hear it again.",
+            "onBoard": "What is on the board now",
+            "arrow": "{from} to {to}: {label}",
+            "arrowPlain": "{from} to {to}",
+            "pictureOf": "Picture: {title}. {shows}. {credit}",
+            "chip": "Looking through: {things}",
+            "found": "The one that fits: {name}",
+            "keys": "Space pauses and plays.",
+            "licences": {
+                "publicDomain": "Public domain",
+                "cc0": "CC0",
+                "ccBy": "CC BY",
+                "ccBySa": "CC BY-SA"
+            }
         }
     }
 }
