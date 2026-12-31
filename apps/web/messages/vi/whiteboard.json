@@ -81,6 +81,21 @@
                 "vi": "tiếng Việt"
             },
             "keys": "Phím cách để tạm dừng và phát.",
+            "arrival": {
+                "reading": "Đang đọc đoạn bạn chọn.",
+                "readingHint": "Bước đầu tiên bắt đầu sau vài giây.",
+                "planning": "Đang lên các bước.",
+                "planningHint": "Bước đầu bắt đầu ngay khi sẵn sàng.",
+                "stop": "Dừng",
+                "waiting": "Vẫn đang viết phần tiếp theo.",
+                "waitingHint": "Phần này sẽ phát ngay khi xong.",
+                "lost": "Nhà cung cấp AI đã ngừng phản hồi.",
+                "lostHint": "Các bước đã có vẫn được giữ.",
+                "retry": "Thử lại",
+                "nextStep": "Bước tiếp theo",
+                "stepNotReady": "Bước {n}/{total}: {name}. Chưa sẵn sàng.",
+                "planned": "Các bước đã lên kế hoạch"
+            },
             "licences": {
                 "publicDomain": "Phạm vi công cộng",
                 "cc0": "CC0",
