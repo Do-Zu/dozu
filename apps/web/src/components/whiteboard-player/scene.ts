@@ -57,13 +57,21 @@ export interface SceneState {
     pictureOpen?: string;
     /** The things the tutor is on, in the order they were named. */
     focus: string[];
-    /** Where the focus is on the board: the things, and the arrows of the sentence. */
+    /** Where the focus is on the board: the things told about. Empty when the tutor is calm. */
     focusRects: Rect[];
+    /** The arrows of the sentence, each with its label: framed with the things when they fit with them. Empty when the tutor is calm. */
+    focusArrows: Rect[];
+    /**
+     * What the step being told, or the step that just ended, has put on the board, oldest first: each thing its
+     * moves touch. The camera frames the newest of these when the tutor is calm, with the arrows (`recentArrows`) that fit.
+     */
+    recent: Rect[];
+    recentArrows: Rect[];
     /** The lesson place of the sentence being told. */
     litAt: string;
 }
 
-export const emptyScene = (): SceneState => ({ nodes: {}, edges: [], sends: [], strips: {}, marks: [], faded: [], kept: [], focus: [], focusRects: [], litAt: '' });
+export const emptyScene = (): SceneState => ({ nodes: {}, edges: [], sends: [], strips: {}, marks: [], faded: [], kept: [], focus: [], focusRects: [], focusArrows: [], recent: [], recentArrows: [], litAt: '' });
 
 /** The id of what a name points at, in a layout. */
 const find = (layout: SceneLayout, ref: string): string | undefined => layout.refs[normalise(ref)] ?? (layout.targets[ref] ? ref : undefined);
@@ -113,6 +121,10 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
     let focus: string[] = [];
     const focusEdges: string[] = [];
     let lastFocus: string[] = [];
+    const stepFirst = timeline.steps[timeline.sentences[current].step].first;
+    const recentRects: Rect[] = [];
+    const recentArrows: Rect[] = [];
+    const seenRecent = new Set<string>();
 
     for (let g = 0; g <= current; g++) {
         const flat = timeline.sentences[g];
@@ -202,6 +214,14 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
                 }
             }
         });
+        if (g >= stepFirst) {
+            for (const id of sentenceFocus) {
+                if (seenRecent.has(id)) continue;
+                seenRecent.add(id);
+                recentRects.push(layout.targets[id].rect);
+            }
+            for (const e of layout.edges) if (e.first.g === g && e.path.length) recentArrows.push(arrowBox(e));
+        }
         if (g === current) {
             focus = sentenceFocus.length ? sentenceFocus : lastFocus;
             focusEdges.push(...(sentenceFocus.length ? sentenceEdges : []));
@@ -224,13 +244,23 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
         scene.edges = scene.edges.map((e) => ({ ...e, dim: !focusEdges.includes(e.id) && !(layoutEdgeIn(layout, e.id, scene.focus)) }));
     }
     scene.focusRects = scene.focus.map((id) => layout.targets[id].rect);
-    for (const id of focusEdges) {
-        const edge = layout.edges.find((e) => e.id === id);
-        if (edge && edge.path.length) scene.focusRects.push(pathBox(edge.path));
+    if (!position.calm) {
+        for (const id of focusEdges) {
+            const edge = layout.edges.find((e) => e.id === id);
+            if (edge && edge.path.length) scene.focusArrows.push(arrowBox(edge));
+        }
     }
+    scene.recent = recentRects;
+    scene.recentArrows = recentArrows;
     const at = timeline.sentences[current].sentence.at;
     scene.litAt = position.calm ? '' : at;
     return scene;
+};
+
+/** An arrow with its label. */
+const arrowBox = (edge: { path: { x: number; y: number }[]; labelRect?: Rect }): Rect => {
+    const box = pathBox(edge.path);
+    return edge.labelRect ? union([box, edge.labelRect]) : box;
 };
 
 const pathBox = (path: { x: number; y: number }[]): Rect => {

@@ -59,14 +59,19 @@ export const visibleRect = (camera: Camera, v: Viewport): Rect => ({ x: (v.left 
  * What to show while something is told: the things in focus, in the order they were named, as many as fit at the least
  * zoom, keeping the newest. A thing dropped is still on the board, dimmed; the whole board is one tap away.
  */
-export const chooseView = (focus: Rect[], v: Viewport, range: ZoomRange): Rect | undefined => {
-    if (focus.length === 0) return undefined;
+export const chooseFrame = (focus: Rect[], v: Viewport, range: ZoomRange): Rect[] => {
+    if (focus.length === 0) return [];
     const room = visibleSize(v);
     for (let from = 0; from < focus.length; from++) {
         const rect = union(focus.slice(from));
-        if (rect.w * range.min * 1 <= room.w * AIR + 0.5 && rect.h * range.min <= room.h * AIR + 0.5) return rect;
+        if (rect.w * range.min <= room.w * AIR + 0.5 && rect.h * range.min <= room.h * AIR + 0.5) return focus.slice(from);
     }
-    return focus[focus.length - 1];
+    return [focus[focus.length - 1]];
+};
+
+export const chooseView = (focus: Rect[], v: Viewport, range: ZoomRange): Rect | undefined => {
+    const frame = chooseFrame(focus, v, range);
+    return frame.length ? union(frame) : undefined;
 };
 
 export const isInside = (p: Point, r: Rect): boolean => p.x >= r.x && p.x <= right(r) && p.y >= r.y && p.y <= bottom(r);

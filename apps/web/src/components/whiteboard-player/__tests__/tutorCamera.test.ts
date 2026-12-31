@@ -1,47 +1,134 @@
 import { describe, expect, it } from 'vitest';
 import { cameraFor, visibleRect, type Viewport } from '../camera';
 import { makeTimeline } from '../engine';
+import { contains, inflate } from '../geometry';
 import { layoutSession } from '../layout';
 import { IMMUNE_SAMPLES } from '../samples/immune';
 import { boardAt } from '../scene';
+import type { Session } from '../types';
 import { MIN_ZOOM } from '../text';
-import { lookAt, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
-import { contains } from '../geometry';
+import { framed, lookAt, rowWidthFor, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
+import { generateSession } from './generate';
 
-const viewport: Viewport = { w: 1280, h: 640, top: 36, bottom: 96, left: 12, right: 12 };
+/** The free part of the board at 1280x800 with the lesson column open and hidden, and at 600 px wide. */
+const BOARDS: { name: string; w: number; h: number }[] = [
+    { name: 'lesson open', w: 632, h: 512 },
+    { name: 'lesson hidden', w: 1016, h: 512 },
+    { name: '600 px', w: 568, h: 440 },
+];
+const viewportOf = (b: { w: number; h: number }): Viewport => ({ w: b.w, h: b.h, top: 36, bottom: 96, left: 12, right: 12 });
+
+const sessions = (): { name: string; session: Session }[] => {
+    const out = [
+        { name: 'sample en', session: IMMUNE_SAMPLES.en.session },
+        { name: 'sample vi', session: IMMUNE_SAMPLES.vi.session },
+    ];
+    for (const lang of ['en', 'vi'] as const) for (const [steps, per] of [[1, 2], [3, 3], [4, 4], [6, 5]]) for (const seed of [1, 2]) out.push({ name: `${lang} ${steps}x${per} #${seed}`, session: generateSession(lang, steps, per, seed) });
+    return out;
+};
+
 const sample = IMMUNE_SAMPLES.en;
-const layout = layoutSession(sample.session);
-const tl = makeTimeline(sample.session);
-const at = (g: number, shown: number, calm = false) => boardAt(sample.session, layout, { g, shown, calm }, tl);
 
 describe('the tutor camera', () => {
-    it('shows the whole board for the whole picture, never smaller than the readable zoom', () => {
-        const camera = tutorCamera({ layout, scene: at(13, 8, true), phase: 'whole', viewport });
-        expect(camera).toEqual(cameraFor(layout.bounds, viewport, ZOOM_RANGE));
-        expect(camera.zoom).toBeGreaterThanOrEqual(MIN_ZOOM - 0.001);
+    it('frames what is told, in view and not cut, at every sentence, on every board', () => {
+        for (const { name, session } of sessions()) {
+            const tl = makeTimeline(session);
+            for (const board of BOARDS) {
+                const vp = viewportOf(board);
+                const layout = layoutSession(session, { rowWidth: rowWidthFor(board.w) });
+                for (const flat of tl.sentences) {
+                    for (const shown of [0, Math.floor(flat.words.length / 2), flat.words.length]) {
+                        const scene = boardAt(session, layout, { g: flat.g, shown, calm: false }, tl);
+                        const camera = tutorCamera({ layout, scene, phase: 'telling', viewport: vp });
+                        const seen = inflate(visibleRect(camera, vp), 1);
+                        for (const rect of framed({ layout, scene, phase: 'telling' }, vp)) expect(contains(seen, rect), `${name}, ${board.name}, sentence ${flat.g + 1}, ${shown} words`).toBe(true);
+                    }
+                }
+            }
+        }
     });
 
-    it('looks at what is told, in view', () => {
-        const scene = at(0, 6);
-        const camera = tutorCamera({ layout, scene, phase: 'telling', viewport });
-        const rect = lookAt({ layout, scene, phase: 'telling' }, viewport);
-        const seen = visibleRect(camera, viewport);
-        expect(contains(seen, rect)).toBe(true);
+    it('at the end of a step frames what the step put on the board, in view and not cut, on every board', () => {
+        for (const { name, session } of sessions()) {
+            const tl = makeTimeline(session);
+            for (const board of BOARDS) {
+                const vp = viewportOf(board);
+                const layout = layoutSession(session, { rowWidth: rowWidthFor(board.w) });
+                tl.steps.forEach((step, i) => {
+                    const last = tl.sentences[step.last];
+                    const scene = boardAt(session, layout, { g: last.g, shown: last.words.length, calm: true }, tl);
+                    expect(scene.focus, 'calm has no focus').toEqual([]);
+                    expect(scene.focusRects, 'calm has no focus').toEqual([]);
+                    const camera = tutorCamera({ layout, scene, phase: 'ended', viewport: vp });
+                    const seen = inflate(visibleRect(camera, vp), 1);
+                    const rects = framed({ layout, scene, phase: 'ended' }, vp);
+                    expect(rects.length, `${name}, step ${i + 1}`).toBeGreaterThan(0);
+                    for (const rect of rects) expect(contains(seen, rect), `${name}, ${board.name}, end of step ${i + 1}`).toBe(true);
+                });
+            }
+        }
+    });
+
+    it('frames the newest thing of the step that ended, with its arrow, not only the arrow', () => {
+        const layout = layoutSession(sample.session, { rowWidth: rowWidthFor(632) });
+        const tl = makeTimeline(sample.session);
+        const last = tl.sentences[tl.steps[1].last];
+        const scene = boardAt(sample.session, layout, { g: last.g, shown: last.words.length, calm: true }, tl);
+        const vp = viewportOf(BOARDS[0]);
+        const memory = layout.targets.memory.rect;
+        const rect = lookAt({ layout, scene, phase: 'ended' }, vp);
+        expect(contains(rect, memory)).toBe(true);
+        const arrow = layout.edges.find((e) => e.kind === 'connect' && e.to === 'memory');
+        expect(arrow).toBeDefined();
+        expect(rect.w).toBeGreaterThan(arrow!.labelRect ? 0 : memory.w - 1);
+        expect(rect.w * rect.h).toBeGreaterThan(memory.w * memory.h);
+    });
+
+    it('shows the whole board for the whole picture, all of it in view, even below the readable zoom', () => {
+        for (const { name, session } of sessions()) {
+            const tl = makeTimeline(session);
+            const last = tl.sentences[tl.sentences.length - 1];
+            for (const board of BOARDS) {
+                const vp = viewportOf(board);
+                const layout = layoutSession(session, { rowWidth: rowWidthFor(board.w) });
+                const scene = boardAt(session, layout, { g: last.g, shown: last.words.length, calm: true }, tl);
+                const camera = tutorCamera({ layout, scene, phase: 'whole', viewport: vp });
+                expect(contains(inflate(visibleRect(camera, vp), 1), layout.bounds), `${name}, ${board.name}`).toBe(true);
+            }
+        }
     });
 
     it('keeps the camera still with less movement while what is told is in view', () => {
-        const scene = at(0, 6);
-        const first = tutorCamera({ layout, scene, phase: 'telling', viewport });
-        const again = tutorCamera({ layout, scene, phase: 'telling', viewport, reduced: true, previous: first });
+        const layout = layoutSession(sample.session);
+        const tl = makeTimeline(sample.session);
+        const vp = viewportOf(BOARDS[1]);
+        const scene = boardAt(sample.session, layout, { g: 0, shown: 6, calm: false }, tl);
+        const first = tutorCamera({ layout, scene, phase: 'telling', viewport: vp });
+        const again = tutorCamera({ layout, scene, phase: 'telling', viewport: vp, reduced: true, previous: first });
         expect(again).toBe(first);
     });
 
     it('cuts to a new place with less movement when what is told is out of view', () => {
-        const first = tutorCamera({ layout, scene: at(0, 6), phase: 'telling', viewport });
-        const scene = at(13, 3);
-        const next = tutorCamera({ layout, scene, phase: 'telling', viewport, reduced: true, previous: first });
-        const rect = lookAt({ layout, scene, phase: 'telling' }, viewport);
-        expect(contains(visibleRect(next, viewport), rect) || next.zoom >= MIN_ZOOM - 0.001).toBe(true);
+        const layout = layoutSession(sample.session);
+        const tl = makeTimeline(sample.session);
+        const vp = viewportOf(BOARDS[1]);
+        const first = tutorCamera({ layout, scene: boardAt(sample.session, layout, { g: 0, shown: 6, calm: false }, tl), phase: 'telling', viewport: vp });
+        const scene = boardAt(sample.session, layout, { g: 13, shown: 3, calm: false }, tl);
+        const next = tutorCamera({ layout, scene, phase: 'telling', viewport: vp, reduced: true, previous: first });
+        expect(next).not.toBe(first);
+        expect(contains(inflate(visibleRect(next, vp), 1), lookAt({ layout, scene, phase: 'telling' }, vp))).toBe(true);
+    });
+
+    it('never zooms in on the tutor below the readable size unless a thing could not be shown whole', () => {
+        const layout = layoutSession(sample.session, { rowWidth: rowWidthFor(632) });
+        const tl = makeTimeline(sample.session);
+        const vp = viewportOf(BOARDS[0]);
+        for (const flat of tl.sentences) {
+            const scene = boardAt(sample.session, layout, { g: flat.g, shown: flat.words.length, calm: false }, tl);
+            expect(tutorCamera({ layout, scene, phase: 'telling', viewport: vp }).zoom).toBeGreaterThanOrEqual(MIN_ZOOM - 0.001);
+        }
+        expect(ZOOM_RANGE.min).toBe(MIN_ZOOM);
+        expect(cameraFor(layout.bounds, vp, ZOOM_RANGE).zoom).toBeGreaterThan(0);
     });
 });
 
