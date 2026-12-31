@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cameraFor, visibleRect, type Viewport } from '../camera';
 import { makeTimeline } from '../engine';
 import { contains, inflate } from '../geometry';
-import { layoutSession } from '../layout';
+import { arrowCrossings, layoutSession } from '../layout';
 import { IMMUNE_SAMPLES } from '../samples/immune';
 import { boardAt } from '../scene';
 import type { Session } from '../types';
@@ -150,6 +150,15 @@ describe('the width of a row', () => {
             };
             const picked = zoomAt(pickRowWidth(sample.session, board));
             for (const width of [520, 720, 980]) expect(picked).toBeGreaterThanOrEqual(zoomAt(width) - 0.006);
+        }
+    });
+
+    it('is one where no arrow crosses another, for the sample in both languages, on every board', () => {
+        for (const lang of ['en', 'vi'] as const) {
+            for (const board of BOARDS) {
+                const session = IMMUNE_SAMPLES[lang].session;
+                expect(arrowCrossings(layoutSession(session, { rowWidth: pickRowWidth(session, board) })), `${lang}, ${board.name}`).toBe(0);
+            }
         }
     });
 

@@ -445,11 +445,11 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
         const a = targets[e.from];
         const b = targets[e.to];
         const others = obstacles.filter((o) => o.id !== a.node && o.id !== b.node).map((o) => o.rect);
-        const path = route(targets[a.node].rect, targets[b.node].rect, others, gutterXs, gutterYs, issues, e.id);
+        const path = route(targets[a.node].rect, targets[b.node].rect, others, gutterXs, gutterYs, issues, e.id, edges.map((x) => x.path));
         let labelRect: Rect | undefined;
         if (e.kind === 'connect' && e.label) {
             const size = labelSize(e.label);
-            labelRect = placeLabel(path, size, obstacles.map((o) => o.rect), labels);
+            labelRect = placeLabel(path, size, obstacles.map((o) => o.rect), labels, edges.map((x) => x.path));
             if (!labelRect) issues.push(`${e.id}: no room for the label “${e.label}”`);
             else labels.push(labelRect);
         }
@@ -480,17 +480,91 @@ interface Port {
     at: Point;
     /** The direction out of the thing. */
     out: Dir;
+    /** What it costs to use this port: the middle of a side is free, the sides of it are not, so they are used when the middle is taken. */
+    cost: number;
 }
 
+/** Where along a side an arrow may meet a thing: the middle first, then a quarter in from either end. */
+const SIDE_AT = [
+    { f: 0.5, cost: 0 },
+    { f: 0.25, cost: 14 },
+    { f: 0.75, cost: 14 },
+];
+
 const portsOf = (r: Rect): Port[] => {
-    const c = centre(r);
-    return [
-        { at: { x: right(r), y: c.y }, out: 0 },
-        { at: { x: c.x, y: bottom(r) }, out: 1 },
-        { at: { x: r.x, y: c.y }, out: 2 },
-        { at: { x: c.x, y: r.y }, out: 3 },
-    ];
+    const out: Port[] = [];
+    for (const { f, cost } of SIDE_AT) {
+        out.push({ at: { x: right(r), y: r.y + r.h * f }, out: 0, cost });
+        out.push({ at: { x: r.x + r.w * f, y: bottom(r) }, out: 1, cost });
+        out.push({ at: { x: r.x, y: r.y + r.h * f }, out: 2, cost });
+        out.push({ at: { x: r.x + r.w * f, y: r.y }, out: 3, cost });
+    }
+    return out;
 };
+
+/** Two parallel stretches of different arrows closer than this are one stretch to the eye. */
+export const ARROW_SEP = 14;
+/** Crossing another arrow at a right angle is allowed, but only when the other ways cost more than this. */
+const CROSS_COST = 700;
+
+interface Seg {
+    a: Point;
+    b: Point;
+}
+
+const segmentsOf = (paths: Point[][]): { segs: Seg[]; ends: Point[] } => {
+    const segs: Seg[] = [];
+    const ends: Point[] = [];
+    for (const path of paths) {
+        if (path.length < 2) continue;
+        ends.push(path[0], path[path.length - 1]);
+        for (let i = 1; i < path.length; i++) if (path[i].x === path[i - 1].x || path[i].y === path[i - 1].y) segs.push({ a: path[i - 1], b: path[i] });
+    }
+    return { segs, ends };
+};
+
+const overlapLen = (a1: number, a2: number, b1: number, b2: number): number => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2));
+
+/** What a stretch from p to q does to the arrows already drawn: nothing, crosses one at a right angle, or runs along one or meets its end (not allowed). */
+const meets = (p: Point, q: Point, taken: { segs: Seg[]; ends: Point[] }): 'free' | 'cross' | 'share' => {
+    const horizontal = p.y === q.y;
+    let crossed = false;
+    for (const s of taken.segs) {
+        const sHorizontal = s.a.y === s.b.y;
+        if (horizontal === sHorizontal) {
+            const gap = horizontal ? Math.abs(p.y - s.a.y) : Math.abs(p.x - s.a.x);
+            const along = horizontal ? overlapLen(p.x, q.x, s.a.x, s.b.x) : overlapLen(p.y, q.y, s.a.y, s.b.y);
+            if (gap < ARROW_SEP && along > -ARROW_SEP) return 'share';
+        } else {
+            const h = horizontal ? { a: p, b: q } : s;
+            const v = horizontal ? s : { a: p, b: q };
+            const x = v.a.x;
+            const y = h.a.y;
+            if (x >= Math.min(h.a.x, h.b.x) && x <= Math.max(h.a.x, h.b.x) && y >= Math.min(v.a.y, v.b.y) && y <= Math.max(v.a.y, v.b.y)) {
+                if (taken.ends.some((e) => Math.hypot(e.x - x, e.y - y) < ARROW_SEP + 4)) return 'share';
+                crossed = true;
+            }
+        }
+    }
+    return crossed ? 'cross' : 'free';
+};
+
+/** How many times arrows cross each other at a right angle in a layout (the layout avoids it when it can). */
+export const arrowCrossings = (layout: SceneLayout): number => {
+    let count = 0;
+    const paths = layout.edges.map((e) => e.path);
+    for (let i = 0; i < paths.length; i++) {
+        const { segs } = segmentsOf([paths[i]]);
+        for (let j = i + 1; j < paths.length; j++) {
+            for (const s of segmentsOf([paths[j]]).segs) for (const t of segs) if ((s.a.y === s.b.y) !== (t.a.y === t.b.y) && meets(s.a, s.b, { segs: [t], ends: [] }) === 'cross') count++;
+        }
+    }
+    return count;
+};
+
+/** Whether a point lies on a stretch of an arrow already drawn. */
+const onArrow = (pt: Point, taken: { segs: Seg[] }): boolean =>
+    taken.segs.some((s) => pt.x >= Math.min(s.a.x, s.b.x) - ARROW_SEP / 2 && pt.x <= Math.max(s.a.x, s.b.x) + ARROW_SEP / 2 && pt.y >= Math.min(s.a.y, s.b.y) - ARROW_SEP / 2 && pt.y <= Math.max(s.a.y, s.b.y) + ARROW_SEP / 2);
 
 /** A small binary heap of [cost, state]. */
 class Heap {
@@ -538,12 +612,15 @@ const uniqueSorted = (values: number[]): number[] => Array.from(new Set(values.m
  * the cheapest walk (few bends first, then short) over the lines along the sides of the things and through the gaps
  * between them. It leaves a thing and enters the next one straight on.
  */
-const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], issues: string[], id: string): Point[] => {
+const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], issues: string[], id: string, drawn: Point[][] = []): Point[] => {
+    const taken = segmentsOf(drawn);
     const solid = others.map((r) => inflate(r, 6));
     const own = [inflate(a, -1), inflate(b, -1)];
     const near = (r: Rect): Rect => inflate(r, LANE);
-    const xs = uniqueSorted([...gx, ...[a, b, ...others].flatMap((r) => [r.x - LANE, right(r) + LANE, r.x + r.w / 2]), a.x, right(a), b.x, right(b)]);
-    const ys = uniqueSorted([...gy, ...[a, b, ...others].flatMap((r) => [r.y - LANE, bottom(r) + LANE, r.y + r.h / 2]), a.y, bottom(a), b.y, bottom(b)]);
+    const portsA = portsOf(a).filter((p) => !onArrow(p.at, taken));
+    const portsB = portsOf(b).filter((p) => !onArrow(p.at, taken));
+    const xs = uniqueSorted([...gx, ...[a, b, ...others].flatMap((r) => [r.x - LANE, right(r) + LANE, r.x + r.w / 2]), a.x, right(a), b.x, right(b), ...[...portsA, ...portsB].map((p) => p.at.x), ...taken.segs.flatMap((s) => [s.a.x - ARROW_SEP, s.a.x + ARROW_SEP])]);
+    const ys = uniqueSorted([...gy, ...[a, b, ...others].flatMap((r) => [r.y - LANE, bottom(r) + LANE, r.y + r.h / 2]), a.y, bottom(a), b.y, bottom(b), ...[...portsA, ...portsB].map((p) => p.at.y), ...taken.segs.flatMap((s) => [s.a.y - ARROW_SEP, s.a.y + ARROW_SEP])]);
     void near;
     const nx = xs.length;
     const ny = ys.length;
@@ -556,25 +633,26 @@ const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], iss
     const dist = new Map<number, number>();
     const from = new Map<number, number>();
     const heap = new Heap();
-    const starts = portsOf(a);
-    for (const p of starts) {
+    for (const p of portsA) {
         const i = xi.get(Math.round(p.at.x * 100) / 100);
         const j = yi.get(Math.round(p.at.y * 100) / 100);
         if (i === undefined || j === undefined) continue;
         const s = idx(i, j, p.out);
-        dist.set(s, 0);
-        heap.push([0, s]);
+        dist.set(s, p.cost);
+        heap.push([p.cost, s]);
     }
     const goals = new Map<number, Port>();
-    for (const p of portsOf(b)) {
+    for (const p of portsB) {
         const i = xi.get(Math.round(p.at.x * 100) / 100);
         const j = yi.get(Math.round(p.at.y * 100) / 100);
         if (i === undefined || j === undefined) continue;
         goals.set(j * nx + i, p);
     }
     let reached = -1;
+    let reachedCost = Infinity;
     while (heap.size) {
         const [cost, state] = heap.pop();
+        if (cost >= reachedCost) break;
         if (cost > (dist.get(state) ?? Infinity)) continue;
         const d = (state % 4) as Dir;
         const cell = (state - d) / 4;
@@ -582,8 +660,11 @@ const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], iss
         const j = (cell - i) / nx;
         const goal = goals.get(cell);
         if (goal && d === ((goal.out + 2) % 4)) {
-            reached = state;
-            break;
+            if (cost + goal.cost < reachedCost) {
+                reached = state;
+                reachedCost = cost + goal.cost;
+            }
+            continue;
         }
         const here = { x: xs[i], y: ys[j] };
         for (const nd of [d, (d + 1) % 4, (d + 3) % 4] as Dir[]) {
@@ -593,7 +674,9 @@ const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], iss
             const there = { x: xs[ni], y: ys[nj] };
             if (!free(there) && !goals.has(nj * nx + ni)) continue;
             if (!clear(here, there)) continue;
-            const c = cost + Math.hypot(there.x - here.x, there.y - here.y) + (nd === d ? 0 : BEND);
+            const meeting = meets(here, there, taken);
+            if (meeting === 'share') continue;
+            const c = cost + Math.hypot(there.x - here.x, there.y - here.y) + (nd === d ? 0 : BEND) + (meeting === 'cross' ? CROSS_COST : 0);
             const ns = idx(ni, nj, nd);
             if (c < (dist.get(ns) ?? Infinity)) {
                 dist.set(ns, c);
@@ -627,7 +710,7 @@ const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], iss
 };
 
 /** Puts the label of an arrow on its path where it overlaps nothing: the middle of the longest stretch first. */
-const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[], taken: Rect[]): Rect | undefined => {
+const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[], taken: Rect[], lines: Point[][] = []): Rect | undefined => {
     const segments = path
         .slice(1)
         .map((p, i) => ({ a: path[i], b: p, len: Math.hypot(p.x - path[i].x, p.y - path[i].y) }))
@@ -638,7 +721,7 @@ const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[
             const cy = s.a.y + (s.b.y - s.a.y) * f;
             const r: Rect = { x: Math.round(cx - size.w / 2), y: Math.round(cy - size.h / 2), w: size.w, h: size.h };
             const fat = inflate(r, 3);
-            if (!solids.some((o) => overlaps(fat, o)) && !taken.some((o) => overlaps(fat, o))) return r;
+            if (!solids.some((o) => overlaps(fat, o)) && !taken.some((o) => overlaps(fat, o)) && !lines.some((l) => l.slice(1).some((q, k) => segmentCrosses(l[k], q, fat)))) return r;
         }
     }
     return undefined;

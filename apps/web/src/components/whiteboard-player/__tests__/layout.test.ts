@@ -1,11 +1,57 @@
 import { describe, expect, it } from 'vitest';
 import { bottom, inflate, overlaps, right, segmentCrosses, type Rect } from '../geometry';
-import { layoutSession, normalise, ROW_WIDTH, type SceneLayout } from '../layout';
+import { arrowCrossings, layoutSession, normalise, ROW_WIDTH, type SceneLayout } from '../layout';
 import { IMMUNE_SAMPLES } from '../samples/immune';
 import type { Session } from '../types';
 import { generateSession } from './generate';
 
 const inside = (outer: Rect, inner: Rect) => inner.x >= outer.x - 0.01 && inner.y >= outer.y - 0.01 && right(inner) <= right(outer) + 0.01 && bottom(inner) <= bottom(outer) + 0.01;
+
+const horizontal = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.y - b.y) < 0.01;
+
+/**
+ * No arrow runs along another, or ends on the line of another: two stretches that go the same way are at least 8 units
+ * apart or do not meet, and neither end of an arrow is on another arrow. (Crossing at a right angle is allowed, but the
+ * sample is drawn without any.)
+ */
+const arrowsKeepApart = (layout: SceneLayout, allowCrossings = true) => {
+    const paths = layout.edges.map((e) => e.path).filter((p) => p.length >= 2);
+    let crossings = 0;
+    for (let i = 0; i < paths.length; i++) {
+        for (let j = i + 1; j < paths.length; j++) {
+            const [a, b] = [paths[i], paths[j]];
+            for (let p = 1; p < a.length; p++) {
+                for (let q = 1; q < b.length; q++) {
+                    const [a1, a2, b1, b2] = [a[p - 1], a[p], b[q - 1], b[q]];
+                    if (horizontal(a1, a2) === horizontal(b1, b2)) {
+                        const hz = horizontal(a1, a2);
+                        const gap = hz ? Math.abs(a1.y - b1.y) : Math.abs(a1.x - b1.x);
+                        const lo = hz ? Math.max(Math.min(a1.x, a2.x), Math.min(b1.x, b2.x)) : Math.max(Math.min(a1.y, a2.y), Math.min(b1.y, b2.y));
+                        const hi = hz ? Math.min(Math.max(a1.x, a2.x), Math.max(b1.x, b2.x)) : Math.min(Math.max(a1.y, a2.y), Math.max(b1.y, b2.y));
+                        expect(gap >= 8 || hi - lo <= 0, `arrows ${layout.edges[i].id} and ${layout.edges[j].id} share a stretch`).toBe(true);
+                    } else {
+                        const h = horizontal(a1, a2) ? [a1, a2, b1, b2] : [b1, b2, a1, a2];
+                        const hit = h[2].x >= Math.min(h[0].x, h[1].x) && h[2].x <= Math.max(h[0].x, h[1].x) && h[0].y >= Math.min(h[2].y, h[3].y) && h[0].y <= Math.max(h[2].y, h[3].y);
+                        if (hit) crossings++;
+                    }
+                }
+            }
+            for (const end of [a[0], a[a.length - 1]]) {
+                for (let q = 1; q < b.length; q++) {
+                    const on = end.x >= Math.min(b[q - 1].x, b[q].x) - 3 && end.x <= Math.max(b[q - 1].x, b[q].x) + 3 && end.y >= Math.min(b[q - 1].y, b[q].y) - 3 && end.y <= Math.max(b[q - 1].y, b[q].y) + 3;
+                    expect(on, `an end of ${layout.edges[i].id} is on ${layout.edges[j].id}`).toBe(false);
+                }
+            }
+            for (const end of [b[0], b[b.length - 1]]) {
+                for (let p = 1; p < a.length; p++) {
+                    const on = end.x >= Math.min(a[p - 1].x, a[p].x) - 3 && end.x <= Math.max(a[p - 1].x, a[p].x) + 3 && end.y >= Math.min(a[p - 1].y, a[p].y) - 3 && end.y <= Math.max(a[p - 1].y, a[p].y) + 3;
+                    expect(on, `an end of ${layout.edges[j].id} is on ${layout.edges[i].id}`).toBe(false);
+                }
+            }
+        }
+    }
+    if (!allowCrossings) expect(crossings, 'crossings of arrows').toBe(0);
+};
 
 /** Everything the layout promises, checked again from its result alone. */
 const check = (layout: SceneLayout) => {
@@ -27,6 +73,7 @@ const check = (layout: SceneLayout) => {
         }
         if (n.kind === 'picture') expect(inside({ x: 0, y: 0, w: n.rect.w, h: n.rect.h }, n.tile)).toBe(true);
     }
+    arrowsKeepApart(layout);
     // no arrow crosses a thing it does not join, and every arrow is straight lines at right angles
     for (const e of layout.edges) {
         expect(e.path.length).toBeGreaterThanOrEqual(2);
@@ -58,6 +105,16 @@ const check = (layout: SceneLayout) => {
 describe('the layout of the sample', () => {
     it.each(['en', 'vi'] as const)('is clean in %s: no overlaps, no arrow through a thing, no label on a thing', (lang) => {
         check(layoutSession(IMMUNE_SAMPLES[lang].session));
+    });
+
+    it.each(['en', 'vi'] as const)('draws no arrow along another, on another, or across another, in %s, at any row width the player may choose', (lang) => {
+        for (const rowWidth of [520, 620, 720, 820, 920, 1020, 1120, 1220, 1320, 1420, 1520, 1620, 1720]) {
+            const layout = layoutSession(IMMUNE_SAMPLES[lang].session, { rowWidth });
+            expect(layout.issues, `row width ${rowWidth}`).toEqual([]);
+            arrowsKeepApart(layout);
+            // a crossing at a right angle is a last resort: at most one, at a few widths (the player does not pick those)
+            expect(arrowCrossings(layout), `row width ${rowWidth}`).toBeLessThanOrEqual(1);
+        }
     });
 
     it('is the same in both languages up to the size of the words: the same things in the same order', () => {

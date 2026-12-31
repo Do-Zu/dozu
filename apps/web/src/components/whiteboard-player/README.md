@@ -8,6 +8,8 @@ no database change, no sound, no online lookup. Learners see nothing of it yet.
 | `types.ts` | The session format: title, steps, sentences (words, source, zero or more moves) and the nine moves. |
 | `engine.ts`, `wordSource.ts` | Playback as a pure reducer (`ready`, `telling`, `ended`, `whole`) and the replaceable source of word positions (a timer today; a voice later implements `WordSource`). |
 | `layout.ts`, `text.ts`, `geometry.ts` | Automatic layout of a whole session: things in rows, arrows routed around things, labels placed clear of things. The AI never gives positions. |
+
+**Layout promises** (checked again from the result alone in `__tests__/layout.test.ts`): no two things overlap; no arrow crosses a thing it does not join; every arrow is straight lines at right angles; no label sits on a thing, on another label or on another arrow; **no arrow runs along another arrow or ends on another arrow's line** (arrows that meet a thing at the same side use different places on it, and stretches in the same direction keep a lane apart); two arrows cross at a right angle only when there is no other way, and the row width is chosen so that the sample has none.
 | `scene.ts` | The board at a position: a pure function of session, layout and where playback is. |
 | `camera.ts`, `tutorCamera.ts` | Where the camera looks (never below the zoom where the smallest text is 14 px; cuts instead of moving with reduced motion). |
 | `SceneView.tsx`, `icons.ts`, `marks.ts` | Drawing: pop-in, arrows that draw, a token that travels, a search that lights each candidate, writing, highlighter, keep and fade. |

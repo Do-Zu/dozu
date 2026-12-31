@@ -1,7 +1,7 @@
 import { cameraFor, chooseFrame, visibleRect, visibleSize, type Camera, type Viewport } from './camera';
 import { contains, union, type Rect } from './geometry';
 import type { Phase } from './engine';
-import { layoutSession, ROW_WIDTH, type SceneLayout } from './layout';
+import { arrowCrossings, layoutSession, ROW_WIDTH, type SceneLayout } from './layout';
 import { shownRect, type SceneState } from './scene';
 import type { Licence, Session } from './types';
 import { MIN_ZOOM } from './text';
@@ -74,8 +74,10 @@ export const pickRowWidth = (session: Session, board: { w: number; h: number }, 
     let best = ROW_WIDTH;
     let bestZoom = -1;
     for (let width = 520; width <= 1720; width += 100) {
-        const { bounds } = layoutSession(session, { rowWidth: width, licenceNames });
-        const zoom = Math.min(OVERVIEW.max, (room.w * 0.9) / bounds.w, (room.h * 0.9) / bounds.h);
+        const layout = layoutSession(session, { rowWidth: width, licenceNames });
+        const { bounds } = layout;
+        // arrows that cross are the last thing to accept: a width without a crossing wins over a larger one with
+        const zoom = Math.min(OVERVIEW.max, (room.w * 0.9) / bounds.w, (room.h * 0.9) / bounds.h) - arrowCrossings(layout) * 0.05;
         if (zoom > bestZoom + 0.005) {
             bestZoom = zoom;
             best = width;
