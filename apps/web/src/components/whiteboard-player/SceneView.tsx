@@ -157,7 +157,7 @@ const CardView = ({ node, view, m }: { node: CardNode; view: NodeView; m: Motion
 
 const PanelView = ({ node, view, m }: { node: CardNode; view: NodeView; m: Motion }) => (
     <Thing id={node.id} rect={node.rect} view={view} m={m}>
-        <div className="flex size-full flex-col rounded-2xl border-2 border-dashed border-border-strong bg-muted/50 p-3.5 text-body-foreground">
+        <div className="flex size-full flex-col rounded-3xl border-2 border-border-strong bg-card p-3.5 text-body-foreground shadow-sm">
             <span className="font-semibold" style={{ fontSize: FONT.name }}>
                 {node.lines.map((l, i) => (
                     <span key={i} className="block whitespace-nowrap" style={{ height: LINE.name, lineHeight: `${LINE.name}px` }}>
@@ -165,7 +165,6 @@ const PanelView = ({ node, view, m }: { node: CardNode; view: NodeView; m: Motio
                     </span>
                 ))}
             </span>
-            <span aria-hidden className="mt-3 flex-1 rounded-xl border border-dashed border-border bg-background/70" />
         </div>
     </Thing>
 );

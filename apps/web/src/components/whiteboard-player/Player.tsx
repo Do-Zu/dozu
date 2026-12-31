@@ -256,28 +256,30 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
                 )}
             </div>
 
-            <div className="flex min-h-[88px] flex-col gap-1.5" data-testid="player-caption">
-                <div className="flex min-h-7 items-center gap-2">
-                    {here && (phase === 'telling' || phase === 'ended') && (
-                        <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', here.sentence.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
-                            {here.sentence.source === 'lesson' ? (here.sentence.at ? t('fromLesson', { at: here.sentence.at }) : t('fromLessonPlain')) : tSource('added')}
-                        </span>
-                    )}
-                </div>
+            <div className="flex min-h-[72px] flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4" data-testid="player-caption">
                 {phase === 'whole' ? (
                     <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
                         {t('wholeCaption')}
                     </p>
                 ) : (
                     <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
-                        {phase === 'ready' ? '\u00a0' : here.words.map((w, i) => (
-                            <span key={i} className={cn(i >= state.shown && phase === 'telling' && 'invisible', i === state.shown - 1 && phase === 'telling' && BLUE)}>
-                                {w}
-                                {i < here.words.length - 1 ? ' ' : ''}
-                            </span>
-                        ))}
+                        {phase === 'ready'
+                            ? '\u00a0'
+                            : here.words.map((w, i) => (
+                                  <span key={i} className={cn(i >= state.shown && phase === 'telling' && 'invisible', i === state.shown - 1 && phase === 'telling' && BLUE)}>
+                                      {w}
+                                      {i < here.words.length - 1 ? ' ' : ''}
+                                  </span>
+                              ))}
                     </p>
                 )}
+                <div className="flex min-h-7 shrink-0 items-center">
+                    {here && (phase === 'telling' || phase === 'ended') && (
+                        <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', here.sentence.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
+                            {here.sentence.source === 'lesson' ? (here.sentence.at ? t('fromLesson', { at: here.sentence.at }) : t('fromLessonPlain')) : tSource('added')}
+                        </span>
+                    )}
+                </div>
                 <p role="status" className="sr-only">
                     {announcement}
                 </p>
@@ -301,7 +303,7 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
                                     <span aria-hidden className="flex h-1.5 gap-0.5">
                                         {progress[i].map((p, k) => (
                                             <span key={k} className="relative flex-1 overflow-hidden rounded-full bg-border-strong/60">
-                                                <span className="absolute inset-y-0 left-0 bg-blue-600 dark:bg-blue-400" style={{ width: `${Math.round(p * 100)}%` }} />
+                                                <span className={cn('absolute inset-y-0 left-0', p >= 1 ? 'bg-foreground' : 'bg-blue-600 dark:bg-blue-400')} style={{ width: `${Math.round(p * 100)}%` }} />
                                             </span>
                                         ))}
                                     </span>
