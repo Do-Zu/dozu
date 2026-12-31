@@ -125,7 +125,6 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
     const stepFirst = timeline.steps[timeline.sentences[current].step].first;
     const recentRects: Rect[] = [];
     const recentArrows: Rect[] = [];
-    const seenRecent = new Set<string>();
 
     for (let g = 0; g <= current; g++) {
         const flat = timeline.sentences[g];
@@ -216,10 +215,12 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
             }
         });
         if (g >= stepFirst) {
+            // oldest first, by the last time each thing was touched: what the step came back to last is the newest
             for (const id of sentenceFocus) {
-                if (seenRecent.has(id)) continue;
-                seenRecent.add(id);
-                recentRects.push(layout.targets[id].rect);
+                const rect = layout.targets[id].rect;
+                const old = recentRects.indexOf(rect);
+                if (old >= 0) recentRects.splice(old, 1);
+                recentRects.push(rect);
             }
             for (const e of layout.edges) if (e.first.g === g && e.path.length) recentArrows.push(arrowBox(e));
         }

@@ -92,6 +92,21 @@ describe('the tutor camera', () => {
         expect(rect.w * rect.h).toBeGreaterThan(memory.w * memory.h);
     });
 
+    it('at the end of the step where the real virus meets the memory cells, shows both, whatever else the step touched first', () => {
+        for (const lang of ['en', 'vi'] as const) {
+            const session = IMMUNE_SAMPLES[lang].session;
+            const tl = makeTimeline(session);
+            for (const board of BOARDS) {
+                const vp = viewportOf(board);
+                const layout = layoutFor(`sample ${lang}`, session, board);
+                const last = tl.sentences[tl.steps[2].last];
+                const scene = boardAt(session, layout, { g: last.g, shown: last.words.length, calm: true }, tl);
+                const rects = framed({ layout, scene, phase: 'ended' }, vp);
+                for (const id of ['virus', 'memory']) expect(rects.some((r) => contains(r, layout.targets[id].rect)), `${lang}, ${board.name}: ${id}`).toBe(true);
+            }
+        }
+    });
+
     it('shows the whole board for the whole picture, all of it in view, even below the readable zoom', () => {
         for (const { name, session } of sessions()) {
             const tl = makeTimeline(session);
