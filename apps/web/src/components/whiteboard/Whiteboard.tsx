@@ -22,7 +22,7 @@ import { useStore } from 'zustand';
 import { cn } from '@/lib/utils';
 import { BoardUiProvider, type BoardUiValue } from './BoardUi';
 import { clampText, type BoardStore } from './boardStore';
-import { barsRoom, FIT_TOP, fitPadding } from './fit';
+import { barsRoom, FIT_TOP, fitPadding, unionOf } from './fit';
 import { distanceToItem, itemBounds, simplifyStroke } from './geometry';
 import { boardKeyIntent, focusIsIdle } from './keys';
 import { layoutBoard, partOrder, partRects, readingOrder } from './layout';
@@ -32,7 +32,7 @@ import SceneNode, { SceneContentProvider, type SceneNodeType } from './SceneNode
 import { DraftTextNode, ItemNode, ItemShape, TextNode, type DraftTextNodeType, type ItemNodeType, type TextNodeType } from './ItemNodes';
 import { sourceLabel } from './sourceLabel';
 import { ToolPalette, ZoomPanel } from './Toolbars';
-import { ITEM_COLORS, type BoardView, type ItemColor, type LearnerItem, type Point, type TextItem, type Tool } from './types';
+import { ITEM_COLORS, type Rect, type BoardView, type ItemColor, type LearnerItem, type Point, type TextItem, type Tool } from './types';
 
 type AppNode = PartNodeType | ItemNodeType | TextNodeType | DraftTextNodeType | SceneNodeType;
 type Drawn = Exclude<LearnerItem, TextItem>;
@@ -93,6 +93,8 @@ export interface WhiteboardScene {
         instant?: boolean;
         compute: (viewport: SceneViewport) => SceneCamera;
     };
+    /** Everything the tutor has on the board now, in board coordinates: "Show the whole board" shows it with the learner's drawings. */
+    bounds?: Rect;
     /** Called with the camera the tutor asked for, so anything drawn over the board can aim at where a thing will be. */
     onCamera?: (camera: SceneCamera) => void;
 }
@@ -424,9 +426,16 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
         void (dir > 0 ? rf.zoomIn({ duration: 120 }) : rf.zoomOut({ duration: 120 }));
     };
     const fit = () => {
+        const sc = sceneRef.current;
+        if (sc) {
+            // everything on the board now, the learner's own marks too, and the view stays the learner's until the tutor looks somewhere new
+            touched.current = true;
+            const all = unionOf([...(sc.bounds ? [sc.bounds] : []), ...store.getState().items.map(itemBounds)]);
+            if (all) void rf.fitBounds({ x: all.x, y: all.y, width: all.w, height: all.h }, { padding: fitPadding(bottomRoom(), wrapRef.current?.clientHeight ?? 0), duration: 200 });
+            return;
+        }
         touched.current = false;
-        if (sceneRef.current) applyView(200);
-        else void rf.fitView(fitOptions(200));
+        void rf.fitView(fitOptions(200));
     };
     const undo = () => store.getState().undo();
     const redo = () => store.getState().redo();
@@ -706,7 +715,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
                     nodeTypes={nodeTypes}
                     edgeTypes={edgeTypes}
                     onNodesChange={onNodesChange}
-                    minZoom={0.25}
+                    minZoom={hasScene ? 0.1 : 0.25}
                     maxZoom={4}
                     panOnDrag={tool === 'select' ? true : [1]}
                     zoomOnDoubleClick={false}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BARS_GAP, FIT_TOP, barsRoom, fitPadding } from '../fit';
+import { BARS_GAP, FIT_TOP, barsRoom, fitPadding, unionOf } from '../fit';
 
 describe('barsRoom', () => {
     it('is the distance from the bottom of the board to the highest bar, plus a gap', () => {
@@ -41,5 +41,15 @@ describe('fitPadding', () => {
 
     it('never goes negative', () => {
         expect(fitPadding(50, 100).bottom).toBe('0px');
+    });
+});
+
+describe('unionOf', () => {
+    it('is nothing for nothing', () => {
+        expect(unionOf([])).toBeUndefined();
+    });
+
+    it('holds the tutor scene and the learner drawings together', () => {
+        expect(unionOf([{ x: 0, y: 0, w: 100, h: 50 }, { x: -20, y: 40, w: 30, h: 100 }, { x: 90, y: 10, w: 60, h: 5 }])).toEqual({ x: -20, y: 0, w: 170, h: 140 });
     });
 });

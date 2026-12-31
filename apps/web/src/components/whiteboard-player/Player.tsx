@@ -13,7 +13,7 @@ import { toScreen, type Camera } from './camera';
 import { initialState, makeTimeline, position, reduce, settleMs, stepProgress, type Action } from './engine';
 import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
 import SceneView from './SceneView';
-import { boardAt } from './scene';
+import { boardAt, shownRect } from './scene';
 import { pickRowWidth, tutorCamera } from './tutorCamera';
 import type { Licence, Session } from './types';
 import { timerSource, type WordSource } from './wordSource';
@@ -167,9 +167,10 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
         () => ({
             content: <SceneView layout={layout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} />,
             view: { key: viewKey, instant: reduced, compute },
+            bounds: phase === 'whole' ? layout.bounds : shownRect(layout, scene),
             onCamera,
         }),
-        [layout, scene, animate, reduced, state.speed, viewKey, compute, onCamera],
+        [layout, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase],
     );
 
     // focus follows what the learner has to do next

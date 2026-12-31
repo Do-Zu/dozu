@@ -12,6 +12,16 @@ const DEFAULT_ROOM = 96;
 /** The least height the parts keep, so a short board still shows them. */
 const MIN_VIEW = 80;
 
+/** A rectangle holding all of these (the tutor's scene, the learner's items), or nothing when there are none. */
+export const unionOf = (rects: readonly { x: number; y: number; w: number; h: number }[]): { x: number; y: number; w: number; h: number } | undefined => {
+    if (rects.length === 0) return undefined;
+    const x1 = Math.min(...rects.map((r) => r.x));
+    const y1 = Math.min(...rects.map((r) => r.y));
+    const x2 = Math.max(...rects.map((r) => r.x + r.w));
+    const y2 = Math.max(...rects.map((r) => r.y + r.h));
+    return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+};
+
 /**
  * How much of the board's bottom the tools and the zoom bar take, from the top of the highest of them down to the edge, plus a gap.
  * One row or two (they wrap on a narrow board) give different answers, so the parts never sit under either.
