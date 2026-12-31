@@ -60,14 +60,29 @@ export interface VoiceSourceOptions {
     fallback?: WordSource;
 }
 
+/** What the voice has done of the sentence being told, kept while the learner pauses, changes the speed or mutes and unmutes. */
+interface Memory {
+    text: string;
+    /** The voice has said the sentence to its end. */
+    done: boolean;
+    /** How much of the board's time after the last word has passed already, at normal speed. */
+    spent: number;
+}
+
 export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallback = timerSource }: VoiceSourceOptions): WordSource => {
     // the utterances being spoken, kept here so that the browser does not collect one before it has ended (it would never say `end`)
     const held = new Set<Utterance>();
     let letDown = 0;
+    let memory: Memory | undefined;
 
     return {
         start(job: WordJob, listener: WordListener) {
             const begun = performance.now();
+            // a sentence started from its beginning is new; one started again goes on from what was done
+            if (job.from === 0 || memory?.text !== job.text) memory = { text: job.text, done: false, spent: 0 };
+            const mem = memory;
+            const spent0 = mem.spent;
+            const settleLeft = Math.max(0, job.settleMs - spent0);
             const starts = wordStarts(job.text);
             const rate = Math.min(RATE_MAX, Math.max(RATE_MIN, job.rate > 0 ? job.rate : 1));
             let shown = job.instant ? job.words : job.from;
@@ -110,14 +125,20 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
                 if (over) return;
                 stopAll();
                 letDown = 0;
+                memory = undefined;
                 listener.onFinish();
+            };
+            // the learner stops it (a pause, a new speed, the voice muted): what has passed of the board's time is not to be counted again
+            const stop = () => {
+                if (!over && lastWordAt !== undefined) mem.spent = spent0 + (performance.now() - lastWordAt) * rate;
+                stopAll();
             };
             const handOver = () => {
                 if (over) return;
                 // the timer goes on from the word shown, and keeps what is left of the board's time
                 const now = performance.now();
                 const spent = lastWordAt === undefined ? 0 : (now - lastWordAt) * rate;
-                const rest: WordJob = { ...job, from: shown, settleMs: Math.max(0, job.settleMs - spent) };
+                const rest: WordJob = { ...job, from: shown, settleMs: Math.max(0, settleLeft - spent) };
                 letDown += 1;
                 clearTimeout(timer);
                 cancelVoice();
@@ -135,6 +156,14 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
                 listener.onFallback?.();
                 instead = fallback.start(job, listener);
                 return { stop: stopAll };
+            }
+
+            // the voice has said all of it: only the board's time is left, and nothing is said again
+            if (mem.done) {
+                lastWordAt = begun;
+                listener.onWords(job.words);
+                watch(settleLeft / rate, finish);
+                return { stop };
             }
 
             // starting again after a pause, a change of speed or the voice turned on: at the word that was being said
@@ -167,10 +196,11 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
                     handOver();
                     return;
                 }
+                mem.done = true;
                 if (!job.instant) show(job.words);
                 lastWordAt ??= performance.now();
                 // the board needs its time after the last word; the voice's own silent tail counts as part of it
-                const wait = Math.max(0, lastWordAt + job.settleMs / rate - performance.now());
+                const wait = Math.max(0, lastWordAt + settleLeft / rate - performance.now());
                 if (wait === 0) finish();
                 else watch(wait, finish);
             };
@@ -190,7 +220,7 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
             } catch {
                 handOver();
             }
-            return { stop: stopAll };
+            return { stop };
         },
     };
 };

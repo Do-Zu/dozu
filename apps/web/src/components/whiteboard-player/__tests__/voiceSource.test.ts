@@ -255,6 +255,91 @@ describe('the voice source', () => {
         });
     });
 
+    describe('starting again after the voice has said the whole sentence', () => {
+        /** The voice says all three words and ends; `after` ms later the learner pauses. Returns what a new start sees. */
+        const sayAll = (extra: Partial<WordJob> = {}, after = 800) => {
+            const { spoken, synth, source } = setup();
+            const l = listen();
+            const running = source.start(job({ settleMs: 3000, ...extra }), l);
+            spoken[0].start();
+            spoken[0].word(0);
+            spoken[0].word(6);
+            spoken[0].word(11);
+            vi.advanceTimersByTime(500);
+            spoken[0].end();
+            vi.advanceTimersByTime(after - 500);
+            expect(l.onFinish).not.toHaveBeenCalled();
+            running.stop();
+            return { spoken, synth, source };
+        };
+
+        it('says nothing again and waits only for what is left of the board’s time', () => {
+            const { spoken, source } = sayAll();
+            const l = listen();
+            source.start(job({ from: 3, settleMs: 3000 }), l);
+            expect(spoken).toHaveLength(1);
+            // 800 of the 3000 ms were spent after the last word
+            vi.advanceTimersByTime(2199);
+            expect(l.onFinish).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(l.onFinish).toHaveBeenCalledTimes(1);
+            expect(l.onFallback).not.toHaveBeenCalled();
+        });
+
+        it('does not count the time of the pause as time the board has had', () => {
+            const { spoken, source } = sayAll();
+            vi.advanceTimersByTime(60000);
+            const l = listen();
+            source.start(job({ from: 3, settleMs: 3000 }), l);
+            vi.advanceTimersByTime(2199);
+            expect(l.onFinish).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(l.onFinish).toHaveBeenCalledTimes(1);
+            expect(spoken).toHaveLength(1);
+        });
+
+        it('goes on counting over several pauses, and at another speed', () => {
+            const { spoken, source } = sayAll();
+            const second = source.start(job({ from: 3, settleMs: 3000 }), listen());
+            vi.advanceTimersByTime(1000);
+            second.stop();
+            const l = listen();
+            source.start(job({ from: 3, settleMs: 3000, rate: 1.5 }), l);
+            // 1800 of 3000 spent: 1200 are left, which take 800 ms at 1.5 times the speed
+            vi.advanceTimersByTime(799);
+            expect(l.onFinish).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(l.onFinish).toHaveBeenCalledTimes(1);
+            expect(spoken).toHaveLength(1);
+        });
+
+        it('says the last word again when it was cut off while being said', () => {
+            const { spoken, source } = setup();
+            const running = source.start(job(), listen());
+            spoken[0].start();
+            spoken[0].word(11);
+            running.stop();
+            source.start(job({ from: 3 }), listen());
+            expect(spoken).toHaveLength(2);
+            expect(spoken[1].text).toBe('gamma');
+        });
+
+        it('starts a sentence from the beginning afresh, though it was told to its end before', () => {
+            const { spoken, source } = sayAll();
+            const l = listen();
+            source.start(job({ from: 0, settleMs: 3000 }), l);
+            expect(spoken).toHaveLength(2);
+            expect(spoken[1].text).toBe('alpha beta gamma');
+        });
+
+        it('does not take what was said of another sentence for this one', () => {
+            const { spoken, source } = sayAll();
+            source.start(job({ text: 'delta epsilon zeta', from: 2, settleMs: 3000 }), listen());
+            expect(spoken).toHaveLength(2);
+            expect(spoken[1].text).toBe('epsilon zeta');
+        });
+    });
+
     describe('stopping', () => {
         it('stops the sound at once and reports nothing afterwards', () => {
             const { spoken, synth, source } = setup();
