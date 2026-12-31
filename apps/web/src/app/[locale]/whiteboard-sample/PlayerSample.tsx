@@ -1,13 +1,15 @@
 'use client';
 
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useReducer, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
+import type { Phase } from '@/components/whiteboard-player/engine';
 import Player from '@/components/whiteboard-player/Player';
 import { IMMUNE_SAMPLES } from '@/components/whiteboard-player/samples/immune';
 import { cn } from '@/lib/utils';
+import { lessonColumn, START } from './lessonColumn';
 
 /**
  * A developer page for step 5 of the guided session (docs/whiteboard-guided-session.md): the explaining player on one
@@ -21,7 +23,9 @@ export default function PlayerSample() {
     const stores = useRef<Record<string, BoardStore>>({});
     const store = (stores.current[lang] ??= createBoardStore());
     const [lit, setLit] = useState('');
-    const [lessonHidden, setLessonHidden] = useState(false);
+    const [column, dispatch] = useReducer(lessonColumn, START);
+    const lessonHidden = column.hidden;
+    const onPhase = useCallback((phase: Phase) => dispatch({ type: 'phase', phase }), []);
     // a line is lit only while a sentence from it is told, or when it was the last one told at the end of a step
     const onLit = useCallback((at: string) => setLit(at), []);
 
@@ -46,7 +50,7 @@ export default function PlayerSample() {
             <section className="flex min-w-0 flex-1 flex-col gap-3">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                     <h1 className="text-lg font-semibold leading-7 text-foreground">{sample.lesson.question}</h1>
-                    <Button type="button" variant="ghost" size="icon" className="max-md:hidden" aria-label={lessonHidden ? 'Show the lesson' : 'Hide the lesson, more room'} title={lessonHidden ? 'Show the lesson' : 'Hide the lesson, more room'} onClick={() => setLessonHidden((v) => !v)}>
+                    <Button type="button" variant="ghost" size="icon" className="max-md:hidden" aria-label={lessonHidden ? 'Show the lesson' : 'Hide the lesson, more room'} title={lessonHidden ? 'Show the lesson' : 'Hide the lesson, more room'} onClick={() => dispatch({ type: 'toggle' })}>
                         {lessonHidden ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
                     </Button>
                     <a className="text-sm text-muted-foreground underline underline-offset-2" href={`/${other}/whiteboard-sample`}>
@@ -54,7 +58,7 @@ export default function PlayerSample() {
                     </a>
                 </div>
                 <div className="min-h-0 flex-1">
-                    <Player key={lang} session={sample.session} store={store} onLitChange={onLit} />
+                    <Player key={lang} session={sample.session} store={store} onLitChange={onLit} onPhaseChange={onPhase} />
                 </div>
             </section>
         </div>

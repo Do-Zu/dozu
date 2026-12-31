@@ -3,14 +3,14 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Whiteboard, type SceneCamera, type SceneViewport, type WhiteboardScene } from '@/components/whiteboard/Whiteboard';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import type { BoardView } from '@/components/whiteboard/types';
 import { toScreen, type Camera } from './camera';
-import { initialState, makeTimeline, position, reduce, settleMs, stepProgress, type Action } from './engine';
+import { initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
 import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
 import SceneView from './SceneView';
 import { boardAt, shownRect } from './scene';
@@ -32,12 +32,16 @@ export interface PlayerProps {
     store?: BoardStore;
     /** Where in the lesson the sentence being told comes from ('' when nothing is), for the lesson column to light up. */
     onLitChange?: (at: string) => void;
+    /** Called when the phase changes (ready, telling, ended, whole), for a page that makes room for the final picture. */
+    onPhaseChange?: (phase: Phase) => void;
     /** Where the word positions come from. */
     source?: WordSource;
     className?: string;
 }
 
 const EMPTY_BOARD: BoardView = { shape: 'map', question: '', parts: [], links: [], slotPartId: '' };
+/** How long the board has to keep its size before the final picture is arranged for it. */
+const SETTLE_MS = 160;
 const BLUE = 'text-blue-700 dark:text-blue-300';
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-blue-400';
 
@@ -90,7 +94,7 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
     );
 };
 
-export const Player = ({ session, store: given, onLitChange, source = timerSource, className }: PlayerProps) => {
+export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, className }: PlayerProps) => {
     const t = useTranslations('whiteboard.player');
     const tSource = useTranslations('whiteboard.source');
     const reduced = !!useReducedMotion();
@@ -153,6 +157,10 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
         onLitChange?.(phase === 'whole' ? '' : scene.litAt);
     }, [scene.litAt, phase, onLitChange]);
 
+    useEffect(() => {
+        onPhaseChange?.(phase);
+    }, [phase, onPhaseChange]);
+
     // the camera
     const cameraRef = useRef<Camera>();
     const [camera, setCamera] = useState<Camera>();
@@ -170,8 +178,20 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
         setFreeView(v);
     }, []);
     // the final picture: the same things arranged anew for the shape of the board; the steps keep their layout. It is made again when the board changes size.
-    const freeNow = useDeferredValue(freeView);
-    const wholeChoice = useMemo(() => (phase === 'whole' && freeNow ? arrangeWhole(session, freeNow, licences) : undefined), [phase, freeNow, session, licences]);
+    // ...once the board has stopped changing size (the page may fold the lesson away as the final picture opens), so the things glide once
+    const [settled, setSettled] = useState<SceneViewport>();
+    useEffect(() => {
+        if (phase !== 'whole') {
+            setSettled(undefined);
+            return;
+        }
+        if (!freeView) return;
+        const wait = setTimeout(() => setSettled(freeView), reduced ? 0 : SETTLE_MS);
+        return () => clearTimeout(wait);
+    }, [phase, freeView, reduced]);
+    const wholeChoice = useMemo(() => (phase === 'whole' && settled ? arrangeWhole(session, settled, licences) : undefined), [phase, settled, session, licences]);
+    // until then the camera stays where it was
+    const holding = phase === 'whole' && !wholeChoice;
     const shownLayout = phase === 'whole' && wholeChoice ? wholeChoice.layout : layout;
     // the learner's drawings are shown by the things they were drawn on, wherever the things stand
     const follow = useMemo(() => (phase === 'whole' && wholeChoice ? followThings(layout, wholeChoice.layout) : undefined), [phase, layout, wholeChoice]);
@@ -180,11 +200,15 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
     const compute = useCallback(
         (viewport: SceneViewport) => {
             lookedAt(viewport);
+            if (holding && cameraRef.current) return cameraRef.current;
             return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current });
         },
-        [shownLayout, scene, phase, reduced, lookedAt],
+        [shownLayout, scene, phase, reduced, lookedAt, holding],
     );
-    const viewKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}`;
+    const ownKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}`;
+    const keptKey = useRef(ownKey);
+    if (!holding) keptKey.current = ownKey;
+    const viewKey = keptKey.current;
 
     const showTools = phase === 'ended' || phase === 'whole' || (phase === 'telling' && state.paused);
     const animate = phase === 'telling' && !state.paused;
