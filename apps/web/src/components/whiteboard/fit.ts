@@ -37,3 +37,21 @@ export const fitPadding = (room: number, boardHeight: number) => {
     const bottom = Math.max(0, Math.min(room, boardHeight - FIT_TOP - MIN_VIEW));
     return { top: `${FIT_TOP}px`, bottom: `${bottom}px`, left: `${FIT_SIDE}px`, right: `${FIT_SIDE}px` } as const;
 };
+
+/** The free part of the board, in pixels: the size less what the bars and the credit take at the edges. */
+export interface FreeView {
+    w: number;
+    h: number;
+    top: number;
+    bottom: number;
+    left: number;
+    right: number;
+}
+
+/** The viewport (where the board's origin is on the screen, and the zoom) that shows all of a rectangle, centred in the free part, never zoomed in past `max`. */
+export const viewToShow = (rect: { x: number; y: number; w: number; h: number }, view: FreeView, max = 1): { x: number; y: number; zoom: number } => {
+    const roomW = Math.max(1, view.w - view.left - view.right);
+    const roomH = Math.max(1, view.h - view.top - view.bottom);
+    const zoom = Math.min(max, (roomW * 0.96) / Math.max(1, rect.w), (roomH * 0.96) / Math.max(1, rect.h));
+    return { x: view.left + roomW / 2 - (rect.x + rect.w / 2) * zoom, y: view.top + roomH / 2 - (rect.y + rect.h / 2) * zoom, zoom };
+};

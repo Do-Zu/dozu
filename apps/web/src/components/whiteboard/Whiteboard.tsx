@@ -22,7 +22,7 @@ import { useStore } from 'zustand';
 import { cn } from '@/lib/utils';
 import { BoardUiProvider, type BoardUiValue } from './BoardUi';
 import { clampText, type BoardStore } from './boardStore';
-import { barsRoom, FIT_TOP, fitPadding, unionOf } from './fit';
+import { barsRoom, FIT_TOP, fitPadding, unionOf, viewToShow } from './fit';
 import { distanceToItem, itemBounds, simplifyStroke } from './geometry';
 import { boardKeyIntent, focusIsIdle } from './keys';
 import { layoutBoard, partOrder, partRects, readingOrder } from './layout';
@@ -431,7 +431,8 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
             // everything on the board now, the learner's own marks too, and the view stays the learner's until the tutor looks somewhere new
             touched.current = true;
             const all = unionOf([...(sc.bounds ? [sc.bounds] : []), ...store.getState().items.map(itemBounds)]);
-            if (all) void rf.fitBounds({ x: all.x, y: all.y, width: all.w, height: all.h }, { padding: fitPadding(bottomRoom(), wrapRef.current?.clientHeight ?? 0), duration: 200 });
+            const wrap = wrapRef.current;
+            if (all && wrap) void rf.setViewport(viewToShow(all, { w: wrap.clientWidth, h: wrap.clientHeight, top: FIT_TOP, bottom: bottomRoom(), left: 12, right: 12 }), { duration: 200 });
             return;
         }
         touched.current = false;
