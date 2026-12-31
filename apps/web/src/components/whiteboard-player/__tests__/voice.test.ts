@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MUTE_KEY, VOICE_WAIT_MS, pickVoice, readMuted, watchVoices, writeMuted, type Synth, type VoiceChoice, type VoiceInfo } from '../voice';
+import { MUTE_KEY, VOICE_WAIT_MS, pickVoice, readMuted, voiceKey, watchVoices, writeMuted, type Synth, type VoiceChoice, type VoiceInfo } from '../voice';
 
 const voice = (name: string, lang: string, extra: Partial<VoiceInfo> = {}): VoiceInfo => ({ name, lang, localService: true, default: false, ...extra });
 
@@ -132,6 +132,37 @@ describe('watching the voices', () => {
         fake.load([fake.synth.getVoices()[0], voice('Hoai My', 'vi-VN')]);
         expect(seen).toHaveLength(1);
         watching.stop();
+    });
+
+    it('does not restart anything when the list comes again with new objects for the same voice', () => {
+        vi.useFakeTimers();
+        const fake = fakeSynth([voice('Zira', 'en-US', { voiceURI: 'zira' })]);
+        const { seen, watching } = watch(fake.synth);
+        fake.load([voice('Zira', 'en-US', { voiceURI: 'zira' })]);
+        fake.load([voice('Hoai My', 'vi-VN'), voice('Zira', 'en-US', { voiceURI: 'zira' })]);
+        expect(seen).toHaveLength(1);
+        // without a voiceURI, the name and the language tell it
+        const plain = fakeSynth([voice('David', 'en-US')]);
+        const other = watch(plain.synth);
+        plain.load([voice('David', 'en-US')]);
+        expect(other.seen).toHaveLength(1);
+        watching.stop();
+        other.watching.stop();
+    });
+
+    it('does tell when the voice is another one', () => {
+        vi.useFakeTimers();
+        const fake = fakeSynth([voice('Zira', 'en-US', { voiceURI: 'zira' })]);
+        const { seen, watching } = watch(fake.synth);
+        fake.load([voice('Mark', 'en-US', { voiceURI: 'mark' })]);
+        expect(seen.map((c) => (c.status === 'ready' ? c.voice.name : c.status))).toEqual(['Zira', 'Mark']);
+        watching.stop();
+    });
+
+    it('knows a voice by its voiceURI, or by its name and language', () => {
+        expect(voiceKey(voice('A', 'en-US', { voiceURI: 'x' }))).toBe(voiceKey(voice('B', 'en-GB', { voiceURI: 'x' })));
+        expect(voiceKey(voice('A', 'en-US'))).toBe(voiceKey(voice('A', 'en-US')));
+        expect(voiceKey(voice('A', 'en-US'))).not.toBe(voiceKey(voice('A', 'en-GB')));
     });
 
     it('stops listening and waiting when stopped', () => {

@@ -6,7 +6,10 @@
  */
 
 /** What of a `SpeechSynthesisVoice` is used. */
-export type VoiceInfo = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService' | 'default'>;
+export type VoiceInfo = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService' | 'default'> & Partial<Pick<SpeechSynthesisVoice, 'voiceURI'>>;
+
+/** What tells one voice from another. The browser may bring new objects for the same voice, so objects are not compared. */
+export const voiceKey = (v: VoiceInfo): string => v.voiceURI || `${v.name}|${v.lang}`;
 
 /** What of `speechSynthesis` is used. */
 export interface Synth {
@@ -48,7 +51,7 @@ export const watchVoices = (synth: Synth | undefined, lang: string, onChange: (c
         if (stopped) return;
         const voice = pickVoice(synth.getVoices(), lang);
         const next: VoiceChoice = voice ? { status: 'ready', voice } : { status: waited ? 'none' : 'loading' };
-        const same = last && last.status === next.status && (last.status !== 'ready' || (next.status === 'ready' && last.voice === next.voice));
+        const same = last && last.status === next.status && (last.status !== 'ready' || (next.status === 'ready' && voiceKey(last.voice) === voiceKey(next.voice)));
         if (same) return;
         last = next;
         onChange(next);
