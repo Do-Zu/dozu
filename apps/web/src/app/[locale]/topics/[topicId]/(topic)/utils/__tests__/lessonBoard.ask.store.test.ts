@@ -83,6 +83,7 @@ async function boardWith(over: Partial<BoardSnapshot> = {}) {
         save: vi.fn<LessonBoardApi['save']>(async () => ({ updatedAt: 'x' })),
         checkAnswer: vi.fn<LessonBoardApi['checkAnswer']>(),
         reveal: vi.fn<LessonBoardApi['reveal']>(async () => ({ answer: { title: 'Launches', idea: ['It launches executors.'], at: '12:38', quote: 'q' } })),
+        explain: vi.fn<LessonBoardApi['explain']>(),
         ask: vi.fn<LessonBoardApi['ask']>((body, signal) => {
             const c = channel();
             channels.push(c);
