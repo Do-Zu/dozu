@@ -1,5 +1,5 @@
 import { visibleSize, type Viewport } from './camera';
-import { arrowCrossings, layoutSession, type Arrangement, type SceneLayout } from './layout';
+import { arrowCrossings, layoutSession, type Arrangement, type LayoutOptions, type SceneLayout } from './layout';
 import type { Licence, Session } from './types';
 
 /**
@@ -44,12 +44,12 @@ export interface WholeChoice {
  * The best arrangement of a session for a board, by the zoom at which all of it fits. Arrangements that report a problem
  * are left out, and a crossing of arrows costs a little. Falls back to the usual layout when nothing is clean.
  */
-export const arrangeWhole = (session: Session, viewport: Viewport, licenceNames?: Record<Licence, string>): WholeChoice => {
+export const arrangeWhole = (session: Session, viewport: Viewport, licenceNames?: Record<Licence, string>, careful?: LayoutOptions['careful']): WholeChoice => {
     const tries: { arrangement: Arrangement; rowWidth: number; zoom: number }[] = [];
     for (const arrangement of WHOLE_ARRANGEMENTS) {
         const seen = new Set<string>();
         for (const rowWidth of WIDTHS) {
-            const rough = layoutSession(session, { rowWidth, arrangement, licenceNames, rectsOnly: true });
+            const rough = layoutSession(session, { rowWidth, arrangement, licenceNames, careful, rectsOnly: true });
             if (rough.issues.length || rough.nodes.length === 0) continue;
             const key = rough.nodes.map((n) => `${n.rect.x},${n.rect.y}`).join(';');
             if (seen.has(key)) continue;
@@ -61,7 +61,7 @@ export const arrangeWhole = (session: Session, viewport: Viewport, licenceNames?
     let best: WholeChoice | undefined;
     let bestScore = -Infinity;
     for (const t of tries.slice(0, FINALISTS)) {
-        const layout = layoutSession(session, { rowWidth: t.rowWidth, arrangement: t.arrangement, licenceNames });
+        const layout = layoutSession(session, { rowWidth: t.rowWidth, arrangement: t.arrangement, licenceNames, careful });
         if (layout.issues.length) continue;
         const zoom = zoomFor(layout.bounds, viewport);
         const score = zoom - arrowCrossings(layout) * 0.05;
@@ -71,6 +71,6 @@ export const arrangeWhole = (session: Session, viewport: Viewport, licenceNames?
         }
     }
     if (best) return best;
-    const layout = layoutSession(session, { licenceNames });
+    const layout = layoutSession(session, { licenceNames, careful });
     return { layout, arrangement: WHOLE_ARRANGEMENTS[0], rowWidth: 980, zoom: zoomFor(layout.bounds, viewport) };
 };
