@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { MapPin, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import type { Phase } from '@/components/whiteboard-player/engine';
+import { lessonColumn, START } from '@/components/whiteboard-player/lessonColumn';
 import { useLessonBoard } from '../../context/LessonBoardContext';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
 import { pdfPages, storedVideoLabel } from '../../utils/boardPassage.utils';
 import BoardScreen from './BoardScreen';
 import ChatFallback from './ChatFallback';
 import ChooseScreen from './ChooseScreen';
+import ExplainScreen from './ExplainScreen';
 import { ExistsScreen, MakingScreen, NoProviderScreen, ScreenNoteScreen } from './SmallScreens';
 
 /**
@@ -23,6 +26,24 @@ export default function LessonBoardPanel() {
     const startedFull = useRef(isLearningContentFullscreen);
     const headingRef = useRef<HTMLDivElement>(null);
     const { phase } = state;
+
+    // while an explanation is told the final picture needs room: the lesson folds away for it and comes back with a step, unless the
+    // learner chose by hand (the same rule as on the sample page)
+    const hidden = useRef(isLearningContentFullscreen);
+    hidden.current = isLearningContentFullscreen;
+    const column = useRef(START);
+    const onExplainPhase = useCallback(
+        (phase: Phase) => {
+            const next = lessonColumn({ ...column.current, hidden: hidden.current }, { type: 'phase', phase });
+            column.current = next;
+            if (next.hidden !== hidden.current) setIsLearningContentFullscreen(next.hidden);
+        },
+        [setIsLearningContentFullscreen],
+    );
+    const toggleLesson = () => {
+        column.current = lessonColumn({ ...column.current, hidden: hidden.current }, { type: 'toggle' });
+        setIsLearningContentFullscreen(column.current.hidden);
+    };
 
     // the lesson comes back as it was when the board closes
     useEffect(() => {
@@ -55,7 +76,7 @@ export default function LessonBoardPanel() {
                     <span className="truncate">{label}</span>
                 </p>
                 <div className="flex items-center gap-1">
-                    {phase === 'board' && (
+                    {(phase === 'board' || phase === 'explaining') && (
                         <Button
                             type="button"
                             variant="ghost"
@@ -63,7 +84,7 @@ export default function LessonBoardPanel() {
                             aria-label={isLearningContentFullscreen ? t('showLesson') : t('hideLesson')}
                             title={isLearningContentFullscreen ? t('showLesson') : t('hideLesson')}
                             aria-pressed={isLearningContentFullscreen}
-                            onClick={() => setIsLearningContentFullscreen((hidden) => !hidden)}
+                            onClick={phase === 'explaining' ? toggleLesson : () => setIsLearningContentFullscreen((hidden) => !hidden)}
                         >
                             {isLearningContentFullscreen ? <PanelLeftOpen /> : <PanelLeftClose />}
                         </Button>
@@ -88,6 +109,7 @@ export default function LessonBoardPanel() {
                 {phase === 'exists' && <ExistsScreen />}
                 {phase === 'chat' && <ChatFallback />}
                 {phase === 'board' && <BoardScreen />}
+                {phase === 'explaining' && <ExplainScreen onPhase={onExplainPhase} />}
             </div>
         </section>
     );

@@ -144,9 +144,10 @@ describe('explaining a passage (the trial)', () => {
 
     it('tells the learner there is no provider, as a board does, when the request fails at once for that', async () => {
         const { store, api } = await setup();
-        api.explain.mockImplementationOnce(async function* () {
-            throw new LessonBoardRequestError('No provider.', 409, 'no_provider');
-        });
+        // a request that fails at once, before anything is read
+        api.explain.mockImplementationOnce(() => ({
+            [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new LessonBoardRequestError('No provider.', 409, 'no_provider')) }),
+        }));
         await store.explain();
         expect(store.getState()).toMatchObject({ phase: 'noProvider', explanation: null, providerReady: false });
     });
@@ -186,6 +187,20 @@ describe('explaining a passage (the trial)', () => {
         await flush();
         expect(store.getState().explanation).toBeNull();
         expect(api.explain).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes back to the choice, with what the learner chose, when the learner stops it', async () => {
+        const { store, channels } = await setup();
+        const run = store.explain();
+        await flush();
+        channels[0].push(plan('First'));
+        await flush();
+        store.stopExplaining();
+        await run;
+        expect(channels[0].signal().aborted).toBe(true);
+        expect(store.getState()).toMatchObject({ phase: 'choose', explanation: null, request });
+        store.stopExplaining();
+        expect(store.getState().phase).toBe('choose');
     });
 
     it('stops the request when the page is left', async () => {

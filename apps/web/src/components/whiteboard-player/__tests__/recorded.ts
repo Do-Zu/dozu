@@ -1,24 +1,24 @@
 import type { Session } from '../types';
 
-import s_e01 from './recorded/e01.json';
-import s_e02 from './recorded/e02.json';
-import s_e03 from './recorded/e03.json';
-import s_e04 from './recorded/e04.json';
-import s_e05 from './recorded/e05.json';
-import s_e06 from './recorded/e06.json';
-import s_e07 from './recorded/e07.json';
-import s_e08 from './recorded/e08.json';
-import s_f_e01b from './recorded/f-e01b.json';
-import s_f_e02 from './recorded/f-e02.json';
-import s_f_e02b from './recorded/f-e02b.json';
-import s_f_e04 from './recorded/f-e04.json';
-import s_f_e05 from './recorded/f-e05.json';
-import s_f_e06b from './recorded/f-e06b.json';
-import s_p_g02 from './recorded/p-g02.json';
-import s_p_g03 from './recorded/p-g03.json';
-import s_p_g06 from './recorded/p-g06.json';
-import s_p_g08 from './recorded/p-g08.json';
-import s_p_g09 from './recorded/p-g09.json';
+import recE01 from './recorded/e01.json';
+import recE02 from './recorded/e02.json';
+import recE03 from './recorded/e03.json';
+import recE04 from './recorded/e04.json';
+import recE05 from './recorded/e05.json';
+import recE06 from './recorded/e06.json';
+import recE07 from './recorded/e07.json';
+import recE08 from './recorded/e08.json';
+import recFE01b from './recorded/f-e01b.json';
+import recFE02 from './recorded/f-e02.json';
+import recFE02b from './recorded/f-e02b.json';
+import recFE04 from './recorded/f-e04.json';
+import recFE05 from './recorded/f-e05.json';
+import recFE06b from './recorded/f-e06b.json';
+import recPG02 from './recorded/p-g02.json';
+import recPG03 from './recorded/p-g03.json';
+import recPG06 from './recorded/p-g06.json';
+import recPG08 from './recorded/p-g08.json';
+import recPG09 from './recorded/p-g09.json';
 
 /**
  * Sessions the explaining writer really wrote (made-up passages, English and Vietnamese), taken from the recorded runs of the AI
@@ -33,4 +33,4 @@ export interface Recorded {
     session: Session;
 }
 
-export const RECORDED = [s_e01, s_e02, s_e03, s_e04, s_e05, s_e06, s_e07, s_e08, s_f_e01b, s_f_e02, s_f_e02b, s_f_e04, s_f_e05, s_f_e06b, s_p_g02, s_p_g03, s_p_g06, s_p_g08, s_p_g09] as unknown as Recorded[];
+export const RECORDED = [recE01, recE02, recE03, recE04, recE05, recE06, recE07, recE08, recFE01b, recFE02, recFE02b, recFE04, recFE05, recFE06b, recPG02, recPG03, recPG06, recPG08, recPG09] as unknown as Recorded[];

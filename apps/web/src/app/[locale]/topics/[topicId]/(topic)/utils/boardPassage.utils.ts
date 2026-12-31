@@ -152,6 +152,13 @@ export function rangeOfPassage(lines: TranscriptLine[], passage: BoardPassage): 
     return first === -1 || last === -1 || last < first ? null : { first, last };
 }
 
+/** The one line of the lesson that starts at the time a sentence of an explanation names ("12:38", as the transcript shows it). `null` when none does, and for a page of a PDF. */
+export function lineAtClock(lines: TranscriptLine[], at: string): LineRange | null {
+    if (!at) return null;
+    const i = lines.findIndex((line) => clock(line.startTime) === at);
+    return i === -1 ? null : { first: i, last: i };
+}
+
 /** "12:10 to 13:15" for a stored video passage: from its first line to the end of its last, or from its two start times when the lines are not at hand. */
 export function storedVideoLabel(lines: TranscriptLine[], passage: VideoPassage, join: JoinTimes = joinInEnglish): string {
     const range = rangeOfPassage(lines, passage);

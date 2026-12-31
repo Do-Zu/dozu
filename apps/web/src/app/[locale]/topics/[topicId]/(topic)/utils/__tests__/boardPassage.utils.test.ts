@@ -4,6 +4,7 @@ import {
     canEndLater,
     canStartEarlier,
     endLater,
+    lineAtClock,
     passageLabel,
     passageWords,
     pdfPassage,
@@ -201,5 +202,26 @@ describe('the label of a stored passage', () => {
         expect(passageLabel(all, { first: 2, last: 3 }, vi)).toBe('00:30 đến 01:00');
         expect(storedVideoLabel(all, { kind: 'video', start: 30, end: 60 }, vi)).toBe('00:30 đến 01:15');
         expect(storedVideoLabel([], { kind: 'video', start: 730, end: 795 }, vi)).toBe('12:10 đến 13:15');
+    });
+});
+
+describe('the line of the lesson a sentence of an explanation comes from', () => {
+    it('is the line that starts at the time the sentence names, as the transcript writes it', () => {
+        const all = lines(10);
+        expect(lineAtClock(all, '00:45')).toEqual({ first: 3, last: 3 });
+        expect(lineAtClock(all, '00:00')).toEqual({ first: 0, last: 0 });
+    });
+
+    it('writes an hour as the transcript does', () => {
+        const long: TranscriptLine[] = [{ startTime: 3725, endTime: 3740, text: 'late' }];
+        expect(lineAtClock(long, '1:02:05')).toEqual({ first: 0, last: 0 });
+    });
+
+    it('is nothing when no line starts then, for a page of a PDF, and for no time at all', () => {
+        const all = lines(10);
+        expect(lineAtClock(all, '00:46')).toBeNull();
+        expect(lineAtClock(all, 'p. 4')).toBeNull();
+        expect(lineAtClock(all, '')).toBeNull();
+        expect(lineAtClock([], '00:15')).toBeNull();
     });
 });

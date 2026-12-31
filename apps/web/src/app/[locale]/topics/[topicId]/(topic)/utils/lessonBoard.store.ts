@@ -754,6 +754,13 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             update({ phase: state.request ? 'choose' : 'closed', error: null });
         },
 
+        /** "Stop" while the explanation has no step yet: the request to the provider stops, and the learner goes back to the choice. */
+        stopExplaining(): void {
+            if (state.phase !== 'explaining') return;
+            abortRequest();
+            update({ phase: state.request ? 'choose' : 'closed', explanation: null, error: null });
+        },
+
         /** "Get a chat answer instead" while the board is being made: the request to the provider stops. */
         chatInstead(): void {
             if (state.phase !== 'making') return;
