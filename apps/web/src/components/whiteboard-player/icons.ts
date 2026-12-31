@@ -1,0 +1,77 @@
+import {
+    Atom,
+    BookOpen,
+    Brain,
+    Bug,
+    Circle,
+    Cloud,
+    Cpu,
+    Database,
+    Diamond,
+    Dna,
+    Droplet,
+    FileText,
+    FlaskConical,
+    Globe,
+    Heart,
+    Leaf,
+    Lightbulb,
+    Lock,
+    Mail,
+    Shield,
+    Square,
+    Star,
+    Sun,
+    Syringe,
+    User,
+    Zap,
+    type LucideIcon,
+} from 'lucide-react';
+
+/**
+ * The icons a session may name, as a short list that is written out: only these are in the bundle. A name that is not
+ * here, or a shape, gets the glyph of its shape, so a session with an unknown icon still draws a thing.
+ */
+const NAMED: Record<string, LucideIcon> = {
+    atom: Atom,
+    book: BookOpen,
+    brain: Brain,
+    bug: Bug,
+    virus: Bug,
+    cloud: Cloud,
+    computer: Cpu,
+    cpu: Cpu,
+    database: Database,
+    dna: Dna,
+    drop: Droplet,
+    droplet: Droplet,
+    document: FileText,
+    file: FileText,
+    flask: FlaskConical,
+    globe: Globe,
+    heart: Heart,
+    idea: Lightbulb,
+    leaf: Leaf,
+    lightbulb: Lightbulb,
+    lock: Lock,
+    mail: Mail,
+    person: User,
+    shield: Shield,
+    star: Star,
+    sun: Sun,
+    syringe: Syringe,
+    user: User,
+    zap: Zap,
+};
+
+const SHAPE_GLYPH: Record<string, LucideIcon> = {
+    circle: Circle,
+    oval: Circle,
+    diamond: Diamond,
+    cylinder: Database,
+    cloud: Cloud,
+    person: User,
+    document: FileText,
+};
+
+export const iconFor = (shape: string, icon: string): LucideIcon => NAMED[icon.trim().toLowerCase()] ?? SHAPE_GLYPH[shape] ?? Square;
