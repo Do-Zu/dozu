@@ -1,9 +1,9 @@
 import { cameraFor, chooseFrame, visibleRect, visibleSize, type Camera, type Viewport } from './camera';
 import { contains, union, type Rect } from './geometry';
 import type { Phase } from './engine';
-import type { SceneLayout } from './layout';
+import { layoutSession, ROW_WIDTH, type SceneLayout } from './layout';
 import { shownRect, type SceneState } from './scene';
-import { ROW_WIDTH } from './layout';
+import type { Licence, Session } from './types';
 import { MIN_ZOOM } from './text';
 
 /** The least zoom is where the smallest text is 14 px; the most is a close look at one thing. */
@@ -60,12 +60,26 @@ export const tutorCamera = (view: TutorView): Camera => {
     return cameraFor(rect, view.viewport, fits ? ZOOM_RANGE : { min: LOWEST, max: ZOOM_RANGE.max });
 };
 
+/** The edges of the free part of a board of this size, as the board's bars and credit leave it. */
+export const viewportFor = (board: { w: number; h: number }, bottom = 96): Viewport => ({ w: board.w, h: board.h, top: 36, bottom, left: 12, right: 12 });
+
 /**
- * How wide a row of things may be on a board of this width (pixels), so that a row is readable at the least zoom: a narrow
- * board gets narrower rows (and more of them) instead of a wide board it can only show a corner of. Chosen when the session
- * is about to start, and kept, so that nothing moves while it is told.
+ * The width of a row of things that lets the whole picture be shown as large as possible on a board of this size: the
+ * session is laid out at several widths and the one whose whole board fits at the biggest zoom wins (the narrower on a tie).
+ * Chosen when the session is about to start, and kept, so that nothing moves while it is told.
  */
-export const rowWidthFor = (boardWidth: number): number => {
-    if (!(boardWidth > 0)) return ROW_WIDTH;
-    return Math.round(Math.min(ROW_WIDTH, Math.max(520, (boardWidth / MIN_ZOOM) * 0.92)));
+export const pickRowWidth = (session: Session, board: { w: number; h: number }, licenceNames?: Record<Licence, string>): number => {
+    if (!(board.w > 0 && board.h > 0)) return ROW_WIDTH;
+    const room = visibleSize(viewportFor(board));
+    let best = ROW_WIDTH;
+    let bestZoom = -1;
+    for (let width = 520; width <= 1720; width += 100) {
+        const { bounds } = layoutSession(session, { rowWidth: width, licenceNames });
+        const zoom = Math.min(OVERVIEW.max, (room.w * 0.9) / bounds.w, (room.h * 0.9) / bounds.h);
+        if (zoom > bestZoom + 0.005) {
+            bestZoom = zoom;
+            best = width;
+        }
+    }
+    return best;
 };

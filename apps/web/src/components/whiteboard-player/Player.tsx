@@ -14,7 +14,7 @@ import { initialState, makeTimeline, position, reduce, settleMs, stepProgress, t
 import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
 import SceneView from './SceneView';
 import { boardAt } from './scene';
-import { rowWidthFor, tutorCamera } from './tutorCamera';
+import { pickRowWidth, tutorCamera } from './tutorCamera';
 import type { Licence, Session } from './types';
 import { timerSource, type WordSource } from './wordSource';
 
@@ -124,10 +124,10 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
 
     const phase = state.phase;
     // the rows follow the width of the board until the session starts, and stay as they are after
-    const [rowWidth, setRowWidth] = useState(() => rowWidthFor(0));
+    const [rowWidth, setRowWidth] = useState(() => pickRowWidth(session, size));
     useEffect(() => {
-        if (phase === 'ready' && size.w > 0) setRowWidth(rowWidthFor(size.w));
-    }, [phase, size.w]);
+        if (phase === 'ready' && size.w > 0) setRowWidth(pickRowWidth(session, size, licences));
+    }, [phase, size, session, licences]);
     const layout = useMemo(() => layoutSession(session, { licenceNames: licences, rowWidth }), [session, licences, rowWidth]);
     const here = timeline.sentences[state.g];
     const pos = useMemo(() => position(timeline, state), [timeline, state]);

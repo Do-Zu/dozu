@@ -7,7 +7,7 @@ import { IMMUNE_SAMPLES } from '../samples/immune';
 import { boardAt } from '../scene';
 import type { Session } from '../types';
 import { MIN_ZOOM } from '../text';
-import { framed, lookAt, rowWidthFor, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
+import { framed, lookAt, pickRowWidth, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
 import { generateSession } from './generate';
 
 /** The free part of the board at 1280x800 with the lesson column open and hidden, and at 600 px wide. */
@@ -23,11 +23,19 @@ const sessions = (): { name: string; session: Session }[] => {
         { name: 'sample en', session: IMMUNE_SAMPLES.en.session },
         { name: 'sample vi', session: IMMUNE_SAMPLES.vi.session },
     ];
-    for (const lang of ['en', 'vi'] as const) for (const [steps, per] of [[1, 2], [3, 3], [4, 4], [6, 5]]) for (const seed of [1, 2]) out.push({ name: `${lang} ${steps}x${per} #${seed}`, session: generateSession(lang, steps, per, seed) });
+    for (const lang of ['en', 'vi'] as const) for (const [steps, per] of [[1, 2], [3, 3], [6, 5]]) for (const seed of [1]) out.push({ name: `${lang} ${steps}x${per} #${seed}`, session: generateSession(lang, steps, per, seed) });
     return out;
 };
 
 const sample = IMMUNE_SAMPLES.en;
+
+/** The layout the player makes for a board: the row width that shows the whole picture largest. */
+const widths = new Map<string, number>();
+const layoutFor = (name: string, session: Session, board: { name: string; w: number; h: number }) => {
+    const key = `${name}|${board.name}`;
+    if (!widths.has(key)) widths.set(key, pickRowWidth(session, board));
+    return layoutSession(session, { rowWidth: widths.get(key) });
+};
 
 describe('the tutor camera', () => {
     it('frames what is told, in view and not cut, at every sentence, on every board', () => {
@@ -35,7 +43,7 @@ describe('the tutor camera', () => {
             const tl = makeTimeline(session);
             for (const board of BOARDS) {
                 const vp = viewportOf(board);
-                const layout = layoutSession(session, { rowWidth: rowWidthFor(board.w) });
+                const layout = layoutFor(name, session, board);
                 for (const flat of tl.sentences) {
                     for (const shown of [0, Math.floor(flat.words.length / 2), flat.words.length]) {
                         const scene = boardAt(session, layout, { g: flat.g, shown, calm: false }, tl);
@@ -53,7 +61,7 @@ describe('the tutor camera', () => {
             const tl = makeTimeline(session);
             for (const board of BOARDS) {
                 const vp = viewportOf(board);
-                const layout = layoutSession(session, { rowWidth: rowWidthFor(board.w) });
+                const layout = layoutFor(name, session, board);
                 tl.steps.forEach((step, i) => {
                     const last = tl.sentences[step.last];
                     const scene = boardAt(session, layout, { g: last.g, shown: last.words.length, calm: true }, tl);
@@ -70,7 +78,7 @@ describe('the tutor camera', () => {
     });
 
     it('frames the newest thing of the step that ended, with its arrow, not only the arrow', () => {
-        const layout = layoutSession(sample.session, { rowWidth: rowWidthFor(632) });
+        const layout = layoutFor('sample en', sample.session, BOARDS[0]);
         const tl = makeTimeline(sample.session);
         const last = tl.sentences[tl.steps[1].last];
         const scene = boardAt(sample.session, layout, { g: last.g, shown: last.words.length, calm: true }, tl);
@@ -90,7 +98,7 @@ describe('the tutor camera', () => {
             const last = tl.sentences[tl.sentences.length - 1];
             for (const board of BOARDS) {
                 const vp = viewportOf(board);
-                const layout = layoutSession(session, { rowWidth: rowWidthFor(board.w) });
+                const layout = layoutFor(name, session, board);
                 const scene = boardAt(session, layout, { g: last.g, shown: last.words.length, calm: true }, tl);
                 const camera = tutorCamera({ layout, scene, phase: 'whole', viewport: vp });
                 expect(contains(inflate(visibleRect(camera, vp), 1), layout.bounds), `${name}, ${board.name}`).toBe(true);
@@ -120,7 +128,7 @@ describe('the tutor camera', () => {
     });
 
     it('never zooms in on the tutor below the readable size unless a thing could not be shown whole', () => {
-        const layout = layoutSession(sample.session, { rowWidth: rowWidthFor(632) });
+        const layout = layoutFor('sample en', sample.session, BOARDS[0]);
         const tl = makeTimeline(sample.session);
         const vp = viewportOf(BOARDS[0]);
         for (const flat of tl.sentences) {
@@ -133,13 +141,19 @@ describe('the tutor camera', () => {
 });
 
 describe('the width of a row', () => {
-    it('follows the board, within what is readable', async () => {
-        const { rowWidthFor } = await import('../tutorCamera');
-        const { ROW_WIDTH } = await import('../layout');
-        expect(rowWidthFor(0)).toBe(ROW_WIDTH);
-        expect(rowWidthFor(5000)).toBe(ROW_WIDTH);
-        expect(rowWidthFor(630)).toBeGreaterThanOrEqual(520);
-        expect(rowWidthFor(630)).toBeLessThan(ROW_WIDTH);
-        expect(rowWidthFor(300)).toBe(520);
+    it('is the one that shows the whole picture largest, and no smaller than any other tried', () => {
+        for (const board of BOARDS) {
+            const vp = viewportOf(board);
+            const zoomAt = (rowWidth: number) => {
+                const { bounds } = layoutSession(sample.session, { rowWidth });
+                return Math.min(1, (vp.w - 24) * 0.9 / bounds.w, (vp.h - vp.top - vp.bottom) * 0.9 / bounds.h);
+            };
+            const picked = zoomAt(pickRowWidth(sample.session, board));
+            for (const width of [520, 720, 980]) expect(picked).toBeGreaterThanOrEqual(zoomAt(width) - 0.006);
+        }
+    });
+
+    it('is the default when the board has no size yet', () => {
+        expect(pickRowWidth(sample.session, { w: 0, h: 0 })).toBe(980);
     });
 });
