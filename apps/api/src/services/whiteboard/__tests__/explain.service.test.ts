@@ -64,6 +64,18 @@ describe('explaining a passage', () => {
         assert.deepEqual(events[4], { type: 'completed', outcome: 'complete', steps: 3 });
     });
 
+    it('shows the two things of a comparison by their names, as the player does, not by the ids the writer used', async () => {
+        const { llm } = scriptedLlm([good]);
+        const events = await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en' }));
+        const moves = events.flatMap(event => (event.type === 'step' ? event.step.sentences.flatMap(sentence => sentence.moves) : []));
+        const compare = moves.find(move => move.type === 'compare');
+        assert.ok(compare && compare.type === 'compare');
+        assert.deepEqual([compare.a, compare.b], ['First idea', 'Second idea']);
+        // everything else still names things by id, which the player resolves
+        const send = moves.find(move => move.type === 'send');
+        assert.deepEqual(send && send.type === 'send' && [send.from, send.to], ['a1', 'a2']);
+    });
+
     it('asks the provider as the test did: the system prompt of the language, no retry, a low effort, the learner\'s model', async () => {
         const { llm, calls } = scriptedLlm([good]);
         const selection = { connectionId: 'c1', modelId: 'm1' };

@@ -91,11 +91,18 @@ export function createExplainService(deps: ExplainDeps = defaultDeps) {
 }
 
 async function* events(input: Parameters<typeof runExplainSession>[0]): AsyncGenerator<ExplainStreamEvent, void, unknown> {
+    // what each id on the board stands for: the player shows the two sides of a comparison by the words it is given, not by ids
+    const labels = new Map<string, string>();
+    const named = (id: string) => labels.get(id) ?? id;
     for await (const event of runExplainSession(input)) {
         if (event.type === 'plan') {
             yield { type: 'plan', title: event.plan.title, steps: event.plan.steps.map(step => step.name) };
         } else if (event.type === 'step') {
-            const sentences = event.step.sentences.map(({ say, source, at, move }): ExplainedSentence => ({ say, source, at, moves: [move] }));
+            const sentences = event.step.sentences.map(({ say, source, at, move }): ExplainedSentence => {
+                if (move.type === 'place') labels.set(move.id, move.name);
+                else if (move.type === 'write') labels.set(move.id, move.text);
+                return { say, source, at, moves: [move.type === 'compare' ? { ...move, a: named(move.a), b: named(move.b) } : move] };
+            });
             yield { type: 'step', index: event.index, step: { name: event.step.name, sentences } };
         } else if (event.stopped === 'provider') {
             // the Provider's own error, so its code (no provider, over quota, signed out...) is the one `make` gives
