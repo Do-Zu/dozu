@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowRight, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -18,12 +18,15 @@ import { pickRowWidth, tutorCamera } from './tutorCamera';
 import { followThings } from './follow';
 import { arrangeWhole } from './wholeLayout';
 import type { Licence, Session } from './types';
+import { useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
+import { createVoiceSource, type Speaker } from './voiceSource';
 import { timerSource, type WordSource } from './wordSource';
 
 /**
  * The explaining player: a session told one sentence at a time on the whiteboard. It owns the playback state (the pure
- * engine in `engine.ts`), a source of words (a timer today, a voice later), and the board it draws on; everything the
- * board shows is a function of the session and where playback is (`scene.ts`). The tutor waits after every step.
+ * engine in `engine.ts`), a source of words (a Windows voice when there is one for the language and it is not muted, a
+ * timer otherwise), and the board it draws on; everything the board shows is a function of the session and where
+ * playback is (`scene.ts`). The tutor waits after every step.
  */
 
 export interface PlayerProps {
@@ -34,8 +37,10 @@ export interface PlayerProps {
     onLitChange?: (at: string) => void;
     /** Called when the phase changes (ready, telling, ended, whole), for a page that makes room for the final picture. */
     onPhaseChange?: (phase: Phase) => void;
-    /** Where the word positions come from. */
+    /** Where the word positions come from when there is no voice (a timer unless a test says otherwise). */
     source?: WordSource;
+    /** The language of the session. With it the sentences are read aloud by a voice installed in Windows, if there is one for it. */
+    voiceLang?: 'en' | 'vi';
     className?: string;
 }
 
@@ -94,7 +99,7 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
     );
 };
 
-export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, className }: PlayerProps) => {
+export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, className }: PlayerProps) => {
     const t = useTranslations('whiteboard.player');
     const tSource = useTranslations('whiteboard.source');
     const reduced = !!useReducedMotion();
@@ -120,8 +125,13 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const [state, dispatch] = useReducer((s: ReturnType<typeof initialState>, a: Action) => reduce(timeline, s, a), undefined, initialState);
     // a run of the word source ends when the learner starts the same sentence again, so each of those starts a new one
     const [run, setRun] = useState(0);
+    // the sentence (`g`) a voice let down, which has to be announced to a screen reader after all
+    const [lostG, setLostG] = useState(-1);
     const act = useCallback((action: Action) => {
-        if (action.type !== 'words' && action.type !== 'finish') setRun((n) => n + 1);
+        if (action.type !== 'words' && action.type !== 'finish') {
+            setRun((n) => n + 1);
+            setLostG(-1);
+        }
         dispatch(action);
     }, []);
 
@@ -140,7 +150,19 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const scene = useMemo(() => boardAt(session, layout, pos, timeline), [session, layout, pos, timeline]);
     const progress = useMemo(() => stepProgress(timeline, state), [timeline, state]);
 
-    // the words: from the source, one sentence at a time, until the sentence and the board's time to settle are over
+    // the voice: one installed in Windows for the language of the session, unless the learner muted it
+    const choice = useVoiceChoice(voiceLang);
+    const [muted, setMuted] = useVoiceMute();
+    const voice = choice.status === 'ready' ? choice.voice : undefined;
+    const voiceSource = useMemo(() => {
+        const synth = browserSynth();
+        return voice && synth ? createVoiceSource({ synth: synth as unknown as Speaker, voice, fallback: source }) : undefined;
+    }, [voice, source]);
+    const voiceOn = !!voiceSource && !muted;
+    const words = voiceOn ? voiceSource : source;
+
+    // the words: from the source, one sentence at a time, until the sentence and the board's time to settle are over.
+    // Muting or turning the voice on starts the source again from the word shown: the sentence does not jump or repeat.
     const stateRef = useRef(state);
     stateRef.current = state;
     useEffect(() => {
@@ -148,9 +170,9 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         const now = stateRef.current;
         const flat = timeline.sentences[now.g];
         const job = { text: flat.sentence.say, words: flat.words.length, from: now.shown, settleMs: settleMs(flat.sentence), rate: now.speed, instant: reduced };
-        const running = source.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }) });
+        const running = words.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }), onFallback: () => setLostG(now.g) });
         return () => running.stop();
-    }, [phase, state.paused, state.g, state.speed, run, reduced, source, timeline]);
+    }, [phase, state.paused, state.g, state.speed, run, reduced, words, timeline]);
 
     useEffect(() => {
         // the whole picture is no sentence of the lesson: no line is lit
@@ -256,7 +278,9 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const nextLabel = lastStep ? t('seeWhole') : t('next', { name: steps[stepIndex + 1]?.name ?? '' });
 
     const sentenceText = phase === 'whole' ? t('wholeCaption') : (here?.sentence.say ?? '');
-    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: steps[stepIndex].name }) : sentenceText;
+    // what the voice reads is not announced as well (it would be heard twice); the end of a step is, and so is a sentence the voice let down
+    const voiceReads = voiceOn && phase === 'telling' && lostG !== state.g;
+    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: steps[stepIndex].name }) : voiceReads ? '' : sentenceText;
 
     const credit = useCallback((node: PictureNode) => (node.image ? creditLine(node.image, licences) : ''), [licences]);
 
@@ -300,6 +324,11 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                     </li>
                                 ))}
                             </ol>
+                            {voiceLang && choice.status === 'none' && (
+                                <p data-testid="player-no-voice" className="mt-4 text-[16px] leading-6 text-muted-foreground">
+                                    {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                                </p>
+                            )}
                             <Button type="button" data-testid="player-start" autoFocus className="mt-6 min-h-11 w-full text-[16px]" onClick={() => act({ type: 'start' })}>
                                 {t('start')}
                             </Button>
@@ -379,6 +408,11 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                 {state.speed}×
                             </Button>
                         </>
+                    )}
+                    {voice && (phase === 'telling' || phase === 'ended') && (
+                        <Button type="button" variant="outline" size="icon" data-testid="player-voice" className={cn('size-11 rounded-full', FOCUS)} aria-label={muted ? t('voiceOn') : t('voiceMute')} title={muted ? t('voiceOn') : t('voiceMute')} onClick={() => setMuted(!muted)}>
+                            {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+                        </Button>
                     )}
                 </div>
                 {(phase === 'telling' || phase === 'ended') && (

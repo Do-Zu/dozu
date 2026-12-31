@@ -58,7 +58,7 @@ export default function PlayerSample() {
                     </a>
                 </div>
                 <div className="min-h-0 flex-1">
-                    <Player key={lang} session={sample.session} store={store} onLitChange={onLit} onPhaseChange={onPhase} />
+                    <Player key={lang} session={sample.session} voiceLang={lang} store={store} onLitChange={onLit} onPhaseChange={onPhase} />
                 </div>
             </section>
         </div>
