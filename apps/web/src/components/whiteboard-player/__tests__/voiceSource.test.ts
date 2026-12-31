@@ -340,6 +340,87 @@ describe('the voice source', () => {
         });
     });
 
+    describe('with reduced motion all words are shown, so the voice has to remember where it got to', () => {
+        it('goes on at the word being said after a pause, not at the last word', () => {
+            const { spoken, source } = setup();
+            const running = source.start(job({ instant: true, from: 0 }), listen());
+            spoken[0].start();
+            spoken[0].word(0);
+            spoken[0].word(6);
+            running.stop();
+            // the page shows all 3 words: `from` is 3, the voice was at the second
+            source.start(job({ instant: true, from: 3 }), listen());
+            expect(spoken[1].text).toBe('beta gamma');
+        });
+
+        it('goes on from the new place the second time, and the third', () => {
+            const { spoken, source } = setup();
+            source.start(job({ instant: true }), listen()).stop();
+            expect(spoken).toHaveLength(1);
+            const second = source.start(job({ instant: true, from: 3 }), listen());
+            expect(spoken[1].text).toBe('alpha beta gamma');
+            spoken[1].start();
+            spoken[1].word(0);
+            spoken[1].word(6);
+            spoken[1].word(11);
+            second.stop();
+            source.start(job({ instant: true, from: 3, rate: 1.25 }), listen());
+            expect(spoken[2].text).toBe('gamma');
+            expect(spoken[2].rate).toBe(1.25);
+        });
+
+        it('counts the positions of the words said after a restart from the place it restarted at', () => {
+            const { spoken, source } = setup();
+            source.start(job({ instant: true }), listen());
+            spoken[0].start();
+            spoken[0].word(6);
+            source.start(job({ instant: true, from: 3 }), listen());
+            expect(spoken[1].text).toBe('beta gamma');
+            spoken[1].start();
+            // `gamma` is at 5 in the text that was spoken
+            spoken[1].word(5);
+            source.start(job({ instant: true, from: 3 }), listen());
+            expect(spoken[2].text).toBe('gamma');
+        });
+
+        it('says it from its beginning when it is started from its beginning', () => {
+            const { spoken, source } = setup();
+            source.start(job({ instant: true }), listen());
+            spoken[0].start();
+            spoken[0].word(11);
+            source.start(job({ instant: true, from: 0 }), listen());
+            expect(spoken[1].text).toBe('alpha beta gamma');
+        });
+
+        it('shows all the words, and finishes by the board’s time after a restart', () => {
+            const { spoken, source } = setup();
+            const first = source.start(job({ instant: true, settleMs: 1000 }), listen());
+            spoken[0].start();
+            spoken[0].word(6);
+            vi.advanceTimersByTime(400);
+            first.stop();
+            const l = listen();
+            source.start(job({ instant: true, from: 3, settleMs: 1000 }), l);
+            expect(l.shown).toEqual([3]);
+            spoken[1].start();
+            spoken[1].word(5);
+            spoken[1].word(10);
+            vi.advanceTimersByTime(1000);
+            spoken[1].end();
+            expect(l.onFinish).toHaveBeenCalledTimes(1);
+            expect(l.shown).toEqual([3]);
+        });
+
+        it('goes on from the word shown when more than the voice got to is shown (the timer went on while muted)', () => {
+            const { spoken, source } = setup();
+            source.start(job({ from: 0 }), listen());
+            spoken[0].start();
+            spoken[0].word(0);
+            source.start(job({ from: 3 }), listen());
+            expect(spoken[1].text).toBe('gamma');
+        });
+    });
+
     describe('stopping', () => {
         it('stops the sound at once and reports nothing afterwards', () => {
             const { spoken, synth, source } = setup();

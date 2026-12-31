@@ -65,6 +65,8 @@ interface Memory {
     text: string;
     /** The voice has said the sentence to its end. */
     done: boolean;
+    /** How many words the voice has begun to say, whatever is shown: with reduced motion all words are shown from the start. */
+    reached: number;
     /** How much of the board's time after the last word has passed already, at normal speed. */
     spent: number;
 }
@@ -79,7 +81,7 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
         start(job: WordJob, listener: WordListener) {
             const begun = performance.now();
             // a sentence started from its beginning is new; one started again goes on from what was done
-            if (job.from === 0 || memory?.text !== job.text) memory = { text: job.text, done: false, spent: 0 };
+            if (job.from === 0 || memory?.text !== job.text) memory = { text: job.text, done: false, reached: 0, spent: 0 };
             const mem = memory;
             const spent0 = mem.spent;
             const settleLeft = Math.max(0, job.settleMs - spent0);
@@ -167,7 +169,8 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
             }
 
             // starting again after a pause, a change of speed or the voice turned on: at the word that was being said
-            const offset = job.from > 0 ? starts[Math.min(job.from, starts.length) - 1] : 0;
+            const reached0 = job.instant ? mem.reached : Math.max(job.from, mem.reached);
+            const offset = reached0 > 0 ? starts[Math.min(reached0, starts.length) - 1] : 0;
             const u = make(job.text.slice(offset));
             utterance = u;
             held.add(u);
@@ -183,8 +186,10 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
                 if (!live() || e.name === 'sentence' || !Number.isFinite(e.charIndex)) return;
                 watch(STALL_MS, handOver);
                 heard = true;
-                if (!job.instant) show(wordsStartedAt(starts, offset + e.charIndex));
-                else if (wordsStartedAt(starts, offset + e.charIndex) >= job.words) lastWordAt ??= performance.now();
+                const said = wordsStartedAt(starts, offset + e.charIndex);
+                mem.reached = Math.max(mem.reached, said);
+                if (!job.instant) show(said);
+                else if (said >= job.words) lastWordAt ??= performance.now();
             };
             u.onend = () => {
                 if (!live()) return;
@@ -192,11 +197,12 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
                 held.delete(u);
                 clearTimeout(timer);
                 // an end with no word before it, sooner than any voice can speak, is a voice that said nothing
-                if (!heard && performance.now() - begun < (MIN_WORD_MS * Math.max(1, job.words - job.from)) / rate) {
+                if (!heard && performance.now() - begun < (MIN_WORD_MS * Math.max(1, job.words - reached0)) / rate) {
                     handOver();
                     return;
                 }
                 mem.done = true;
+                mem.reached = job.words;
                 if (!job.instant) show(job.words);
                 lastWordAt ??= performance.now();
                 // the board needs its time after the last word; the voice's own silent tail counts as part of it
