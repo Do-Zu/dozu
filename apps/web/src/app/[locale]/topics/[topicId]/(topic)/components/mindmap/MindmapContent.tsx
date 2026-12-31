@@ -7,6 +7,7 @@ import Spinner from '@/components/ui/spinner';
 import { ColorMode, ReactFlow, Controls, Background, BackgroundVariant, Panel } from '@xyflow/react';
 // import { Background, BackgroundVariant, ColorMode, Controls, Panel, ReactFlow, useReactFlow } from '@xyflow/react';
 import { useTheme } from 'next-themes';
+import { useTranslations } from 'next-intl';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -64,6 +65,7 @@ type NodeRoadmapPanelMode = {
 type NodePanelMode = NodeFlashcardPanelMode | NodeRoadmapPanelMode | { mode: 'idle' };
 
 const MindmapContent = () => {
+    const t = useTranslations('generate.mindmap');
     const {
         isLoading,
         nodes,
@@ -377,14 +379,14 @@ const MindmapContent = () => {
                                 )}
                                 {/* Kept while a map is generated, so that the chosen options are still there after it. */}
                                 <div className={cn(!isStartPopupOpen && 'hidden')}>
-                                    <h2 className="mb-2 text-lg font-semibold">Generate Mindmap</h2>
+                                    <h2 className="mb-2 text-lg font-semibold">{t('popupTitle')}</h2>
                                     <p className="mb-6 text-sm text-muted-foreground">
-                                        Would you like to generate a mindmap for this topic, or create it manually?
+                                        {t('popupDescription')}
                                     </p>
                                     <div className="flex w-full gap-6">
                                         <div className="flex flex-1 items-center justify-center py-4">
                                             <Button variant="outline" onClick={handleManualCreation} className="w-full">
-                                                Manual Creation
+                                                {t('manualCreation')}
                                             </Button>
                                         </div>
                                         <div className="flex-1">

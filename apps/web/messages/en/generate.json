@@ -29,6 +29,9 @@
             "signinAction": "Open AI providers"
         },
         "mindmap": {
+            "popupTitle": "Generate Mindmap",
+            "popupDescription": "Would you like to generate a mindmap for this topic, or create it manually?",
+            "manualCreation": "Manual Creation",
             "reading": "Reading your lesson",
             "readingHint": "The first topics appear in a moment",
             "drawing": "Drawing your mind map",

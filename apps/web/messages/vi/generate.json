@@ -29,6 +29,9 @@
             "signinAction": "Mở nhà cung cấp AI"
         },
         "mindmap": {
+            "popupTitle": "Tạo sơ đồ tư duy",
+            "popupDescription": "Bạn muốn tạo sơ đồ tư duy cho chủ đề này bằng AI hay tự tạo?",
+            "manualCreation": "Tự tạo",
             "reading": "Đang đọc bài học của bạn",
             "readingHint": "Các chủ đề đầu tiên sẽ xuất hiện ngay",
             "drawing": "Đang vẽ sơ đồ tư duy",
