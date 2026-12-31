@@ -234,6 +234,7 @@ describe('the voice source', () => {
             const l = listen();
             source.start(job({ settleMs: 0 }), l);
             spoken[0].start();
+            vi.advanceTimersByTime(1000);
             spoken[0].end();
             spoken[0].end();
             vi.advanceTimersByTime(10000);
@@ -293,6 +294,8 @@ describe('the voice source', () => {
         it('does not cancel a voice that has already ended', () => {
             const { spoken, synth, source } = setup();
             const running = source.start(job({ settleMs: 0 }), listen());
+            spoken[0].start();
+            vi.advanceTimersByTime(1000);
             spoken[0].end();
             running.stop();
             expect(synth.cancel).not.toHaveBeenCalled();
@@ -409,6 +412,21 @@ describe('the voice source', () => {
             expect(l.onFinish).toHaveBeenCalledTimes(1);
         });
 
+        it('ends at once, having said nothing', () => {
+            const { spoken, synth, source } = setup();
+            const l = listen();
+            source.start(job({ settleMs: 100 }), l);
+            spoken[0].start();
+            vi.advanceTimersByTime(12);
+            spoken[0].end();
+            expect(l.onFallback).toHaveBeenCalledTimes(1);
+            expect(synth.cancel).not.toHaveBeenCalled();
+            expect(l.shown).toEqual([0, 0]);
+            vi.advanceTimersByTime(WORD_MS * 3 + 150);
+            expect(l.shown.at(-1)).toBe(3);
+            expect(l.onFinish).toHaveBeenCalledTimes(1);
+        });
+
         it('is interrupted from outside, and then goes quiet', () => {
             const { spoken, source } = setup();
             const l = listen();
@@ -444,6 +462,7 @@ describe('the voice source', () => {
             const good = listen();
             source.start(job({ settleMs: 0 }), good);
             spoken[1].start();
+            vi.advanceTimersByTime(1000);
             spoken[1].end();
             vi.advanceTimersByTime(0);
             expect(good.onFinish).toHaveBeenCalledTimes(1);

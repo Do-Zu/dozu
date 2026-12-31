@@ -31,6 +31,8 @@ export interface Speaker {
 export const START_MS = 2500;
 /** How long the voice may go without a word or an end before it counts as lost. A long word at the lowest speed takes about a second. */
 export const STALL_MS = 3000;
+/** The least time a voice takes for a word, at normal speed. A voice that ends sooner without a word position said nothing. */
+const MIN_WORD_MS = 60;
 /** Voices that let down this many sentences in a row are not asked again until one reads a sentence well. */
 const GIVE_UP_AFTER = 2;
 
@@ -73,6 +75,7 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
             let lastWordAt: number | undefined = shown >= job.words ? begun : undefined;
             let over = false;
             let ended = false;
+            let heard = false;
             let timer: ReturnType<typeof setTimeout> | undefined;
             let instead: { stop(): void } | undefined;
             let utterance: Utterance | undefined;
@@ -150,6 +153,7 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
             u.onboundary = (e) => {
                 if (!live() || e.name === 'sentence' || !Number.isFinite(e.charIndex)) return;
                 watch(STALL_MS, handOver);
+                heard = true;
                 if (!job.instant) show(wordsStartedAt(starts, offset + e.charIndex));
                 else if (wordsStartedAt(starts, offset + e.charIndex) >= job.words) lastWordAt ??= performance.now();
             };
@@ -158,6 +162,11 @@ export const createVoiceSource = ({ synth, voice, make = browserUtterance, fallb
                 ended = true;
                 held.delete(u);
                 clearTimeout(timer);
+                // an end with no word before it, sooner than any voice can speak, is a voice that said nothing
+                if (!heard && performance.now() - begun < (MIN_WORD_MS * Math.max(1, job.words - job.from)) / rate) {
+                    handOver();
+                    return;
+                }
                 if (!job.instant) show(job.words);
                 lastWordAt ??= performance.now();
                 // the board needs its time after the last word; the voice's own silent tail counts as part of it
