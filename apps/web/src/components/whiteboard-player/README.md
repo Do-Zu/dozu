@@ -1,0 +1,35 @@
+# The explaining player
+
+Step 5 of `docs/whiteboard-guided-session.md`: the tutor's player, built on one fixed, checked sample. No AI, no endpoint,
+no database change, no sound, no online lookup. Learners see nothing of it yet.
+
+| File | What it is |
+| --- | --- |
+| `types.ts` | The session format: title, steps, sentences (words, source, zero or more moves) and the nine moves. |
+| `engine.ts`, `wordSource.ts` | Playback as a pure reducer (`ready`, `telling`, `ended`, `whole`) and the replaceable source of word positions (a timer today; a voice later implements `WordSource`). |
+| `layout.ts`, `text.ts`, `geometry.ts` | Automatic layout of a whole session: things in rows, arrows routed around things, labels placed clear of things. The AI never gives positions. |
+| `scene.ts` | The board at a position: a pure function of session, layout and where playback is. |
+| `camera.ts`, `tutorCamera.ts` | Where the camera looks (never below the zoom where the smallest text is 14 px; cuts instead of moving with reduced motion). |
+| `SceneView.tsx`, `icons.ts`, `marks.ts` | Drawing: pop-in, arrows that draw, a token that travels, a search that lights each candidate, writing, highlighter, keep and fade. |
+| `Player.tsx` | Captions, source chip, step track, pause, speed, "Next" and "Show me again", the picture that opens large and shrinks into place. It draws on the existing `components/whiteboard/Whiteboard` (see `scene` and `showTools` there), so zoom, selection and the drawing tools are the same board. |
+| `samples/immune.ts` | The immune-memory session in English and Vietnamese, with all nine moves. |
+
+## See it
+
+The page `/whiteboard-sample` is hidden for learners (`apps/web/src/lib/whiteboard-sample.ts`). It shows the player and the
+older board samples. It is on in `next dev` of the website.
+
+In a browser: `pnpm dev:web`, then open `http://localhost:3000/en/whiteboard-sample` (or `/vi/...`).
+
+In the Desktop App on this computer, with Dozu closed first (it keeps one instance): the Desktop build leaves the page out,
+so the app is pointed at the running dev server. In one terminal:
+
+```powershell
+pnpm dev:web
+```
+
+and, once it says "Ready", in another:
+
+```powershell
+$env:DOZU_UI_URL = 'http://localhost:3000/en/whiteboard-sample'; pnpm --filter dozu-desktop dev
+```
