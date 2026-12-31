@@ -199,12 +199,12 @@ const cardNode = (id: string, move: Extract<Move, { type: 'place' }>, first: Tri
 };
 
 const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first: Trigger, creditText: string, compact = false): PictureNode => {
-    const PICTURE_ = compact ? PICTURE_COMPACT : PICTURE;
-    const title = textBlock(move.of, PICTURE_.text, FONT.name, LINE.name, true);
-    const credit = creditText ? textBlock(creditText, PICTURE_.text, FONT.body, LINE.body) : { lines: [], w: 0, h: 0 };
+    const PIC = compact ? PICTURE_COMPACT : PICTURE;
+    const title = textBlock(move.of, PIC.text, FONT.name, LINE.name, true);
+    const credit = creditText ? textBlock(creditText, PIC.text, FONT.body, LINE.body) : { lines: [], w: 0, h: 0 };
     const textH = title.h + (credit.h ? 6 + credit.h : 0);
-    const inner = Math.max(PICTURE_.tile, textH);
-    const w = PAD + PICTURE_.tile + 14 + Math.max(title.w, credit.w) + PAD;
+    const inner = Math.max(PIC.tile, textH);
+    const w = PAD + PIC.tile + 14 + Math.max(title.w, credit.w) + PAD;
     return {
         kind: 'picture',
         id,
@@ -215,7 +215,7 @@ const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first
         image: move.image,
         titleLines: title.lines,
         creditLines: credit.lines,
-        tile: { x: PAD, y: PAD + (inner - PICTURE_.tile) / 2, w: PICTURE_.tile, h: PICTURE_.tile },
+        tile: { x: PAD, y: PAD + (inner - PIC.tile) / 2, w: PIC.tile, h: PIC.tile },
         rect: { x: 0, y: 0, w, h: inner + 2 * PAD },
     };
 };

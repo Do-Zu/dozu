@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Whiteboard, type SceneCamera, type SceneViewport, type WhiteboardScene } from '@/components/whiteboard/Whiteboard';
@@ -15,6 +15,7 @@ import { creditLine, layoutSession, type PictureNode, type SceneLayout } from '.
 import SceneView from './SceneView';
 import { boardAt, shownRect } from './scene';
 import { pickRowWidth, tutorCamera } from './tutorCamera';
+import { arrangeWhole } from './wholeLayout';
 import type { Licence, Session } from './types';
 import { timerSource, type WordSource } from './wordSource';
 
@@ -158,20 +159,41 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
         cameraRef.current = c;
         setCamera((prev) => (prev && prev.x === c.x && prev.y === c.y && prev.zoom === c.zoom ? prev : c));
     }, []);
-    const compute = useCallback((viewport: SceneViewport) => tutorCamera({ layout, scene, phase, viewport, reduced, previous: cameraRef.current }), [layout, scene, phase, reduced]);
-    const viewKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}`;
+    // the free part of the board as the camera last saw it: the final picture is arranged for it
+    const [freeView, setFreeView] = useState<SceneViewport>();
+    const freeViewRef = useRef<SceneViewport>();
+    const lookedAt = useCallback((v: SceneViewport) => {
+        const was = freeViewRef.current;
+        if (was && was.w === v.w && was.h === v.h && was.top === v.top && was.bottom === v.bottom && was.left === v.left && was.right === v.right) return;
+        freeViewRef.current = v;
+        setFreeView(v);
+    }, []);
+    // the final picture: the same things arranged anew for the shape of the board; the steps keep their layout. It is made again when the board changes size.
+    const freeNow = useDeferredValue(freeView);
+    const wholeChoice = useMemo(() => (phase === 'whole' && freeNow ? arrangeWhole(session, freeNow, licences) : undefined), [phase, freeNow, session, licences]);
+    const shownLayout = phase === 'whole' && wholeChoice ? wholeChoice.layout : layout;
+    const arrangement = shownLayout === layout ? 'steps' : `whole:${Math.round(shownLayout.bounds.w)}x${Math.round(shownLayout.bounds.h)}`;
+
+    const compute = useCallback(
+        (viewport: SceneViewport) => {
+            lookedAt(viewport);
+            return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current });
+        },
+        [shownLayout, scene, phase, reduced, lookedAt],
+    );
+    const viewKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}`;
 
     const showTools = phase === 'ended' || phase === 'whole' || (phase === 'telling' && state.paused);
     const animate = phase === 'telling' && !state.paused;
 
     const whiteboardScene = useMemo<WhiteboardScene>(
         () => ({
-            content: <SceneView layout={layout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} />,
+            content: <SceneView layout={shownLayout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} />,
             view: { key: viewKey, instant: reduced, compute },
-            bounds: phase === 'whole' ? layout.bounds : shownRect(layout, scene),
+            bounds: phase === 'whole' ? shownLayout.bounds : shownRect(layout, scene),
             onCamera,
         }),
-        [layout, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase],
+        [layout, shownLayout, arrangement, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase],
     );
 
     // focus follows what the learner has to do next
@@ -316,6 +338,8 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
                 </ol>
             </nav>
 
+            {/* in the final picture there is nothing to press here, so the board has the room */}
+            {phase !== 'whole' && (
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     {phase === 'telling' && (
@@ -345,6 +369,7 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
                     </div>
                 )}
             </div>
+            )}
 
             <section aria-label={t('onBoard')} className="sr-only">
                 <ul>

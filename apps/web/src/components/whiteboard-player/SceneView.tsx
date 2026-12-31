@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, type Transition } from 'framer-motion';
 import { Check, ImageIcon } from 'lucide-react';
-import { memo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Point, Rect } from './geometry';
 import { polylineLength } from './geometry';
 import { iconFor } from './icons';
@@ -26,6 +26,8 @@ export interface SceneViewProps {
     /** The learner asked for less movement: nothing moves, things are just there. */
     reduced: boolean;
     speed: number;
+    /** Which arrangement of the things this is (the steps' or the final picture's). When it changes the things glide to their new places and the arrows draw in again. */
+    arrangement?: string;
 }
 
 interface Motion {
@@ -45,6 +47,11 @@ const spring = (m: Motion): Transition => (m.reduced ? { duration: 0 } : { type:
 const within = (rect: Rect, of: Rect): Rect => ({ x: rect.x - of.x, y: rect.y - of.y, w: rect.w, h: rect.h });
 
 const boxStyle = (rect: Rect): CSSProperties => ({ position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h });
+
+/** Where a box is, as something to animate to: when the layout changes, the box glides (or, with less movement, is just there). */
+const place = (rect: Rect) => ({ left: rect.x, top: rect.y, width: rect.w, height: rect.h });
+const glide = (m: Motion): Transition => (m.reduced ? { duration: 0 } : { duration: 0.9, ease: EASE });
+const glides = (m: Motion) => ({ left: glide(m), top: glide(m), width: glide(m), height: glide(m) });
 
 /** The glyphs of a search: six shapes that differ at a glance, in the order the sessions list them. */
 const Glyph = ({ n, size }: { n: number; size: number }) => {
@@ -121,8 +128,8 @@ const Thing = ({ id, rect, view, m, kept, children }: { id: string; rect: Rect; 
         data-node={id}
         style={boxStyle(rect)}
         initial={view.entering && m.live && !m.reduced ? { opacity: 0, scale: 0.78 } : false}
-        animate={{ opacity: view.faded ? FADED : view.dim ? DIM : 1, scale: 1, filter: view.faded ? 'grayscale(1)' : 'grayscale(0)' }}
-        transition={{ opacity: tween(m, 0.45), scale: spring(m), filter: tween(m, 0.45) }}
+        animate={{ opacity: view.faded ? FADED : view.dim ? DIM : 1, scale: 1, filter: view.faded ? 'grayscale(1)' : 'grayscale(0)', ...place(rect) }}
+        transition={{ opacity: tween(m, 0.45), scale: spring(m), filter: tween(m, 0.45), ...glides(m) }}
     >
         <Halo show={view.entering && m.live} m={m} />
         {children}
@@ -180,7 +187,7 @@ const PictureView = ({ node, view, m, hold }: { node: PictureNode; view: NodeVie
                 animate={{ opacity: 1 }}
                 transition={tween(m, 0.3, 0.45)}
             >
-                <div className="absolute overflow-hidden rounded-lg border border-border bg-muted" style={boxStyle(node.tile)}>
+                <motion.div className="absolute overflow-hidden rounded-lg border border-border bg-muted" style={boxStyle(node.tile)} animate={place(node.tile)} transition={glides(m)}>
                     {node.image ? (
                         // eslint-disable-next-line @next/next/no-img-element -- a fixed picture of the session, shown at two sizes
                         <img src={node.image.src} alt={node.image.alt} className="size-full object-cover" draggable={false} />
@@ -189,8 +196,8 @@ const PictureView = ({ node, view, m, hold }: { node: PictureNode; view: NodeVie
                             <ImageIcon className="size-8" aria-hidden />
                         </span>
                     )}
-                </div>
-                <div className="absolute" style={{ left: node.tile.x + node.tile.w + 14, top: textTop }}>
+                </motion.div>
+                <motion.div className="absolute" style={{ left: node.tile.x + node.tile.w + 14, top: textTop }} animate={{ left: node.tile.x + node.tile.w + 14, top: textTop }} transition={glides(m)}>
                     <span className="font-semibold" style={{ fontSize: FONT.name }}>
                         {node.titleLines.map((l, i) => (
                             <span key={i} className="block whitespace-nowrap" style={{ height: LINE.name, lineHeight: `${LINE.name}px` }}>
@@ -207,7 +214,7 @@ const PictureView = ({ node, view, m, hold }: { node: PictureNode; view: NodeVie
                             ))}
                         </span>
                     )}
-                </div>
+                </motion.div>
             </motion.div>
         </Thing>
     );
@@ -220,8 +227,8 @@ const ChipView = ({ chip, origin, found, scan, done, m, faded }: { chip: Chip; o
     return (
         <motion.div
             style={boxStyle(within(chip.rect, origin))}
-            animate={{ opacity: faded ? FADED : passed ? 0.4 : 1 }}
-            transition={tween(m, 0.3)}
+            animate={{ opacity: faded ? FADED : passed ? 0.4 : 1, ...place(within(chip.rect, origin)) }}
+            transition={{ opacity: tween(m, 0.3), ...glides(m) }}
             className="flex flex-col items-center"
         >
             <motion.span
@@ -287,8 +294,8 @@ const CompareView = ({ node, view, scene, m }: { node: CompareNode; view: NodeVi
                         key={c.id}
                         style={boxStyle(within(c.rect, node.rect))}
                         className={`rounded-lg border-2 bg-card p-3.5 ${i === 0 ? 'border-blue-600/70 dark:border-blue-400/70' : 'border-[#c2410c]/70'}`}
-                        animate={{ opacity: faded ? FADED : 1 }}
-                        transition={tween(m, 0.4)}
+                        animate={{ opacity: faded ? FADED : 1, ...place(within(c.rect, node.rect)) }}
+                        transition={{ opacity: tween(m, 0.4), ...glides(m) }}
                     >
                         <span className="font-semibold" style={{ fontSize: FONT.name }}>
                             {c.nameLines.map((l, k) => (
@@ -329,11 +336,11 @@ const withHead = (path: readonly Point[]): { line: Point[]; head: string } => {
     return { line, head };
 };
 
-const Arrow = ({ edge, entering, dim, m }: { edge: SceneEdge; entering: boolean; dim: boolean; m: Motion }) => {
+const Arrow = ({ edge, entering, dim, m, again }: { edge: SceneEdge; entering: boolean; dim: boolean; m: Motion; again: boolean }) => {
     const { line, head } = withHead(edge.path);
     const draw = entering && m.live && !m.reduced;
     return (
-        <motion.g initial={false} animate={{ opacity: dim ? DIM : 1 }} transition={tween(m, 0.45)} className="text-body-foreground">
+        <motion.g initial={again ? { opacity: 0 } : false} animate={{ opacity: dim ? DIM : 1 }} transition={again ? tween(m, 0.35, 0.8) : tween(m, 0.45)} className="text-body-foreground">
             <motion.path
                 d={pathData(line)}
                 fill="none"
@@ -388,8 +395,13 @@ const Token = ({ edge, m }: { edge: SceneEdge; m: Motion }) => {
     );
 };
 
-const SceneView = ({ layout, scene, animate, reduced, speed }: SceneViewProps) => {
+const SceneView = ({ layout, scene, animate, reduced, speed, arrangement = '' }: SceneViewProps) => {
     const m: Motion = { live: animate, reduced, speed };
+    // when the things are arranged anew they glide, and the arrows are drawn in again once they have arrived
+    const [arranged, setArranged] = useState({ key: arrangement, epoch: 0, at: 0 });
+    if (arranged.key !== arrangement) setArranged({ key: arrangement, epoch: arranged.epoch + 1, at: Date.now() });
+    const { epoch } = arranged;
+    const again = epoch > 0 && !reduced && Date.now() - arranged.at < 1500;
     const edgeViews = new Map(scene.edges.map((e) => [e.id, e]));
     const connects = layout.edges.filter((e) => e.kind === 'connect' && edgeViews.has(e.id));
     const sends = layout.edges.filter((e) => e.kind === 'send' && scene.sends.includes(e.id));
@@ -397,7 +409,7 @@ const SceneView = ({ layout, scene, animate, reduced, speed }: SceneViewProps) =
         <div aria-hidden className="pointer-events-none absolute left-0 top-0 size-px select-none overflow-visible">
             <svg width={1} height={1} className="absolute left-0 top-0 overflow-visible" fill="none">
                 {connects.map((e) => (
-                    <Arrow key={e.id} edge={e} entering={edgeViews.get(e.id)!.entering} dim={edgeViews.get(e.id)!.dim} m={m} />
+                    <Arrow key={`${e.id}@${epoch}`} again={again} edge={e} entering={edgeViews.get(e.id)!.entering} dim={edgeViews.get(e.id)!.dim} m={m} />
                 ))}
                 <AnimatePresence>
                     {sends.map((e) => (
@@ -433,12 +445,12 @@ const SceneView = ({ layout, scene, animate, reduced, speed }: SceneViewProps) =
                 const dim = edgeViews.get(e.id)!.dim;
                 return (
                     <motion.span
-                        key={`label-${e.id}`}
+                        key={`label-${e.id}@${epoch}`}
                         style={boxStyle(e.labelRect)}
                         className="grid place-items-center whitespace-nowrap rounded-full border border-border-strong bg-card font-medium text-body-foreground shadow-sm"
-                        initial={edgeViews.get(e.id)!.entering && animate && !reduced ? { opacity: 0 } : false}
+                        initial={again || (edgeViews.get(e.id)!.entering && animate && !reduced) ? { opacity: 0 } : false}
                         animate={{ opacity: dim ? DIM : 1 }}
-                        transition={tween(m, 0.3, 0.6)}
+                        transition={again ? tween(m, 0.35, 0.8) : tween(m, 0.3, 0.6)}
                     >
                         <span style={{ fontSize: FONT.body }}>{e.label}</span>
                     </motion.span>
