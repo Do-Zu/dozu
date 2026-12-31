@@ -178,6 +178,16 @@ describe('LlmClient.stream', () => {
         expect(model.doStreamCalls[0].abortSignal).toBe(controller.signal);
     });
 
+    it('hands the options of the provider to the request, and sends none when there are none', async () => {
+        const { client, model } = clientFor({ stream: ['[]', ''] });
+
+        await collect(client.stream('FLASH_CARD', 'p', { providerOptions: { openai: { reasoningEffort: 'low' } } }));
+        await collect(client.stream('FLASH_CARD', 'p'));
+
+        expect(model.doStreamCalls[0].providerOptions).toEqual({ openai: { reasoningEffort: 'low' } });
+        expect(model.doStreamCalls[1].providerOptions).toBeUndefined();
+    });
+
     it('stops without an error when the signal is aborted', async () => {
         const { client } = clientFor({ stream: ['[{"q":"a","a":"b","type":"t"}]'] });
         const controller = new AbortController();
