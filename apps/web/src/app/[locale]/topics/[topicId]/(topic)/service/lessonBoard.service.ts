@@ -10,6 +10,8 @@ import {
     type AskBody,
     type AskEvent,
     type BoardMessage,
+    type ExplainBody,
+    type ExplainEvent,
     type ObjectionBody,
     type ObjectionResult,
     type BoardOverview,
@@ -121,6 +123,80 @@ export async function* askStream(body: AskBody, signal: AbortSignal, config: Ask
     }
 }
 
+const isStep = (value: unknown): value is Extract<ExplainEvent, { type: 'step' }>['step'] => {
+    const step = value as { name?: unknown; sentences?: unknown } | null;
+    return (
+        typeof step?.name === 'string' &&
+        Array.isArray(step.sentences) &&
+        step.sentences.every((s) => typeof s?.say === 'string' && typeof s?.source === 'string' && typeof s?.at === 'string' && Array.isArray(s?.moves))
+    );
+};
+
+/**
+ * An explanation of a passage, as it streams: the plan (the title and the names of the steps), then each step as soon as it
+ * has passed its checks, then the end. Closing `signal` ends the request, and the Local Service stops the provider. Steps that
+ * came are delivered before a failure. A request that fails at once throws a `LessonBoardRequestError` with the status and code
+ * of the Local Service, as a board does.
+ */
+export async function* explainStream(body: ExplainBody, signal: AbortSignal, config: AskStreamConfig): AsyncGenerator<ExplainEvent, void, unknown> {
+    const response = await (config.fetch ?? globalThis.fetch)(config.url, {
+        method: 'POST',
+        headers: {
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            'Content-Type': 'application/json',
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            Accept: 'text/event-stream',
+            ...config.headers?.(),
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+    if (!response.ok) throw await httpError(response);
+    if (!response.body) throw new LessonBoardRequestError('The response has no body');
+
+    const queue: ExplainEvent[] = [];
+    let failure: LessonBoardRequestError | null = null;
+    let finished = false;
+    const parser = createSseParser((raw) => {
+        if (finished) return;
+        let packet: { status?: unknown; event?: unknown; title?: unknown; steps?: unknown; index?: unknown; step?: unknown; outcome?: unknown; message?: unknown; code?: unknown };
+        try {
+            packet = JSON.parse(raw);
+        } catch {
+            return;
+        }
+        if (packet.status === 'error') {
+            finished = true;
+            const message = typeof packet.message === 'string' && packet.message ? packet.message : 'Failed';
+            failure = new LessonBoardRequestError(message, undefined, isServerCode(packet.code) ? packet.code : 'provider_error');
+        } else if (packet.status === 'completed') {
+            finished = true;
+            queue.push({ type: 'done', outcome: packet.outcome === 'words' ? 'words' : 'complete', steps: typeof packet.steps === 'number' ? packet.steps : 0 });
+        } else if (packet.event === 'plan' && typeof packet.title === 'string' && Array.isArray(packet.steps) && packet.steps.every((s) => typeof s === 'string')) {
+            queue.push({ type: 'plan', title: packet.title, steps: packet.steps as string[] });
+        } else if (packet.event === 'step' && typeof packet.index === 'number' && isStep(packet.step)) {
+            queue.push({ type: 'step', index: packet.index, step: packet.step });
+        }
+    });
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    try {
+        while (!finished) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            parser.feed(decoder.decode(value, { stream: true }));
+            while (queue.length > 0) yield queue.shift()!;
+        }
+        if (!finished) parser.flush();
+        while (queue.length > 0) yield queue.shift()!;
+        if (failure) throw failure;
+        if (!finished) throw new LessonBoardRequestError('The connection closed before the explanation finished');
+    } finally {
+        await reader.cancel().catch(() => undefined);
+    }
+}
+
 const base = (topicId: number) => `/topics/${topicId}/board`;
 
 export const lessonBoardService = {
@@ -142,6 +218,13 @@ export const lessonBoardService = {
     ask: (topicId: number, body: AskBody, signal: AbortSignal) =>
         askStream(body, signal, {
             url: `${process.env.NEXT_PUBLIC_API_STREAM_SSE_URL}/api/topics/${topicId}/board/questions/stream`,
+            headers: launchTokenHeaders,
+        }),
+
+    /** The explanation of a passage is streamed with `fetch`, like an answer. Nothing is stored. */
+    explain: (topicId: number, body: ExplainBody, signal: AbortSignal) =>
+        explainStream(body, signal, {
+            url: `${process.env.NEXT_PUBLIC_API_STREAM_SSE_URL}/api/topics/${topicId}/board/explanations/stream`,
             headers: launchTokenHeaders,
         }),
 
