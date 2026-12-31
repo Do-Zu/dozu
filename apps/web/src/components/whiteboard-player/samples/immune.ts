@@ -146,7 +146,7 @@ const movesOf = (w: Words, lang: Lang): Move[][] => [
         { type: 'send', from: 'vaccine', to: 'system', what: w.shape },
     ],
     [],
-    [{ type: 'search', through: w.defenders, found: w.found }],
+    [{ type: 'search', through: w.defenders, found: w.found, inside: 'system' }],
     [{ type: 'write', id: 'slow', text: w.slow, as: 'words' }],
     [
         { type: 'picture', of: w.tcell, words: ['t cell', 'electron microscope'], shows: 'a T cell, a defender of the immune system', kind: 'photo', image: image('tcell', lang) },

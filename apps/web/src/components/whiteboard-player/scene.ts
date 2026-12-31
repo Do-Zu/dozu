@@ -93,7 +93,8 @@ const touched = (layout: SceneLayout, move: Move, m: number, g: number): string[
         case 'keep':
             return [...move.stay, ...move.go].flatMap(node);
         case 'search':
-            return layout.nodes.filter((n) => n.first.g === g && n.first.move === m).map((n) => n.id);
+            // inside a box, the box is what the camera looks at
+            return layout.nodes.filter((n) => n.first.g === g && n.first.move === m).map((n) => (n.kind === 'strip' && n.host) || n.id);
         case 'compare':
             return layout.nodes.filter((n) => n.first.g === g && n.first.move === m).map((n) => n.id);
         case 'write':

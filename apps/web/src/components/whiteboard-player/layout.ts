@@ -67,6 +67,8 @@ export interface StripNode extends NodeBase {
     chips: Chip[];
     /** The chip that fits, if one does. */
     found?: string;
+    /** The box this search is drawn inside, when it has `inside`: the strip then has no frame of its own and takes no place in a row. */
+    host?: string;
 }
 
 export interface WriteNode extends NodeBase {
@@ -143,7 +145,7 @@ export const normalise = (name: string): string => name.trim().toLowerCase().rep
 const slug = (name: string): string => `pic:${normalise(name).replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/g, '-')}`;
 
 const CARD_TEXT_W = 190;
-const PANEL = { minW: 230, minH: 124 };
+const PANEL = { minW: 150 };
 const PICTURE = { tile: 96, text: 168 };
 const CHIP = { d: 52, minW: 64, row: 6, gap: 6 };
 const WRITE_MAX = 520;
@@ -156,7 +158,8 @@ const cardNode = (id: string, move: Extract<Move, { type: 'place' }>, first: Tri
     const panel = move.shape === 'box';
     if (panel) {
         const block = textBlock(move.name, 250, FONT.name, LINE.name, true);
-        return { kind: 'panel', id, first, label: move.name, shape: 'box', icon: '', lines: block.lines, rect: { x: 0, y: 0, w: Math.max(PANEL.minW, block.w + 2 * PAD + 8), h: Math.max(PANEL.minH, block.h + 2 * PAD + 76) } };
+        // a box is as big as its name needs; one with a search inside is made bigger below, before the rows are laid out
+        return { kind: 'panel', id, first, label: move.name, shape: 'box', icon: '', lines: block.lines, rect: { x: 0, y: 0, w: Math.max(PANEL.minW, block.w + 2 * PAD + 8), h: block.h + 2 * PAD + 6 } };
     }
     const block = textBlock(move.name, CARD_TEXT_W, FONT.name, LINE.name, true);
     const glyph = 36;
@@ -305,6 +308,13 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
                     case 'search': {
                         const id = `search:${g}.${m}`;
                         const strip = stripNode(id, move, first);
+                        if (move.inside) {
+                            const hostId = refs[normalise(move.inside)];
+                            const host = nodes.find((n) => n.id === hostId);
+                            if (!host || host.kind !== 'panel') issues.push(`${at}: “${move.inside}” is not a box placed before this search`);
+                            else if (nodes.some((n) => n.kind === 'strip' && n.host === host.id)) issues.push(`${at}: “${move.inside}” already has a search inside`);
+                            else strip.host = host.id;
+                        }
                         add(strip, [id], at);
                         strip.chips.forEach((c) => {
                             known(c.id, id, c.label, c.label);
@@ -333,6 +343,15 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
             g += 1;
         }
     }
+
+    // a box with a search inside has room for it from the start: its name above, the things looked through below
+    for (const strip of nodes) {
+        if (strip.kind !== 'strip' || !strip.host) continue;
+        const host = nodes.find((n) => n.id === strip.host) as CardNode;
+        host.rect = { ...host.rect, w: Math.max(host.rect.w, strip.rect.w + 2 * PAD), h: PAD + host.lines.length * LINE.name + 10 + strip.rect.h + PAD };
+    }
+    const hosted = new Set(nodes.filter((n) => n.kind === 'strip' && n.host).map((n) => n.id));
+    const hostOf = (id: string): string => (nodes.find((n) => n.id === id && n.kind === 'strip') as StripNode | undefined)?.host ?? id;
 
     // pass 2: the arrows, and every name a move uses must point at something placed before
     const where = new Map<string, Trigger>();
@@ -383,7 +402,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
             .reduce((w, e) => Math.max(w, labelSize(e.label).w), 0);
     const rows: SceneNode[][] = [];
     let used = 0;
-    for (const node of nodes) {
+    for (const node of nodes.filter((n) => !hosted.has(n.id))) {
         const row = rows[rows.length - 1];
         const gap = row ? Math.max(H_GAP, labelBetween(row[row.length - 1].id, node.id) + 44) : 0;
         if (row && used + gap + node.rect.w <= rowWidth) {
@@ -415,6 +434,14 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
         rowRects[i] = { ...rowRects[i], x: shift };
     });
 
+    // the things looked through, inside the box that holds them
+    for (const strip of nodes) {
+        if (strip.kind !== 'strip' || !strip.host) continue;
+        const host = nodes.find((n) => n.id === strip.host) as CardNode;
+        const header = PAD + host.lines.length * LINE.name + 10;
+        strip.rect = { x: Math.round(host.rect.x + (host.rect.w - strip.rect.w) / 2), y: host.rect.y + header, w: strip.rect.w, h: strip.rect.h };
+    }
+
     // targets: absolute rectangles of things, chips and sides of comparisons
     const targets: Record<string, Target> = {};
     for (const node of nodes) {
@@ -431,8 +458,8 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
             }
     }
 
-    const obstacles = nodes.map((n) => ({ id: n.id, rect: n.rect }));
-    const bounds0 = union(nodes.map((n) => n.rect));
+    const obstacles = nodes.filter((n) => !hosted.has(n.id)).map((n) => ({ id: n.id, rect: n.rect }));
+    const bounds0 = union(nodes.filter((n) => !hosted.has(n.id)).map((n) => n.rect));
     const gutterYs = [bounds0.y - V_GAP / 2, ...rowRects.map((r) => r.y + r.h + V_GAP / 2)];
     const gutterXs = [bounds0.x - 40, right(bounds0) + 40];
     rows.forEach((row) => {
@@ -444,8 +471,9 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
     for (const e of rawEdges) {
         const a = targets[e.from];
         const b = targets[e.to];
-        const others = obstacles.filter((o) => o.id !== a.node && o.id !== b.node).map((o) => o.rect);
-        const path = route(targets[a.node].rect, targets[b.node].rect, others, gutterXs, gutterYs, issues, e.id, edges.map((x) => x.path));
+        const [fromNode, toNode] = [hostOf(a.node), hostOf(b.node)];
+        const others = obstacles.filter((o) => o.id !== fromNode && o.id !== toNode).map((o) => o.rect);
+        const path = route(targets[fromNode].rect, targets[toNode].rect, others, gutterXs, gutterYs, issues, e.id, edges.map((x) => x.path));
         let labelRect: Rect | undefined;
         if (e.kind === 'connect' && e.label) {
             const size = labelSize(e.label);

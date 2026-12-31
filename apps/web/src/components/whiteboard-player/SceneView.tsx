@@ -246,7 +246,7 @@ const StripView = ({ node, view, scene, m }: { node: StripNode; view: NodeView; 
     const looking = scene.strips[node.id] ?? { scan: -1, done: true };
     return (
         <Thing id={node.id} rect={node.rect} view={view} m={m}>
-            <div className="size-full rounded-xl border-2 border-border-strong bg-card shadow-sm">
+            <div className={node.host ? 'size-full' : 'size-full rounded-xl border-2 border-border-strong bg-card shadow-sm'}>
                 {node.chips.map((c) => (
                     <ChipView key={c.id} chip={c} origin={node.rect} found={c.id === node.found} scan={node.chips.indexOf(c) === looking.scan} done={looking.done} m={m} faded={scene.faded.includes(c.id)} />
                 ))}

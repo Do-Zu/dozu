@@ -4,9 +4,10 @@
  * test): a title, steps, and for each step its sentences. A sentence has the words to say, where they come from and
  * the moves that go with them. Moves are data: nothing in the player knows what a session is about.
  *
- * Two differences from the AI's format, both for the player: a sentence has a list of moves (none, one or several),
- * because a sentence may leave the board as it is; and a picture move may carry the picture itself (`image`), which the
- * player cannot look up.
+ * Three differences from the AI's format, all for the player: a sentence has a list of moves (none, one or several),
+ * because a sentence may leave the board as it is; a picture move may carry the picture itself (`image`), which the
+ * player cannot look up; and a search move may say that it happens `inside` a box placed before it, as the canvas draws it.
+ * (Without `inside` the things looked through stand in a strip of their own.)
  */
 
 export const SHAPES = ['box', 'circle', 'oval', 'diamond', 'cylinder', 'cloud', 'person', 'document', 'icon'] as const;
@@ -58,6 +59,11 @@ export interface SearchMove {
     through: string[];
     /** The one that fits; empty when none does. */
     found: string;
+    /**
+     * Player only: the id or name of a box (`place` with shape `box`) placed before this move. The things looked through
+     * are then drawn inside it, and the box is laid out from the start with room for them. Without it they stand in a strip.
+     */
+    inside?: string;
 }
 
 /** Which things stay and which go. Things are named by id or by their name on the board. */

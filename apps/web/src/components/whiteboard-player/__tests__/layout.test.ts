@@ -58,7 +58,19 @@ const check = (layout: SceneLayout) => {
     expect(layout.issues).toEqual([]);
     const rects = layout.nodes.map((n) => n.rect);
     // no two things overlap
-    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(overlaps(rects[i], rects[j]), `${layout.nodes[i].id} and ${layout.nodes[j].id}`).toBe(false);
+    // (a search drawn inside a box is inside it, and has no place of its own)
+    const hostOf = (n: SceneLayout['nodes'][number]) => (n.kind === 'strip' ? n.host : undefined);
+    for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+            const [p, q] = [layout.nodes[i], layout.nodes[j]];
+            if (hostOf(p) === q.id || hostOf(q) === p.id) continue;
+            expect(overlaps(rects[i], rects[j]), `${p.id} and ${q.id}`).toBe(false);
+        }
+    }
+    for (const n of layout.nodes) {
+        const host = hostOf(n);
+        if (host) expect(inside(layout.nodes.find((h) => h.id === host)!.rect, n.rect), `${n.id} inside ${host}`).toBe(true);
+    }
     // chips and sides of a comparison are inside their thing, and do not overlap each other
     for (const n of layout.nodes) {
         if (n.kind === 'strip') {
@@ -117,6 +129,31 @@ describe('the layout of the sample', () => {
         }
     });
 
+    it.each(['en', 'vi'] as const)('draws the search of the sample inside its box, with room for it from the start, in %s', (lang) => {
+        const layout = layoutSession(IMMUNE_SAMPLES[lang].session);
+        const strip = layout.nodes.find((n) => n.kind === 'strip');
+        const box = layout.nodes.find((n) => n.id === 'system');
+        expect(strip && strip.kind === 'strip' && strip.host).toBe('system');
+        expect(inside(box!.rect, strip!.rect)).toBe(true);
+        // the box is made for what it holds: its name above, the things looked through below, no large empty frame
+        expect(box!.rect.h).toBeLessThan(strip!.rect.h + 2 * 14 + 4 * 30 + 10);
+        expect(box!.rect.w).toBeLessThan(strip!.rect.w + 120);
+        for (const chip of (strip as Extract<typeof strip, { kind: 'strip' }>)!.chips) expect(inside(box!.rect, chip.rect)).toBe(true);
+        expect(layout.issues).toEqual([]);
+    });
+
+    it('keeps the strip of its own without `inside`, and a box with nothing inside is as big as its name needs', () => {
+        const session = IMMUNE_SAMPLES.en.session;
+        const without: Session = { ...session, steps: session.steps.map((st) => ({ ...st, sentences: st.sentences.map((se) => ({ ...se, moves: se.moves.map((m) => (m.type === 'search' ? { ...m, inside: undefined } : m)) })) })) };
+        const layout = layoutSession(without);
+        const strip = layout.nodes.find((n) => n.kind === 'strip');
+        expect(strip && strip.kind === 'strip' && strip.host).toBeUndefined();
+        const box = layout.nodes.find((n) => n.id === 'system')!;
+        expect(box.rect.h).toBeLessThan(80);
+        expect(layoutSession(session).nodes.find((n) => n.id === 'system')!.rect.h).toBeGreaterThan(box.rect.h);
+        check(layout);
+    });
+
     it('is the same in both languages up to the size of the words: the same things in the same order', () => {
         const en = layoutSession(IMMUNE_SAMPLES.en.session);
         const vi = layoutSession(IMMUNE_SAMPLES.vi.session);
@@ -161,6 +198,15 @@ describe('problems in a session are reported, not hidden', () => {
     const base = (moves: Session['steps'][number]['sentences'][number]['moves']): Session => ({
         title: 't',
         steps: [{ name: 's', sentences: [{ say: 'a', source: 'added', at: '', moves }] }],
+    });
+
+    it('says so when `inside` is not a box placed before the search, or already holds a search', () => {
+        const search = (inside: string) => ({ type: 'search' as const, through: ['a', 'b'], found: 'b', inside });
+        const placeBox = { type: 'place' as const, id: 'box', shape: 'box', name: 'Box' };
+        expect(layoutSession(base([search('box')])).issues.join()).toMatch(/not a box placed before/);
+        expect(layoutSession(base([{ type: 'place', id: 'c', shape: 'circle', name: 'C' }, search('c')])).issues.join()).toMatch(/not a box placed before/);
+        expect(layoutSession(base([placeBox, search('box'), search('box')])).issues.join()).toMatch(/already has a search inside/);
+        expect(layoutSession(base([placeBox, search('box')])).issues).toEqual([]);
     });
 
     it('reports a name that points at nothing', () => {

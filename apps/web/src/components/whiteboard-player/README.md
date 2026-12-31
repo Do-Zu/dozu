@@ -16,6 +16,8 @@ no database change, no sound, no online lookup. Learners see nothing of it yet.
 
 **Layout promises** (checked again from the result alone in `__tests__/layout.test.ts`): no two things overlap; no arrow crosses a thing it does not join; every arrow is straight lines at right angles; no label sits on a thing, on another label or on another arrow; **no arrow runs along another arrow or ends on another arrow's line** (arrows that meet a thing at the same side use different places on it, and stretches in the same direction keep a lane apart); two arrows cross at a right angle only when there is no other way, and the row width is chosen so that the sample has none.
 
+**The session format** (`types.ts`) differs from the AI's in three ways, all for the player: a sentence has a list of moves (none, one or several); a picture move may carry the picture itself (`image`); and a search move may say it happens `inside` a box placed before it. The box is then laid out from the start with room for the things looked through (its name above, them below), and the camera looks at the box. Without `inside` the things looked through stand in a strip of their own, as before. A box with nothing inside is only as big as its name needs.
+
 ## See it
 
 The page `/whiteboard-sample` is hidden for learners (`apps/web/src/lib/whiteboard-sample.ts`). It shows the player and the
