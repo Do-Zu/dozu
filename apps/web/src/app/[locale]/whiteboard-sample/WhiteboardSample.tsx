@@ -8,13 +8,37 @@ import { Whiteboard } from '@/components/whiteboard/Whiteboard';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import { getBoardFacts } from '@/components/whiteboard/facts';
 import { layoutBoard, partRects } from '@/components/whiteboard/layout';
+import PlayerSample from './PlayerSample';
 import { SAMPLES, type Sample } from './samples';
+
+type Mode = 'player' | 'board';
+
+/**
+ * A developer page for the whiteboard, with a choice between what each step built: the explaining player (step 5 of
+ * docs/whiteboard-guided-session.md) and the board samples of step 2 (docs/lesson-whiteboard.md). Nothing links to it.
+ */
+export default function WhiteboardSample() {
+    const [mode, setMode] = useState<Mode>('player');
+    return (
+        <div className="flex h-[calc(100svh-1rem)] min-h-[560px] flex-col gap-2 p-4">
+            <div role="group" aria-label="What to show" className="flex gap-2">
+                <Button type="button" size="sm" variant={mode === 'player' ? 'default' : 'outline'} aria-pressed={mode === 'player'} onClick={() => setMode('player')}>
+                    Explaining player
+                </Button>
+                <Button type="button" size="sm" variant={mode === 'board' ? 'default' : 'outline'} aria-pressed={mode === 'board'} onClick={() => setMode('board')}>
+                    Old board samples
+                </Button>
+            </div>
+            <div className="min-h-0 flex-1">{mode === 'player' ? <PlayerSample /> : <BoardSamples />}</div>
+        </div>
+    );
+}
 
 /**
  * A developer page for step 2 of the whiteboard (docs/lesson-whiteboard.md): a fixed board and the tools, nothing
  * from the AI or the server. The controls under the board are for testing and are not part of the feature.
  */
-export default function WhiteboardSample() {
+function BoardSamples() {
     const stores = useRef<Record<string, BoardStore>>({});
     const [sampleId, setSampleId] = useState<Sample['id']>('map-en');
     const [lessonHidden, setLessonHidden] = useState(false);
@@ -32,7 +56,7 @@ export default function WhiteboardSample() {
     const nameOf = (r: (typeof facts.links)[number]['from']) => (r.kind === 'part' ? titleOf(r.id) : `note “${r.text}”`);
 
     return (
-        <div className="flex h-[calc(100svh-1rem)] min-h-[560px] gap-6 p-4">
+        <div className="flex h-full gap-6">
             {!lessonHidden && (
                 <aside className="hidden w-[420px] shrink-0 flex-col gap-2 overflow-auto md:flex" aria-label="Lesson (fixed sample)">
                     {sample.lesson.map((l) => (

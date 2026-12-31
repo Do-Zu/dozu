@@ -1,0 +1,346 @@
+'use client';
+
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { Whiteboard, type SceneCamera, type SceneViewport, type WhiteboardScene } from '@/components/whiteboard/Whiteboard';
+import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
+import type { BoardView } from '@/components/whiteboard/types';
+import { toScreen, type Camera } from './camera';
+import { initialState, makeTimeline, position, reduce, settleMs, stepProgress, type Action } from './engine';
+import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
+import SceneView from './SceneView';
+import { boardAt } from './scene';
+import { tutorCamera } from './tutorCamera';
+import type { Licence, Session } from './types';
+import { timerSource, type WordSource } from './wordSource';
+
+/**
+ * The explaining player: a session told one sentence at a time on the whiteboard. It owns the playback state (the pure
+ * engine in `engine.ts`), a source of words (a timer today, a voice later), and the board it draws on; everything the
+ * board shows is a function of the session and where playback is (`scene.ts`). The tutor waits after every step.
+ */
+
+export interface PlayerProps {
+    session: Session;
+    /** The learner's drawings. Kept by the caller, they outlive a step and the player itself. */
+    store?: BoardStore;
+    /** Where in the lesson the sentence being told comes from ('' when nothing is), for the lesson column to light up. */
+    onLitChange?: (at: string) => void;
+    /** Where the word positions come from. */
+    source?: WordSource;
+    className?: string;
+}
+
+const EMPTY_BOARD: BoardView = { shape: 'map', question: '', parts: [], links: [], slotPartId: '' };
+const BLUE = 'text-blue-700 dark:text-blue-300';
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-blue-400';
+
+/** Whether a key press belongs to something that uses it itself. */
+const takesKeys = (target: EventTarget | null): boolean => !!(target as HTMLElement | null)?.closest?.('button, a, input, textarea, select, [contenteditable="true"], .react-flow__node');
+
+interface PictureOverlayProps {
+    layout: SceneLayout;
+    openId: string | undefined;
+    camera: Camera | undefined;
+    size: { w: number; h: number };
+    reduced: boolean;
+    credit: (node: PictureNode) => string;
+}
+
+const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: PictureOverlayProps) => {
+    const last = useRef<PictureNode | undefined>(undefined);
+    const node = openId ? (layout.nodes.find((n) => n.id === openId && n.kind === 'picture') as PictureNode | undefined) : undefined;
+    if (node) last.current = node;
+    const shown = node ?? last.current;
+    const side = Math.max(160, Math.min(440, size.w * 0.42, size.h - 150));
+    const left = (size.w - side) / 2;
+    const top = Math.max(10, (size.h - side - 72) / 2);
+    const target = shown && camera ? toScreen({ x: shown.rect.x + shown.tile.x, y: shown.rect.y + shown.tile.y, w: shown.tile.w, h: shown.tile.h }, camera) : { x: left, y: top, w: side, h: side };
+    return (
+        <AnimatePresence custom={target}>
+            {node && node.image && (
+                <motion.figure
+                    key={node.id}
+                    aria-hidden
+                    custom={target}
+                    className="pointer-events-none absolute left-0 top-0 z-20 m-0"
+                    style={{ width: side, transformOrigin: '0 0' }}
+                    initial={reduced ? false : { x: left, y: top + 24, scale: 0.7, opacity: 0 }}
+                    animate={{ x: left, y: top, scale: 1, opacity: 1 }}
+                    exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { x: target.x, y: target.y, scale: target.w / side, opacity: [1, 1, 0], transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.7, times: [0, 0.8, 1] } } }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                >
+                    <div className="overflow-hidden rounded-2xl border-2 border-border-strong bg-muted shadow-2xl" style={{ width: side, height: side }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed picture of the session */}
+                        <img src={node.image.src} alt="" className="size-full object-cover" draggable={false} />
+                    </div>
+                    <motion.figcaption exit={{ opacity: 0, transition: { duration: 0.15 } }} className="mt-2 rounded-lg bg-card px-3 py-2 text-[16px] leading-[22px] text-body-foreground shadow-lg" style={{ width: side }}>
+                        <span className="block font-semibold">{credit(node)}</span>
+                        <span className="block text-muted-foreground">{node.image.note}</span>
+                    </motion.figcaption>
+                </motion.figure>
+            )}
+        </AnimatePresence>
+    );
+};
+
+export const Player = ({ session, store: given, onLitChange, source = timerSource, className }: PlayerProps) => {
+    const t = useTranslations('whiteboard.player');
+    const tSource = useTranslations('whiteboard.source');
+    const reduced = !!useReducedMotion();
+
+    const timeline = useMemo(() => makeTimeline(session), [session]);
+    const licences = useMemo<Record<Licence, string>>(
+        // eslint-disable-next-line @typescript-eslint/naming-convention -- the keys are the licence ids of the session format
+        () => ({ 'public-domain': t('licences.publicDomain'), cc0: t('licences.cc0'), 'cc-by': t('licences.ccBy'), 'cc-by-sa': t('licences.ccBySa') }),
+        [t],
+    );
+    const layout = useMemo(() => layoutSession(session, { licenceNames: licences }), [session, licences]);
+
+    const [state, dispatch] = useReducer((s: ReturnType<typeof initialState>, a: Action) => reduce(timeline, s, a), undefined, initialState);
+    // a run of the word source ends when the learner starts the same sentence again, so each of those starts a new one
+    const [run, setRun] = useState(0);
+    const act = useCallback((action: Action) => {
+        if (action.type !== 'words' && action.type !== 'finish') setRun((n) => n + 1);
+        dispatch(action);
+    }, []);
+
+    const own = useRef<BoardStore>();
+    const store = given ?? (own.current ??= createBoardStore());
+
+    const phase = state.phase;
+    const here = timeline.sentences[state.g];
+    const pos = useMemo(() => position(timeline, state), [timeline, state]);
+    const scene = useMemo(() => boardAt(session, layout, pos, timeline), [session, layout, pos, timeline]);
+    const progress = useMemo(() => stepProgress(timeline, state), [timeline, state]);
+
+    // the words: from the source, one sentence at a time, until the sentence and the board's time to settle are over
+    const stateRef = useRef(state);
+    stateRef.current = state;
+    useEffect(() => {
+        if (phase !== 'telling' || state.paused) return;
+        const now = stateRef.current;
+        const flat = timeline.sentences[now.g];
+        const job = { words: flat.words.length, from: now.shown, settleMs: settleMs(flat.sentence), rate: now.speed, instant: reduced };
+        const running = source.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }) });
+        return () => running.stop();
+    }, [phase, state.paused, state.g, state.speed, run, reduced, source, timeline]);
+
+    useEffect(() => {
+        onLitChange?.(scene.litAt);
+    }, [scene.litAt, onLitChange]);
+
+    // the camera
+    const cameraRef = useRef<Camera>();
+    const [camera, setCamera] = useState<Camera>();
+    const onCamera = useCallback((c: SceneCamera) => {
+        cameraRef.current = c;
+        setCamera((prev) => (prev && prev.x === c.x && prev.y === c.y && prev.zoom === c.zoom ? prev : c));
+    }, []);
+    const compute = useCallback((viewport: SceneViewport) => tutorCamera({ layout, scene, phase, viewport, reduced, previous: cameraRef.current }), [layout, scene, phase, reduced]);
+    const viewKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}`;
+
+    const showTools = phase === 'ended' || phase === 'whole' || (phase === 'telling' && state.paused);
+    const animate = phase === 'telling' && !state.paused;
+
+    const whiteboardScene = useMemo<WhiteboardScene>(
+        () => ({
+            content: <SceneView layout={layout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} />,
+            view: { key: viewKey, instant: reduced, compute },
+            onCamera,
+        }),
+        [layout, scene, animate, reduced, state.speed, viewKey, compute, onCamera],
+    );
+
+    // the size of the board, for the picture that opens large
+    const boardRef = useRef<HTMLDivElement>(null);
+    const [size, setSize] = useState({ w: 0, h: 0 });
+    useEffect(() => {
+        const el = boardRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+        ro.observe(el);
+        setSize({ w: el.clientWidth, h: el.clientHeight });
+        return () => ro.disconnect();
+    }, []);
+
+    // focus follows what the learner has to do next
+    const rootRef = useRef<HTMLElement>(null);
+    const primaryRef = useRef<HTMLButtonElement>(null);
+    const pauseRef = useRef<HTMLButtonElement>(null);
+    const trackRef = useRef<HTMLOListElement>(null);
+    const before = useRef(phase);
+    useEffect(() => {
+        const was = before.current;
+        before.current = phase;
+        if (was === phase) return;
+        const active = document.activeElement;
+        const lost = !active || active === document.body || !!rootRef.current?.contains(active);
+        if (!lost) return;
+        if (phase === 'telling') pauseRef.current?.focus();
+        else if (phase === 'ended') primaryRef.current?.focus();
+        else if (phase === 'whole') trackRef.current?.querySelector('button')?.focus();
+    }, [phase]);
+
+    const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+        if ((e.key === ' ' || e.key.toLowerCase() === 'k') && !takesKeys(e.target) && phase === 'telling') {
+            e.preventDefault();
+            act({ type: 'togglePause' });
+        }
+    };
+
+    const steps = timeline.steps.map((s, i) => ({ name: session.steps[i].name, count: s.last - s.first + 1 }));
+    const stepIndex = here ? here.step : 0;
+    const lastStep = stepIndex + 1 >= steps.length;
+    const nextLabel = lastStep ? t('seeWhole') : t('next', { name: steps[stepIndex + 1]?.name ?? '' });
+
+    const sentenceText = phase === 'whole' ? t('wholeCaption') : (here?.sentence.say ?? '');
+    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: steps[stepIndex].name }) : sentenceText;
+
+    const credit = useCallback((node: PictureNode) => (node.image ? creditLine(node.image, licences) : ''), [licences]);
+
+    // what is on the board, for whoever cannot see it: read on request, never announced
+    const onBoard = useMemo(() => {
+        const lines: string[] = [];
+        for (const node of layout.nodes) {
+            if (!scene.nodes[node.id]) continue;
+            if (node.kind === 'picture') lines.push(t('pictureOf', { title: node.of, shows: node.shows, credit: node.image ? creditLine(node.image, licences) : '' }));
+            else if (node.kind === 'strip') lines.push(t('chip', { things: node.chips.map((c) => c.label).join(', ') }) + (node.found ? `. ${t('found', { name: node.chips.find((c) => c.id === node.found)?.label ?? '' })}` : ''));
+            else if (node.kind === 'compare') lines.push(`${node.on}: ${node.cards[0].name} (${node.cards[0].shows}), ${node.cards[1].name} (${node.cards[1].shows})`);
+            else lines.push(node.label);
+        }
+        for (const e of scene.edges) {
+            const edge = layout.edges.find((x) => x.id === e.id);
+            if (!edge) continue;
+            const from = layout.targets[edge.from]?.label ?? '';
+            const to = layout.targets[edge.to]?.label ?? '';
+            lines.push(edge.label ? t('arrow', { from, to, label: edge.label }) : t('arrowPlain', { from, to }));
+        }
+        return lines;
+    }, [layout, scene, licences, t]);
+
+    return (
+        <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
+            <div ref={boardRef} className="relative min-h-[300px] flex-1">
+                <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} />
+                <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />
+                {phase === 'ready' && (
+                    <div className="absolute inset-0 z-30 grid place-items-center overflow-auto rounded-lg bg-background/95 p-4">
+                        <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-body-foreground shadow-lg">
+                            <h2 className="text-xl font-semibold leading-7">{session.title}</h2>
+                            <p className="mt-1 text-[16px] leading-6 text-muted-foreground">{t('readyIntro', { count: steps.length })}</p>
+                            <ol className="mt-4 flex flex-col gap-2">
+                                {steps.map((s, i) => (
+                                    <li key={i} className="flex items-center gap-3 text-[16px] leading-6">
+                                        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-info-soft text-sm font-semibold text-info-soft-foreground">
+                                            {i + 1}
+                                        </span>
+                                        <span>{s.name}</span>
+                                    </li>
+                                ))}
+                            </ol>
+                            <Button type="button" data-testid="player-start" autoFocus className="mt-6 min-h-11 w-full text-[16px]" onClick={() => act({ type: 'start' })}>
+                                {t('start')}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <div className="flex min-h-[88px] flex-col gap-1.5" data-testid="player-caption">
+                <div className="flex min-h-7 items-center gap-2">
+                    {here && (phase === 'telling' || phase === 'ended') && (
+                        <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', here.sentence.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
+                            {here.sentence.source === 'lesson' ? (here.sentence.at ? t('fromLesson', { at: here.sentence.at }) : t('fromLessonPlain')) : tSource('added')}
+                        </span>
+                    )}
+                </div>
+                {phase === 'whole' ? (
+                    <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
+                        {t('wholeCaption')}
+                    </p>
+                ) : (
+                    <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
+                        {phase === 'ready' ? '\u00a0' : here.words.map((w, i) => (
+                            <span key={i} className={cn(i >= state.shown && phase === 'telling' && 'invisible', i === state.shown - 1 && phase === 'telling' && BLUE)}>
+                                {w}
+                                {i < here.words.length - 1 ? ' ' : ''}
+                            </span>
+                        ))}
+                    </p>
+                )}
+                <p role="status" className="sr-only">
+                    {announcement}
+                </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {phase === 'telling' && (
+                    <div className="flex items-center gap-2">
+                        <Button ref={pauseRef} type="button" variant="outline" size="icon" className={cn('size-11 rounded-full', FOCUS)} aria-label={state.paused ? t('play') : t('pause')} title={`${state.paused ? t('play') : t('pause')} (${t('keys')})`} onClick={() => act({ type: 'togglePause' })}>
+                            {state.paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+                        </Button>
+                        <Button type="button" variant="outline" className={cn('min-h-11 min-w-12 rounded-full px-3 text-[16px] tabular-nums', FOCUS)} aria-label={t('speed', { speed: state.speed })} onClick={() => act({ type: 'faster' })}>
+                            {state.speed}×
+                        </Button>
+                    </div>
+                )}
+                <nav aria-label={t('steps')} className="min-w-[220px] flex-1 basis-[300px]">
+                    <ol ref={trackRef} className="flex gap-2">
+                        {steps.map((s, i) => {
+                            const current = phase !== 'ready' && phase !== 'whole' && i === stepIndex;
+                            return (
+                                <li key={i} style={{ flex: `${s.count} 1 0` }} className="min-w-0">
+                                    <button
+                                        type="button"
+                                        aria-current={current ? 'step' : undefined}
+                                        aria-label={t('stepLabel', { n: i + 1, total: steps.length, name: s.name })}
+                                        title={s.name}
+                                        onClick={() => act({ type: 'jump', step: i })}
+                                        className={cn('flex min-h-11 w-full flex-col justify-end gap-1.5 rounded-md px-0.5 pb-1 text-left', FOCUS)}
+                                    >
+                                        <span className={cn('truncate text-sm leading-5', current ? 'font-semibold text-body-foreground' : 'text-muted-foreground')}>{s.name}</span>
+                                        <span aria-hidden className="flex h-1.5 gap-0.5">
+                                            {progress[i].map((p, k) => (
+                                                <span key={k} className="relative flex-1 overflow-hidden rounded-full bg-border-strong/60">
+                                                    <span className="absolute inset-y-0 left-0 bg-blue-600 dark:bg-blue-400" style={{ width: `${Math.round(p * 100)}%` }} />
+                                                </span>
+                                            ))}
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                </nav>
+                {phase === 'ended' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button type="button" variant="outline" data-testid="player-again" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'again' })}>
+                            <RotateCcw aria-hidden className="size-4" />
+                            {t('again')}
+                        </Button>
+                        <Button ref={primaryRef} type="button" data-testid="player-next" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
+                            {nextLabel}
+                            <ArrowRight aria-hidden className="size-4" />
+                        </Button>
+                    </div>
+                )}
+            </div>
+
+            <section aria-label={t('onBoard')} className="sr-only">
+                <ul>
+                    {onBoard.map((line, i) => (
+                        <li key={i}>{line}</li>
+                    ))}
+                </ul>
+            </section>
+        </section>
+    );
+};
+
+export default Player;
