@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 import { BoardUiProvider, type BoardUiValue } from './BoardUi';
 import { clampText, type BoardStore } from './boardStore';
 import { barsRoom, FIT_TOP, fitPadding, unionOf, viewToShow } from './fit';
-import { distanceToItem, itemBounds, simplifyStroke } from './geometry';
+import { distanceToItem, itemBounds, moveItemTo, simplifyStroke } from './geometry';
 import { boardKeyIntent, focusIsIdle } from './keys';
 import { layoutBoard, partOrder, partRects, readingOrder } from './layout';
 import LinkEdge, { type LinkEdgeType } from './LinkEdge';
@@ -32,7 +32,7 @@ import SceneNode, { SceneContentProvider, type SceneNodeType } from './SceneNode
 import { DraftTextNode, ItemNode, ItemShape, TextNode, type DraftTextNodeType, type ItemNodeType, type TextNodeType } from './ItemNodes';
 import { sourceLabel } from './sourceLabel';
 import { ToolPalette, ZoomPanel } from './Toolbars';
-import { ITEM_COLORS, type Rect, type BoardView, type ItemColor, type LearnerItem, type Point, type TextItem, type Tool } from './types';
+import { ITEM_COLORS, type Rect, type BoardView, type ItemColor, type LearnerItem, type LearnerItemDraft, type Point, type TextItem, type Tool } from './types';
 
 type AppNode = PartNodeType | ItemNodeType | TextNodeType | DraftTextNodeType | SceneNodeType;
 type Drawn = Exclude<LearnerItem, TextItem>;
@@ -93,6 +93,12 @@ export interface WhiteboardScene {
         instant?: boolean;
         compute: (viewport: SceneViewport) => SceneCamera;
     };
+    /**
+     * Where the learner's drawings are shown when the scene has moved its things (the final picture): `show` says how far to
+     * move a drawing with these stored bounds, `keep` how far to move one drawn or moved in that view to store it. The
+     * stored places never change by showing; they change only by what the learner draws or moves.
+     */
+    follow?: { show(bounds: Rect): Point; keep(bounds: Rect): Point };
     /** Everything the tutor has on the board now, in board coordinates: "Show the whole board" shows it with the learner's drawings. */
     bounds?: Rect;
     /** Called with the camera the tutor asked for, so anything drawn over the board can aim at where a thing will be. */
@@ -140,7 +146,7 @@ const makeDraft = (tool: Tool, color: ItemColor, from: Point, to: Point, points:
 const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTools = true, className }: WhiteboardProps) => {
     const t = useTranslations('whiteboard');
     const rf = useReactFlow();
-    const items = useStore(store, (s) => s.items);
+    const stored = useStore(store, (s) => s.items);
     const moved = useStore(store, (s) => s.moved);
     const selectedId = useStore(store, (s) => s.selectedId);
     const tool = useStore(store, (s) => s.tool);
@@ -179,6 +185,47 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
     const rects = useMemo(() => partRects(base, moved), [base, moved]);
 
     const hasScene = !!scene;
+    const follow = scene?.follow;
+    // what the learner sees: the stored drawings, moved with the things when the scene has moved them
+    const items = useMemo(() => {
+        if (!follow) return stored;
+        return stored.map((item) => {
+            const b = itemBounds(item);
+            const d = follow.show(b);
+            return d.x || d.y ? moveItemTo(item, { x: b.x + d.x, y: b.y + d.y }) : item;
+        });
+    }, [stored, follow]);
+    const itemsRef = useRef(items);
+    useEffect(() => {
+        itemsRef.current = items;
+    });
+    const followRef = useRef(follow);
+    useEffect(() => {
+        followRef.current = follow;
+    });
+    /** Adds a drawing as the learner made it in this view, stored where it is by the same thing in the steps' layout. */
+    const addItem = useCallback(
+        (draft: LearnerItemDraft) => {
+            const f = followRef.current;
+            let kept = draft;
+            if (f) {
+                const whole = { ...draft, id: 'draft' } as LearnerItem;
+                const b = itemBounds(whole);
+                const d = f.keep(b);
+                if (d.x || d.y) kept = moveItemTo(whole, { x: b.x + d.x, y: b.y + d.y }) as LearnerItemDraft;
+            }
+            return store.getState().addItem(kept);
+        },
+        [store],
+    );
+    /** Where to store a drawing that is at this place in this view. */
+    const storedPlace = (id: string, at: Point): Point => {
+        const item = itemsRef.current.find((i) => i.id === id);
+        if (!follow || !item) return at;
+        const b = itemBounds(item);
+        const d = follow.keep({ x: at.x, y: at.y, w: b.w, h: b.h });
+        return { x: at.x + d.x, y: at.y + d.y };
+    };
     const sceneRef = useRef(scene);
     useEffect(() => {
         sceneRef.current = scene;
@@ -303,7 +350,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
 
     const thingPlace = useCallback(
         (id: string): Point | null => {
-            const item = store.getState().items.find((i) => i.id === id);
+            const item = itemsRef.current.find((i) => i.id === id);
             if (item) {
                 const b = itemBounds(item);
                 return { x: b.x, y: b.y };
@@ -311,7 +358,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
             const r = rects.find((p) => p.id === id);
             return r ? { x: r.rect.x, y: r.rect.y } : null;
         },
-        [store, rects],
+        [rects],
     );
 
     const focusBoard = () => wrapRef.current?.focus({ preventScroll: true });
@@ -331,7 +378,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
                 const s = store.getState();
                 const clean = clampText(text);
                 if (id === null) {
-                    if (draftText && clean.trim()) s.addItem({ kind: 'text', color: draftText.color, x: draftText.x, y: draftText.y, text: clean });
+                    if (draftText && clean.trim()) addItem({ kind: 'text', color: draftText.color, x: draftText.x, y: draftText.y, text: clean });
                     setDraftText(null);
                 } else {
                     const cur = s.items.find((i) => i.id === id);
@@ -358,7 +405,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
                 focusBoard();
             },
         }),
-        [tool, editingId, zoomPercent, onAskAboutPart, store, draftText],
+        [tool, editingId, zoomPercent, onAskAboutPart, store, draftText, addItem],
     );
 
     /** How much of the bottom of the board the tools and the zoom bar cover now, on one row or two. */
@@ -430,7 +477,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
         if (sc) {
             // everything on the board now, the learner's own marks too, and the view stays the learner's until the tutor looks somewhere new
             touched.current = true;
-            const all = unionOf([...(sc.bounds ? [sc.bounds] : []), ...store.getState().items.map(itemBounds)]);
+            const all = unionOf([...(sc.bounds ? [sc.bounds] : []), ...itemsRef.current.map(itemBounds)]);
             const wrap = wrapRef.current;
             if (all && wrap) void rf.setViewport(viewToShow(all, { w: wrap.clientWidth, h: wrap.clientHeight, top: FIT_TOP, bottom: bottomRoom(), left: 12, right: 12 }), { duration: 200 });
             return;
@@ -458,9 +505,9 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
             s.setTool('select');
             setDraftText({ x: c.x - 100, y: c.y - 18, color: s.color });
         } else if (s.tool === 'rect' || s.tool === 'ellipse') {
-            s.addItem({ kind: s.tool, color: s.color, x: round(c.x - w / 2), y: round(c.y - h / 2), w, h });
+            addItem({ kind: s.tool, color: s.color, x: round(c.x - w / 2), y: round(c.y - h / 2), w, h });
         } else if (s.tool === 'arrow') {
-            s.addItem({ kind: 'arrow', color: s.color, x1: round(c.x - w / 2), y1: round(c.y), x2: round(c.x + w / 2), y2: round(c.y) });
+            addItem({ kind: 'arrow', color: s.color, x1: round(c.x - w / 2), y1: round(c.y), x2: round(c.x + w / 2), y2: round(c.y) });
         }
     };
 
@@ -543,7 +590,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
                 touched.current = true;
                 const id = s.selectedId;
                 const at = id && s.tool === 'select' ? thingPlace(id) : null;
-                if (id && at) s.moveTo(id, { x: at.x + intent.dx, y: at.y + intent.dy }, { join: 'keys' });
+                if (id && at) s.moveTo(id, storedPlace(id, { x: at.x + intent.dx, y: at.y + intent.dy }), { join: 'keys' });
                 else {
                     const vp = rf.getViewport();
                     void rf.setViewport({ ...vp, x: vp.x - intent.dx * PAN_STEP, y: vp.y - intent.dy * PAN_STEP });
@@ -576,7 +623,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
         const hit = new Set<string>();
         for (let k = 0; k <= steps; k++) {
             const p = { x: from.x + ((to.x - from.x) * k) / steps, y: from.y + ((to.y - from.y) * k) / steps };
-            for (const item of s.items) {
+            for (const item of itemsRef.current) {
                 if (!hit.has(item.id) && distanceToItem(item, p) < r) hit.add(item.id);
             }
         }
@@ -646,22 +693,21 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
         frame.current = 0;
         setDraft(null);
         if (!d) return;
-        const s = store.getState();
         const { id: _id, ...item } = d;
         void _id;
         if (item.kind === 'marker') {
             const pts = simplifyStroke(g.points, 0.8);
-            s.addItem({ ...item, points: pts.length > 1 ? pts : [pts[0], [pts[0][0] + 0.1, pts[0][1]]] });
+            addItem({ ...item, points: pts.length > 1 ? pts : [pts[0], [pts[0][0] + 0.1, pts[0][1]]] });
         } else if (item.kind === 'arrow') {
             const long = Math.hypot(item.x2 - item.x1, item.y2 - item.y1) >= 6;
-            s.addItem(
+            addItem(
                 long
                     ? { ...item, x1: round(item.x1), y1: round(item.y1), x2: round(item.x2), y2: round(item.y2) }
                     : { ...item, x1: round(g.start.x), y1: round(g.start.y), x2: round(g.start.x + DEFAULT_SHAPE.w), y2: round(g.start.y) },
             );
         } else {
             const small = item.w < 6 && item.h < 6;
-            s.addItem(
+            addItem(
                 small
                     ? { ...item, x: round(g.start.x), y: round(g.start.y), ...DEFAULT_SHAPE }
                     : { ...item, x: round(item.x), y: round(item.y), w: round(item.w), h: round(item.h) },
@@ -739,7 +785,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
                     onNodeDragStop={(_, node) => {
                         const from = dragFrom.current;
                         dragFrom.current = null;
-                        if (from && (from.x !== node.position.x || from.y !== node.position.y)) store.getState().moveTo(node.id, node.position);
+                        if (from && (from.x !== node.position.x || from.y !== node.position.y)) store.getState().moveTo(node.id, storedPlace(node.id, node.position));
                     }}
                 >
                     <Background variant={BackgroundVariant.Dots} gap={20} size={1} />

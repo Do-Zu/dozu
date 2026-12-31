@@ -15,6 +15,7 @@ import { creditLine, layoutSession, type PictureNode, type SceneLayout } from '.
 import SceneView from './SceneView';
 import { boardAt, shownRect } from './scene';
 import { pickRowWidth, tutorCamera } from './tutorCamera';
+import { followThings } from './follow';
 import { arrangeWhole } from './wholeLayout';
 import type { Licence, Session } from './types';
 import { timerSource, type WordSource } from './wordSource';
@@ -172,6 +173,8 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
     const freeNow = useDeferredValue(freeView);
     const wholeChoice = useMemo(() => (phase === 'whole' && freeNow ? arrangeWhole(session, freeNow, licences) : undefined), [phase, freeNow, session, licences]);
     const shownLayout = phase === 'whole' && wholeChoice ? wholeChoice.layout : layout;
+    // the learner's drawings are shown by the things they were drawn on, wherever the things stand
+    const follow = useMemo(() => (phase === 'whole' && wholeChoice ? followThings(layout, wholeChoice.layout) : undefined), [phase, layout, wholeChoice]);
     const arrangement = shownLayout === layout ? 'steps' : `whole:${Math.round(shownLayout.bounds.w)}x${Math.round(shownLayout.bounds.h)}`;
 
     const compute = useCallback(
@@ -191,9 +194,10 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
             content: <SceneView layout={shownLayout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} />,
             view: { key: viewKey, instant: reduced, compute },
             bounds: phase === 'whole' ? shownLayout.bounds : shownRect(layout, scene),
+            follow,
             onCamera,
         }),
-        [layout, shownLayout, arrangement, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase],
+        [follow, layout, shownLayout, arrangement, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase],
     );
 
     // focus follows what the learner has to do next
