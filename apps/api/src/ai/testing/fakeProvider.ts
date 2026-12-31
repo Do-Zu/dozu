@@ -5,6 +5,7 @@ const usage = {
     outputTokens: { total: 1, text: 1, reasoning: undefined },
 };
 const stop = { unified: 'stop', raw: 'stop' } as const;
+const length = { unified: 'length', raw: 'length' } as const;
 
 export interface FakeModelScript {
     /** One entry per non-streaming call, in order. The last one repeats. An Error is thrown instead of returned. */
@@ -13,6 +14,8 @@ export interface FakeModelScript {
     stream?: string[];
     /** A streaming call fails with this after its deltas. */
     streamError?: Error;
+    /** A streaming call stops at the model's output limit. */
+    streamCutOff?: boolean;
     /** Behaves like a local runner that answers 400 to any `response_format`. */
     rejectResponseFormat?: boolean;
 }
@@ -39,7 +42,7 @@ export function fakeModel(script: FakeModelScript = {}) {
                     { type: 'text-end', id: 't' },
                     ...(script.streamError
                         ? [{ type: 'error' as const, error: script.streamError }]
-                        : [{ type: 'finish' as const, finishReason: stop, usage }]),
+                        : [{ type: 'finish' as const, finishReason: script.streamCutOff ? length : stop, usage }]),
                 ],
                 chunkDelayInMs: null,
                 initialDelayInMs: null,

@@ -1,5 +1,6 @@
 import logger from '@/utils/logger';
 import type { LessonSource, LessonUnit } from './lessonSource';
+import { searchTerms, wordCount } from './lessonWords';
 
 /**
  * Picks what of a lesson goes to the model: a lesson that fits the search budget goes in whole; a longer one is
@@ -43,19 +44,14 @@ export interface Retrieval {
     mode: 'full' | 'search' | 'overview';
 }
 
-const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
-
 export const lessonWordCount = (source: LessonSource) => source.units.reduce((sum, unit) => sum + wordCount(unit.text), 0);
-
-const tokenize = (text: string): string[] =>
-    (text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(token => token.length > 1);
 
 /** BM25 over the units. Returns the indices of those that share a word with the query, best first. */
 export function keywordRank(query: string, units: LessonUnit[], limit = MAX_HITS): number[] {
-    const terms = [...new Set(tokenize(query))];
+    const terms = [...new Set(searchTerms(query))];
     if (terms.length === 0 || units.length === 0) return [];
 
-    const documents = units.map(unit => tokenize(unit.text));
+    const documents = units.map(unit => searchTerms(unit.text));
     const averageLength = documents.reduce((sum, d) => sum + d.length, 0) / documents.length || 1;
     const scores = new Array<number>(units.length).fill(0);
 
@@ -96,8 +92,8 @@ function unitOfHit(source: LessonSource, hit: SemanticHit): number | undefined {
     if (typeof hit.page !== 'number') return undefined;
 
     const onPage = unitsOfPage(source.units, hit.page);
-    const words = new Set(tokenize(hit.text ?? ''));
-    const overlap = (i: number) => tokenize(source.units[i].text).filter(token => words.has(token)).length;
+    const words = new Set(searchTerms(hit.text ?? ''));
+    const overlap = (i: number) => searchTerms(source.units[i].text).filter(token => words.has(token)).length;
     // the chunk of the page that shares the most words with the passage that matched
     return onPage.reduce<number | undefined>((best, i) => (best === undefined || overlap(i) > overlap(best) ? i : best), undefined);
 }
@@ -109,13 +105,14 @@ export function mentionedUnits(source: LessonSource, question: string): number[]
         return [...times].map(([, a, b, c]) => unitAtTime(source.units, c ? +a * 3600 + +b * 60 + +c : +a * 60 + +b));
     }
     const pages = question.matchAll(/(?:\bpage|\bp\.|\btrang)\s*(\d{1,5})/giu);
-    return [...pages].flatMap(([, page]) => unitsOfPage(source.units, +page).slice(0, 3));
+    // every chunk of a named page: the answer may be anywhere on it, and the budget still applies
+    return [...pages].flatMap(([, page]) => unitsOfPage(source.units, +page));
 }
 
 /** The units around where the Learner is. */
 function unitsAtPosition(source: LessonSource, position: number | undefined): number[] {
     if (position === undefined) return [];
-    if (source.kind === 'pdf') return unitsOfPage(source.units, position).slice(0, 2);
+    if (source.kind === 'pdf') return unitsOfPage(source.units, position);
     const at = unitAtTime(source.units, position);
     return at > 0 ? [at, at - 1] : [at];
 }

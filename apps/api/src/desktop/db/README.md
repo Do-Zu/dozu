@@ -4,7 +4,7 @@ PGlite (ADR 0008), opened in-process by `openDesktopDatabase()` and run before t
 
 ## Table accounting: 48 tables, 35 kept, 13 left out on purpose
 
-Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql`, `0002_provider_connections.sql`, `0005_lesson_chat.sql` and `0007_lesson_boards.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings`, `0004_saved_schedule_sessions.sql` changes `schedules` and `0006_quiz_answers.sql` changes `quizzes`, `quiz_result` and `question_result`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
+Checked by listing every `pgTable` in `src/models` and diffing the names against the desktop migrations (`0000_desktop_baseline.sql` has 31 tables, `0001_generation_jobs.sql`, `0002_provider_connections.sql`, `0005_lesson_chat.sql` and `0007_lesson_boards.sql` add one each; `0003_exact_vector_search.sql` changes `embeddings`, `0004_saved_schedule_sessions.sql` changes `schedules`, `0006_quiz_answers.sql` changes `quizzes`, `quiz_result` and `question_result`, and `0008_lesson_chat_truncated.sql` changes `lesson_chat_messages`); `pnpm db:generate:desktop` reports no schema changes. The plan, subscription, feature-usage and payment tables (#75) and the class, class work, class quiz, learning material, teacher request, class streak and comment tables (#74) had no desktop table and no longer have a Website model either: ADR 0001 drops those features and nothing reads or writes them.
 
 | Left out (13) | Why |
 |---|---|
@@ -39,7 +39,7 @@ The schedule is generated from what is due and the Learner's free time. When the
 
 ## Lesson chat
 
-`lesson_chat_messages` (migration `0005`) holds the one saved conversation of each lesson: a row per message, `user` or `assistant`, in id order. A question and its reply are inserted together once the reply has arrived (or with what had arrived when the Learner stopped it); a failed reply saves neither. Deleting a topic deletes its conversation.
+`lesson_chat_messages` (migration `0005`) holds the one saved conversation of each lesson: a row per message, `user` or `assistant`, in id order. A question and its reply are inserted together once the reply has arrived (or with what had arrived when the Learner stopped it); a failed reply saves neither. Migration `0008` adds `truncated`, set on a reply that stopped at the model's output limit. Deleting a topic deletes its conversation.
 
 ## Lesson boards
 

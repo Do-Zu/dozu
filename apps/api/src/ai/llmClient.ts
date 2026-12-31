@@ -21,6 +21,8 @@ export interface GenerateRequest extends CallOptions {
      * schema, and by `stream`.
      */
     check?: ReplyCheck;
+    /** `stream` only: called when the reply stopped at the model's output limit, so its text is cut off. */
+    onTruncated?: () => void;
 }
 
 /**
@@ -92,6 +94,8 @@ export function createLlmClient(deps: { resolver: ProviderResolver; maxRetries?:
                         yield part.text;
                     } else if (part.type === 'error') {
                         throw part.error;
+                    } else if (part.type === 'finish' && part.finishReason === 'length') {
+                        request.onTruncated?.();
                     } else if (part.type === 'abort') {
                         return;
                     }

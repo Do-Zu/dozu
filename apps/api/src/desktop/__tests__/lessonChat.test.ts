@@ -45,13 +45,17 @@ const chunk = (content: string, finish: string | null = null) =>
         choices: [{ index: 0, delta: content ? { role: 'assistant', content } : {}, finish_reason: finish }],
     })}\n\n`;
 
-const replyWith =
-    (...parts: string[]) =>
+const endingWith =
+    (finish: 'stop' | 'length', parts: string[]) =>
     (res: http.ServerResponse) => {
         parts.forEach(part => res.write(chunk(part)));
-        res.write(chunk('', 'stop'));
+        res.write(chunk('', finish));
         res.end('data: [DONE]\n\n');
     };
+
+const replyWith = (...parts: string[]) => endingWith('stop', parts);
+/** A reply the model could not finish within its output limit. */
+const cutOffAfter = (...parts: string[]) => endingWith('length', parts);
 
 const listen = (server: http.Server) =>
     new Promise<number>(resolve => server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port)));
@@ -219,6 +223,31 @@ describe('the chat of a lesson', () => {
 
         expect(cleared.status).toBe(200);
         await expect(saved(topicId)).resolves.toEqual([]);
+    });
+
+    it('says that a reply was cut off at the output limit, also when it is read again', async () => {
+        const topicId = await shortLesson();
+        answer = cutOffAfter('The three steps are: first, the');
+
+        const packets = await packetsOf(await ask(topicId, 'What are the steps?'));
+
+        expect(packets.pop()).toEqual({ status: 'completed', truncated: true });
+        expect((await chatOf(topicId)).messages).toMatchObject([
+            { role: 'user', truncated: false },
+            { role: 'assistant', content: 'The three steps are: first, the', truncated: true },
+        ]);
+    });
+
+    it('shows the model where a long cut-off reply stopped, so it can continue', async () => {
+        const topicId = await shortLesson();
+        answer = cutOffAfter(`It begins here. ${'More detail. '.repeat(300)}and then it stops at the`);
+        await (await ask(topicId, 'Explain everything.')).text();
+        answer = replyWith('end.');
+
+        await (await ask(topicId, 'Continue')).text();
+
+        expect(requests[1].prompt).toContain('It begins here.');
+        expect(requests[1].prompt).toContain('and then it stops at the\n(This reply was cut off here.)');
     });
 
     it('saves nothing when the Provider fails', async () => {

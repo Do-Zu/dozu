@@ -2,6 +2,7 @@ import {
     formatExcerpts,
     formatTime,
     keywordRank,
+    lessonWordCount,
     mentionedUnits,
     OVERVIEW_BUDGET_WORDS,
     retrieveLesson,
@@ -112,6 +113,35 @@ describe('retrieveLesson', () => {
     });
 });
 
+describe('a question about one page', () => {
+    /** 10 pages of 600 words, each page cut into 5 chunks: 6,000 words. */
+    const source: LessonSource = {
+        kind: 'pdf',
+        units: unitsFromPages(Array.from({ length: 10 }, (_, i) => `${filler(599)} end${i + 1}`)),
+    };
+    const page7 = source.units.flatMap((unit, i) => (unit.page === 7 ? [i] : []));
+
+    it.each([
+        ['What does page 7 say?', undefined],
+        ['Giải thích trang 7', undefined],
+        ['explain this page', 7],
+    ])('sends every chunk of that page: %s', async (question, position) => {
+        const { indices } = await retrieveLesson({ source, question, queries: [question], scope: 'part', position });
+
+        expect(page7).toHaveLength(5);
+        expect(indices).toEqual(expect.arrayContaining(page7));
+        expect(words(source, indices)).toBeLessThanOrEqual(SEARCH_BUDGET_WORDS);
+    });
+
+    it('stays within the budget when the page is longer than it, and starts from its first chunk', async () => {
+        const long: LessonSource = { kind: 'pdf', units: unitsFromPages([filler(3000)]) };
+
+        const { indices } = await retrieveLesson({ ...ask, source: long, position: 1 });
+
+        expect(indices).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    });
+});
+
 describe('keywordRank', () => {
     const units = [{ text: 'cortisol is a hormone' }, { text: 'Căng thẳng làm tăng cortisol' }, { text: 'nothing here' }];
 
@@ -173,5 +203,46 @@ describe('lesson text', () => {
             { text: 'three', page: 1 },
             { text: 'four', page: 3 },
         ]);
+    });
+});
+
+describe('lessons in Chinese and Japanese, which put no space between words', () => {
+    const chinese = '光合作用把光能转化为化学能。';
+    const japanese = '光合成は光のエネルギーを化学エネルギーに変えます。';
+    const pdf = (pages: string[]): LessonSource => ({ kind: 'pdf', units: unitsFromPages(pages) });
+
+    it.each([
+        ['Chinese', chinese],
+        ['Japanese', japanese],
+    ])('counts the words of %s text and cuts its pages into chunks', (_, sentence) => {
+        const page = sentence.repeat(100);
+        const source = pdf([page]);
+
+        expect(lessonWordCount(source)).toBeGreaterThan(500);
+        expect(source.units.length).toBeGreaterThan(4);
+        // nothing is added or lost by cutting
+        expect(source.units.map(unit => unit.text).join('')).toBe(page);
+    });
+
+    it('sends only part of a long lesson', async () => {
+        const source = pdf(Array.from({ length: 200 }, () => chinese.repeat(20)));
+
+        const { indices, mode } = await retrieveLesson({ ...ask, question: '总结', queries: ['总结'], source });
+
+        const sent = indices.reduce((sum, i) => sum + source.units[i].text.length, 0);
+        expect(mode).not.toBe('full');
+        expect(sent).toBeLessThan(8000);
+    });
+
+    it('finds by keyword, also a word of one character', () => {
+        const units = [{ text: chinese }, { text: '端粒会随着细胞分裂而缩短，血液里的糖会升高。' }, { text: japanese }];
+
+        expect(keywordRank('端粒是什么', units)[0]).toBe(1);
+        expect(keywordRank('糖', units)).toEqual([1]);
+        expect(keywordRank('エネルギー', units)).toEqual([2]);
+    });
+
+    it('leaves the words of spaced languages as they were', () => {
+        expect(unitsFromPages(["it's a state-of-the-art test"], 2).map(unit => unit.text)).toEqual(["it's a", 'state-of-the-art test']);
     });
 });

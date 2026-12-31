@@ -71,6 +71,26 @@ describe('createLessonChatStore', () => {
         expect(contents(store)).toEqual(['What is stress?', 'It is a response.']);
     });
 
+    it('marks a reply cut off at the length limit, when it arrives and when it is read again', async () => {
+        const server = fakeStream();
+        const saved = view({
+            messages: [{ messageId: 2, role: 'assistant', content: 'first, the', truncated: true, createdAt: '' }],
+        });
+        const store = storeWith(server.fetch, async () => saved);
+
+        const done = store.send('What are the steps?', null);
+        await tick();
+        server.write({ status: 'connected', data: 'first, the' });
+        server.write({ status: 'completed', truncated: true });
+        await done;
+
+        expect(store.getState().messages.map((m) => m.truncated)).toEqual([undefined, true]);
+
+        await store.load();
+
+        expect(store.getState().messages).toMatchObject([{ content: 'first, the', truncated: true }]);
+    });
+
     it('keeps a failed question for Retry, and notices a missing provider', async () => {
         const server = fakeStream();
         const store = storeWith(server.fetch);

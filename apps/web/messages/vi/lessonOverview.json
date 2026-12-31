@@ -72,6 +72,11 @@
                     "question": "Hãy kiểm tra tôi về bài học này."
                 }
             },
+            "cutOff": {
+                "message": "Câu trả lời này bị cắt do mô hình đã đạt giới hạn độ dài.",
+                "action": "Viết tiếp",
+                "question": "Hãy viết tiếp câu trả lời trước từ chỗ bị dừng."
+            },
             "general": "Kiến thức chung, không lấy từ bài học",
             "sharedTime": "Câu hỏi được gửi kèm vị trí video {time}",
             "sharedPage": "Câu hỏi được gửi kèm trang {page}",

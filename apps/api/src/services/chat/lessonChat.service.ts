@@ -30,7 +30,7 @@ const ANSWER_TEMPERATURE = 0.3;
 export interface LessonChatRepo {
     list(key: LessonChatKey): Promise<LessonChatMessage[]>;
     listRecent(key: LessonChatKey, limit: number): Promise<LessonChatMessage[]>;
-    insertExchange(key: LessonChatKey, question: string, answer: string): Promise<void>;
+    insertExchange(key: LessonChatKey, question: string, answer: string, truncated: boolean): Promise<void>;
     clear(key: LessonChatKey): Promise<void>;
 }
 
@@ -77,7 +77,7 @@ export interface LessonChatView {
     sourceKind: LessonSourceKind | null;
     /** Whether an AI provider and model are set up to answer. */
     providerReady: boolean;
-    messages: Array<Pick<LessonChatMessage, 'messageId' | 'role' | 'content' | 'createdAt'>>;
+    messages: Array<Pick<LessonChatMessage, 'messageId' | 'role' | 'content' | 'truncated' | 'createdAt'>>;
 }
 
 export interface LessonChatRequest extends LessonChatKey {
@@ -105,8 +105,9 @@ export function createLessonChatService(deps: LessonChatDeps = defaultDeps) {
         position?: number;
         selection?: ModelSelection;
         abortSignal?: AbortSignal;
+        onTruncated?: () => void;
     }): AsyncGenerator<string, void, unknown> {
-        const { key, title, question, source, history, position, selection, abortSignal } = input;
+        const { key, title, question, source, history, position, selection, abortSignal, onTruncated } = input;
 
         let understood: { scope: QuestionScope; queries: string[] } = { scope: 'part', queries: [question] };
         // a lesson that goes in whole needs no search, so no call to prepare one
@@ -143,6 +144,7 @@ export function createLessonChatService(deps: LessonChatDeps = defaultDeps) {
 
         let reply = '';
         let failed = false;
+        let truncated = false;
         try {
             const deltas = deps.llm.stream('LESSON_CHAT', prompt, {
                 system: CHAT_SYSTEM_PROMPT,
@@ -151,6 +153,10 @@ export function createLessonChatService(deps: LessonChatDeps = defaultDeps) {
                 abortSignal,
                 // the Provider may bill every request: a failure is shown once and the Learner decides
                 maxRetries: 0,
+                onTruncated: () => {
+                    truncated = true;
+                    onTruncated?.();
+                },
             });
             for await (const delta of deltas) {
                 reply += delta;
@@ -162,7 +168,7 @@ export function createLessonChatService(deps: LessonChatDeps = defaultDeps) {
             throw error;
         } finally {
             // Also when the Learner stops the reply: what they have read stays in the conversation.
-            if (!failed && reply.trim()) await deps.repo.insertExchange(key, question, reply);
+            if (!failed && reply.trim()) await deps.repo.insertExchange(key, question, reply, truncated);
         }
     }
 
@@ -177,7 +183,13 @@ export function createLessonChatService(deps: LessonChatDeps = defaultDeps) {
                 available: source !== null,
                 sourceKind: source?.kind ?? null,
                 providerReady,
-                messages: rows.map(({ messageId, role, content, createdAt }) => ({ messageId, role, content, createdAt })),
+                messages: rows.map(({ messageId, role, content, truncated, createdAt }) => ({
+                    messageId,
+                    role,
+                    content,
+                    truncated,
+                    createdAt,
+                })),
             };
         },
 
@@ -185,8 +197,15 @@ export function createLessonChatService(deps: LessonChatDeps = defaultDeps) {
             await deps.repo.clear(key);
         },
 
-        /** Checks the request now, so a bad one fails before any stream starts, then returns the reply's deltas. */
-        async start(request: LessonChatRequest, abortSignal?: AbortSignal): Promise<AsyncGenerator<string, void, unknown>> {
+        /**
+         * Checks the request now, so a bad one fails before any stream starts, then returns the reply's deltas.
+         * `onTruncated` is called, after the last delta, when the reply was cut off at the model's output limit.
+         */
+        async start(
+            request: LessonChatRequest,
+            abortSignal?: AbortSignal,
+            onTruncated?: () => void
+        ): Promise<AsyncGenerator<string, void, unknown>> {
             const { userId, topicId, title, message } = request;
             const question = typeof message === 'string' ? message.trim() : '';
             if (!question) throw new BadRequest('A message is required');
@@ -206,10 +225,11 @@ export function createLessonChatService(deps: LessonChatDeps = defaultDeps) {
                 title,
                 question,
                 source,
-                history: history.map(({ role, content }) => ({ role, content })),
+                history: history.map(({ role, content, truncated }) => ({ role, content, truncated })),
                 position: positionOf(source, request.position),
                 selection,
                 abortSignal,
+                onTruncated,
             });
         },
     };

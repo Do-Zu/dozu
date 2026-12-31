@@ -134,9 +134,25 @@ export default function LessonChat() {
 
             {inConversation && (
                 <div className="flex flex-col gap-3.5 pb-4 pt-2 text-md leading-relaxed">
-                    {messages.map((message) => (
+                    {messages.map((message, index) => (
                         <div key={message.id} className="flex flex-col">
                             {message.role === 'user' ? question(message.content) : reply(message.content)}
+                            {message.truncated && (
+                                <div className="mt-2 space-y-2 rounded-xl border p-4" role="status">
+                                    <p className="text-sm text-muted-foreground">{t('cutOff.message')}</p>
+                                    {/* only the last reply can be continued */}
+                                    {index === messages.length - 1 && !pending && canAsk && (
+                                        <Button
+                                            variant="outline"
+                                            className="h-11 px-5"
+                                            disabled={!canSend}
+                                            onClick={() => ask(t('cutOff.question'))}
+                                        >
+                                            {t('cutOff.action')}
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     ))}
 

@@ -10,6 +10,8 @@ export interface IChatMessage {
     id: string;
     role: LessonChatRole;
     content: string;
+    /** A reply that stopped at the model's length limit. */
+    truncated?: boolean;
 }
 
 export interface IChatPending {
@@ -86,14 +88,14 @@ export function createLessonChatStore(config: ILessonChatStoreConfig) {
     };
 
     /** The exchange as the Local Service saves it: the question with its reply. */
-    const keep = (question: string, answer: string) => {
+    const keep = (question: string, answer: string, truncated = false) => {
         revision += 1;
         update({
             pending: null,
             messages: [
                 ...state.messages,
                 { id: `local-${++localId}`, role: 'user', content: question },
-                { id: `local-${++localId}`, role: 'assistant', content: answer },
+                { id: `local-${++localId}`, role: 'assistant', content: answer, ...(truncated && { truncated }) },
             ],
         });
     };
@@ -139,7 +141,7 @@ export function createLessonChatStore(config: ILessonChatStoreConfig) {
             let finished = false;
             const parser = createSseParser((raw) => {
                 if (finished || !current()) return;
-                let packet: { status?: unknown; data?: unknown; message?: unknown; code?: unknown };
+                let packet: { status?: unknown; data?: unknown; message?: unknown; code?: unknown; truncated?: unknown };
                 try {
                     packet = JSON.parse(raw);
                 } catch {
@@ -153,7 +155,7 @@ export function createLessonChatStore(config: ILessonChatStoreConfig) {
                 } else if (packet.status === 'completed') {
                     finished = true;
                     controller = null;
-                    keep(question, answer);
+                    keep(question, answer, packet.truncated === true);
                 } else if (typeof packet.data === 'string' && packet.data) {
                     answer += packet.data;
                     update({ pending: { question, answer, status: 'streaming', error: null, position } });
@@ -192,10 +194,11 @@ export function createLessonChatStore(config: ILessonChatStoreConfig) {
                     providerReady: view.providerReady,
                     ...(before === revision && !isStreaming()
                         ? {
-                              messages: view.messages.map(({ messageId, role, content }) => ({
+                              messages: view.messages.map(({ messageId, role, content, truncated }) => ({
                                   id: String(messageId),
                                   role,
                                   content,
+                                  ...(truncated && { truncated }),
                               })),
                           }
                         : {}),

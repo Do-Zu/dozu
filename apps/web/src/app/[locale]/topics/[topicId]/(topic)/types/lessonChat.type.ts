@@ -9,5 +9,12 @@ export interface ILessonChatView {
     sourceKind: LessonChatSourceKind | null;
     /** Whether an AI provider and model are set up to answer. */
     providerReady: boolean;
-    messages: Array<{ messageId: number; role: LessonChatRole; content: string; createdAt: string }>;
+    messages: Array<{
+        messageId: number;
+        role: LessonChatRole;
+        content: string;
+        /** A reply that stopped at the model's length limit. */
+        truncated?: boolean;
+        createdAt: string;
+    }>;
 }

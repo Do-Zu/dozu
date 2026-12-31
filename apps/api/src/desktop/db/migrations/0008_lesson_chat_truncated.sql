@@ -1,0 +1,1 @@
+ALTER TABLE "lesson_chat_messages" ADD COLUMN "truncated" boolean DEFAULT false NOT NULL;
