@@ -41,6 +41,12 @@ export interface ModelCapabilities {
      * Unknown for a runner we only know by address (any model can sit behind it): then no cap is set.
      */
     maxOutputTokens?: number;
+    /**
+     * The Provider reads `providerOptions.openai.reasoningEffort` (OpenAI and a ChatGPT plan, both on the Responses API, which
+     * leaves it out for a model that does not reason). Any other Provider may refuse an option it does not know, so a request
+     * for a low effort is sent only where this is true.
+     */
+    reasoningEffort?: boolean;
 }
 
 export interface ResolvedModel {

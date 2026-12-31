@@ -29,5 +29,5 @@ export const openai: ProviderDefinition = {
         wrapLanguageModel({ model: createOpenAI({ apiKey, baseURL: baseUrl })(modelId), middleware: lenientSchema }),
     listModels: async ({ apiKey, baseUrl }, fetchJson) =>
         dataModels(await fetchJson(joinUrl(baseUrl ?? BASE_URL, '/models'), { headers: bearer(apiKey) })),
-    capabilities: () => ({ structured: 'schema', maxOutputTokens: 16_000 }),
+    capabilities: () => ({ structured: 'schema', maxOutputTokens: 16_000, reasoningEffort: true }),
 };

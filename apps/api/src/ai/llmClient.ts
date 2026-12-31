@@ -21,6 +21,11 @@ export interface GenerateRequest extends CallOptions {
      * schema, and by `stream`.
      */
     check?: ReplyCheck;
+    /**
+     * `stream` only: how much a model thinks before it writes. Sent only to a Provider that takes the option
+     * (`capabilities.reasoningEffort`); for any other it is left out, because a Provider may refuse an option it does not know.
+     */
+    reasoningEffort?: 'low';
 }
 
 /**
@@ -82,7 +87,8 @@ export function createLlmClient(deps: { resolver: ProviderResolver; maxRetries?:
 
             // Streamed as plain text on purpose: the prompt describes the format, so the text on the wire is the
             // text the web client parses. The schema is applied to the whole text below.
-            const result = streamText({ model, prompt, ...options, onError: () => undefined });
+            const providerOptions = request.reasoningEffort && capabilities.reasoningEffort ? { openai: { reasoningEffort: request.reasoningEffort } } : undefined;
+            const result = streamText({ model, prompt, ...options, providerOptions, onError: () => undefined });
 
             let text = '';
             try {

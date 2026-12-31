@@ -303,7 +303,7 @@ export function createChatGptProvider({ baseUrl = BASE_URL }: { baseUrl?: string
             }
         },
         // JSON Schema output is not documented for this route, so the prompt carries the format.
-        capabilities: () => ({ structured: 'prompt' }),
+        capabilities: () => ({ structured: 'prompt', reasoningEffort: true }),
     };
 }
 
