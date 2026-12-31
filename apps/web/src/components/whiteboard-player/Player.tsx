@@ -328,13 +328,16 @@ export const Player = ({ session, store: given, onLitChange, source = timerSourc
                         </>
                     )}
                 </div>
-                {phase === 'ended' && (
+                {(phase === 'telling' || phase === 'ended') && (
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" variant="outline" data-testid="player-again" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'again' })}>
-                            <RotateCcw aria-hidden className="size-4" />
-                            {t('again')}
-                        </Button>
-                        <Button ref={primaryRef} type="button" data-testid="player-next" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
+                        {phase === 'ended' && (
+                            <Button type="button" variant="outline" data-testid="player-again" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'again' })}>
+                                <RotateCcw aria-hidden className="size-4" />
+                                {t('again')}
+                            </Button>
+                        )}
+                        {/* the same button all the way: outlined while the tutor tells, solid when the step has ended */}
+                        <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
                             {nextLabel}
                             <ArrowRight aria-hidden className="size-4" />
                         </Button>
