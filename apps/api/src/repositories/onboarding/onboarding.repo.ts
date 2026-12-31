@@ -22,6 +22,20 @@ class OnboardingRepository {
             })
             .where(eq(usersTable.userId, userId));
     }
+
+    /**
+     * Close onboarding without a result, so it is not asked again. Preferences stay as they are.
+     */
+    async markOnboardingSkipped(userId: number): Promise<void> {
+        await db
+            .update(usersTable)
+            .set({
+                hasCompletedOnboarding: true,
+                isNewUser: false,
+                updatedAt: getSystemDate(),
+            })
+            .where(eq(usersTable.userId, userId));
+    }
 }
 
 export const onboardingRepo = new OnboardingRepository();
