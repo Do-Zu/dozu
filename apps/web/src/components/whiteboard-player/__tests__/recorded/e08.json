@@ -1,0 +1,121 @@
+{
+ "id": "e08",
+ "lang": "vi",
+ "planned": 3,
+ "complete": true,
+ "session": {
+  "title": "Dấu phẩy đổi vai trò mệnh đề",
+  "steps": [
+   {
+    "name": "Mệnh đề xác định giúp nhận diện",
+    "sentences": [
+     {
+      "say": "Mệnh đề quan hệ xác định giúp người nghe nhận ra ta đang nói đến người nào.",
+      "source": "lesson",
+      "at": "p. 45",
+      "moves": [
+       {
+        "type": "place",
+        "id": "people1",
+        "shape": "icon",
+        "icon": "person",
+        "name": "Những người có thể được nhắc đến"
+       }
+      ]
+     },
+     {
+      "say": "Nếu bỏ mệnh đề ấy, người nghe không còn biết đó là ai.",
+      "source": "lesson",
+      "at": "p. 45",
+      "moves": [
+       {
+        "type": "write",
+        "id": "result1",
+        "text": "Bỏ mệnh đề: không rõ người nào",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Mệnh đề không xác định thêm thông tin",
+    "sentences": [
+     {
+      "say": "Mệnh đề quan hệ không xác định bổ sung thông tin về một đối tượng đã rõ.",
+      "source": "lesson",
+      "at": "p. 45",
+      "moves": [
+       {
+        "type": "place",
+        "id": "known1",
+        "shape": "person",
+        "icon": "",
+        "name": "Đối tượng đã rõ"
+       }
+      ]
+     },
+     {
+      "say": "Thông tin bổ sung này được ngăn bằng dấu phẩy và không dùng từ that.",
+      "source": "lesson",
+      "at": "p. 45",
+      "moves": [
+       {
+        "type": "write",
+        "id": "mark1",
+        "text": "Dấu phẩy: thông tin thêm; không dùng that",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "So sánh hai câu về người anh",
+    "sentences": [
+     {
+      "say": "Ở câu thứ nhất, người nói dùng mệnh đề sống ở Huế để phân biệt người anh này với những người còn lại.",
+      "source": "lesson",
+      "at": "p. 46",
+      "moves": [
+       {
+        "type": "write",
+        "id": "sentence1",
+        "text": "My brother who lives in Hue is a doctor.",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Ở câu thứ hai, người nghe đã biết người anh nào, nên thông tin sống ở Huế chỉ là phần bổ sung.",
+      "source": "lesson",
+      "at": "p. 46",
+      "moves": [
+       {
+        "type": "write",
+        "id": "sentence2",
+        "text": "My brother, who lives in Hue, is a doctor.",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Vì vậy, không có dấu phẩy thì mệnh đề giúp xác định người anh; có dấu phẩy thì mệnh đề chỉ thêm thông tin về người đã rõ.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "compare",
+        "a": "sentence1",
+        "b": "sentence2",
+        "on": "vai trò của mệnh đề",
+        "aShows": "Giúp xác định người anh",
+        "bShows": "Chỉ thêm thông tin"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

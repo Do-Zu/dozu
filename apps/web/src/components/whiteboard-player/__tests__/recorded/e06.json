@@ -1,0 +1,148 @@
+{
+ "id": "e06",
+ "lang": "vi",
+ "planned": 3,
+ "complete": true,
+ "session": {
+  "title": "Vì sao thuyền mắc cọc khi rút",
+  "steps": [
+   {
+    "name": "Nước triều che bãi cọc",
+    "sentences": [
+     {
+      "say": "Ngô Quyền cho đóng cọc gỗ lớn xuống lòng sông gần cửa biển.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "place",
+        "id": "stakes",
+        "shape": "box",
+        "icon": "",
+        "name": "bãi cọc dưới lòng sông"
+       }
+      ]
+     },
+     {
+      "say": "Khi nước triều dâng, mặt nước che khuất bãi cọc.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "place",
+        "id": "highTide",
+        "shape": "oval",
+        "icon": "",
+        "name": "nước triều dâng"
+       }
+      ]
+     },
+     {
+      "say": "Nước triều dâng che khuất bãi cọc.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "highTide",
+        "to": "stakes",
+        "label": "che khuất"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Thuyền địch bị nhử qua cọc",
+    "sentences": [
+     {
+      "say": "Lúc triều lên, thuyền nhẹ ra khiêu chiến rồi giả thua để nhử thuyền địch.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "place",
+        "id": "lightBoats",
+        "shape": "icon",
+        "icon": "boat",
+        "name": "thuyền nhẹ"
+       }
+      ]
+     },
+     {
+      "say": "Thuyền địch đi theo và vượt qua bãi cọc đang bị nước che khuất.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "place",
+        "id": "enemyBoats",
+        "shape": "icon",
+        "icon": "boat",
+        "name": "thuyền địch"
+       }
+      ]
+     },
+     {
+      "say": "Thuyền nhẹ nhử thuyền địch vượt qua bãi cọc.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "lightBoats",
+        "to": "enemyBoats",
+        "label": "nhử qua cọc"
+       }
+      ]
+     },
+     {
+      "say": "Thuyền địch vượt qua bãi cọc khi nước triều đang lên.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "send",
+        "from": "enemyBoats",
+        "to": "stakes",
+        "what": "thuyền địch vượt qua bãi cọc"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Triều rút làm thuyền mắc cọc",
+    "sentences": [
+     {
+      "say": "Khi triều rút, quân ta đổ ra phản công.",
+      "source": "lesson",
+      "at": "p. 20",
+      "moves": [
+       {
+        "type": "place",
+        "id": "ebbTide",
+        "shape": "oval",
+        "icon": "",
+        "name": "nước triều rút"
+       }
+      ]
+     },
+     {
+      "say": "Thuyền lớn của địch tháo chạy rồi mắc vào cọc nhọn và vỡ đắm.",
+      "source": "lesson",
+      "at": "p. 20",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "enemyBoats",
+        "to": "stakes",
+        "label": "mắc vào"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

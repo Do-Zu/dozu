@@ -1,0 +1,264 @@
+{
+ "id": "f-e05",
+ "lang": "vi",
+ "planned": 3,
+ "complete": true,
+ "session": {
+  "title": "Ảo ảnh trên mặt đường nóng",
+  "steps": [
+   {
+    "name": "Mặt đường làm nóng không khí",
+    "sentences": [
+     {
+      "say": "Mặt đường hấp thụ nắng rồi làm lớp không khí sát nó nóng lên.",
+      "source": "lesson",
+      "at": "01:40",
+      "moves": [
+       {
+        "type": "place",
+        "id": "road",
+        "shape": "box",
+        "icon": "",
+        "name": "mặt đường nóng"
+       }
+      ]
+     },
+     {
+      "say": "Lớp không khí sát đường nóng lên vì được mặt đường làm nóng.",
+      "source": "lesson",
+      "at": "01:40",
+      "moves": [
+       {
+        "type": "place",
+        "id": "air",
+        "shape": "oval",
+        "icon": "",
+        "name": "lớp không khí sát đường"
+       }
+      ]
+     },
+     {
+      "say": "Mặt đường nóng làm lớp không khí sát đường nóng lên.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "road",
+        "to": "air",
+        "label": "làm nóng",
+        "reads": "mặt đường nóng làm lớp không khí sát đường nóng lên"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Không khí nóng làm đổi đường đi ánh sáng",
+    "sentences": [
+     {
+      "say": "Chiết suất là đại lượng cho biết ánh sáng truyền trong một môi trường thế nào.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "index",
+        "shape": "document",
+        "icon": "",
+        "name": "chiết suất"
+       }
+      ]
+     },
+     {
+      "say": "Không khí càng nóng thì chiết suất càng nhỏ.",
+      "source": "lesson",
+      "at": "02:18",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "air",
+        "to": "index",
+        "label": "nóng hơn",
+        "reads": "lớp không khí sát đường nóng hơn thì chiết suất nhỏ hơn"
+       }
+      ]
+     },
+     {
+      "say": "Tia sáng là đường mà ánh sáng truyền theo.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "ray",
+        "shape": "icon",
+        "icon": "light-ray",
+        "name": "tia sáng"
+       }
+      ]
+     },
+     {
+      "say": "Ánh sáng đi trong lớp nóng sát đường nhanh hơn một chút so với lớp mát phía trên.",
+      "source": "lesson",
+      "at": "02:57",
+      "moves": [
+       {
+        "type": "place",
+        "id": "speed",
+        "shape": "document",
+        "icon": "",
+        "name": "ánh sáng đi nhanh hơn trong lớp nóng"
+       }
+      ]
+     },
+     {
+      "say": "Một tia sáng từ bầu trời đi chếch xuống rất sát mặt đường.",
+      "source": "lesson",
+      "at": "03:35",
+      "moves": [
+       {
+        "type": "place",
+        "id": "sky",
+        "shape": "oval",
+        "icon": "",
+        "name": "bầu trời"
+       }
+      ]
+     },
+     {
+      "say": "Tia sáng từ bầu trời đi chếch xuống sát mặt đường.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "sky",
+        "to": "ray",
+        "label": "phát ra",
+        "reads": "bầu trời phát ra tia sáng"
+       }
+      ]
+     },
+     {
+      "say": "Càng xuống thấp, chiết suất càng giảm nên tia sáng bị bẻ cong dần.",
+      "source": "lesson",
+      "at": "04:12",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "index",
+        "to": "ray",
+        "label": "bẻ cong",
+        "reads": "chiết suất giảm dần làm tia sáng bị bẻ cong dần"
+       }
+      ]
+     },
+     {
+      "say": "Khi bị bẻ cong đủ nhiều, tia sáng quay đầu đi lên và lọt vào mắt mình.",
+      "source": "lesson",
+      "at": "04:50",
+      "moves": [
+       {
+        "type": "place",
+        "id": "eye",
+        "shape": "person",
+        "icon": "",
+        "name": "mắt người quan sát"
+       }
+      ]
+     },
+     {
+      "say": "Tia sáng quay đầu đi lên rồi lọt vào mắt người quan sát.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "ray",
+        "to": "eye",
+        "label": "đi vào",
+        "reads": "tia sáng đi vào mắt người quan sát"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Não diễn giải ánh sáng thành vũng nước",
+    "sentences": [
+     {
+      "say": "Não nghĩ ánh sáng đi thẳng nên thấy mảng trời đó nằm dưới mặt đường.",
+      "source": "lesson",
+      "at": "05:28",
+      "moves": [
+       {
+        "type": "place",
+        "id": "brain",
+        "shape": "icon",
+        "icon": "brain",
+        "name": "não nghĩ ánh sáng đi thẳng"
+       }
+      ]
+     },
+     {
+      "say": "Não diễn giải tia sáng tới mắt như thể nó đi thẳng.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "eye",
+        "to": "brain",
+        "label": "diễn giải",
+        "reads": "mắt nhận tia sáng và não diễn giải nó như ánh sáng đi thẳng"
+       }
+      ]
+     },
+     {
+      "say": "Vì vậy, não đặt mảng trời sáng ở dưới mặt đường.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "patch",
+        "shape": "oval",
+        "icon": "",
+        "name": "mảng trời sáng dưới đường"
+       }
+      ]
+     },
+     {
+      "say": "Mảng sáng xanh nằm dưới đất lại rung rinh nên mình tưởng đó là nước.",
+      "source": "lesson",
+      "at": "06:05",
+      "moves": [
+       {
+        "type": "place",
+        "id": "water",
+        "shape": "oval",
+        "icon": "",
+        "name": "vũng nước tưởng tượng"
+       }
+      ]
+     },
+     {
+      "say": "Não nhận mảng trời dưới đường là nước, dù không có nước thật.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "patch",
+        "to": "water",
+        "label": "bị tưởng là",
+        "reads": "mảng trời sáng dưới đường bị tưởng là vũng nước"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

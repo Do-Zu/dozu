@@ -1,0 +1,57 @@
+{
+ "id": "p-g06",
+ "lang": "vi",
+ "planned": 4,
+ "complete": false,
+ "session": {
+  "title": "Cập nhật xác suất sau lần lấy đầu",
+  "steps": [
+   {
+    "name": "Túi ban đầu và lần lấy đầu",
+    "sentences": [
+     {
+      "say": "Ban đầu, túi có năm bi đỏ và ba bi xanh, tổng cộng tám bi.",
+      "source": "lesson",
+      "at": "02:15",
+      "moves": [
+       {
+        "type": "place",
+        "id": "tui",
+        "shape": "box",
+        "icon": "",
+        "name": "Túi: 5 đỏ, 3 xanh; tổng 8"
+       }
+      ]
+     },
+     {
+      "say": "Xét trường hợp lần lấy đầu ra bi đỏ.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "lan1",
+        "shape": "circle",
+        "icon": "",
+        "name": "Lần 1: đỏ"
+       }
+      ]
+     },
+     {
+      "say": "Xác suất lấy được bi đỏ ở lần đầu là năm phần tám.",
+      "source": "lesson",
+      "at": "02:51",
+      "moves": [
+       {
+        "type": "write",
+        "id": "xs1",
+        "text": "5/8",
+        "as": "formula"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

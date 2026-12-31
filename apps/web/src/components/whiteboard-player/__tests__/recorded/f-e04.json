@@ -1,0 +1,259 @@
+{
+ "id": "f-e04",
+ "lang": "en",
+ "planned": 5,
+ "complete": true,
+ "session": {
+  "title": "Why the default list keeps the apple",
+  "steps": [
+   {
+    "name": "A missing argument uses the default",
+    "sentences": [
+     {
+      "say": "A default value is the value used when a caller leaves an argument out.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "place",
+        "id": "default",
+        "shape": "box",
+        "icon": "",
+        "name": "default value"
+       }
+      ]
+     },
+     {
+      "say": "When a call leaves out the basket argument, the function uses its default basket.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "func",
+        "shape": "box",
+        "icon": "",
+        "name": "add_item"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The default object stays with the function",
+    "sentences": [
+     {
+      "say": "Python evaluates the default expression once, when it executes the def statement.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "place",
+        "id": "defexec2",
+        "shape": "circle",
+        "icon": "",
+        "name": "def statement execution"
+       }
+      ]
+     },
+     {
+      "say": "The default expression produces an object.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "place",
+        "id": "defaultobj",
+        "shape": "circle",
+        "icon": "",
+        "name": "default object"
+       }
+      ]
+     },
+     {
+      "say": "The function keeps that object stored with it.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "func",
+        "to": "defaultobj",
+        "label": "stores",
+        "reads": "add_item stores the default object"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Appending changes that list",
+    "sentences": [
+     {
+      "say": "A list is a collection that can be changed in place.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "basketlist",
+        "shape": "box",
+        "icon": "",
+        "name": "list"
+       }
+      ]
+     },
+     {
+      "say": "The default object is the basket list.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "defaultobj",
+        "to": "basketlist",
+        "label": "is",
+        "reads": "the default object is the list"
+       }
+      ]
+     },
+     {
+      "say": "Unlike a number or string, a list can be modified in place.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "basketlist",
+        "to": "func",
+        "label": "can change",
+        "reads": "the list can change in place"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Both calls use the same basket",
+    "sentences": [
+     {
+      "say": "The first call adds apple to the basket list.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "place",
+        "id": "apple",
+        "shape": "circle",
+        "icon": "",
+        "name": "apple"
+       }
+      ]
+     },
+     {
+      "say": "Appending apple changes the basket list in place.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "apple",
+        "to": "basketlist",
+        "label": "added to",
+        "reads": "apple is added to the basket list"
+       }
+      ]
+     },
+     {
+      "say": "The second call leaves out basket, so it reuses the object stored with the function.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "func",
+        "to": "defaultobj",
+        "label": "reuses",
+        "reads": "add_item reuses the default object"
+       }
+      ]
+     },
+     {
+      "say": "That is why the second call returns apple and pear together.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "place",
+        "id": "pear",
+        "shape": "circle",
+        "icon": "",
+        "name": "pear"
+       }
+      ]
+     },
+     {
+      "say": "Appending pear puts it in the same basket list as apple.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "pear",
+        "to": "basketlist",
+        "label": "added to",
+        "reads": "pear is added to the basket list"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A fresh list avoids sharing",
+    "sentences": [
+     {
+      "say": "The usual remedy is to use None as the default value.",
+      "source": "lesson",
+      "at": "p. 33",
+      "moves": [
+       {
+        "type": "write",
+        "id": "noneheader",
+        "text": "basket=None",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Inside the function, create a new list when basket is None.",
+      "source": "lesson",
+      "at": "p. 33",
+      "moves": [
+       {
+        "type": "place",
+        "id": "freshlist",
+        "shape": "box",
+        "icon": "",
+        "name": "new list"
+       }
+      ]
+     },
+     {
+      "say": "This way, the function makes a new list inside its body instead of reusing a default list.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "func",
+        "to": "freshlist",
+        "label": "creates inside",
+        "reads": "add_item creates a new list inside the function"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

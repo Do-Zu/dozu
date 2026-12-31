@@ -1,0 +1,201 @@
+{
+ "id": "f-e02b",
+ "lang": "en",
+ "planned": 4,
+ "complete": false,
+ "session": {
+  "title": "How a meander becomes an oxbow lake",
+  "steps": [
+   {
+    "name": "Different sides of a bend",
+    "sentences": [
+     {
+      "say": "A river channel is the path a river flows in.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "channel",
+        "shape": "box",
+        "icon": "",
+        "name": "river channel"
+       }
+      ]
+     },
+     {
+      "say": "A meander is a bend in a river channel.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "meander",
+        "shape": "box",
+        "icon": "",
+        "name": "meander"
+       }
+      ]
+     },
+     {
+      "say": "A meander is the river bend we are following.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "picture",
+        "of": "meander",
+        "words": [
+         "river meander bend",
+         "aerial view"
+        ],
+        "shows": "A river winding through a bend",
+        "kind": "photo"
+       }
+      ]
+     },
+     {
+      "say": "A current is moving water in the river.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "current",
+        "shape": "box",
+        "icon": "",
+        "name": "current"
+       }
+      ]
+     },
+     {
+      "say": "The fastest current swings towards the outside of the bend.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "current",
+        "to": "meander",
+        "label": "outside",
+        "reads": "the current swings towards the outside of the meander"
+       }
+      ]
+     },
+     {
+      "say": "The outer bank is the bank on the outside of a bend.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "outerbank",
+        "shape": "box",
+        "icon": "",
+        "name": "outer bank"
+       }
+      ]
+     },
+     {
+      "say": "The fast current wears away the outer bank.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "current",
+        "to": "outerbank",
+        "label": "wears away",
+        "reads": "the current wears away the outer bank"
+       }
+      ]
+     },
+     {
+      "say": "That worn bank forms a steep river cliff.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "cliff",
+        "shape": "box",
+        "icon": "",
+        "name": "steep river cliff"
+       }
+      ]
+     },
+     {
+      "say": "The inner bank is the bank on the inside of a bend.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "innerbank",
+        "shape": "box",
+        "icon": "",
+        "name": "inner bank"
+       }
+      ]
+     },
+     {
+      "say": "The water is shallow and slow on the inside of the bend.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "slowwater",
+        "shape": "oval",
+        "icon": "",
+        "name": "shallow slow water"
+       }
+      ]
+     },
+     {
+      "say": "The slow water loses energy and drops sand and gravel.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "sediment",
+        "shape": "oval",
+        "icon": "",
+        "name": "sand and gravel"
+       }
+      ]
+     },
+     {
+      "say": "A point bar is a gently sloping deposit of sand and gravel.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "pointbar",
+        "shape": "oval",
+        "icon": "",
+        "name": "point bar"
+       }
+      ]
+     },
+     {
+      "say": "The dropped sand and gravel build the point bar.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "sediment",
+        "to": "pointbar",
+        "label": "builds",
+        "reads": "sand and gravel builds the point bar"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

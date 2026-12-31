@@ -1,0 +1,166 @@
+{
+ "id": "p-g08",
+ "lang": "vi",
+ "planned": 4,
+ "complete": true,
+ "session": {
+  "title": "Bán quyền khai thác bài hát",
+  "steps": [
+   {
+    "name": "Tác giả và bài hát",
+    "sentences": [
+     {
+      "say": "Người sáng tác bài hát là tác giả của bài hát.",
+      "source": "lesson",
+      "at": "p. 17",
+      "moves": [
+       {
+        "type": "place",
+        "id": "nguoi1",
+        "shape": "person",
+        "icon": "",
+        "name": "Người sáng tác"
+       }
+      ]
+     },
+     {
+      "say": "Bài hát là tác phẩm do người sáng tác tạo ra.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "baihat1",
+        "shape": "document",
+        "icon": "",
+        "name": "Bài hát"
+       }
+      ]
+     },
+     {
+      "say": "Người sáng tác vẫn là tác giả của bài hát.",
+      "source": "lesson",
+      "at": "p. 17",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "nguoi1",
+        "to": "baihat1",
+        "label": "là tác giả"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Quyền tài sản được chuyển giao",
+    "sentences": [
+     {
+      "say": "Quyền tài sản gắn với lợi ích kinh tế, như sao chép, phân phối và biểu diễn.",
+      "source": "lesson",
+      "at": "p. 15",
+      "moves": [
+       {
+        "type": "place",
+        "id": "qts1",
+        "shape": "box",
+        "icon": "",
+        "name": "Quyền tài sản"
+       }
+      ]
+     },
+     {
+      "say": "Công ty có thể nhận chuyển nhượng hoặc được cấp phép quyền tài sản.",
+      "source": "lesson",
+      "at": "p. 16",
+      "moves": [
+       {
+        "type": "place",
+        "id": "cty1",
+        "shape": "box",
+        "icon": "",
+        "name": "Công ty"
+       }
+      ]
+     },
+     {
+      "say": "Người sáng tác có thể chuyển nhượng hoặc cấp phép quyền tài sản cho công ty.",
+      "source": "lesson",
+      "at": "p. 16",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "qts1",
+        "to": "cty1",
+        "label": "chuyển nhượng"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Quyền nhân thân vẫn gắn với tác giả",
+    "sentences": [
+     {
+      "say": "Quyền nhân thân gồm quyền đặt tên, đứng tên và bảo vệ sự toàn vẹn của tác phẩm.",
+      "source": "lesson",
+      "at": "p. 15",
+      "moves": [
+       {
+        "type": "place",
+        "id": "qnt1",
+        "shape": "box",
+        "icon": "",
+        "name": "Quyền nhân thân"
+       }
+      ]
+     },
+     {
+      "say": "Quyền đặt tên, đứng tên và bảo vệ sự toàn vẹn không chuyển giao được.",
+      "source": "lesson",
+      "at": "p. 16",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "nguoi1",
+        "to": "qnt1",
+        "label": "không chuyển giao"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Chủ sở hữu không nhất thiết là tác giả",
+    "sentences": [
+     {
+      "say": "Chủ sở hữu quyền tài sản và tác giả có thể là hai người khác nhau.",
+      "source": "lesson",
+      "at": "p. 17",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "cty1",
+        "to": "baihat1",
+        "label": "chủ sở hữu"
+       }
+      ]
+     },
+     {
+      "say": "Dù công ty mua quyền khai thác, công ty không được ghi tên mình là người sáng tác.",
+      "source": "lesson",
+      "at": "p. 17",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "cty1",
+        "to": "nguoi1",
+        "label": "không phải tác giả"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

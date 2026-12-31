@@ -1,0 +1,329 @@
+{
+ "id": "p-g03",
+ "lang": "en",
+ "planned": 4,
+ "complete": true,
+ "session": {
+  "title": "How the HTTPS handshake fits together",
+  "steps": [
+   {
+    "name": "The handshake has three jobs",
+    "sentences": [
+     {
+      "say": "The handshake does three jobs: it proves the server’s identity, agrees on a secret key, and encrypts the traffic.",
+      "source": "lesson",
+      "at": "01:42",
+      "moves": [
+       {
+        "type": "place",
+        "id": "identity",
+        "shape": "box",
+        "icon": "",
+        "name": "Prove server identity"
+       }
+      ]
+     },
+     {
+      "say": "Its next job is to agree on a secret key.",
+      "source": "lesson",
+      "at": "01:42",
+      "moves": [
+       {
+        "type": "place",
+        "id": "agree",
+        "shape": "box",
+        "icon": "",
+        "name": "Agree on a secret key"
+       }
+      ]
+     },
+     {
+      "say": "Its third job is to encrypt the traffic.",
+      "source": "lesson",
+      "at": "01:42",
+      "moves": [
+       {
+        "type": "place",
+        "id": "traffic",
+        "shape": "box",
+        "icon": "",
+        "name": "Encrypt traffic"
+       }
+      ]
+     },
+     {
+      "say": "These jobs fit together: identity is checked first, then the sides agree on a secret, then they encrypt traffic.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "identity",
+        "to": "agree",
+        "label": "then"
+       }
+      ]
+     },
+     {
+      "say": "After agreeing on a secret, the sides use encryption for the traffic.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "agree",
+        "to": "traffic",
+        "label": "then"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The certificate establishes identity",
+    "sentences": [
+     {
+      "say": "The server sends a certificate that contains the website’s name and its public key.",
+      "source": "lesson",
+      "at": "02:17",
+      "moves": [
+       {
+        "type": "place",
+        "id": "cert",
+        "shape": "document",
+        "icon": "",
+        "name": "Certificate: site name and public key"
+       }
+      ]
+     },
+     {
+      "say": "A certificate authority signs that certificate, and the browser already trusts that organization.",
+      "source": "lesson",
+      "at": "02:31",
+      "moves": [
+       {
+        "type": "place",
+        "id": "authority",
+        "shape": "box",
+        "icon": "",
+        "name": "Trusted certificate authority"
+       }
+      ]
+     },
+     {
+      "say": "That signature links the trusted authority to the certificate.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "authority",
+        "to": "cert",
+        "label": "signs"
+       }
+      ]
+     },
+     {
+      "say": "The browser checks the signature, the site name, and whether the certificate’s date is still valid.",
+      "source": "lesson",
+      "at": "02:42",
+      "moves": [
+       {
+        "type": "place",
+        "id": "checks",
+        "shape": "box",
+        "icon": "",
+        "name": "Browser checks signature, site name, and date"
+       }
+      ]
+     },
+     {
+      "say": "The browser uses those checks to decide whether to accept the server’s identity.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "checks",
+        "to": "identity",
+        "label": "establishes"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Key exchange creates a shared secret",
+    "sentences": [
+     {
+      "say": "Passing the certificate checks tells the browser who it is talking to, but it does not give the two sides a shared secret.",
+      "source": "lesson",
+      "at": "03:03",
+      "moves": [
+       {
+        "type": "place",
+        "id": "known",
+        "shape": "box",
+        "icon": "",
+        "name": "Identity known; no shared secret yet"
+       }
+      ]
+     },
+     {
+      "say": "For key exchange, the browser and server swap public values and each combines them with its own private value.",
+      "source": "lesson",
+      "at": "03:16",
+      "moves": [
+       {
+        "type": "place",
+        "id": "exchange",
+        "shape": "box",
+        "icon": "",
+        "name": "Both sides combine public values with their own private value"
+       }
+      ]
+     },
+     {
+      "say": "That process gives both sides the same secret number, although an eavesdropper sees only the public values.",
+      "source": "lesson",
+      "at": "03:28",
+      "moves": [
+       {
+        "type": "place",
+        "id": "shared",
+        "shape": "box",
+        "icon": "",
+        "name": "Same shared secret on both sides"
+       }
+      ]
+     },
+     {
+      "say": "The shared secret is the result of the key exchange.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "exchange",
+        "to": "shared",
+        "label": "creates"
+       }
+      ]
+     },
+     {
+      "say": "The server also signs part of the handshake with the private key that matches the certificate.",
+      "source": "lesson",
+      "at": "03:40",
+      "moves": [
+       {
+        "type": "place",
+        "id": "signature",
+        "shape": "box",
+        "icon": "",
+        "name": "Server signs part of handshake with matching private key"
+       }
+      ]
+     },
+     {
+      "say": "That signature proves the server really owns the certificate, which matters because certificates are public and could be copied.",
+      "source": "lesson",
+      "at": "03:51",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "signature",
+        "to": "cert",
+        "label": "proves ownership"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Session keys protect the data",
+    "sentences": [
+     {
+      "say": "Each side uses the shared secret to derive session keys.",
+      "source": "lesson",
+      "at": "04:05",
+      "moves": [
+       {
+        "type": "place",
+        "id": "session",
+        "shape": "box",
+        "icon": "",
+        "name": "Session keys"
+       }
+      ]
+     },
+     {
+      "say": "The shared secret is used to derive the session keys.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "shared",
+        "to": "session",
+        "label": "derives"
+       }
+      ]
+     },
+     {
+      "say": "The actual page data is encrypted with those session keys using fast symmetric encryption.",
+      "source": "lesson",
+      "at": "04:17",
+      "moves": [
+       {
+        "type": "place",
+        "id": "pagedata",
+        "shape": "box",
+        "icon": "",
+        "name": "Page data encrypted with session keys"
+       }
+      ]
+     },
+     {
+      "say": "The session keys protect the page data.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "session",
+        "to": "pagedata",
+        "label": "encrypt"
+       }
+      ]
+     },
+     {
+      "say": "Symmetric encryption uses the same key to lock and unlock data, so it is quick enough for the large amount of page data.",
+      "source": "lesson",
+      "at": "04:27",
+      "moves": [
+       {
+        "type": "write",
+        "id": "symmetric",
+        "text": "Same key locks and unlocks; quick",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "So the certificate is for identity, key exchange is for the secret, and symmetric keys are for the data.",
+      "source": "lesson",
+      "at": "04:52",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "identity",
+        "to": "pagedata",
+        "label": "three jobs"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

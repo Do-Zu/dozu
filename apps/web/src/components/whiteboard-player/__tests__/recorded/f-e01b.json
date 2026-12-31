@@ -1,0 +1,220 @@
+{
+ "id": "f-e01b",
+ "lang": "en",
+ "planned": 3,
+ "complete": true,
+ "session": {
+  "title": "Why flow direction matters",
+  "steps": [
+   {
+    "name": "Meet across a plate",
+    "sentences": [
+     {
+      "say": "A gill plate is a tiny thin part of a gill, with blood running through it.",
+      "source": "lesson",
+      "at": "01:52",
+      "moves": [
+       {
+        "type": "place",
+        "id": "plate",
+        "shape": "oval",
+        "icon": "",
+        "name": "gill plate"
+       }
+      ]
+     },
+     {
+      "say": "Water flows over the gill plate after entering the fish's mouth.",
+      "source": "lesson",
+      "at": "02:30",
+      "moves": [
+       {
+        "type": "place",
+        "id": "water",
+        "shape": "oval",
+        "icon": "",
+        "name": "water"
+       }
+      ]
+     },
+     {
+      "say": "Blood flows through the gill plate.",
+      "source": "lesson",
+      "at": "01:52",
+      "moves": [
+       {
+        "type": "place",
+        "id": "blood",
+        "shape": "oval",
+        "icon": "",
+        "name": "blood"
+       }
+      ]
+     },
+     {
+      "say": "Water holds much less dissolved oxygen than the same volume of air.",
+      "source": "lesson",
+      "at": "00:35",
+      "moves": [
+       {
+        "type": "place",
+        "id": "oxygen",
+        "shape": "circle",
+        "icon": "",
+        "name": "oxygen"
+       }
+      ]
+     },
+     {
+      "say": "A gill plate is a real part of a fish's gill.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "picture",
+        "of": "plate",
+        "words": [
+         "fish gill lamellae",
+         "gill filaments"
+        ],
+        "shows": "a fish gill with its thin filaments and plates visible",
+        "kind": "photo"
+       }
+      ]
+     },
+     {
+      "say": "Water and blood flow in opposite directions along the gill plate.",
+      "source": "lesson",
+      "at": "03:05",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "water",
+        "to": "blood",
+        "label": "opposite flow",
+        "reads": "water flows opposite to blood"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Keep an oxygen difference",
+    "sentences": [
+     {
+      "say": "Diffusion is oxygen moving from water into blood.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "send",
+        "from": "water",
+        "to": "blood",
+        "what": "oxygen"
+       }
+      ]
+     },
+     {
+      "say": "Newly arriving blood has very little oxygen.",
+      "source": "lesson",
+      "at": "03:48",
+      "moves": [
+       {
+        "type": "write",
+        "id": "newblood",
+        "text": "new blood: little oxygen",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "That blood meets water that has already given a lot of its oxygen away.",
+      "source": "lesson",
+      "at": "03:48",
+      "moves": [
+       {
+        "type": "write",
+        "id": "usedwater",
+        "text": "water: given a lot away",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Even there, the water still has more oxygen than the blood.",
+      "source": "lesson",
+      "at": "04:26",
+      "moves": [
+       {
+        "type": "compare",
+        "a": "usedwater",
+        "b": "newblood",
+        "on": "oxygen amount",
+        "aShows": "more oxygen",
+        "bShows": "less oxygen"
+       }
+      ]
+     },
+     {
+      "say": "Farther along, blood has gained oxygen and meets fresher water with more still.",
+      "source": "lesson",
+      "at": "05:02",
+      "moves": [
+       {
+        "type": "write",
+        "id": "farther",
+        "text": "farther along: water still richer than blood",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Oxygen keeps moving into the blood because water stays richer all along the plate.",
+      "source": "lesson",
+      "at": "05:44",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "water",
+        "to": "blood",
+        "label": "oxygen difference",
+        "reads": "water has more oxygen than blood along the plate"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Compare same-way flow",
+    "sentences": [
+     {
+      "say": "If water and blood flowed the same way, their oxygen amounts would level out around halfway.",
+      "source": "lesson",
+      "at": "06:20",
+      "moves": [
+       {
+        "type": "write",
+        "id": "sameway",
+        "text": "same-way flow: oxygen levels meet halfway",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "After they level out, there is no longer an oxygen difference to keep diffusion going.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "write",
+        "id": "stops",
+        "text": "no difference: diffusion stalls",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,185 @@
+{
+ "id": "e05",
+ "lang": "vi",
+ "planned": 4,
+ "complete": true,
+ "session": {
+  "title": "Vì sao đường trông như có nước",
+  "steps": [
+   {
+    "name": "Mặt đường làm nóng không khí",
+    "sentences": [
+     {
+      "say": "Mặt đường hấp thụ nắng.",
+      "source": "lesson",
+      "at": "00:25",
+      "moves": [
+       {
+        "type": "place",
+        "id": "road1",
+        "shape": "box",
+        "icon": "",
+        "name": "Mặt đường"
+       }
+      ]
+     },
+     {
+      "say": "Lớp không khí sát mặt đường nóng lên rất nhiều.",
+      "source": "lesson",
+      "at": "01:40",
+      "moves": [
+       {
+        "type": "place",
+        "id": "hotair1",
+        "shape": "cloud",
+        "icon": "",
+        "name": "Không khí nóng sát đường"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Không khí nóng bẻ cong ánh sáng",
+    "sentences": [
+     {
+      "say": "Không khí nóng loãng hơn, nên chiết suất của nó nhỏ hơn không khí mát.",
+      "source": "lesson",
+      "at": "02:18",
+      "moves": [
+       {
+        "type": "place",
+        "id": "coolair1",
+        "shape": "cloud",
+        "icon": "",
+        "name": "Không khí mát phía trên"
+       }
+      ]
+     },
+     {
+      "say": "Vì vậy, ánh sáng đi trong lớp nóng sát đường nhanh hơn một chút.",
+      "source": "lesson",
+      "at": "02:57",
+      "moves": [
+       {
+        "type": "compare",
+        "a": "hotair1",
+        "b": "coolair1",
+        "on": "tốc độ ánh sáng",
+        "aShows": "Nhanh hơn một chút",
+        "bShows": "Chậm hơn một chút"
+       }
+      ]
+     },
+     {
+      "say": "Khi tia sáng đi xuống vùng có chiết suất giảm dần, đường đi của nó cong dần.",
+      "source": "lesson",
+      "at": "04:12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "ray1",
+        "shape": "icon",
+        "icon": "ray",
+        "name": "Tia sáng bị bẻ cong"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ánh sáng từ trời vào mắt",
+    "sentences": [
+     {
+      "say": "Một tia sáng từ bầu trời đi chếch xuống sát mặt đường.",
+      "source": "lesson",
+      "at": "03:35",
+      "moves": [
+       {
+        "type": "place",
+        "id": "sky1",
+        "shape": "cloud",
+        "icon": "",
+        "name": "Bầu trời"
+       }
+      ]
+     },
+     {
+      "say": "Tia sáng cong lại, quay đầu đi lên rồi lọt vào mắt.",
+      "source": "lesson",
+      "at": "04:50",
+      "moves": [
+       {
+        "type": "place",
+        "id": "eye1",
+        "shape": "icon",
+        "icon": "eye",
+        "name": "Mắt"
+       }
+      ]
+     },
+     {
+      "say": "Vậy nên không cần có gương hay nước: ánh sáng từ trời vẫn có thể đến mắt sau khi bị bẻ cong.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "sky1",
+        "to": "eye1",
+        "label": "tia sáng cong"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Não tạo cảm giác có nước",
+    "sentences": [
+     {
+      "say": "Não thường nghĩ ánh sáng đã đi thẳng tới mắt.",
+      "source": "lesson",
+      "at": "05:28",
+      "moves": [
+       {
+        "type": "place",
+        "id": "brain1",
+        "shape": "icon",
+        "icon": "brain",
+        "name": "Não"
+       }
+      ]
+     },
+     {
+      "say": "Vì thế, não đặt mảng trời sáng ở dưới mặt đường.",
+      "source": "lesson",
+      "at": "05:28",
+      "moves": [
+       {
+        "type": "place",
+        "id": "patch1",
+        "shape": "oval",
+        "icon": "",
+        "name": "Mảng trời dưới đường"
+       }
+      ]
+     },
+     {
+      "say": "Mảng sáng rung rinh ấy làm mình tưởng là nước.",
+      "source": "lesson",
+      "at": "06:05",
+      "moves": [
+       {
+        "type": "place",
+        "id": "water1",
+        "shape": "icon",
+        "icon": "water",
+        "name": "Cảm giác như có nước"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,242 @@
+{
+ "id": "f-e02",
+ "lang": "en",
+ "planned": 4,
+ "complete": true,
+ "session": {
+  "title": "From meander to oxbow lake",
+  "steps": [
+   {
+    "name": "Different sides, different effects",
+    "sentences": [
+     {
+      "say": "A meander is a bend in a river channel.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "bend",
+        "shape": "icon",
+        "icon": "winding river",
+        "name": "meander"
+       }
+      ]
+     },
+     {
+      "say": "The fastest current swings to the outside of the bend.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "outer",
+        "shape": "circle",
+        "icon": "",
+        "name": "outer current"
+       }
+      ]
+     },
+     {
+      "say": "The outer current wears away the bank and forms a steep river cliff.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "cliff",
+        "shape": "box",
+        "icon": "",
+        "name": "river cliff"
+       }
+      ]
+     },
+     {
+      "say": "On the inside, the water is shallow and slow.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "inner",
+        "shape": "circle",
+        "icon": "",
+        "name": "slow inner water"
+       }
+      ]
+     },
+     {
+      "say": "Slow water loses energy and drops sand and gravel, building a gently sloping point bar.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "bar",
+        "shape": "oval",
+        "icon": "",
+        "name": "point bar"
+       }
+      ]
+     },
+     {
+      "say": "So the outside is worn away, while material builds up on the inside.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "compare",
+        "a": "cliff",
+        "b": "bar",
+        "on": "what happens to the bank",
+        "aShows": "bank is worn away",
+        "bShows": "material builds up"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The bend shifts",
+    "sentences": [
+     {
+      "say": "The outer bank retreats while the inner bank advances.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "compare",
+        "a": "cliff",
+        "b": "bar",
+        "on": "bank movement",
+        "aShows": "outer bank retreats",
+        "bShows": "inner bank advances"
+       }
+      ]
+     },
+     {
+      "say": "That difference makes the bend migrate sideways and become more exaggerated over time.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "cliff",
+        "to": "bend",
+        "label": "shifts bend",
+        "reads": "the retreating outer bank shifts the bend"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A shortcut cuts the loop",
+    "sentences": [
+     {
+      "say": "A neck is the narrow strip of land between two neighbouring bends.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "neck",
+        "shape": "box",
+        "icon": "",
+        "name": "neck"
+       }
+      ]
+     },
+     {
+      "say": "Over time, neighbouring bends can be separated by only a narrow neck of land.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "bend",
+        "to": "neck",
+        "label": "narrows toward",
+        "reads": "the bend narrows toward the neck"
+       }
+      ]
+     },
+     {
+      "say": "During a flood, the river may break through the neck and take a shorter, steeper route.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "send",
+        "from": "bend",
+        "to": "neck",
+        "what": "flood flow takes a shortcut"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The loop becomes a lake",
+    "sentences": [
+     {
+      "say": "Sediment is material carried by water and left behind when it is deposited.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "sediment",
+        "shape": "oval",
+        "icon": "",
+        "name": "sediment"
+       }
+      ]
+     },
+     {
+      "say": "Flow through the old loop slackens.",
+      "source": "lesson",
+      "at": "p. 14",
+      "moves": [
+       {
+        "type": "place",
+        "id": "loop",
+        "shape": "oval",
+        "icon": "",
+        "name": "old loop"
+       }
+      ]
+     },
+     {
+      "say": "With slower flow, sediment is deposited at both ends of the old loop until it is sealed off.",
+      "source": "lesson",
+      "at": "p. 14",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "sediment",
+        "to": "loop",
+        "label": "seals both ends",
+        "reads": "sediment seals both ends of the old loop"
+       }
+      ]
+     },
+     {
+      "say": "The stranded, crescent-shaped water body is called an oxbow lake.",
+      "source": "lesson",
+      "at": "p. 14",
+      "moves": [
+       {
+        "type": "place",
+        "id": "lake",
+        "shape": "oval",
+        "icon": "",
+        "name": "oxbow lake"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

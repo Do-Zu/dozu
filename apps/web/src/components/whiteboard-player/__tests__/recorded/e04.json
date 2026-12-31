@@ -1,0 +1,207 @@
+{
+ "id": "e04",
+ "lang": "en",
+ "planned": 4,
+ "complete": true,
+ "session": {
+  "title": "Why the apple stays",
+  "steps": [
+   {
+    "name": "The default list belongs to the function",
+    "sentences": [
+     {
+      "say": "Python evaluates the default expression when it executes the def statement.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "place",
+        "id": "defstmt",
+        "shape": "box",
+        "icon": "",
+        "name": "def statement"
+       }
+      ]
+     },
+     {
+      "say": "Python stores the resulting object with the function.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "place",
+        "id": "function",
+        "shape": "box",
+        "icon": "",
+        "name": "function"
+       }
+      ]
+     },
+     {
+      "say": "The default list is stored with the function, rather than being made again on each call.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "function",
+        "to": "defstmt",
+        "label": "keeps default"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A list can change in place",
+    "sentences": [
+     {
+      "say": "A list can be modified in place, so its contents can change without replacing the list.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "place",
+        "id": "basket",
+        "shape": "box",
+        "icon": "",
+        "name": "default basket list"
+       }
+      ]
+     },
+     {
+      "say": "The apple is added to the list itself.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "place",
+        "id": "apple",
+        "shape": "icon",
+        "icon": "apple",
+        "name": "apple"
+       }
+      ]
+     },
+     {
+      "say": "The append operation puts the apple into the basket list.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "send",
+        "from": "apple",
+        "to": "basket",
+        "what": "apple"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Both calls use the same list",
+    "sentences": [
+     {
+      "say": "The first call leaves out basket, so it uses the default list and returns the apple.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "write",
+        "id": "firstresult",
+        "text": "first call: [apple]",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "The second call also leaves out basket, so it uses that same stored default list.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "secondcall",
+        "shape": "box",
+        "icon": "",
+        "name": "second call"
+       }
+      ]
+     },
+     {
+      "say": "The second call adds the pear to the list that already contains the apple.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "place",
+        "id": "pear",
+        "shape": "icon",
+        "icon": "pear",
+        "name": "pear"
+       }
+      ]
+     },
+     {
+      "say": "The pear is appended to the same basket list.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "send",
+        "from": "pear",
+        "to": "basket",
+        "what": "pear"
+       }
+      ]
+     },
+     {
+      "say": "That is why the second result contains both the apple and the pear.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "write",
+        "id": "secondresult",
+        "text": "second call: [apple, pear]",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Use None to make a fresh list",
+    "sentences": [
+     {
+      "say": "A usual remedy is to set the default to None.",
+      "source": "lesson",
+      "at": "p. 33",
+      "moves": [
+       {
+        "type": "write",
+        "id": "noneheader",
+        "text": "basket=None",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Inside the function, create a new list when basket is None.",
+      "source": "lesson",
+      "at": "p. 33",
+      "moves": [
+       {
+        "type": "place",
+        "id": "freshlist",
+        "shape": "box",
+        "icon": "",
+        "name": "new list"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

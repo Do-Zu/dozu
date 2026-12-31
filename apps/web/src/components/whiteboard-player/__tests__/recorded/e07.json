@@ -1,0 +1,175 @@
+{
+ "id": "e07",
+ "lang": "vi",
+ "planned": 4,
+ "complete": true,
+ "session": {
+  "title": "Tính giá sau khi tăng rồi giảm",
+  "steps": [
+   {
+    "name": "Tính giá sau khi tăng",
+    "sentences": [
+     {
+      "say": "Chiếc áo ban đầu có giá một trăm nghìn đồng.",
+      "source": "lesson",
+      "at": "01:08",
+      "moves": [
+       {
+        "type": "place",
+        "id": "gia1",
+        "shape": "box",
+        "icon": "",
+        "name": "Giá ban đầu: 100 nghìn đồng"
+       }
+      ]
+     },
+     {
+      "say": "Hai mươi phần trăm của một trăm nghìn là hai mươi nghìn đồng.",
+      "source": "lesson",
+      "at": "01:46",
+      "moves": [
+       {
+        "type": "write",
+        "id": "tang20",
+        "text": "20% × 100 = 20 nghìn đồng",
+        "as": "formula"
+       }
+      ]
+     },
+     {
+      "say": "Cộng khoản tăng vào giá ban đầu, giá mới là một trăm hai mươi nghìn đồng.",
+      "source": "lesson",
+      "at": "01:46",
+      "moves": [
+       {
+        "type": "write",
+        "id": "gia120",
+        "text": "100 + 20 = 120 nghìn đồng",
+        "as": "formula"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Lấy giá mới làm gốc giảm",
+    "sentences": [
+     {
+      "say": "Lần giảm giá tiếp theo tính trên giá đang bán, tức là một trăm hai mươi nghìn đồng.",
+      "source": "lesson",
+      "at": "03:04",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "gia120",
+        "to": "tang20",
+        "label": "làm gốc giảm"
+       }
+      ]
+     },
+     {
+      "say": "Vì vậy, không lấy giá ban đầu làm gốc cho lần giảm này.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "write",
+        "id": "goc",
+        "text": "Giá tính giảm: 120 nghìn đồng",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tính giá cuối cùng",
+    "sentences": [
+     {
+      "say": "Hai mươi phần trăm của một trăm hai mươi nghìn là hai mươi bốn nghìn đồng.",
+      "source": "lesson",
+      "at": "03:44",
+      "moves": [
+       {
+        "type": "write",
+        "id": "giam24",
+        "text": "20% × 120 = 24 nghìn đồng",
+        "as": "formula"
+       }
+      ]
+     },
+     {
+      "say": "Trừ hai mươi bốn nghìn khỏi một trăm hai mươi nghìn, giá cuối cùng là chín mươi sáu nghìn đồng.",
+      "source": "lesson",
+      "at": "04:20",
+      "moves": [
+       {
+        "type": "write",
+        "id": "gia96",
+        "text": "120 − 24 = 96 nghìn đồng",
+        "as": "formula"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Dùng hệ số nhân nhanh",
+    "sentences": [
+     {
+      "say": "Tăng hai mươi phần trăm thì nhân với một phẩy hai.",
+      "source": "lesson",
+      "at": "05:01",
+      "moves": [
+       {
+        "type": "write",
+        "id": "heSoTang",
+        "text": "Tăng 20%: × 1,2",
+        "as": "formula"
+       }
+      ]
+     },
+     {
+      "say": "Giảm hai mươi phần trăm thì nhân với không phẩy tám.",
+      "source": "lesson",
+      "at": "05:01",
+      "moves": [
+       {
+        "type": "write",
+        "id": "heSoGiam",
+        "text": "Giảm 20%: × 0,8",
+        "as": "formula"
+       }
+      ]
+     },
+     {
+      "say": "Nhân hai hệ số đó với nhau được không phẩy chín sáu.",
+      "source": "lesson",
+      "at": "05:42",
+      "moves": [
+       {
+        "type": "write",
+        "id": "tichHeSo",
+        "text": "1,2 × 0,8 = 0,96",
+        "as": "formula"
+       }
+      ]
+     },
+     {
+      "say": "Vậy sau cả hai lần thay đổi, giá bằng không phẩy chín sáu lần giá ban đầu.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "gia1",
+        "to": "tichHeSo",
+        "label": "nhân giá ban đầu"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

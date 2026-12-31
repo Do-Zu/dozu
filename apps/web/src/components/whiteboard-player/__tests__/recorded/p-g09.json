@@ -1,0 +1,181 @@
+{
+ "id": "p-g09",
+ "lang": "en",
+ "planned": 5,
+ "complete": true,
+ "session": {
+  "title": "Placing the vanishing point",
+  "steps": [
+   {
+    "name": "Set the horizon line",
+    "sentences": [
+     {
+      "say": "Start with the horizon line.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "write",
+        "id": "horizon",
+        "text": "Horizon line",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "It marks the height of your eyes, not the edge of the ground.",
+      "source": "lesson",
+      "at": "p. 31",
+      "moves": [
+       {
+        "type": "mark",
+        "id": "horizon",
+        "words": "Horizon line"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Place the vanishing point",
+    "sentences": [
+     {
+      "say": "Put the vanishing point on the horizon line.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "place",
+        "id": "vanishing",
+        "shape": "circle",
+        "icon": "",
+        "name": "vanishing point"
+       }
+      ]
+     },
+     {
+      "say": "The vanishing point is where lines running straight away from you appear to meet.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "vanishing",
+        "to": "horizon",
+        "label": "on line"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Draw the front face",
+    "sentences": [
+     {
+      "say": "Draw the front face as a square or rectangle.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "place",
+        "id": "front",
+        "shape": "box",
+        "icon": "",
+        "name": "front face"
+       }
+      ]
+     },
+     {
+      "say": "Because it faces you, its sides stay vertical and horizontal.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "write",
+        "id": "frontdirections",
+        "text": "Front face sides: vertical and horizontal",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Build the box depth",
+    "sentences": [
+     {
+      "say": "Draw a light guide line from each front corner to the vanishing point.",
+      "source": "lesson",
+      "at": "p. 32",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "front",
+        "to": "vanishing",
+        "label": "guide lines"
+       }
+      ]
+     },
+     {
+      "say": "Choose the box's depth, then draw its back face between the guide lines.",
+      "source": "lesson",
+      "at": "p. 33",
+      "moves": [
+       {
+        "type": "place",
+        "id": "back",
+        "shape": "box",
+        "icon": "",
+        "name": "back face"
+       }
+      ]
+     },
+     {
+      "say": "Use vertical and horizontal strokes for the back face too.",
+      "source": "lesson",
+      "at": "p. 33",
+      "moves": [
+       {
+        "type": "write",
+        "id": "backdirections",
+        "text": "Back face: vertical and horizontal",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Keep verticals straight",
+    "sentences": [
+     {
+      "say": "Do not tilt the vertical lines.",
+      "source": "lesson",
+      "at": "p. 34",
+      "moves": [
+       {
+        "type": "write",
+        "id": "verticalrule",
+        "text": "Keep vertical lines straight",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Only the lines running away from you converge toward the vanishing point.",
+      "source": "lesson",
+      "at": "p. 34",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "front",
+        "to": "vanishing",
+        "label": "converge"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
