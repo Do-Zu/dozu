@@ -262,15 +262,16 @@ const MindmapContent = () => {
         handleManualCreation();
     }
 
-    // watch for nodes change
+    /** Saves the map that was just generated or kept, then has the canvas say so. A failure shows its own toast. */
+    async function saveGeneratedMindmap() {
+        setSavePending(false);
+        if (await saveMindmap({ quiet: true })) setSavedCount(nodes.length);
+    }
+
+    // `onGenerated` cannot save by itself: `saveMindmap` sends the nodes of the render it was made in. So it sets
+    // `savePending`, and this saves on the next render, when the new nodes are in place.
     useEffect(() => {
-        if (savePending) {
-            (async () => {
-                setSavePending(false);
-                // The canvas says it was saved; a failure still shows its toast.
-                if (await saveMindmap({ quiet: true })) setSavedCount(nodes.length);
-            })();
-        }
+        if (savePending) void saveGeneratedMindmap();
     }, [savePending, saveMindmap]);
 
     useEffect(() => {
