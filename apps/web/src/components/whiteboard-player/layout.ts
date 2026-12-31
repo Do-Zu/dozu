@@ -25,6 +25,8 @@ export interface Chip {
     rect: Rect;
     /** The glyph number, from the list of glyphs. */
     glyph: number;
+    /** The width and height of the round glyph. */
+    d: number;
 }
 
 export interface CompareCard {
@@ -125,7 +127,25 @@ export interface SceneLayout {
     issues: string[];
 }
 
+/** How close things stand, and whether cards give up room: the step layout is `STEP_ARRANGEMENT`; the final picture tries others. */
+export interface Arrangement {
+    /** The least gap between two things in a row. */
+    h: number;
+    /** The gap between rows. */
+    v: number;
+    /** Room beyond the label of an arrow between neighbours. */
+    label: number;
+    /** Pictures put their credit beside the title on wider, shorter cards; comparisons stand closer. */
+    compact: boolean;
+}
+
+export const STEP_ARRANGEMENT: Arrangement = { h: 88, v: 56, label: 44, compact: false };
+
 export interface LayoutOptions {
+    /** How things are spaced; the step layout when not given. */
+    arrangement?: Arrangement;
+    /** Stop after the things have their places: no arrows, no labels (for trying many widths cheaply). */
+    rectsOnly?: boolean;
     /** The widest a row may be, in board units. */
     rowWidth?: number;
     /** How the licences are named in the language shown (for the room a picture's credit needs). */
@@ -133,8 +153,6 @@ export interface LayoutOptions {
 }
 
 export const ROW_WIDTH = 980;
-const H_GAP = 88;
-const V_GAP = 56;
 const PAD = 14;
 const EDGE_GAP = 5;
 const LABEL_H = 28;
@@ -147,9 +165,14 @@ const slug = (name: string): string => `pic:${normalise(name).replace(/[^a-z0-9\
 const CARD_TEXT_W = 190;
 const PANEL = { minW: 150 };
 const PICTURE = { tile: 96, text: 168 };
-const CHIP = { d: 52, minW: 64, row: 6, gap: 6 };
+const PICTURE_COMPACT = { tile: 84, text: 260 };
+const CHIP_NORMAL = { d: 52, minW: 64, row: 6, gap: 6 };
+const CHIP_COMPACT = { d: 44, minW: 56, row: 6, gap: 4 };
 const WRITE_MAX = 520;
-const CARD_W = 236;
+const CARD_W_NORMAL = 236;
+const CARD_W_COMPACT = 204;
+const CARD_GAP = 28;
+const CARD_GAP_COMPACT = 14;
 
 /** The width of the label of an arrow, as a pill. */
 export const labelSize = (label: string): { w: number; h: number } => ({ w: textWidth(label, FONT.body) + 24, h: LABEL_H });
@@ -175,12 +198,13 @@ const cardNode = (id: string, move: Extract<Move, { type: 'place' }>, first: Tri
     };
 };
 
-const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first: Trigger, creditText: string): PictureNode => {
-    const title = textBlock(move.of, PICTURE.text, FONT.name, LINE.name, true);
-    const credit = creditText ? textBlock(creditText, PICTURE.text, FONT.body, LINE.body) : { lines: [], w: 0, h: 0 };
+const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first: Trigger, creditText: string, compact = false): PictureNode => {
+    const PICTURE_ = compact ? PICTURE_COMPACT : PICTURE;
+    const title = textBlock(move.of, PICTURE_.text, FONT.name, LINE.name, true);
+    const credit = creditText ? textBlock(creditText, PICTURE_.text, FONT.body, LINE.body) : { lines: [], w: 0, h: 0 };
     const textH = title.h + (credit.h ? 6 + credit.h : 0);
-    const inner = Math.max(PICTURE.tile, textH);
-    const w = PAD + PICTURE.tile + 14 + Math.max(title.w, credit.w) + PAD;
+    const inner = Math.max(PICTURE_.tile, textH);
+    const w = PAD + PICTURE_.tile + 14 + Math.max(title.w, credit.w) + PAD;
     return {
         kind: 'picture',
         id,
@@ -191,19 +215,20 @@ const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first
         image: move.image,
         titleLines: title.lines,
         creditLines: credit.lines,
-        tile: { x: PAD, y: PAD + (inner - PICTURE.tile) / 2, w: PICTURE.tile, h: PICTURE.tile },
+        tile: { x: PAD, y: PAD + (inner - PICTURE_.tile) / 2, w: PICTURE_.tile, h: PICTURE_.tile },
         rect: { x: 0, y: 0, w, h: inner + 2 * PAD },
     };
 };
 
-const stripNode = (id: string, move: Extract<Move, { type: 'search' }>, first: Trigger): StripNode => {
+const stripNode = (id: string, move: Extract<Move, { type: 'search' }>, first: Trigger, compact = false): StripNode => {
+    const CHIP = compact ? CHIP_COMPACT : CHIP_NORMAL;
     // the things looked through are drawn as shapes without words; only the one that fits is named, under its shape
     const foundIndex = move.found ? move.through.findIndex((label) => normalise(label) === normalise(move.found)) : -1;
     const rows: Chip[][] = [];
     move.through.forEach((label, i) => {
         if (i % CHIP.row === 0) rows.push([]);
         const named = i === foundIndex;
-        rows[rows.length - 1].push({ id: `${id}#${i}`, label, glyph: i % GLYPHS, rect: { x: 0, y: 0, w: named ? Math.max(CHIP.minW, textWidth(label, FONT.body) + 12) : CHIP.d + 8, h: 0 } });
+        rows[rows.length - 1].push({ id: `${id}#${i}`, label, glyph: i % GLYPHS, d: CHIP.d, rect: { x: 0, y: 0, w: named ? Math.max(CHIP.minW, textWidth(label, FONT.body) + 12) : CHIP.d + 8, h: 0 } });
     });
     const rowH = CHIP.d + 6 + LINE.body;
     let width = 0;
@@ -228,7 +253,9 @@ const writeNode = (id: string, move: Extract<Move, { type: 'write' }>, first: Tr
     return { kind: 'write', id, first, label: move.text, text: move.text, as: move.as, lines: block.lines, size, lineHeight, rect: { x: 0, y: 0, w: block.w + 28, h: block.h + 20 } };
 };
 
-const compareNode = (id: string, move: Extract<Move, { type: 'compare' }>, first: Trigger): CompareNode => {
+const compareNode = (id: string, move: Extract<Move, { type: 'compare' }>, first: Trigger, compact = false): CompareNode => {
+    const CARD_W = compact ? CARD_W_COMPACT : CARD_W_NORMAL;
+    const gap = compact ? CARD_GAP_COMPACT : CARD_GAP;
     const inner = CARD_W - 2 * PAD;
     const side = (key: 'a' | 'b'): CompareCard => {
         const name = textBlock(move[key], inner, FONT.name, LINE.name, true);
@@ -238,11 +265,11 @@ const compareNode = (id: string, move: Extract<Move, { type: 'compare' }>, first
     const a = side('a');
     const b = side('b');
     const cardH = Math.max(a.rect.h, b.rect.h);
-    const width = 2 * CARD_W + 28 + 2 * PAD;
+    const width = 2 * CARD_W + gap + 2 * PAD;
     const onBlock = textBlock(move.on, width - 2 * PAD, FONT.body, LINE.body);
-    const top = PAD + onBlock.h + 12;
+    const top = PAD + onBlock.h + (compact ? 8 : 12);
     a.rect = { x: PAD, y: top, w: CARD_W, h: cardH };
-    b.rect = { x: PAD + CARD_W + 28, y: top, w: CARD_W, h: cardH };
+    b.rect = { x: PAD + CARD_W + gap, y: top, w: CARD_W, h: cardH };
     return { kind: 'compare', id, first, label: move.on, on: move.on, onLines: onBlock.lines, cards: [a, b], rect: { x: 0, y: 0, w: width, h: top + cardH + PAD } };
 };
 
@@ -265,6 +292,8 @@ interface RawEdge {
 export const layoutSession = (session: Session, options: LayoutOptions = {}): SceneLayout => {
     const rowWidth = options.rowWidth ?? ROW_WIDTH;
     const licenceNames = options.licenceNames ?? LICENCE_NAMES;
+    const arrangement = options.arrangement ?? STEP_ARRANGEMENT;
+    const { h: H_GAP, v: V_GAP, label: LABEL_MARGIN } = arrangement;
     const issues: string[] = [];
     const nodes: SceneNode[] = [];
     const refs: Record<string, string> = {};
@@ -302,12 +331,12 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
                         break;
                     case 'picture': {
                         const id = slug(move.of);
-                        add(pictureNode(id, move, first, move.image ? creditLine(move.image, licenceNames) : ''), [id, move.of], at);
+                        add(pictureNode(id, move, first, move.image ? creditLine(move.image, licenceNames) : '', arrangement.compact), [id, move.of], at);
                         break;
                     }
                     case 'search': {
                         const id = `search:${g}.${m}`;
-                        const strip = stripNode(id, move, first);
+                        const strip = stripNode(id, move, first, arrangement.compact);
                         if (move.inside) {
                             const hostId = refs[normalise(move.inside)];
                             const host = nodes.find((n) => n.id === hostId);
@@ -328,7 +357,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
                         break;
                     case 'compare': {
                         const id = `compare:${g}.${m}`;
-                        const cmp = compareNode(id, move, first);
+                        const cmp = compareNode(id, move, first, arrangement.compact);
                         add(cmp, [id], at);
                         cmp.cards.forEach((c) => {
                             known(c.id, id, c.name, c.shows);
@@ -348,6 +377,9 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
     for (const strip of nodes) {
         if (strip.kind !== 'strip' || !strip.host) continue;
         const host = nodes.find((n) => n.id === strip.host) as CardNode;
+        // it has no frame of its own inside a box, so it needs none of the room a frame keeps inside
+        strip.chips.forEach((c) => (c.rect = { ...c.rect, x: c.rect.x - PAD, y: c.rect.y - PAD }));
+        strip.rect = { ...strip.rect, w: strip.rect.w - 2 * PAD, h: strip.rect.h - 2 * PAD };
         host.rect = { ...host.rect, w: Math.max(host.rect.w, strip.rect.w + 2 * PAD), h: PAD + host.lines.length * LINE.name + 10 + strip.rect.h + PAD };
     }
     const hosted = new Set(nodes.filter((n) => n.kind === 'strip' && n.host).map((n) => n.id));
@@ -404,7 +436,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
     let used = 0;
     for (const node of nodes.filter((n) => !hosted.has(n.id))) {
         const row = rows[rows.length - 1];
-        const gap = row ? Math.max(H_GAP, labelBetween(row[row.length - 1].id, node.id) + 44) : 0;
+        const gap = row ? Math.max(H_GAP, labelBetween(row[row.length - 1].id, node.id) + LABEL_MARGIN) : 0;
         if (row && used + gap + node.rect.w <= rowWidth) {
             used += gap + node.rect.w;
             row.push(node);
@@ -419,7 +451,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
         const h = Math.max(...row.map((n) => n.rect.h));
         let x = 0;
         row.forEach((node, i) => {
-            if (i > 0) x += Math.max(H_GAP, labelBetween(row[i - 1].id, node.id) + 44);
+            if (i > 0) x += Math.max(H_GAP, labelBetween(row[i - 1].id, node.id) + LABEL_MARGIN);
             node.rect = { x, y: y + (h - node.rect.h) / 2, w: node.rect.w, h: node.rect.h };
             x += node.rect.w;
         });
@@ -457,6 +489,8 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
                 targets[card.id] = { id: card.id, node: node.id, rect: card.rect, label: card.name, text: card.shows };
             }
     }
+
+    if (options.rectsOnly) return { nodes, edges: [], targets, refs, bounds: union(nodes.map((n) => n.rect)), issues };
 
     const obstacles = nodes.filter((n) => !hosted.has(n.id)).map((n) => ({ id: n.id, rect: n.rect }));
     const bounds0 = union(nodes.filter((n) => !hosted.has(n.id)).map((n) => n.rect));
@@ -743,7 +777,7 @@ const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[
         .slice(1)
         .map((p, i) => ({ a: path[i], b: p, len: Math.hypot(p.x - path[i].x, p.y - path[i].y) }))
         .sort((p, q) => q.len - p.len);
-    for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+    for (const f of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9, 0.03, 0.97]) {
         for (const s of segments) {
             const cx = s.a.x + (s.b.x - s.a.x) * f;
             const cy = s.a.y + (s.b.y - s.a.y) * f;

@@ -226,11 +226,11 @@ const ChipView = ({ chip, origin, found, scan, done, m, faded }: { chip: Chip; o
         >
             <motion.span
                 className={`grid shrink-0 place-items-center rounded-full border-2 ${chosen ? 'border-[#c2410c] bg-orange-100 text-[#c2410c] dark:bg-orange-950 dark:text-orange-300' : lit ? 'border-blue-600 bg-info-soft text-blue-700 dark:border-blue-400 dark:text-blue-300' : 'border-border-strong bg-background text-muted-foreground'}`}
-                style={{ width: 52, height: 52 }}
+                style={{ width: chip.d, height: chip.d }}
                 animate={{ scale: lit || chosen ? 1.14 : 1 }}
                 transition={spring(m)}
             >
-                <Glyph n={chip.glyph} size={26} />
+                <Glyph n={chip.glyph} size={Math.round(chip.d / 2)} />
             </motion.span>
             {found && (
                 // the room is kept from the start; the name shows only once the search has found it

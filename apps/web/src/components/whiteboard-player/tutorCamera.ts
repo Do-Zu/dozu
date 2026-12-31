@@ -100,7 +100,10 @@ export const pickRowWidth = (session: Session, board: { w: number; h: number }, 
     let best = ROW_WIDTH;
     let bestScore = -Infinity;
     for (const width of ROW_WIDTHS) {
-        const { score } = rowWidthScore(session, layoutSession(session, { rowWidth: width, licenceNames }), board, timeline);
+        const layout = layoutSession(session, { rowWidth: width, licenceNames });
+        // a width where the layout reports a problem (a label with no clear place) is not one to tell a session on
+        if (layout.issues.length) continue;
+        const { score } = rowWidthScore(session, layout, board, timeline);
         if (score > bestScore + 0.005) {
             bestScore = score;
             best = width;

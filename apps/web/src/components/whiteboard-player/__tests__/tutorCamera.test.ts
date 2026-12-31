@@ -177,6 +177,15 @@ describe('the width of a row', () => {
         }
     });
 
+    it('is one where the layout has no problem, for the sample in both languages, on every board', () => {
+        for (const lang of ['en', 'vi'] as const) {
+            for (const board of BOARDS) {
+                const session = IMMUNE_SAMPLES[lang].session;
+                expect(layoutSession(session, { rowWidth: pickRowWidth(session, board) }).issues, `${lang}, ${board.name}`).toEqual([]);
+            }
+        }
+    });
+
     it('is the default when the board has no size yet', () => {
         expect(pickRowWidth(sample.session, { w: 0, h: 0 })).toBe(980);
     });
