@@ -233,7 +233,8 @@ const ChipView = ({ chip, origin, found, scan, done, m, faded }: { chip: Chip; o
                 <Glyph n={chip.glyph} size={26} />
             </motion.span>
             {found && (
-                <span className="mt-1.5 block whitespace-nowrap font-semibold text-[#c2410c] dark:text-orange-300" style={{ fontSize: FONT.body, lineHeight: `${LINE.body}px` }}>
+                // the room is kept from the start; the name shows only once the search has found it
+                <span className={`mt-1.5 block whitespace-nowrap font-semibold text-[#c2410c] transition-opacity dark:text-orange-300 ${done ? 'opacity-100' : 'opacity-0'}`} style={{ fontSize: FONT.body, lineHeight: `${LINE.body}px` }}>
                     {chip.label}
                 </span>
             )}
