@@ -76,6 +76,20 @@ describe('explaining a passage', () => {
         assert.deepEqual(send && send.type === 'send' && [send.from, send.to], ['a1', 'a2']);
     });
 
+    it('hands a picture sentence over with no move: the trial looks up no pictures, so there is no frame to draw, and the words are still told', async () => {
+        const { llm } = scriptedLlm([good]);
+        const events = await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en' }));
+        const sentences = events.flatMap(event => (event.type === 'step' ? event.step.sentences : []));
+        // the third step of the scripted reply ends with a picture of "a1"
+        const last = sentences.at(-1)!;
+        assert.deepEqual(last.moves, []);
+        assert.ok(last.say.length > 0);
+        assert.ok(sentences.every(sentence => sentence.moves.every(move => move.type !== 'picture')));
+        // the thing the picture belongs to is still on the board, and a later move may still name it by its id
+        const placed = sentences.flatMap(sentence => sentence.moves).filter(move => move.type === 'place').map(move => (move.type === 'place' ? move.id : ''));
+        assert.ok(placed.includes('a1'));
+    });
+
     it('asks the provider as the test did: the system prompt of the language, no retry, a low effort, the learner\'s model', async () => {
         const { llm, calls } = scriptedLlm([good]);
         const selection = { connectionId: 'c1', modelId: 'm1' };

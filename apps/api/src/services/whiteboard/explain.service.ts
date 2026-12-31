@@ -101,6 +101,9 @@ async function* events(input: Parameters<typeof runExplainSession>[0]): AsyncGen
             const sentences = event.step.sentences.map(({ say, source, at, move }): ExplainedSentence => {
                 if (move.type === 'place') labels.set(move.id, move.name);
                 else if (move.type === 'write') labels.set(move.id, move.text);
+                // the trial looks up no pictures: a picture move would draw an empty frame, so the words are told with no move. The thing it
+                // belongs to was placed by an earlier sentence, and later moves still name it by its id
+                if (move.type === 'picture') return { say, source, at, moves: [] };
                 return { say, source, at, moves: [move.type === 'compare' ? { ...move, a: named(move.a), b: named(move.b) } : move] };
             });
             yield { type: 'step', index: event.index, step: { name: event.step.name, sentences } };

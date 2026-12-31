@@ -66,7 +66,7 @@ behind the sentence is marked in the transcript (`lineAtClock`); for the final p
 on the sample page (`lessonColumn.ts`), and the learner can hide or show it; the language is the one the lesson board uses, and the voice
 follows. A quiet line says it is AI-written and that closing it loses it: **nothing is stored**. Closing the panel, leaving the lesson,
 pressing "I'm stuck here" again, or asking again stops the voice and the request to the provider. A board saved earlier stays saved.
-Not in the trial: questions, "Explain it another way", "Say it in my own words", online pictures, saving.
+The trial looks up no pictures, so the Local Service hands a sentence whose move is a picture over with no move (its words are still told, and the thing it belongs to was placed earlier); the player's own picture support and the sample page are as they were (`__tests__/withoutPictures.test.ts`). Not in the trial: questions, "Explain it another way", "Say it in my own words", online pictures, saving.
 
 ## A session that is still arriving
 
