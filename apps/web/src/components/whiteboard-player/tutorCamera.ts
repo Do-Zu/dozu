@@ -1,8 +1,8 @@
 import { cameraFor, chooseFrame, visibleRect, visibleSize, type Camera, type Viewport } from './camera';
 import { contains, union, type Rect } from './geometry';
-import type { Phase } from './engine';
+import { makeTimeline, type Phase } from './engine';
 import { arrowCrossings, layoutSession, ROW_WIDTH, type SceneLayout } from './layout';
-import { shownRect, type SceneState } from './scene';
+import { boardAt, shownRect, type SceneState } from './scene';
 import type { Licence, Session } from './types';
 import { MIN_ZOOM } from './text';
 
@@ -64,22 +64,45 @@ export const tutorCamera = (view: TutorView): Camera => {
 export const viewportFor = (board: { w: number; h: number }, bottom = 96): Viewport => ({ w: board.w, h: board.h, top: 36, bottom, left: 12, right: 12 });
 
 /**
- * The width of a row of things that lets the whole picture be shown as large as possible on a board of this size: the
- * session is laid out at several widths and the one whose whole board fits at the biggest zoom wins (the narrower on a tie).
- * Chosen when the session is about to start, and kept, so that nothing moves while it is told.
+ * The width of a row of things for a board of this size. A wide row makes the whole picture larger, but puts the things
+ * of one step far apart, so that the camera cannot frame them together at a readable size. The session is laid out at
+ * several widths; each is scored by how much of what each step put on the board the camera can show together at the end
+ * of the step, and then by how large the whole picture is. Chosen when the session is about to start, and kept, so that
+ * nothing moves while it is told.
  */
+/** How well a layout serves a board: how much of what each step put on the board the camera shows together at the step's end (times two), plus the zoom of the whole picture, less a penalty for crossing arrows. */
+export const rowWidthScore = (session: Session, layout: SceneLayout, board: { w: number; h: number }, timeline = makeTimeline(session)): { score: number; share: number; overview: number } => {
+    const viewport = viewportFor(board);
+    const room = visibleSize(viewport);
+    const { bounds } = layout;
+    const overview = Math.min(OVERVIEW.max, (room.w * 0.9) / bounds.w, (room.h * 0.9) / bounds.h);
+    let shown = 0;
+    for (const step of timeline.steps) {
+        const last = timeline.sentences[step.last];
+        const scene = boardAt(session, layout, { g: last.g, shown: last.words.length, calm: true }, timeline);
+        if (scene.recent.length === 0) {
+            shown += 1;
+            continue;
+        }
+        const frame = framed({ layout, scene, phase: 'ended' }, viewport);
+        shown += scene.recent.filter((r) => frame.some((f) => contains(f, r))).length / scene.recent.length;
+    }
+    const share = timeline.steps.length ? shown / timeline.steps.length : 1;
+    return { score: share * 2 + overview - arrowCrossings(layout) * 0.5, share, overview };
+};
+
+/** The row widths tried. */
+export const ROW_WIDTHS = Array.from({ length: 13 }, (_, i) => 520 + i * 100);
+
 export const pickRowWidth = (session: Session, board: { w: number; h: number }, licenceNames?: Record<Licence, string>): number => {
     if (!(board.w > 0 && board.h > 0)) return ROW_WIDTH;
-    const room = visibleSize(viewportFor(board));
+    const timeline = makeTimeline(session);
     let best = ROW_WIDTH;
-    let bestZoom = -1;
-    for (let width = 520; width <= 1720; width += 100) {
-        const layout = layoutSession(session, { rowWidth: width, licenceNames });
-        const { bounds } = layout;
-        // arrows that cross are the last thing to accept: a width without a crossing wins over a larger one with
-        const zoom = Math.min(OVERVIEW.max, (room.w * 0.9) / bounds.w, (room.h * 0.9) / bounds.h) - arrowCrossings(layout) * 0.05;
-        if (zoom > bestZoom + 0.005) {
-            bestZoom = zoom;
+    let bestScore = -Infinity;
+    for (const width of ROW_WIDTHS) {
+        const { score } = rowWidthScore(session, layoutSession(session, { rowWidth: width, licenceNames }), board, timeline);
+        if (score > bestScore + 0.005) {
+            bestScore = score;
             best = width;
         }
     }

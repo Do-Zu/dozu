@@ -7,7 +7,7 @@ import { IMMUNE_SAMPLES } from '../samples/immune';
 import { boardAt } from '../scene';
 import type { Session } from '../types';
 import { MIN_ZOOM } from '../text';
-import { framed, lookAt, pickRowWidth, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
+import { framed, lookAt, pickRowWidth, ROW_WIDTHS, rowWidthScore, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
 import { generateSession } from './generate';
 
 /** The free part of the board at 1280x800 with the lesson column open and hidden, and at 600 px wide. */
@@ -141,15 +141,15 @@ describe('the tutor camera', () => {
 });
 
 describe('the width of a row', () => {
-    it('is the one that shows the whole picture largest, and no smaller than any other tried', () => {
-        for (const board of BOARDS) {
-            const vp = viewportOf(board);
-            const zoomAt = (rowWidth: number) => {
-                const { bounds } = layoutSession(sample.session, { rowWidth });
-                return Math.min(1, (vp.w - 24) * 0.9 / bounds.w, (vp.h - vp.top - vp.bottom) * 0.9 / bounds.h);
-            };
-            const picked = zoomAt(pickRowWidth(sample.session, board));
-            for (const width of [520, 720, 980]) expect(picked).toBeGreaterThanOrEqual(zoomAt(width) - 0.006);
+    it('is the one that serves the board best of those tried, and shows what a step just told together at its end', () => {
+        for (const lang of ['en', 'vi'] as const) {
+            const session = IMMUNE_SAMPLES[lang].session;
+            for (const board of BOARDS) {
+                const score = (w: number) => rowWidthScore(session, layoutSession(session, { rowWidth: w }), board).score;
+                const picked = pickRowWidth(session, board);
+                for (const w of ROW_WIDTHS) expect(score(picked), `${lang}, ${board.name}, ${w}`).toBeGreaterThanOrEqual(score(w) - 0.006);
+                expect(rowWidthScore(session, layoutSession(session, { rowWidth: picked }), board).share, `${lang}, ${board.name}`).toBeGreaterThan(0.7);
+            }
         }
     });
 
