@@ -20,7 +20,7 @@ vi.mock('react', () => ({
 
 import useMediaPlayer from '../useMediaPlayer';
 
-const render = () => {
+const useOnePass = () => {
     at = 0;
     return useMediaPlayer();
 };
@@ -31,15 +31,15 @@ describe('the functions of the media player hook', () => {
     });
 
     it('keep their identity from one render to the next: the whiteboard gives them to effects, and an effect that runs again pauses the video again', () => {
-        const first = render();
-        const second = render();
-        for (const name of ['registerPlayer', 'seekTo', 'seekToPaused', 'play', 'pause'] as const) expect(second[name], name).toBe(first[name]);
+        const earlier = useOnePass();
+        const later = useOnePass();
+        for (const name of ['registerPlayer', 'seekTo', 'seekToPaused', 'play', 'pause'] as const) expect(later[name], name).toBe(earlier[name]);
     });
 
     it('still reach the player that was registered last', () => {
         const calls: string[] = [];
-        const { registerPlayer } = render();
-        const { pause, play, seekTo } = render();
+        const { registerPlayer } = useOnePass();
+        const { pause, play, seekTo } = useOnePass();
         registerPlayer({ pause: () => calls.push('pause'), play: () => calls.push('play'), seekTo: (s: number) => calls.push(`seek ${s}`) } as never);
         pause();
         play();
