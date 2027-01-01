@@ -53,4 +53,15 @@ describe('ScheduleService - in-memory memo', () => {
         });
         expect(scheduleRepo.getListItemTrackingByUserIdInWeek).toHaveBeenCalledTimes(1);
     });
+
+    it('uses a free slot that ends at midnight', async () => {
+        (userRepository.getFreeTimeSlots as jest.Mock).mockResolvedValue({
+            Friday: [{ startTime: '00:00', endTime: '24:00' }],
+        });
+        const service = new ScheduleService(new MemoryCache({ maxEntries: 10 }));
+
+        const { schedules } = await service.generateRecommendSchedule(body);
+
+        expect(Object.values(schedules).flat()).toHaveLength(1);
+    });
 });

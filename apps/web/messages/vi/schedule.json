@@ -34,22 +34,75 @@
             "errorSaveMessage": "Có lỗi xảy ra khi lưu thay đổi. Vui lòng thử lại."
         },
         "setup": {
-            "pageTitle": "Thiết lập lịch học",
             "freeTime": {
-                "title": "Thời gian rảnh trong tuần",
-                "description": "Chọn khung giờ bạn có thể học mỗi ngày"
+                "title": "Bạn rảnh để học lúc nào?",
+                "hint": "Bấm vào một giờ, hoặc kéo để chọn cả khung.",
+                "total": "Đã chọn {count} giờ mỗi tuần.",
+                "clear": "Xóa tất cả",
+                "undo": "Hoàn tác xóa",
+                "toggleDay": "Chọn hoặc bỏ chọn cả ngày {day}",
+                "cell": "{day} {time}"
             },
-            "studyHabits": {
-                "title": "Thói quen học",
-                "description": "Hệ thống sẽ gợi ý lịch học phù hợp với bạn hơn."
+            "days": {
+                "Monday": {
+                    "short": "T2",
+                    "long": "Thứ Hai"
+                },
+                "Tuesday": {
+                    "short": "T3",
+                    "long": "Thứ Ba"
+                },
+                "Wednesday": {
+                    "short": "T4",
+                    "long": "Thứ Tư"
+                },
+                "Thursday": {
+                    "short": "T5",
+                    "long": "Thứ Năm"
+                },
+                "Friday": {
+                    "short": "T6",
+                    "long": "Thứ Sáu"
+                },
+                "Saturday": {
+                    "short": "T7",
+                    "long": "Thứ Bảy"
+                },
+                "Sunday": {
+                    "short": "CN",
+                    "long": "Chủ Nhật"
+                }
             },
-            "actions": {
-                "save": "Lưu",
-                "saving": "Đang lưu..."
+            "session": {
+                "title": "Thời lượng một phiên học",
+                "minutes": "{count} phút",
+                "hours": "{count} giờ",
+                "custom": "Khác",
+                "unit": "phút",
+                "range": "Nhập từ 5 đến 480 phút."
             },
-            "messages": {
-                "saveError": "Không thể lưu cài đặt. Vui lòng thử lại sau.",
-                "errorOccurred": "Đã xảy ra lỗi: {error}"
+            "methods": {
+                "title": "Bạn thường học bằng phương pháp nào?",
+                "flashcards": "Flashcard",
+                "quizzes": "Quiz",
+                "lessonReading": "Đọc bài học",
+                "whiteboardLesson": "Bài học bảng trắng",
+                "mindMaps": "Sơ đồ tư duy",
+                "notes": "Ghi chú",
+                "feynman": "Kỹ thuật Feynman",
+                "pomodoro": "Pomodoro",
+                "learningGames": "Trò chơi học tập"
+            },
+            "status": {
+                "saving": "Đang lưu…",
+                "saved": "Đã lưu mọi thay đổi",
+                "error": "Không lưu được thay đổi mới nhất",
+                "retry": "Thử lại"
+            },
+            "load": {
+                "loading": "Đang tải cài đặt lịch học",
+                "error": "Không tải được cài đặt lịch học.",
+                "retry": "Thử lại"
             }
         }
     }
