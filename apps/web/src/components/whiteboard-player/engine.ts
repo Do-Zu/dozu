@@ -1,3 +1,4 @@
+import type { Question } from './questions';
 import type { Move, Sentence, Session } from './types';
 
 /**
@@ -5,6 +6,11 @@ import type { Move, Sentence, Session } from './types';
  * (no React, no timer, no clock). Whatever tells the words, a timer or a voice, only sends `words` and
  * `finish`; the board at any moment follows from the session and the position alone (`scene.ts`), so jumping, telling
  * a step again and reopening a session always give the same board.
+ *
+ * **The question after a step** (docs/whiteboard-step-questions.md) is a few more things told and waited for after the last
+ * sentence of a step, all decided here: the question (`ask`), the sentence that helps after a wrong tap (`help`), and the reason
+ * after a right tap or "Show the answer" (`why`). What is told, or shown while the tutor waits, is the `beat`. The board does not
+ * move for them: it stays as the step left it (the tutor is calm).
  */
 
 export const SPEEDS = [0.75, 1, 1.25, 1.5] as const;
@@ -25,6 +31,8 @@ export interface Timeline {
     sentences: FlatSentence[];
     /** The first and the last sentence (`g`) of each step. */
     steps: { first: number; last: number }[];
+    /** The question of each step (from 0) that can be asked, or undefined. Empty when the learner has turned questions off. */
+    questions: Array<Question | undefined>;
     /**
      * More steps may still come: the session is being written while it is told. The sentences it has keep their numbers when steps are
      * added after them, so a place in a shorter timeline is the same place in a longer one.
@@ -32,7 +40,7 @@ export interface Timeline {
     more: boolean;
 }
 
-export const makeTimeline = (session: Session, more = false): Timeline => {
+export const makeTimeline = (session: Session, more = false, questions: Array<Question | undefined> = []): Timeline => {
     const sentences: FlatSentence[] = [];
     const steps: Timeline['steps'] = [];
     session.steps.forEach((step, stepIndex) => {
@@ -40,8 +48,17 @@ export const makeTimeline = (session: Session, more = false): Timeline => {
         step.sentences.forEach((sentence, index) => sentences.push({ g: sentences.length, step: stepIndex, index, sentence, words: wordsOf(sentence.say) }));
         steps.push({ first, last: sentences.length - 1 });
     });
-    return { sentences, steps, more };
+    return { sentences, steps, more, questions };
 };
+
+/**
+ * What is told, or shown while the tutor waits: `sentence` (a sentence of the step), `ask` (the question), `help` (the sentence that
+ * helps, told again after a wrong tap) or `why` (the reason, after a right tap or "Show the answer").
+ */
+export type Beat = 'sentence' | 'ask' | 'help' | 'why';
+
+/** How a step was answered, for the end: right at once, or it took more than one try (a second try, or the answer was shown). */
+export type Result = 'first' | 'more';
 
 /** `ready`: waiting for the learner to start. `telling`: a sentence is being told (or is paused). `ended`: a step is over and the tutor waits. `whole`: the whole picture. */
 export type Phase = 'ready' | 'telling' | 'ended' | 'whole';
@@ -56,6 +73,18 @@ export interface PlayerState {
     speed: number;
     /** The learner asked for the next step at the end of the last one there is, and it has not arrived: it starts when it does. */
     waiting: boolean;
+    /** What the words are of, and what the caption shows while the tutor waits (after a step with a question: the question, or the reason). */
+    beat: Beat;
+    /** Wrong taps on the question of this step so far. */
+    tries: number;
+    /** The part that was tapped wrongly, while the sentence that helps is told. */
+    miss?: string;
+    /** The part that was tapped last (right, or the second miss). Not set when the answer was shown on request. */
+    picked?: string;
+    /** How the question of this step ended, once the reason is told. */
+    result?: 'right' | 'shown';
+    /** For each step (from 0) whose question was answered, whether it took more than one try. A skipped question is not here. */
+    results: Record<number, Result>;
 }
 
 export type Action =
@@ -72,34 +101,86 @@ export type Action =
     | { type: 'next' }
     | { type: 'again' }
     | { type: 'jump'; step: number }
+    /** The learner tapped a part of the board to answer the question. */
+    | { type: 'tap'; id: string }
+    /** "Show the answer". */
+    | { type: 'showAnswer' }
+    /** The questions changed (one arrived, or they were turned off): the step the learner is at takes them in. */
+    | { type: 'sync' }
     /** The timeline has grown (a step arrived), or no more steps are coming. */
     | { type: 'arrived' }
     | { type: 'whole' };
 
-export const initialState = (): PlayerState => ({ phase: 'ready', paused: false, g: 0, shown: 0, speed: 1, waiting: false });
+export const initialState = (): PlayerState => ({ phase: 'ready', paused: false, g: 0, shown: 0, speed: 1, waiting: false, beat: 'sentence', tries: 0, results: {} });
+
+/** What a step that is told, or told again, starts with: no question in play. */
+const CLEAR = { beat: 'sentence', tries: 0, miss: undefined, picked: undefined, result: undefined } as const;
+
+/** The sentence a question's help tells again. */
+const helpOf = (tl: Timeline, question: Question): FlatSentence | undefined => tl.sentences.find((s) => s.step === question.help.step - 1 && s.index === question.help.sentence - 1);
+
+const questionOf = (tl: Timeline, state: PlayerState): Question | undefined => {
+    const here = tl.sentences[state.g];
+    return here ? tl.questions[here.step] : undefined;
+};
+
+/** The words of what is told now, or shown while the tutor waits. */
+export const beatText = (tl: Timeline, state: PlayerState): string => {
+    const here = tl.sentences[state.g];
+    const question = questionOf(tl, state);
+    if (!here) return '';
+    if (state.beat === 'sentence' || !question) return here.sentence.say;
+    if (state.beat === 'ask') return question.ask;
+    if (state.beat === 'why') return question.why;
+    return helpOf(tl, question)?.sentence.say ?? question.why;
+};
+
+export const beatWords = (tl: Timeline, state: PlayerState): string[] => (state.beat === 'sentence' ? (tl.sentences[state.g]?.words ?? []) : wordsOf(beatText(tl, state)));
+
+/** The sentence of the lesson that the help tells again, for the line of the lesson to light while it is told. */
+export const helpSentence = (tl: Timeline, state: PlayerState): FlatSentence | undefined => {
+    const question = questionOf(tl, state);
+    return state.beat === 'help' && question ? helpOf(tl, question) : undefined;
+};
+
+/** Whether a part can be tapped now: the question is being told or waits, and is not answered. */
+export const canTap = (tl: Timeline, state: PlayerState): boolean => state.beat === 'ask' && !!questionOf(tl, state) && (state.phase === 'ended' || (state.phase === 'telling' && !state.paused));
+
+/** The steps (from 0) that took more than one try, for the end: offered for hearing again. */
+export const hearAgain = (state: Pick<PlayerState, 'results'>): number[] =>
+    Object.entries(state.results)
+        .filter(([, result]) => result === 'more')
+        .map(([step]) => Number(step))
+        .sort((a, b) => a - b);
 
 const nearestSpeed = (speed: number): number => SPEEDS.reduce((best, s) => (Math.abs(s - speed) < Math.abs(best - speed) ? s : best), SPEEDS[0] as number);
 
 export const reduce = (tl: Timeline, state: PlayerState, action: Action): PlayerState => {
     if (tl.sentences.length === 0) return state;
     const here = tl.sentences[state.g];
-    const startOf = (step: number): PlayerState => ({ ...state, phase: 'telling', paused: false, g: tl.steps[step].first, shown: 0, waiting: false });
+    const startOf = (step: number): PlayerState => ({ ...state, ...CLEAR, phase: 'telling', paused: false, g: tl.steps[step].first, shown: 0, waiting: false });
     const whole = (): PlayerState => {
         const last = tl.sentences[tl.sentences.length - 1];
-        return { ...state, phase: 'whole', paused: false, g: last.g, shown: last.words.length, waiting: false };
+        return { ...state, ...CLEAR, phase: 'whole', paused: false, g: last.g, shown: last.words.length, waiting: false };
     };
     // the end of the last step there is, while more may come: the tutor stands there and the learner is told the next one is not ready
-    const wait = (): PlayerState => ({ ...state, phase: 'ended', paused: false, g: tl.steps[here.step].last, shown: tl.sentences[tl.steps[here.step].last].words.length, waiting: true });
+    const wait = (): PlayerState => ({ ...state, ...CLEAR, phase: 'ended', paused: false, g: tl.steps[here.step].last, shown: tl.sentences[tl.steps[here.step].last].words.length, waiting: true });
     switch (action.type) {
         case 'start':
             return state.phase === 'ready' ? { ...state, phase: 'telling', g: 0, shown: 0, paused: false } : state;
         case 'words':
             if (state.phase !== 'telling' || state.paused) return state;
-            return { ...state, shown: Math.max(state.shown, Math.min(here.words.length, Math.max(0, Math.floor(action.shown)))) };
+            return { ...state, shown: Math.max(state.shown, Math.min(beatWords(tl, state).length, Math.max(0, Math.floor(action.shown)))) };
         case 'finish': {
             if (state.phase !== 'telling' || state.paused) return state;
-            if (state.g >= tl.steps[here.step].last) return { ...state, phase: 'ended', shown: here.words.length };
-            return { ...state, g: state.g + 1, shown: 0 };
+            const question = tl.questions[here.step];
+            if (state.beat === 'ask') return { ...state, phase: 'ended', shown: wordsOf(question?.ask ?? '').length };
+            if (state.beat === 'help') return { ...state, phase: 'ended', beat: 'ask', miss: undefined, shown: wordsOf(question?.ask ?? '').length };
+            if (state.beat === 'why') return { ...state, phase: 'ended', shown: wordsOf(question?.why ?? '').length };
+            if (state.g < tl.steps[here.step].last) return { ...state, g: state.g + 1, shown: 0 };
+            // the step is told: a step with a question goes on to ask it, and the tutor waits after it
+            if (question) return { ...state, ...CLEAR, phase: 'telling', beat: 'ask', shown: 0 };
+            return { ...state, phase: 'ended', shown: here.words.length };
         }
         case 'pause':
             return state.phase === 'telling' ? { ...state, paused: true } : state;
@@ -134,6 +215,28 @@ export const reduce = (tl: Timeline, state: PlayerState, action: Action): Player
         case 'whole':
             // there is no whole picture of a session that is not all there yet
             return tl.more ? state : whole();
+        case 'tap':
+        case 'showAnswer': {
+            const question = tl.questions[here.step];
+            if (!question || !canTap(tl, state)) return state;
+            if (action.type === 'tap' && !question.parts.some((part) => part.id === action.id)) return state;
+            const right = action.type === 'tap' && action.id === question.answer;
+            if (right || action.type === 'showAnswer' || state.tries >= 1) {
+                const result = right ? 'right' : 'shown';
+                const picked = action.type === 'tap' ? action.id : undefined;
+                const first = right && state.tries === 0;
+                return { ...state, phase: 'telling', beat: 'why', shown: 0, result, picked, miss: undefined, results: { ...state.results, [here.step]: first ? 'first' : 'more' } };
+            }
+            // a first miss: the part is marked, the sentence that helps is told again, and there is one more try
+            return { ...state, phase: 'telling', beat: 'help', shown: 0, tries: state.tries + 1, miss: action.type === 'tap' ? action.id : undefined, picked: undefined };
+        }
+        case 'sync': {
+            const question = tl.questions[here.step];
+            if (state.waiting) return state;
+            if (question && state.phase === 'ended' && state.beat === 'sentence') return { ...state, ...CLEAR, beat: 'ask', shown: wordsOf(question.ask).length };
+            if (!question && state.beat !== 'sentence' && (state.phase === 'ended' || state.phase === 'telling')) return { ...state, ...CLEAR, phase: 'ended', paused: false, shown: here.words.length };
+            return state;
+        }
     }
 };
 
@@ -144,8 +247,12 @@ export interface Position {
     calm: boolean;
 }
 
-export const position = (_tl: Timeline, state: PlayerState): Position =>
-    state.phase === 'ready' ? { g: -1, shown: 0, calm: false } : { g: state.g, shown: state.shown, calm: state.phase === 'ended' || state.phase === 'whole' };
+export const position = (tl: Timeline, state: PlayerState): Position => {
+    if (state.phase === 'ready') return { g: -1, shown: 0, calm: false };
+    // the question and what follows it are told with the board as the step left it
+    if (state.beat !== 'sentence') return { g: state.g, shown: tl.sentences[state.g].words.length, calm: true };
+    return { g: state.g, shown: state.shown, calm: state.phase === 'ended' || state.phase === 'whole' };
+};
 
 /** For each step, how much of each of its sentences has been told, from 0 to 1. */
 export const stepProgress = (tl: Timeline, state: PlayerState): number[][] => {
@@ -157,7 +264,7 @@ export const stepProgress = (tl: Timeline, state: PlayerState): number[][] => {
             const n = tl.sentences[g].words.length;
             if (done) out.push(1);
             else if (!started || g > state.g) out.push(0);
-            else if (g < state.g || state.phase === 'ended') out.push(1);
+            else if (g < state.g || state.phase === 'ended' || state.beat !== 'sentence') out.push(1);
             else out.push(n === 0 ? 1 : Math.min(1, state.shown / n));
         }
         return out;
