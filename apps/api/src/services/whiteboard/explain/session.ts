@@ -68,13 +68,19 @@ export function runExplainSession(input: {
         signal?.addEventListener('abort', leave);
         let finished = false;
         let problems: string[] | undefined;
+        /** A failure always has a reason: an empty list is not a failure (it is what a passed check gives), so it is never kept as one. */
+        const fail = (found: string[]) => {
+            problems = found.length > 0 ? found : ['The reply did not pass the checks.'];
+        };
 
         try {
             for await (const chunk of streamer(prompt, { system: prompts.system, signal: controller.signal, note })) {
                 if (signal?.aborted) break;
                 for (const item of parser.push(chunk)) {
+                    // everything the reply says after the last step (the final object, the end, an extra step) is not read, whatever came in the same chunk
+                    if (finished) break;
                     if (!item.ok) {
-                        problems = item.problems;
+                        fail(item.problems);
                         break;
                     }
                     const value = item.value;
@@ -82,19 +88,19 @@ export function runExplainSession(input: {
                         if (plan) continue;
                         const found = checkPlan(value, context);
                         if (found.length > 0) {
-                            problems = found;
+                            fail(found);
                             break;
                         }
                         plan = value;
                         yield { type: 'plan', plan };
                         if (plan.better === 'words') finished = true;
                     } else if (!plan) {
-                        problems = ['The reply must begin with the plan object, before any step.'];
+                        fail(['The reply must begin with the plan object, before any step.']);
                         break;
                     } else if (value.type === 'step') {
                         const checked = checkStep(value, { plan, index: steps.length, board, earlier: steps.flatMap(done => done.sentences.map(sentence => sentence.say)) }, context);
                         if (checked.problems.length > 0) {
-                            problems = checked.problems;
+                            fail(checked.problems);
                             break;
                         }
                         steps.push(checked.step);
@@ -104,10 +110,12 @@ export function runExplainSession(input: {
                         if (steps.length === plan.steps.length) finished = true;
                     } else if (value.type === 'final') {
                         // a final object before the last step is a reply that left steps out
-                        problems = checkComplete(plan, steps.length);
+                        const missing = checkComplete(plan, steps.length);
+                        if (missing.length === 0) finished = true;
+                        else fail(missing);
                         break;
                     } else {
-                        problems = ['The end object came before the final object. Write every step of the plan first.'];
+                        fail(['The end object came before the final object. Write every step of the plan first.']);
                         break;
                     }
                 }

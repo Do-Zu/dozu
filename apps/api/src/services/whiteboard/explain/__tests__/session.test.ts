@@ -159,6 +159,55 @@ describe('an explaining session', () => {
         assert.equal(done?.stopped, undefined);
     });
 
+    describe('when the reply comes in one chunk, with more objects after the last step', () => {
+        const ONE = 1_000_000;
+        const wordsPlan = JSON.stringify({ type: 'plan', title: 'What the word means', steps: [], better: 'words' });
+        const lastStep = good.split('\n').filter(Boolean)[3];
+
+        it('hands over every step and finishes: the final and the end objects after the last step are not a failure', async () => {
+            const streamer = scripted([good], ONE);
+            const { events, done } = await run(streamer);
+            assert.deepEqual(types(events), ['plan', 'step', 'step', 'step', 'done']);
+            assert.equal(done?.steps, 3);
+            assert.equal(done?.stopped, undefined);
+            assert.equal(done?.redo, false);
+            assert.equal(streamer.calls.length, 1, 'no second request');
+        });
+
+        it('does not take an extra step after the last one of the plan for a failure', async () => {
+            const streamer = scripted([good + lastStep + '\n'], ONE);
+            const { events, done } = await run(streamer);
+            assert.equal(events.filter(event => event.type === 'step').length, 3);
+            assert.equal(done?.stopped, undefined);
+            assert.equal(streamer.calls.length, 1);
+        });
+
+        it('does not take an end object alone after the last step for a failure', async () => {
+            const streamer = scripted([good.split('\n').slice(0, 4).join('\n') + '\n{"type":"end"}\n'], ONE);
+            const { done } = await run(streamer);
+            assert.equal(done?.stopped, undefined);
+            assert.equal(streamer.calls.length, 1);
+        });
+
+        it('finishes a words plan followed by more objects', async () => {
+            const streamer = scripted([[wordsPlan, ...good.split('\n').filter(Boolean).slice(1)].join('\n') + '\n'], ONE);
+            const { events, done } = await run(streamer);
+            assert.deepEqual(types(events), ['plan', 'done']);
+            assert.equal(done?.better, 'words');
+            assert.equal(done?.stopped, undefined);
+            assert.equal(streamer.calls.length, 1);
+        });
+
+        it('finishes the redo whose whole reply is one chunk, with one request more and no more', async () => {
+            const streamer = scripted([broken, restOfGood], ONE);
+            const { events, done } = await run(streamer);
+            assert.equal(events.filter(event => event.type === 'step').length, 3);
+            assert.equal(done?.redo, true);
+            assert.equal(done?.stopped, undefined);
+            assert.equal(streamer.calls.length, 2);
+        });
+    });
+
     it('ignores a second plan', async () => {
         const lines = good.split('\n').filter(Boolean);
         const { events, done } = await run(scripted([[lines[0], lines[0], ...lines.slice(1)].join('\n')]));
