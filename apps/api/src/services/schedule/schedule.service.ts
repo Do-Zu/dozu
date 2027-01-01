@@ -18,6 +18,10 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { scheduleUpdatesSchema } from '@/dtos/schedule/schedule.dto';
 import { isEmpty } from '@/utils/common';
 
+/** A free-time boundary on the given day. '24:00' is the midnight that ends it, which `HH:mm` cannot express. */
+const parseSlotTime = (time: string, day: Date) =>
+    time === '24:00' ? addDays(parse('00:00', 'HH:mm', day), 1) : parse(time, 'HH:mm', day);
+
 const DEFINE_DEFAULT_FREE_TIME: FreeTimeSlotDays = {
     Monday: [
         { startTime: '07:00', endTime: '11:30' },
@@ -412,8 +416,8 @@ export class ScheduleService {
             let totalAvailableMinutes = listFreeTimeSlotsOfDay.reduce((sum, slot) => {
                 const slotDate = parseISO(date);
 
-                const start = parse(slot.startTime, 'HH:mm', slotDate);
-                const end = parse(slot.endTime, 'HH:mm', slotDate);
+                const start = parseSlotTime(slot.startTime, slotDate);
+                const end = parseSlotTime(slot.endTime, slotDate);
 
                 if (!isValid(start) || !isValid(end)) {
                     return sum;
@@ -487,8 +491,8 @@ export class ScheduleService {
 
             for (const slot of listFreeTimeSlotsOfDay) {
                 const baseDate = parseISO(date);
-                let slotStart = parse(slot.startTime, 'HH:mm', baseDate);
-                const slotEnd = parse(slot.endTime, 'HH:mm', baseDate);
+                let slotStart = parseSlotTime(slot.startTime, baseDate);
+                const slotEnd = parseSlotTime(slot.endTime, baseDate);
                 const slotDurationMinutes = differenceInMinutes(slotEnd, slotStart);
 
                 if (!this.isSlotViable(slotDurationMinutes)) {
