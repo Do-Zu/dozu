@@ -1,4 +1,4 @@
-import { addDays, format, startOfWeek } from 'date-fns';
+import { addDays, format, isSameWeek, startOfWeek } from 'date-fns';
 
 import type { CalendarEvent } from '@/components/ui/full-calendar';
 import type { IBatchUpdateRequest, IItemScheduleGenerated } from '@/types/schedule';
@@ -43,4 +43,17 @@ export const toBatchUpdate = (events: CalendarEvent[]): IBatchUpdateRequest => {
     });
 
     return { fromDate, toDate: addDays(fromDate, 6), updates: { schedules } };
+};
+
+/**
+ * What moving the calendar from `shown` to `target` takes. It holds one week at a time, so a day of another week (or
+ * `reload`) means loading it, in day view as in week view. Loading replaces the events, so never over unsaved changes.
+ */
+export const calendarMove = (
+    shown: Date,
+    target: Date,
+    { hasUnsavedChanges, reload = false }: { hasUnsavedChanges: boolean; reload?: boolean },
+): 'show' | 'load' | 'blocked' => {
+    if (!reload && isSameWeek(shown, target, { weekStartsOn: 1 })) return 'show';
+    return hasUnsavedChanges ? 'blocked' : 'load';
 };

@@ -1,8 +1,14 @@
 // import logger from '@/utils/logger';
 
 import db from '@/libs/drizzleClient.lib';
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
-import { itemSpacedRepetitionTrackingTable, schedulesTable, topicsTable } from '@/models';
+import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import {
+    flashcardsTable,
+    itemSpacedRepetitionTrackingTable,
+    questionsTable,
+    schedulesTable,
+    topicsTable,
+} from '@/models';
 import { ItemTrackingWithTopic, IScheduleSession } from '@/services/schedule/types/schedule.index';
 
 /**
@@ -40,9 +46,25 @@ class ScheduleRepository {
                 status: itemSpacedRepetitionTrackingTable.status,
                 topicTitle: topicsTable.name,
                 topicDescription: topicsTable.description,
+                // Deleting a card or question leaves its tracking behind.
+                itemDeleted: sql<boolean>`${flashcardsTable.flashcardId} is null and ${questionsTable.questionId} is null`,
             })
             .from(itemSpacedRepetitionTrackingTable)
             .leftJoin(topicsTable, eq(itemSpacedRepetitionTrackingTable.topicId, topicsTable.topicId))
+            .leftJoin(
+                flashcardsTable,
+                and(
+                    eq(itemSpacedRepetitionTrackingTable.type, 'flashcard'),
+                    eq(flashcardsTable.flashcardId, itemSpacedRepetitionTrackingTable.itemId)
+                )
+            )
+            .leftJoin(
+                questionsTable,
+                and(
+                    eq(itemSpacedRepetitionTrackingTable.type, 'question'),
+                    eq(questionsTable.questionId, itemSpacedRepetitionTrackingTable.itemId)
+                )
+            )
             .where(
                 and(
                     eq(itemSpacedRepetitionTrackingTable.userId, userId),

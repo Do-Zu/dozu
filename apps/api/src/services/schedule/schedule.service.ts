@@ -58,6 +58,12 @@ const DEFINE_DEFAULT_FREE_TIME: FreeTimeSlotDays = {
 
 const USER_PREFERRED_SESSION_LEARNING = 'morning';
 
+/** Every memoised week's key starts with this. */
+export const SCHEDULE_MEMO_PREFIX = 'schedule-personal:';
+
+/** Before anything can be due: a window that starts here holds everything overdue. */
+const EARLIEST_DAY = '1970-01-01';
+
 /** The calendar day (yyyy-MM-dd) a client means: a bare day as it is, an instant as the day it is in `timezone`. */
 const toCalendarDay = (value: Date | string, timezone: string): string =>
     typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : getDateFormattedWithTimeZone(value, timezone);
@@ -73,6 +79,18 @@ const toWindow = (fromDate: Date | string, toDate: Date | string, timezone: stri
         from: fromZonedTime(`${fromDay}T00:00:00`, timezone),
         until: fromZonedTime(`${untilDay}T00:00:00`, timezone),
     };
+};
+
+/** Every day from the first with something due to the end of the window: what a day cannot take moves on to the next. */
+const daysToFill = (dueDays: string[], untilDay: string): string[] => {
+    const days = new Set(dueDays);
+    const [firstDueDay] = [...dueDays].sort();
+
+    for (let day = firstDueDay; day && day < untilDay; day = format(addDays(parseISO(day), 1), 'yyyy-MM-dd')) {
+        days.add(day);
+    }
+
+    return [...days].sort();
 };
 
 /** A topic is placed once per kind of study: what a saved week already places is not generated into it again. */
@@ -169,7 +187,10 @@ export class ScheduleService {
     }) {
         const { userId, fromDateString, toDateString, timezone } = body;
 
-        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
+        // What is overdue goes on today, so a week generated yesterday is not today's.
+        const today = toCalendarDay(getSystemDate(), timezone);
+
+        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `${SCHEDULE_MEMO_PREFIX}${userId}:${fromDateString}:${toDateString}:${today}`;
 
         const cachedSchedule = this.cache.get<Awaited<ReturnType<ScheduleService['generateSchedule']>>>(KEY_MEMCACHE_SCHEDULE_PERSONAL);
 
@@ -181,6 +202,7 @@ export class ScheduleService {
             userId,
             fromDateString,
             toDateString,
+            today,
             timezone,
         });
 
@@ -263,13 +285,17 @@ export class ScheduleService {
         userId: number;
         fromDateString: string;
         toDateString: string;
+        today: string;
         timezone: string;
     }) {
-        const { userId, fromDateString, toDateString } = body;
+        const { userId, fromDateString, toDateString, today } = body;
+
+        // The week that holds today also takes everything overdue, however long ago it was due.
+        const holdsToday = fromDateString <= today && today < toDateString;
 
         const listItemTracking: ItemTrackingWithTopic[] = await scheduleRepo.getListItemTrackingByUserIdInWeek(
             userId,
-            fromDateString,
+            holdsToday ? EARLIEST_DAY : fromDateString,
             toDateString
         );
 
@@ -297,7 +323,13 @@ export class ScheduleService {
                 continue;
             }
 
-            const date = getDateFormatted(item.nextReview);
+            const dueDay = getDateFormatted(item.nextReview);
+            const isOverdue = holdsToday && dueDay < today;
+
+            // A deleted card or question is nothing to catch up on
+            if (isOverdue && item.itemDeleted) continue;
+
+            const date = isOverdue ? today : dueDay;
 
             if (!scheduleMap[date]) {
                 scheduleMap[date] = [];
@@ -311,7 +343,8 @@ export class ScheduleService {
                 easinessFactor: item?.easinessFactor,
                 reviewInterval: item?.reviewInterval,
                 repetition: item?.repetitionNumber,
-                reviewDate: parseISO(date),
+                // The day it was due, not the day it is shown on: priority counts how overdue it is.
+                reviewDate: parseISO(dueDay),
                 timeReview: formatTimeToHHMM(parseISO(date)),
                 status: item?.status,
                 type: item?.type,
@@ -390,11 +423,11 @@ export class ScheduleService {
             (topic1, topic2) => topic1.priority - topic2.priority
         );
 
-        let totalItems = 0;
+        const totalItems = Object.values(scheduleGroupItemPerDate).flat(2).length;
         let scheduledItems = 0;
 
-        for (const date in scheduleGroupItemPerDate) {
-            const listItemGroupedPerDate = scheduleGroupItemPerDate[date];
+        for (const date of daysToFill(Object.keys(scheduleGroupItemPerDate), toDateString)) {
+            const listItemGroupedPerDate = scheduleGroupItemPerDate[date] ?? [];
 
             const dateOfWeek = getDayOfWeek(date);
             const listFreeTimeSlotsOfDay = [...(freeTimeSlotPerDay[dateOfWeek] ?? [])];
@@ -402,7 +435,6 @@ export class ScheduleService {
             // Add all items to waiting queue if no free time
             if (listFreeTimeSlotsOfDay.length === 0) {
                 for (const items of listItemGroupedPerDate) {
-                    totalItems += items.length;
                     scheduleWaitingPriorityQueue.enqueue(items);
                 }
                 continue;
@@ -437,10 +469,11 @@ export class ScheduleService {
 
             // Process items for this date
             for (const items of listItemGroupedPerDate) {
-                totalItems += items.length;
-
-                // Only process if we have viable time slots
-                if (!this.isSlotViable(totalAvailableMinutes)) break;
+                // No room left today: the group waits for a later day
+                if (!this.isSlotViable(totalAvailableMinutes)) {
+                    scheduleWaitingPriorityQueue.enqueue(items);
+                    continue;
+                }
 
                 //  Chunking based on available time
                 const { itemsPerSlot } = this.calculateOptimalItemsPerSlot(items, totalAvailableMinutes);
@@ -451,33 +484,12 @@ export class ScheduleService {
                 for (const chunk of chunks) {
                     if (isEmpty(chunk)) continue;
 
-                    const priority = this.calculatePriority(chunk);
-
-                    const totalMinuteToLearn = this.calculateTimeToLearn({
-                        items: chunk,
-                        minute: this.DEFAULT_MINUTE_LEARN_FOR_EACH_ITEM,
-                        breakTime: this.DEFAULT_EXTRA_MINUTE_FOR_EACH_SESSION,
-                    });
-
-                    const { topicId, reviewDate, topicDescription, type, topicTitle } = chunk.find(t => !!t.topicId)!;
-
-                    const endTime = addMinutes(new Date(chunk[0]?.reviewDate), totalMinuteToLearn);
-
-                    const scheduleItem: IItemScheduleGenerated = {
-                        topicId,
-                        priority,
-                        startTime: formatToIsoLocal(reviewDate),
-                        endTime: formatToIsoLocal(endTime),
-                        title: topicTitle,
-                        description: topicDescription,
-                        type,
-                        amountItem: chunk.length,
-                    };
+                    const { scheduleItem, minutes } = this.toStudySession(chunk);
 
                     dailyPriorityQueue.enqueue(scheduleItem);
 
                     //Calculate the remaining minutes for the remaining study slots
-                    totalAvailableMinutes -= totalMinuteToLearn;
+                    totalAvailableMinutes -= minutes;
                 }
             }
 
@@ -563,6 +575,15 @@ export class ScheduleService {
             }
         }
 
+        // Groups that no day of the window had room for
+        while (!scheduleWaitingPriorityQueue.isEmpty()) {
+            const waitingGroup = scheduleWaitingPriorityQueue.dequeue();
+
+            if (waitingGroup) {
+                waitingTopics.push(this.toStudySession(waitingGroup).scheduleItem);
+            }
+        }
+
         const waitingItems = waitingTopics.reduce((sum, topic) => sum + topic.amountItem, 0);
 
         const efficiency = totalItems > 0 ? (scheduledItems / totalItems) * 100 : 0;
@@ -584,6 +605,32 @@ export class ScheduleService {
                 slotsGenerated,
             },
         };
+    }
+
+    /** A group of items as one session, at the day it is due until a free slot takes it, and the minutes it needs. */
+    private toStudySession(chunk: IGroupTopic[]): { scheduleItem: IItemScheduleGenerated; minutes: number } {
+        const priority = this.calculatePriority(chunk);
+
+        const minutes = this.calculateTimeToLearn({
+            items: chunk,
+            minute: this.DEFAULT_MINUTE_LEARN_FOR_EACH_ITEM,
+            breakTime: this.DEFAULT_EXTRA_MINUTE_FOR_EACH_SESSION,
+        });
+
+        const { topicId, reviewDate, topicDescription, type, topicTitle } = chunk.find(t => !!t.topicId)!;
+
+        const scheduleItem: IItemScheduleGenerated = {
+            topicId,
+            priority,
+            startTime: formatToIsoLocal(reviewDate),
+            endTime: formatToIsoLocal(addMinutes(new Date(chunk[0].reviewDate), minutes)),
+            title: topicTitle,
+            description: topicDescription,
+            type,
+            amountItem: chunk.length,
+        };
+
+        return { scheduleItem, minutes };
     }
 
     /**

@@ -2,6 +2,7 @@ import express, { Router } from 'express';
 import { globalAsyncHandler } from '@/middleware/handler/handler.v2';
 import { getRoutes } from './register.routes';
 import logger from '@/utils/logger';
+import { forgetGeneratedSchedulesOnWrite } from '@/middleware/scheduleMemo.middleware';
 
 const router: Router = express.Router();
 
@@ -41,6 +42,8 @@ import './voice/voice.routes';
 
 // Apply global async handler to router
 globalAsyncHandler(router);
+
+router.use(forgetGeneratedSchedulesOnWrite);
 
 try {
     const registeredRoutes = getRoutes();
