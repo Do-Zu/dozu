@@ -57,6 +57,13 @@
       "when": 1798473853444,
       "tag": "0007_lesson_boards",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798563728282,
+      "tag": "0008_card_introduced_at",
+      "breakpoints": true
     }
   ]
 }

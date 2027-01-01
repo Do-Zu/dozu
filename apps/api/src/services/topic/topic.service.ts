@@ -2,6 +2,7 @@ import db from '@/libs/drizzleClient.lib';
 import flashcardRepo from '@/repositories/flashcard.repo';
 import { deleteMindmapByTopicId } from '@/repositories/mindmap/mindmap.repo';
 import topicRepo, { ICreateTopicRepo, IUpdateTopicRepo } from '@/repositories/topic.repo';
+import { getDailyAllowance } from '@/services/flashcard/v2/dailyLimit.service';
 import itemSpacedRepetitionTrackingRepo from '@/repositories/tracking/itemSpacedRepetitionTracking.repo';
 import { ICreateTopicBody, ITopic, ITopicOverview, IUpdateTopicBody } from '@/types/topic/topic.type';
 import { addMinutes } from 'date-fns';
@@ -51,10 +52,13 @@ class TopicService {
             userId,
         });
 
+        const { reviewCards } = await getDailyAllowance({ topicId, userId, currentDate, timezone });
+
         return {
             ...topic,
             flashcardCounts: flashcardStats,
             itemTrackings,
+            reviewCardsLeftToday: reviewCards,
         };
     }
 

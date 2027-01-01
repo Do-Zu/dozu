@@ -3,7 +3,7 @@ import { SuccessResponse } from '@/core/success';
 import flashcardService from '@/services/flashcard/v2/flashcard.service';
 import { InsertFlashcardsBody, IUpdateFlashcardsBody } from '@/types/flashcard/flashcard.type';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
-import { getCurrentTimestampFromRequest } from '@/utils/date';
+import { getCurrentTimestampFromRequest, getTimezoneClient } from '@/utils/date';
 import { Request, Response } from 'express';
 
 class FlashcardController {
@@ -37,7 +37,14 @@ class FlashcardController {
         const userId = getUserIdFromRequest(req);
         const topicId = requestHelper.getIdParam(req, 'topicId');
 
-        const result = await flashcardService.getDueAnkiCardsForTopicAndUser(topicId, userId, currentTimestamp);
+        const timezone = getTimezoneClient(req);
+
+        const result = await flashcardService.getDueAnkiCardsForTopicAndUser(
+            topicId,
+            userId,
+            currentTimestamp,
+            timezone
+        );
         SuccessResponse.ok(res, result);
     }
 }

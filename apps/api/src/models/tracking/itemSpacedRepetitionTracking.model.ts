@@ -25,6 +25,8 @@ export const itemSpacedRepetitionTrackingTable = pgTable(
         easinessFactor: decimal('easiness_factor', { precision: 3, scale: 2 }).notNull().default('2.5'),
         reviewInterval: integer('review_interval').notNull().default(0),
         lastReviewed: timestamp('last_reviewed', { mode: 'string', withTimezone: true }),
+        // First time a flashcard was rated, for the "new cards per day" limit. Null for cards learned before it existed.
+        introducedAt: timestamp('introduced_at', { mode: 'string', withTimezone: true }),
         nextReview: timestamp('next_review', { mode: 'string', withTimezone: true }).notNull().defaultNow(), // nextReview is today when a new flashcard is inserted
         status: itemStatusEnumType('status').notNull().default('new'), // 'new', 'learning', 'review', 'relearning'
         step: integer('step'),

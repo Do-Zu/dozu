@@ -58,7 +58,10 @@ export default function useLessonToday() {
                 const topic = await topicService.getTopicById(topicId);
                 if (cancelled) return;
 
-                const rows = ((topic as { itemTrackings?: ITrackingRow[] }).itemTrackings ?? []) as ITrackingRow[];
+                const { itemTrackings: rows = [], reviewCardsLeftToday } = topic as typeof topic & {
+                    itemTrackings?: ITrackingRow[];
+                    reviewCardsLeftToday: number;
+                };
                 const questions = Array.isArray(questionsResponse?.data) ? questionsResponse.data : [];
                 const history = Array.isArray(historyResponse?.data) ? historyResponse.data : [];
 
@@ -69,6 +72,10 @@ export default function useLessonToday() {
                     flashcardRows: rows.filter((row) => row.type === 'flashcard'),
                     questionIds: questions.map((question: { questionId: number }) => question.questionId),
                     questionRows: rows.filter((row) => row.type === 'question'),
+                    served: {
+                        cardIds: dueCards.map((card) => card.flashcardId),
+                        reviewCardsLeft: reviewCardsLeftToday,
+                    },
                 };
 
                 setFlashcards(flashcards);

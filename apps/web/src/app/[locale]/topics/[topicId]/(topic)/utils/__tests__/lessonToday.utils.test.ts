@@ -5,7 +5,6 @@ import {
     getFlashcardProgress,
     getLastQuizScore,
     ITrackingRow,
-    NEW_CARDS_DISPLAY_LIMIT,
 } from '../lessonToday.utils';
 
 // Tuesday 22 December 2026, 10:00 local time. Every date below is built from local parts so the tests do not
@@ -115,10 +114,10 @@ describe('cards that were deleted', () => {
 });
 
 describe('new cards', () => {
-    it('shows at most 20', () => {
+    it('shows every card the study screen serves, when the daily limit allows more than 20', () => {
         const cards = Array.from({ length: 35 }, () => card('new', at(22, 9, 0)));
         const result = lesson(cards);
-        expect(task(result, 'newCards')?.count).toBe(NEW_CARDS_DISPLAY_LIMIT);
+        expect(task(result, 'newCards')?.count).toBe(35);
         expect(task(result, 'newCards')?.optional).toBe(true);
     });
 
@@ -126,6 +125,49 @@ describe('new cards', () => {
         const result = lesson([card('new', at(22, 9, 0))]);
         expect(result.todoCount).toBe(0);
         expect(result.state).toBe('idle');
+    });
+});
+
+describe('daily card limits', () => {
+    /** The lesson when the study screen serves only `served`, with `reviewCardsLeft` reviews allowed today. */
+    function limited(cards: ITrackingRow[], served: ITrackingRow[], reviewCardsLeft: number) {
+        return computeLessonToday({
+            now,
+            flashcardIds: cards.map((c) => c.itemId),
+            flashcardRows: cards,
+            questionIds: [],
+            questionRows: [],
+            served: { cardIds: served.map((c) => c.itemId), reviewCardsLeft },
+        });
+    }
+
+    it('counts only the cards the study screen serves', () => {
+        const reviews = [card('review', at(20)), card('review', at(21)), card('review', at(22, 9, 0))];
+        const fresh = [card('new', at(22, 9, 0)), card('new', at(22, 9, 0))];
+        const result = limited([...reviews, ...fresh], [reviews[0], fresh[0]], 1);
+
+        expect(task(result, 'flashcardReview')).toMatchObject({ count: 1, overdue: 1 });
+        expect(task(result, 'newCards')?.count).toBe(1);
+    });
+
+    it('is done, with the next review tomorrow, once the review limit is used up', () => {
+        const cards = [card('review', at(24), at(22, 8, 0)), card('review', at(21))];
+        const result = limited(cards, [], 0);
+
+        expect(result.state).toBe('done');
+        expect(result.nextDue).toEqual(new Date(2026, 11, 23));
+    });
+
+    it('promises later today only the reviews there is room for, and every card being learned', () => {
+        const cards = [
+            card('review', at(22, 9, 0)),
+            card('review', at(22, 18, 0)),
+            card('review', at(22, 19, 0)),
+            card('learning', at(22, 20, 0)),
+        ];
+
+        expect(limited(cards, [cards[0]], 2).laterToday).toBe(2);
+        expect(limited(cards, [cards[0]], 1).laterToday).toBe(1);
     });
 });
 
