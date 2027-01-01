@@ -73,6 +73,13 @@
             "pictureOf": "Hình: {title}. {shows}. {credit}",
             "chip": "Đang xem lần lượt: {things}",
             "found": "Cái khớp: {name}",
+            "voiceMute": "Tắt giọng đọc",
+            "voiceOn": "Bật giọng đọc",
+            "noVoice": "Windows chưa cài giọng đọc {language}, nên bài giải thích này chạy không có tiếng.",
+            "voiceLanguage": {
+                "en": "tiếng Anh",
+                "vi": "tiếng Việt"
+            },
             "keys": "Phím cách để tạm dừng và phát.",
             "licences": {
                 "publicDomain": "Phạm vi công cộng",

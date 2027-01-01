@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WORD_MS, clockAt, timerSource, type WordJob } from '../wordSource';
 
-const job = (extra: Partial<WordJob> = {}): WordJob => ({ words: 4, from: 0, settleMs: 1000, rate: 1, instant: false, ...extra });
+const job = (extra: Partial<WordJob> = {}): WordJob => ({ text: 'one two three four', words: 4, from: 0, settleMs: 1000, rate: 1, instant: false, ...extra });
 
 describe('the clock of words', () => {
     it('shows a word every WORD_MS and finishes after the settling time', () => {

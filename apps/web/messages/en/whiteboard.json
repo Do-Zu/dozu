@@ -73,6 +73,13 @@
             "pictureOf": "Picture: {title}. {shows}. {credit}",
             "chip": "Looking through: {things}",
             "found": "The one that fits: {name}",
+            "voiceMute": "Mute the voice",
+            "voiceOn": "Turn the voice on",
+            "noVoice": "Windows has no {language} voice installed, so this plays without sound.",
+            "voiceLanguage": {
+                "en": "English",
+                "vi": "Vietnamese"
+            },
             "keys": "Space pauses and plays.",
             "licences": {
                 "publicDomain": "Public domain",

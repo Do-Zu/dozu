@@ -2,7 +2,7 @@ import type { Move, Sentence, Session } from './types';
 
 /**
  * The playback engine: which sentence, which word, playing or paused, the end of a step, the whole picture. It is pure
- * (no React, no timer, no clock). Whatever tells the words, a timer now and a voice later, only sends `words` and
+ * (no React, no timer, no clock). Whatever tells the words, a timer or a voice, only sends `words` and
  * `finish`; the board at any moment follows from the session and the position alone (`scene.ts`), so jumping, telling
  * a step again and reopening a session always give the same board.
  */

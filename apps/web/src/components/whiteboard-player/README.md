@@ -1,17 +1,19 @@
 # The explaining player
 
 Step 5 of `docs/whiteboard-guided-session.md`: the tutor's player, built on one fixed, checked sample. No AI, no endpoint,
-no database change, no sound, no online lookup. Learners see nothing of it yet.
+no database change, no online lookup. It reads aloud with a voice already installed in Windows (see "The voice"). Learners see
+nothing of it yet.
 
 | File | What it is |
 | --- | --- |
 | `types.ts` | The session format: title, steps, sentences (words, source, zero or more moves) and the nine moves. |
-| `engine.ts`, `wordSource.ts` | Playback as a pure reducer (`ready`, `telling`, `ended`, `whole`) and the replaceable source of word positions (a timer today; a voice later implements `WordSource`). |
+| `engine.ts`, `wordSource.ts` | Playback as a pure reducer (`ready`, `telling`, `ended`, `whole`) and the replaceable source of word positions: `WordSource`, with the timer. |
+| `voice.ts`, `voiceSource.ts`, `useVoice.ts` | The voice: which Windows voice to use, the mute memory, the source that follows the voice's word positions, and the hooks the player uses. |
 | `layout.ts`, `text.ts`, `geometry.ts` | Automatic layout of a whole session: things in rows, arrows routed around things, labels placed clear of things. The AI never gives positions. |
 | `scene.ts` | The board at a position: a pure function of session, layout and where playback is. |
 | `camera.ts`, `tutorCamera.ts` | Where the camera looks (never below the zoom where the smallest text is 14 px; cuts instead of moving with reduced motion). |
 | `SceneView.tsx`, `icons.ts`, `marks.ts` | Drawing: pop-in, arrows that draw, a token that travels, a search that lights each candidate, writing, highlighter, keep and fade. |
-| `Player.tsx` | Captions, source chip, step track, pause, speed, "Next" and "Show me again", the picture that opens large and shrinks into place. It draws on the existing `components/whiteboard/Whiteboard` (see `scene` and `showTools` there), so zoom, selection and the drawing tools are the same board. |
+| `Player.tsx` | Captions, source chip, step track, pause, speed, mute, "Next" and "Show me again", the picture that opens large and shrinks into place. It draws on the existing `components/whiteboard/Whiteboard` (see `scene` and `showTools` there), so zoom, selection and the drawing tools are the same board. |
 | `samples/immune.ts` | The immune-memory session in English and Vietnamese, with all nine moves. |
 
 **Layout promises** (checked again from the result alone in `__tests__/layout.test.ts`): no two things overlap; no arrow crosses a thing it does not join; every arrow is straight lines at right angles; no label sits on a thing, on another label or on another arrow; **no arrow runs along another arrow or ends on another arrow's line** (arrows that meet a thing at the same side use different places on it, and stretches in the same direction keep a lane apart); two arrows cross at a right angle only when there is no other way, and the row width is chosen so that the sample has none.
@@ -49,3 +51,16 @@ It is made again when the board changes size or the lesson column is shown or hi
 The learner's drawings are stored in the board coordinates of the step layout and never change by looking at the final picture:
 `follow.ts` shows each one moved along with the thing it is on (the nearest one), and a drawing made or moved there is stored by
 the same thing in the step layout.
+
+## The voice
+
+The player reads each sentence aloud with a voice already installed in Windows (the browser's `speechSynthesis`). No AI request, no download, nothing is sent anywhere. The page passes the language of the session (`voiceLang`, `en` or `vi`).
+
+- **Which voice** (`pickVoice`): one for the language of the session (the first part of the tag: `en_US` and `en-US` are both `en`) that runs on this computer (`localService`; other voices send the text to a server), preferring the one Windows uses by default. With none, there is no voice and no sound: a voice of another language would read the words wrongly. The list of voices is empty at first and fills a few ms later, so it is awaited for up to 1.5 s and followed afterwards (`voiceschanged`).
+- **No voice for the language:** no mute button, everything runs on the timer as before, and the start card says so in one line. The line is not shown until the wait is over.
+- **Mute:** a round button after the speed button, while the tutor tells and when a step has ended. The voice is on at first; the choice is kept on this computer (`localStorage`, for both languages; a blocked storage only means it is not kept). Muting stops the sound at once and the timer goes on from the same word; turning it on goes on with the voice from the word being said. Nothing jumps and no drawing starts again.
+- **Words follow the voice:** the voice's `boundary` events (`charIndex`) become the number of words shown, counted the way `wordsOf` splits. A sentence resumed after a pause, a change of speed or the voice turned on starts at the beginning of the word being said. It ends when the voice has ended and the board has had its `settleMs` after the last word, whichever is later (the voice's silent tail counts as part of that time). With reduced motion all words show at once and the voice still reads.
+- **It never gets stuck:** if the voice does not start (2.5 s), fails, says nothing for 3 s, never ends, or ends at once without a word, the timer goes on from the same word (and what is left of the board's time). After two sentences in a row let down, the voice is not asked again until the learner turns it on or a new step begins (`retry()`); a sentence read well also clears the count. What an old, stopped utterance says is ignored.
+- **Starting again in the middle of a sentence** (a pause, a new speed, mute and unmute) goes on from what the voice itself did, which the source remembers for the sentence: from the word it was saying (also with reduced motion, where all words are shown from the start), and, once it has said the sentence to its end, with no speech at all, only the rest of the board's time (the time of a pause does not count). A job that starts at word 0 is a new sentence and forgets all of this.
+- **Silence:** pause, the end of a step, Next, "Show me again", jumping to a step, the final picture, leaving the page and closing the player all stop the voice, so two sentences are never heard at once.
+- **Screen readers:** while the voice reads, the sentence is not also announced through the live region; the end of a step is, and so is a sentence the voice let down. Muted, or with no voice, announcements are as they were.
