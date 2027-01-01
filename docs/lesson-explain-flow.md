@@ -44,9 +44,10 @@ flowchart TB
 
 - **The AI writes while the tutor talks.** The player starts with the first step, so the learner doesn't wait for the rest. A step that arrives later never moves what is already drawn.
 - **Only checked steps reach the learner.** The checks look at the quotes, the language, words a voice reads badly, and whether each arrow joins things that are on the board. A sentence whose quote isn't found in the lesson is shown as "Added by AI". The checks can't tell whether an explanation is true, so the player says to check it against the lesson.
-- **A failure before the first step** goes back to the choices, with the reason.
+- **A failure before the first step** goes back to the choices, with the reason. A failure later keeps the steps that came and says why it stopped: the provider stopped or the connection was lost, or the provider answered and the rest did not pass the checks (so it is left out).
+- **Try again** keeps the steps on screen, where the learner is, while the new request runs. They are swapped for the new ones when the new first step arrives. If the new request fails before that, the old steps stay with the reason, and the learner may try again.
 - **The learner can close it at any time**, not only at the end. The saved board of the lesson is never read or changed.
-- **The voice** is one installed in Windows. Without one for the language, the words and drawings go on in silence.
+- **The voice** is one installed in Windows. Without one for the language, the words and drawings go on in silence, and the player says so (on the card that lists the steps, then quietly over the top of the board while it is told).
 
 | Part | Where |
 | --- | --- |
