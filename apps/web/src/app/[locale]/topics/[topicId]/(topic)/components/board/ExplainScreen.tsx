@@ -64,7 +64,7 @@ export default function ExplainScreen({ onPhase }: { onPhase: (phase: Phase) => 
             </p>
             {retryError && <ErrorNotice error={retryError} />}
             <div className="min-h-0 flex-1">
-                <Player key={explanation.id} session={session} arrival={arrival} voiceLang={lang} onLitChange={handlers.onLit} onPhaseChange={handlers.onPhaseChange} />
+                <Player key={explanation.id} session={session} arrival={arrival} voiceLang={lang} questions={explanation.questions} onLitChange={handlers.onLit} onPhaseChange={handlers.onPhaseChange} />
             </div>
         </section>
     );

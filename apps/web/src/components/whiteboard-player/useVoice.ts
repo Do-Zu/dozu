@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { readQuestionsOn, writeQuestionsOn } from './questions';
 import { browserStorage, readMuted, watchVoices, writeMuted, type Synth, type VoiceChoice } from './voice';
 
 /** The browser's speech synthesis, where there is one. */
@@ -40,4 +41,16 @@ export const useVoiceMute = (): [boolean, (muted: boolean) => void] => {
         writeMuted(browserStorage(), next);
     }, []);
     return [muted, set];
+};
+
+/** Whether the learner wants the question after each step. On until they turn it off, and remembered on this computer. */
+export const useQuestionsOn = (): [boolean, (on: boolean) => void] => {
+    const [on, setOn] = useState(true);
+    // read after the page is drawn, so that the first draw is the same on the server and in the browser
+    useEffect(() => setOn(readQuestionsOn()), []);
+    const set = useCallback((next: boolean) => {
+        setOn(next);
+        writeQuestionsOn(browserStorage(), next);
+    }, []);
+    return [on, set];
 };
