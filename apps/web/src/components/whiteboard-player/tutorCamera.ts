@@ -18,6 +18,8 @@ export interface TutorView {
     reduced?: boolean;
     /** The camera as it is now (reduced motion keeps it while it still shows what is told). */
     previous?: Camera;
+    /** The parts that can be tapped while a question is in play: every one is shown, whatever the width of the panel. */
+    askRects?: Rect[];
 }
 
 /** The whole picture is an overview: it may go below the readable zoom, as far as it must to show everything. */
@@ -50,6 +52,12 @@ export const lookAt = (view: Pick<TutorView, 'layout' | 'scene' | 'phase'>, view
 
 export const tutorCamera = (view: TutorView): Camera => {
     if (view.phase === 'whole' || view.phase === 'ready') return cameraFor(view.layout.bounds, view.viewport, OVERVIEW);
+    if (view.askRects?.length) {
+        // a question is in play: all the parts that can be tapped are in view, smaller than the readable zoom if they must be (nothing is cut)
+        const all = union(view.askRects);
+        if (view.reduced && view.previous && contains(visibleRect(view.previous, view.viewport), all)) return view.previous;
+        return cameraFor(all, view.viewport, OVERVIEW);
+    }
     const rect = lookAt(view, view.viewport);
     if (view.reduced && view.previous) {
         const seen = visibleRect(view.previous, view.viewport);
