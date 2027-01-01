@@ -1,6 +1,6 @@
 # What happens behind "Why it works"
 
-One explanation, from the button to the final picture. It is a trial that learners don't see: with its switch off, "Why it works" makes a board as in [lesson-whiteboard.md](lesson-whiteboard.md).
+One explanation, from the button to the final picture. It is a trial that learners don't see: with its switch off, "Why it works" makes a board as in [lesson-whiteboard.md](lesson-whiteboard.md). How it is built is in [lesson-explain-techniques.md](lesson-explain-techniques.md).
 
 ```mermaid
 flowchart TB
