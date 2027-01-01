@@ -1,6 +1,6 @@
 import { db } from '@/libs/drizzleClient.lib';
 import { flashcardBacklogItemsTable } from '@/models/flashcardBacklog.model';
-import { sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 class BacklogRepo {
   async countActiveByTopic(userId: number, topicId: number) {
@@ -20,8 +20,9 @@ class BacklogRepo {
   }>) {
     if (!items.length) return { added: 0, skipped: 0 };
 
-    // onConflictDoNothing (userId, topicId, flashcardId, status)
-    const values = items.map(it => ({
+    // One row per card: a card listed twice would make Postgres refuse the whole upsert.
+    const unique = items.filter((it, i) => items.findIndex(o => o.flashcardId === it.flashcardId) === i);
+    const values = unique.map(it => ({
       userId, topicId,
       flashcardId: it.flashcardId,
       source: it.source,
@@ -30,19 +31,31 @@ class BacklogRepo {
       status: 'active' as const,
     }));
 
+    // The unique index ignores status, so a consumed card is queued again by reviving its row.
     const result = await db().insert(flashcardBacklogItemsTable)
       .values(values)
-      .onConflictDoNothing({
+      .onConflictDoUpdate({
         target: [
           flashcardBacklogItemsTable.userId,
           flashcardBacklogItemsTable.topicId,
           flashcardBacklogItemsTable.flashcardId,
-        ]
+        ],
+        set: {
+          status: 'active',
+          source: sql`excluded.source`,
+          sessionEpoch: sql`excluded.session_epoch`,
+          orderIndex: sql`excluded.order_index`,
+          clientRequestId: null,
+          createdAt: sql`NOW()`,
+          reservedAt: null,
+          consumedAt: null,
+        },
+        setWhere: eq(flashcardBacklogItemsTable.status, 'consumed'),
       }).returning({ id: flashcardBacklogItemsTable.id });
 
-     const added = result.length;
-     const skipped = values.length - added;
-     return { added, skipped };
+    const added = result.length;
+    const skipped = items.length - added;
+    return { added, skipped };
   }
 
   async getReservedByClient(userId: number, topicId: number, clientRequestId: string) {
@@ -117,28 +130,32 @@ class BacklogRepo {
 
   async commit(userId: number, topicId: number, itemIds: number[]) {
     if (!itemIds.length) return 0;
-    const result = await db().execute(sql`
-      UPDATE flashcard_backlog_items
-      SET status = 'consumed', consumed_at = NOW()
-      WHERE id = ANY(${itemIds})
-        AND user_id = ${userId}
-        AND topic_id = ${topicId}
-        AND status = 'reserved'
-    `);
-    return result.rowCount ?? 0;
+    // `returning` rather than rowCount: PGlite reports no rowCount.
+    const updated = await db()
+      .update(flashcardBacklogItemsTable)
+      .set({ status: 'consumed', consumedAt: sql`NOW()` })
+      .where(this.reservedItems(userId, topicId, itemIds))
+      .returning({ id: flashcardBacklogItemsTable.id });
+    return updated.length;
   }
 
   async release(userId: number, topicId: number, itemIds: number[]) {
     if (!itemIds.length) return 0;
-    const result = await db().execute(sql`
-      UPDATE flashcard_backlog_items
-      SET status = 'active', reserved_at = NULL, client_request_id = NULL
-      WHERE id = ANY(${itemIds})
-        AND user_id = ${userId}
-        AND topic_id = ${topicId}
-        AND status = 'reserved'
-    `);
-    return result.rowCount ?? 0;
+    const updated = await db()
+      .update(flashcardBacklogItemsTable)
+      .set({ status: 'active', reservedAt: null, clientRequestId: null })
+      .where(this.reservedItems(userId, topicId, itemIds))
+      .returning({ id: flashcardBacklogItemsTable.id });
+    return updated.length;
+  }
+
+  private reservedItems(userId: number, topicId: number, itemIds: number[]) {
+    return and(
+      inArray(flashcardBacklogItemsTable.id, itemIds),
+      eq(flashcardBacklogItemsTable.userId, userId),
+      eq(flashcardBacklogItemsTable.topicId, topicId),
+      eq(flashcardBacklogItemsTable.status, 'reserved'),
+    );
   }
 
   async clear(userId: number, topicId: number, force = false) {
