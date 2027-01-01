@@ -1,3 +1,4 @@
+/* eslint-disable testing-library/render-result-naming-convention -- these render to a string, not with Testing Library */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
