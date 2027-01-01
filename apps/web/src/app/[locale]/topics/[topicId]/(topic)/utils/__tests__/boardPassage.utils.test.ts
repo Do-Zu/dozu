@@ -217,6 +217,22 @@ describe('the line of the lesson a sentence of an explanation comes from', () =>
         expect(lineAtClock(long, '1:02:05')).toEqual({ first: 0, last: 0 });
     });
 
+    it('compares seconds, so a time written with or without its leading zero, or in brackets, is the same line', () => {
+        const all = lines(10);
+        expect(lineAtClock(all, '0:45')).toEqual({ first: 3, last: 3 });
+        expect(lineAtClock(all, '[00:45]')).toEqual({ first: 3, last: 3 });
+        expect(lineAtClock(all, '0:00')).toEqual({ first: 0, last: 0 });
+        const long: TranscriptLine[] = [{ startTime: 3723, endTime: 3740, text: 'late' }];
+        expect(lineAtClock(long, '1:02:03')).toEqual({ first: 0, last: 0 });
+        expect(lineAtClock(long, '[1:02:03]')).toEqual({ first: 0, last: 0 });
+        expect(lineAtClock(long, '01:02:03')).toEqual({ first: 0, last: 0 });
+        expect(lineAtClock(long, '62:03')).toEqual({ first: 0, last: 0 });
+    });
+
+    it('is a line whose start has a fraction of a second, as the transcript shows that line', () => {
+        expect(lineAtClock([{ startTime: 303.4, endTime: 310, text: 'x' }], '5:03')).toEqual({ first: 0, last: 0 });
+    });
+
     it('is nothing when no line starts then, for a page of a PDF, and for no time at all', () => {
         const all = lines(10);
         expect(lineAtClock(all, '00:46')).toBeNull();

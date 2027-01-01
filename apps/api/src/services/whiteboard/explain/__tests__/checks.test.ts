@@ -354,3 +354,42 @@ describe('all the steps of the plan', () => {
         assert.ok(checkComplete(plan, 1)[0].includes('2 steps'));
     });
 });
+
+describe('the place a sentence of the lesson comes from, as the page marks it', () => {
+    const lessonSentence = (at: string) =>
+        sentence('Water leaves the tank.', place('tank', 'Tank'), { source: 'lesson', at, quote: 'the water runs down the pipe' });
+
+    const TEXT = 'the water runs down the pipe because the tank is higher';
+    const at = (written: string, units: Array<{ start?: number; page?: number; text: string }>) =>
+        checkStep(step([lessonSentence(written)]), { plan, index: 0, board: emptyBoard() }, { units, language: 'en' }).step.sentences[0];
+
+    it.each([
+        ['5:03', 303, '05:03'],
+        ['[05:03]', 303, '05:03'],
+        ['05:03', 303, '05:03'],
+        [' [5:03] ', 303, '05:03'],
+        ['0:35', 35, '00:35'],
+        ['00:35', 35, '00:35'],
+        ['1:02:03', 3723, '1:02:03'],
+        ['[01:02:03]', 3723, '1:02:03'],
+    ])('writes %s, where the line starts at %s seconds, as %s', (written, start, shown) => {
+        const sentenceOf = at(written, [{ start, text: TEXT }]);
+        assert.equal(sentenceOf.source, 'lesson', 'the quote is still found at that place');
+        assert.equal(sentenceOf.at, shown);
+    });
+
+    it('writes a page as the chip shows it', () => {
+        const units = [{ page: 4, text: 'the water runs down the pipe because the tank is higher' }];
+        for (const written of ['4', 'p. 4', 'p.4', 'page 4', '[p. 4]', 'trang 4']) {
+            const result = checkStep(step([lessonSentence(written)]), { plan, index: 0, board: emptyBoard() }, { units, language: 'en' });
+            assert.equal(result.step.sentences[0].at, 'p. 4', written);
+            assert.equal(result.step.sentences[0].source, 'lesson');
+        }
+    });
+
+    it('leaves a sentence that became "added" with no place', () => {
+        const added = check(step([sentence('Water.', place('tank', 'Tank'), { source: 'lesson', at: '9:99', quote: 'not in the lesson at all' })])).step.sentences[0];
+        assert.equal(added.at, '');
+        assert.equal(added.source, 'added');
+    });
+});

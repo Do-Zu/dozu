@@ -152,10 +152,18 @@ export function rangeOfPassage(lines: TranscriptLine[], passage: BoardPassage): 
     return first === -1 || last === -1 || last < first ? null : { first, last };
 }
 
+/** The seconds a time names, written `5:03`, `05:03`, `[05:03]` or `1:02:03`; `null` for anything else (a page of a PDF, no time). */
+const secondsOfClock = (text: string): number | null => {
+    const found = /^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)$/.exec(text.trim().replace(/^\[|\]$/g, '').trim());
+    return found ? Number(found[1] ?? 0) * 3600 + Number(found[2]) * 60 + Number(found[3]) : null;
+};
+
 /** The one line of the lesson that starts at the time a sentence of an explanation names ("12:38", as the transcript shows it). `null` when none does, and for a page of a PDF. */
 export function lineAtClock(lines: TranscriptLine[], at: string): LineRange | null {
     if (!at) return null;
-    const i = lines.findIndex((line) => clock(line.startTime) === at);
+    const seconds = secondsOfClock(at);
+    if (seconds === null) return null;
+    const i = lines.findIndex((line) => Math.floor(line.startTime) === seconds);
     return i === -1 ? null : { first: i, last: i };
 }
 

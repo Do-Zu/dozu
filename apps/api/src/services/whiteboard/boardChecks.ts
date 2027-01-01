@@ -56,6 +56,18 @@ export function parsePlace(at: string): Place | null {
     return page ? { page: Number(page[1]) } : null;
 }
 
+/**
+ * A place in the form the page shows it, whatever form the model wrote (`5:03`, `[05:03]`): `05:03`, or `1:02:03` past an hour, as the
+ * transcript shows a time, and `p. 4` for a page, as the chip shows it.
+ */
+export function placeLabel(place: Place): string {
+    if ('page' in place) return `p. ${place.page}`;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const hours = Math.floor(place.seconds / 3600);
+    const rest = `${pad(Math.floor((place.seconds % 3600) / 60))}:${pad(place.seconds % 60)}`;
+    return hours > 0 ? `${hours}:${rest}` : rest;
+}
+
 /** The text a quote may be at: for a time, that caption line and the next (a quote may run over the break); for a page, the whole page. */
 function textAt(place: Place, units: LessonUnit[]): string {
     if ('page' in place) return units.filter(unit => unit.page === place.page).map(unit => unit.text).join(' ');

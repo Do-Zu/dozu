@@ -1,5 +1,5 @@
 import type { LessonUnit } from '@/services/chat/lessonSource';
-import { checkTextLanguage, findQuote, normalizeForQuote, normalizeWords, type BoardLanguage } from '../boardChecks';
+import { checkTextLanguage, findQuote, normalizeForQuote, normalizeWords, parsePlace, placeLabel, type BoardLanguage } from '../boardChecks';
 import { SHAPES, stepNames, type ExplainPlan, type ExplainStep, type Move, type Sentence } from './format';
 
 /**
@@ -249,7 +249,9 @@ export function checkStep(written: ExplainStep, progress: StepProgress, context:
             relabelled++;
             return { ...sentence, source: 'added', at: '', quote: '' };
         }
-        return sentence;
+        // the quote was found at the place, so the place is one the page can show: in the form the transcript (or the page chip) shows
+        const place = parsePlace(sentence.at);
+        return sentence.source === 'lesson' && place ? { ...sentence, at: placeLabel(place) } : sentence;
     });
     problems.push(...checkIntroduced(step, progress));
 
