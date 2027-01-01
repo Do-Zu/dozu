@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MUTE_KEY, VOICE_WAIT_MS, pickVoice, readMuted, voiceKey, watchVoices, writeMuted, type Synth, type VoiceChoice, type VoiceInfo } from '../voice';
+import { MUTE_KEY, VOICE_WAIT_MS, noVoiceNote, pickVoice, readMuted, voiceKey, watchVoices, writeMuted, type Synth, type VoiceChoice, type VoiceInfo } from '../voice';
 
 const voice = (name: string, lang: string, extra: Partial<VoiceInfo> = {}): VoiceInfo => ({ name, lang, localService: true, default: false, ...extra });
 
@@ -217,5 +217,42 @@ describe('remembering the mute', () => {
     it('takes only its own word for muted', () => {
         expect(readMuted(storage({ [MUTE_KEY]: 'maybe' }))).toBe(false);
         expect(readMuted(storage({ [MUTE_KEY]: '1' }))).toBe(true);
+    });
+});
+
+describe('where the player says that there is no voice', () => {
+    const none: VoiceChoice = { status: 'none' };
+    const ready: VoiceChoice = { status: 'ready', voice: voice('Zira', 'en-US') };
+    const where = (o: Partial<Parameters<typeof noVoiceNote>[0]>) => noVoiceNote({ lang: 'en', choice: none, phase: 'ready', live: false, hasSteps: false, ...o });
+
+    it('says it on the start card of a session that is all there, as before', () => {
+        expect(where({})).toBe('start');
+    });
+
+    it('says it on the planning card of a session that is still arriving, where the start card never shows', () => {
+        expect(where({ live: true, phase: 'ready', hasSteps: false })).toBe('planning');
+    });
+
+    it('says it quietly near the controls while a session that arrives is told', () => {
+        expect(where({ live: true, phase: 'telling', hasSteps: true })).toBe('quiet');
+        expect(where({ live: true, phase: 'ended', hasSteps: true })).toBe('quiet');
+    });
+
+    it('says nothing in the whole picture, where nothing is told, nor while the first step is about to start', () => {
+        expect(where({ live: true, phase: 'whole', hasSteps: true })).toBeNull();
+        expect(where({ live: true, phase: 'ready', hasSteps: true })).toBeNull();
+    });
+
+    it('does not change a session that is all there: nothing while it is told', () => {
+        expect(where({ live: false, phase: 'telling', hasSteps: true })).toBeNull();
+        expect(where({ live: false, phase: 'whole', hasSteps: true })).toBeNull();
+    });
+
+    it('says nothing to a learner who has a voice (muted or not), while the voices are still being looked for, or with no language', () => {
+        for (const phase of ['ready', 'telling', 'ended', 'whole'] as const) {
+            expect(where({ live: true, phase, hasSteps: true, choice: ready })).toBeNull();
+            expect(where({ live: true, phase, hasSteps: true, choice: { status: 'loading' } })).toBeNull();
+            expect(where({ live: true, phase, hasSteps: true, lang: undefined })).toBeNull();
+        }
     });
 });

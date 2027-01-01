@@ -21,6 +21,7 @@ import { followThings } from './follow';
 import { arrangeWhole } from './wholeLayout';
 import type { Licence, Session } from './types';
 import { useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
+import { noVoiceNote } from './voice';
 import { createVoiceSource, type Speaker } from './voiceSource';
 import { timerSource, type WordSource } from './wordSource';
 
@@ -193,6 +194,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
 
     // a session that arrives starts with its first step; and goes on to the next for a learner who asked for it when it arrives
     const hasSteps = timeline.steps.length > 0;
+    const noVoice = noVoiceNote({ lang: voiceLang, choice, phase, live, hasSteps });
     useEffect(() => {
         if (live && phase === 'ready' && hasSteps) act({ type: 'start' });
     }, [live, phase, hasSteps, act]);
@@ -339,6 +341,12 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
             <div ref={boardRef} className="relative min-h-[300px] flex-1">
                 <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} />
+                {noVoice === 'quiet' && voiceLang && (
+                    // over the top margin of the board: it takes no room, so nothing around it moves and the panel gets no wider
+                    <p data-testid="player-no-voice-live" className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background/85 px-2 py-0.5 text-sm leading-5 text-muted-foreground">
+                        {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                    </p>
+                )}
                 <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />
                 {phase === 'ready' && !live && (
                     <div className="absolute inset-0 z-30 grid place-items-center overflow-auto rounded-lg bg-background/95 p-4">
@@ -355,7 +363,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                     </li>
                                 ))}
                             </ol>
-                            {voiceLang && choice.status === 'none' && (
+                            {noVoice === 'start' && (
                                 <p data-testid="player-no-voice" className="mt-4 text-[16px] leading-6 text-muted-foreground">
                                     {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
                                 </p>
@@ -389,6 +397,11 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                         </li>
                                     ))}
                                 </ol>
+                            )}
+                            {noVoice === 'planning' && voiceLang && (
+                                <p data-testid="player-no-voice" className="mt-4 text-[16px] leading-6 text-muted-foreground">
+                                    {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                                </p>
                             )}
                             {arrival.status === 'lost' && arrival.onRetry && (
                                 <Button type="button" data-testid="player-retry" autoFocus className="mt-6 min-h-11 w-full text-[16px]" onClick={arrival.onRetry}>
