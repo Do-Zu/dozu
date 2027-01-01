@@ -140,7 +140,7 @@ async function waitFor(done: () => boolean, ms = 5000) {
 }
 
 describe('explaining a passage over HTTP', () => {
-    it('streams the plan, each step and that it is complete, with one request to the provider that stops at the last step', async () => {
+    it('streams the plan, each step and that it is complete, with one request for the steps that stops at the last step, and then one for the questions', async () => {
         const topicId = await createLesson();
 
         const response = await explain(topicId, { confusion: 'I do not see why the height matters.' });
@@ -152,11 +152,29 @@ describe('explaining a passage over HTTP', () => {
         expect(packets[1]).toMatchObject({ title: 'The two ideas', steps: ['The first idea', 'How they work together', 'Seeing it in a real case'] });
         expect(packets[2]).toMatchObject({ index: 0, step: { name: 'The first idea' } });
         expect(packets.at(-1)).toEqual({ status: 'completed', outcome: 'complete', steps: 3 });
-        expect(bodies).toHaveLength(1);
+        // the second reply of the runner is not a question, and nothing of that reaches the page
+        expect(bodies).toHaveLength(2);
         const asked = JSON.stringify(bodies[0].messages);
         expect(asked).toContain('Kind of difficulty: Why it works');
         expect(asked).toContain('[01:05] a tank holds water');
         expect(asked).toContain('I do not see why the height matters.');
+    });
+
+    it('sends the question of a step after the end, on the same connection, and asks for none when the learner turned them off', async () => {
+        const topicId = await createLesson();
+        const question = { ask: 'A new case needs the one that is reached last. Which one is it?', answer: 'a2', why: 'The signal goes there from the other one.', help: { step: 1, sentence: 1 } };
+        streamChunks = [pieces(good), pieces(JSON.stringify({ type: 'question', step: 2, ...question }) + '\n')];
+
+        const packets = await packetsOf(await explain(topicId));
+
+        expect(packets.map(packet => packet.event ?? packet.status)).toEqual(['connected', 'plan', 'step', 'step', 'step', 'completed', 'question']);
+        expect(packets.at(-1)).toEqual({ status: 'connected', event: 'question', index: 1, question });
+        expect(bodies).toHaveLength(2);
+
+        bodies = [];
+        const without = await packetsOf(await explain(topicId, { questions: false }));
+        expect(without.at(-1)).toMatchObject({ status: 'completed' });
+        expect(bodies).toHaveLength(1);
     });
 
     it('sends no reasoning option to a provider that was not told it takes one', async () => {
