@@ -36,10 +36,10 @@ describe('what the page shows for a question', () => {
         expect(status(told)).toEqual({ a: 'open', b: 'open', c: 'open' });
     });
 
-    it('cannot be tapped while paused, but stays framed', () => {
+    it('can still be answered while paused, as the line under the question says', () => {
         const paused = run([{ type: 'togglePause' }], told);
-        expect(askView(tl, paused)).toMatchObject({ active: true, tappable: false });
-        expect(status(paused)).toEqual({ a: 'locked', b: 'locked', c: 'locked' });
+        expect(askView(tl, paused)).toMatchObject({ active: true, tappable: true, hint: 'first', canShow: true });
+        expect(status(paused)).toEqual({ a: 'open', b: 'open', c: 'open' });
     });
 
     it('a wrong tap marks that part "Not this one" while the help is told, and nothing else can be tapped', () => {

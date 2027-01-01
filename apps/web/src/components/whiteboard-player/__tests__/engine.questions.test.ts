@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { askView } from '../askView';
 import { beatText, beatWords, canTap, hearAgain, initialState, makeTimeline, position, reduce, stepProgress, type Action, type PlayerState, type Timeline } from '../engine';
 import type { Question } from '../questions';
 import type { Session } from '../types';
@@ -145,11 +146,28 @@ describe('a wrong tap', () => {
     it('takes no tap while the help is told', () => {
         const s = run(asking, [{ type: 'tap', id: 'a' }], open());
         expect(canTap(asking, s)).toBe(false);
-        expect(run(asking, [{ type: 'tap', id: 'b' }, { type: 'showAnswer' }], s)).toEqual(s);
+        expect(run(asking, [{ type: 'tap', id: 'b' }], s)).toEqual(s);
     });
 });
 
 describe('"Show the answer"', () => {
+    it('works whenever it is offered: while the help is told, and while the question or the help is paused', () => {
+        const help = run(asking, [{ type: 'tap', id: 'a' }], open());
+        for (const from of [help, run(asking, [{ type: 'pause' }], help), run(asking, [{ type: 'pause' }], finishStep())]) {
+            expect(askView(asking, from).canShow).toBe(true);
+            const s = run(asking, [{ type: 'showAnswer' }], from);
+            expect([s.phase, s.paused, s.beat, s.result, s.miss]).toEqual(['telling', false, 'why', 'shown', undefined]);
+            expect(s.results).toEqual({ 0: 'more' });
+        }
+    });
+
+    it('is not the only thing that works while the question is paused: the parts can be tapped, and the telling goes on', () => {
+        const paused = run(asking, [{ type: 'pause' }], finishStep());
+        expect(canTap(asking, paused)).toBe(true);
+        const s = run(asking, [{ type: 'tap', id: 'b' }], paused);
+        expect([s.beat, s.paused, s.result]).toEqual(['why', false, 'right']);
+    });
+
     it('tells the reason and marks the step as needing more than one try', () => {
         const s = run(asking, [{ type: 'showAnswer' }], open());
         expect([s.phase, s.beat, s.result, s.picked]).toEqual(['telling', 'why', 'shown', undefined]);

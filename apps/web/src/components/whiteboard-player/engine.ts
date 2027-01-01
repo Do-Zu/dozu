@@ -143,8 +143,11 @@ export const helpSentence = (tl: Timeline, state: PlayerState): FlatSentence | u
     return state.beat === 'help' && question ? helpOf(tl, question) : undefined;
 };
 
-/** Whether a part can be tapped now: the question is being told or waits, and is not answered. */
-export const canTap = (tl: Timeline, state: PlayerState): boolean => state.beat === 'ask' && !!questionOf(tl, state) && (state.phase === 'ended' || (state.phase === 'telling' && !state.paused));
+/** Whether a part can be tapped now: the question is being told (or is paused) or waits, and is not answered. */
+export const canTap = (tl: Timeline, state: PlayerState): boolean => state.beat === 'ask' && !!questionOf(tl, state) && (state.phase === 'ended' || state.phase === 'telling');
+
+/** Whether "Show the answer" can be asked for now: as long as the question is not answered, so also while the help is told. */
+export const canShowAnswer = (tl: Timeline, state: PlayerState): boolean => canTap(tl, state) || (state.beat === 'help' && !!questionOf(tl, state) && state.phase === 'telling');
 
 /** The steps (from 0) that took more than one try, for the end: offered for hearing again. */
 export const hearAgain = (state: Pick<PlayerState, 'results'>): number[] =>
@@ -218,17 +221,17 @@ export const reduce = (tl: Timeline, state: PlayerState, action: Action): Player
         case 'tap':
         case 'showAnswer': {
             const question = tl.questions[here.step];
-            if (!question || !canTap(tl, state)) return state;
+            if (!question || !(action.type === 'tap' ? canTap : canShowAnswer)(tl, state)) return state;
             if (action.type === 'tap' && !question.parts.some((part) => part.id === action.id)) return state;
             const right = action.type === 'tap' && action.id === question.answer;
             if (right || action.type === 'showAnswer' || state.tries >= 1) {
                 const result = right ? 'right' : 'shown';
                 const picked = action.type === 'tap' ? action.id : undefined;
                 const first = right && state.tries === 0;
-                return { ...state, phase: 'telling', beat: 'why', shown: 0, result, picked, miss: undefined, results: { ...state.results, [here.step]: first ? 'first' : 'more' } };
+                return { ...state, phase: 'telling', paused: false, beat: 'why', shown: 0, result, picked, miss: undefined, results: { ...state.results, [here.step]: first ? 'first' : 'more' } };
             }
             // a first miss: the part is marked, the sentence that helps is told again, and there is one more try
-            return { ...state, phase: 'telling', beat: 'help', shown: 0, tries: state.tries + 1, miss: action.type === 'tap' ? action.id : undefined, picked: undefined };
+            return { ...state, phase: 'telling', paused: false, beat: 'help', shown: 0, tries: state.tries + 1, miss: action.type === 'tap' ? action.id : undefined, picked: undefined };
         }
         case 'sync': {
             const question = tl.questions[here.step];

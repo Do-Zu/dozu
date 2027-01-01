@@ -1,4 +1,4 @@
-import { canTap, type PlayerState, type Timeline } from './engine';
+import { canShowAnswer, canTap, type PlayerState, type Timeline } from './engine';
 import type { Question } from './questions';
 
 /**
@@ -70,7 +70,7 @@ export function askView(tl: Timeline, state: PlayerState): AskView {
         hint: state.beat === 'ask' ? (state.tries > 0 ? 'again' : 'first') : null,
         lead: state.beat === 'help',
         turn: state.beat === 'ask',
-        canShow: state.beat === 'ask' || state.beat === 'help',
+        canShow: canShowAnswer(tl, state),
         done,
     };
 }
