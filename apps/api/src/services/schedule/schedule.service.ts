@@ -5,7 +5,6 @@ import { IGroupTopic, IItemScheduleGenerated, ItemTrackingWithTopic } from './ty
 import {
     formatTimeToHHMM,
     formatToIsoLocal,
-    getDateFormatted,
     getDateFormattedWithTimeZone,
     getDayOfWeek,
     getSystemDate,
@@ -155,7 +154,14 @@ export class ScheduleService {
 
         const saved = await scheduleRepo.getSavedSessions(userId, from, until);
 
-        const generated = await this.getGeneratedSchedule({ userId, fromDateString, toDateString, timezone });
+        const generated = await this.getGeneratedSchedule({
+            userId,
+            fromDateString,
+            toDateString,
+            from,
+            until,
+            timezone,
+        });
 
         return isEmpty(saved) ? generated : this.withSavedSessions(generated, saved, timezone);
     }
@@ -165,11 +171,13 @@ export class ScheduleService {
         userId: number;
         fromDateString: string;
         toDateString: string;
+        from: Date;
+        until: Date;
         timezone: string;
     }) {
-        const { userId, fromDateString, toDateString, timezone } = body;
+        const { userId, fromDateString, toDateString, from, until, timezone } = body;
 
-        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}`;
+        const KEY_MEMCACHE_SCHEDULE_PERSONAL = `schedule-personal:${userId}:${fromDateString}:${toDateString}:${timezone}`;
 
         const cachedSchedule = this.cache.get<Awaited<ReturnType<ScheduleService['generateSchedule']>>>(KEY_MEMCACHE_SCHEDULE_PERSONAL);
 
@@ -177,12 +185,7 @@ export class ScheduleService {
             return cachedSchedule;
         }
 
-        const data = await this.generateSchedule({
-            userId,
-            fromDateString,
-            toDateString,
-            timezone,
-        });
+        const data = await this.generateSchedule({ userId, from, until, timezone });
 
         if (data && data.schedules && Object.keys(data.schedules).length > 0) {
             this.cache.set(KEY_MEMCACHE_SCHEDULE_PERSONAL, data, this.TTL_SCHEDULE * 1000);
@@ -259,18 +262,13 @@ export class ScheduleService {
      * @param userId - The ID of the user for whom to generate the schedule.
      * @returns An object containing the schedules or an empty array if no tracking data is found.
      */
-    private async generateSchedule(body: {
-        userId: number;
-        fromDateString: string;
-        toDateString: string;
-        timezone: string;
-    }) {
-        const { userId, fromDateString, toDateString } = body;
+    private async generateSchedule(body: { userId: number; from: Date; until: Date; timezone: string }) {
+        const { userId, from, until, timezone } = body;
 
         const listItemTracking: ItemTrackingWithTopic[] = await scheduleRepo.getListItemTrackingByUserIdInWeek(
             userId,
-            fromDateString,
-            toDateString
+            from,
+            until
         );
 
         if (isEmpty(listItemTracking)) {
@@ -297,7 +295,7 @@ export class ScheduleService {
                 continue;
             }
 
-            const date = getDateFormatted(item.nextReview);
+            const date = getDateFormattedWithTimeZone(item.nextReview, timezone);
 
             if (!scheduleMap[date]) {
                 scheduleMap[date] = [];

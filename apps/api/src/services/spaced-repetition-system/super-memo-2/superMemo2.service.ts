@@ -1,5 +1,5 @@
 import SuperMemo, { ISuperMemo2 } from '../superMemo.service';
-import { getDateAdded, getDateFormatted } from '@/utils/date';
+import { startOfDueDay } from '@/utils/date';
 
 export type IQualityResponse = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -30,8 +30,7 @@ export default class SuperMemo2 extends SuperMemo<IQualityResponse> {
         };
     }
 
-    static getNextReview(lastReviewed: Date | string, reviewInterval: number): string {
-        const result = getDateAdded(lastReviewed, reviewInterval);
-        return getDateFormatted(result);
+    static getNextReview(lastReviewed: Date | string, reviewInterval: number, timeZone: string): string {
+        return startOfDueDay(lastReviewed, reviewInterval, timeZone).toISOString();
     }
 }

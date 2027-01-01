@@ -7,8 +7,8 @@ import { NotFoundError } from '@/core/error';
  * Service class for Tracking functionality
  */
 class TrackingService {
-    public async getCurrentLearningTopicProgressTracking(params: { userId: number }) {
-        const { userId } = params;
+    public async getCurrentLearningTopicProgressTracking(params: { userId: number; timezone: string }) {
+        const { userId, timezone } = params;
 
         const result = await trackingRepo.getCurrentLearningTopicProgressTracking(userId);
 
@@ -18,14 +18,14 @@ class TrackingService {
 
         const totalItems = result.length;
 
-        const today = getDateFormattedWithTimeZone(getSystemDate());
+        const today = getDateFormattedWithTimeZone(getSystemDate(), timezone);
 
         // Calculate completed items based on nextReview date
-        // Compare with current date in UTC
+        // Done: due on a later day than today, in the Learner's timezone
         const completedItems = result.filter(item => {
             if (!item?.nextReview) return false;
 
-            const nextReviewString = getDateFormattedWithTimeZone(item.nextReview);
+            const nextReviewString = getDateFormattedWithTimeZone(item.nextReview, timezone);
 
             return nextReviewString > today;
         }).length;

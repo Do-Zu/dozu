@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { trackingService } from '@/services/tracking/tracking.service';
 import { SuccessResponse } from '@/core/success';
 import { AuthenticationError, BadRequest } from '@/core/error';
+import { getLearnerTimezone } from '@/utils/date';
 
 /**
  * Controller class for Tracking functionality
@@ -24,6 +25,7 @@ class TrackingController {
 
         const result = await trackingService.getCurrentLearningTopicProgressTracking({
             userId,
+            timezone: getLearnerTimezone(req),
         });
 
         SuccessResponse.ok(res, result, 'Current learning topic progress tracking retrieved successfully');

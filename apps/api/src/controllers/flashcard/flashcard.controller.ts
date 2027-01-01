@@ -12,6 +12,7 @@ import {
     IAnkiCardReviewed,
 } from '@/types/flashcard/flashcard.type';
 import logger from '@/utils/logger';
+import { getLearnerTimezone, startOfDueDay, TimeUnit } from '@/utils/date';
 import { Request, Response } from 'express';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import requestHelper from '@/core/request/request.helper';
@@ -139,13 +140,20 @@ class FlashcardController {
         const ankiService = new AnkiService(ankiScheduler);
         const ankiResult = ankiService.schedule(ankiCard, rating);
 
+        // An interval of days is due from the start of the Learner's day; a step of minutes stays at its exact time.
+        const { interval, timeUnit } = ankiResult.nextReviewInterval;
+        const nextReview =
+            timeUnit === TimeUnit.DAY
+                ? startOfDueDay(ankiResult.lastReviewed!, interval, getLearnerTimezone(req))
+                : ankiResult.nextReview;
+
         const sm2Info: IFlashcardLearningState = {
             repetitionNumber: 0,
             status: ankiResult.status,
             easinessFactor: ankiResult.easinessFactor,
             reviewInterval: ankiResult.reviewInterval,
             lastReviewed: ankiResult.lastReviewed ? ankiResult.lastReviewed.toISOString() : null,
-            nextReview: ankiResult.nextReview.toISOString(),
+            nextReview: nextReview.toISOString(),
             step: ankiResult.step,
         };
 

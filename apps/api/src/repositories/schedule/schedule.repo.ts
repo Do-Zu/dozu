@@ -16,14 +16,14 @@ class ScheduleRepository {
      * This method fetches the item tracking data along with associated topic details.
      *
      * @param userId - The ID of the user whose item tracking records are to be fetched.
-     * @param fromDate - The start date of the week in ISO format (YYYY-MM-DD).
-     * @param toDate - The end date of the week in ISO format (YYYY-MM-DD).
+     * @param from - The instant the week starts in the Learner's timezone.
+     * @param until - The instant the week ends (excluded).
      * @returns A promise that resolves to an array of ItemTrackingWithTopic objects.
      */
     async getListItemTrackingByUserIdInWeek(
         userId: number,
-        fromDate: string,
-        toDate: string
+        from: Date,
+        until: Date
     ): Promise<ItemTrackingWithTopic[]> {
         const result = await db
             .select({
@@ -47,8 +47,8 @@ class ScheduleRepository {
                 and(
                     eq(itemSpacedRepetitionTrackingTable.userId, userId),
                     and(
-                        gte(itemSpacedRepetitionTrackingTable.nextReview, fromDate),
-                        lt(itemSpacedRepetitionTrackingTable.nextReview, toDate)
+                        gte(itemSpacedRepetitionTrackingTable.nextReview, from.toISOString()),
+                        lt(itemSpacedRepetitionTrackingTable.nextReview, until.toISOString())
                     )
                 )
             );
