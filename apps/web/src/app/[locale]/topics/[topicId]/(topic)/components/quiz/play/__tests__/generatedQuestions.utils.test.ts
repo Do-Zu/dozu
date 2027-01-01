@@ -19,7 +19,7 @@ beforeEach(() => void vi.resetAllMocks());
 
 describe('generated questions', () => {
     it('become editor questions with four choices', () => {
-        expect(mapGeneratedToQuestions([item(), item({ o: ['1', '2', '3', '4', '5'], idx: 4 })])).toEqual([
+        expect(mapGeneratedToQuestions([item()])).toEqual([
             {
                 id: 0,
                 questionText: 'Capital of France?',
@@ -29,9 +29,25 @@ describe('generated questions', () => {
                 hint: 'a hint',
                 explain: 'because',
             },
-            expect.objectContaining({ id: 1, choices: ['1', '2', '3', '4'], correctIndex: 0 }),
         ]);
     });
+
+    it.each([
+        ['the answer is the fifth option', { o: ['w1', 'w2', 'w3', 'w4', 'RIGHT'], idx: 4 }],
+        ['there are more than four options', { o: ['RIGHT', 'w1', 'w2', 'w3', 'w4'], idx: 0 }],
+        ['the index is past the options', { idx: 9 }],
+        ['the index is negative', { idx: -1 }],
+        ['the index is not a whole number', { idx: 0.5 }],
+        ['there is no index', { idx: undefined }],
+        ['there are no options', { o: undefined }],
+    ] as Array<[string, Partial<IGeneratedQuizItem>]>)(
+        'are dropped, never given another answer, when %s',
+        (_, patch) => {
+            const mapped = mapGeneratedToQuestions([item(patch), item({ q: 'Kept?' })]);
+
+            expect(mapped).toEqual([expect.objectContaining({ id: 0, questionText: 'Kept?', correctIndex: 1 })]);
+        },
+    );
 
     it('are saved the way the editor saves them', async () => {
         await expect(saveGeneratedQuestions(7, [item({ q: '  Capital of France? ' })])).resolves.toBe(1);

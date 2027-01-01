@@ -22,14 +22,20 @@ const text = z.string();
 const optionalText = z.string().default('');
 
 const card = z.looseObject({ q: text, a: text, type: text });
-const question = z.looseObject({
-    q: text,
-    o: z.array(text).min(2),
-    idx: z.number().int().min(0),
-    type: text,
-    hint: optionalText,
-    explain: optionalText,
-});
+// The web client keeps four options, so an answer outside them would be lost.
+const question = z
+    .looseObject({
+        q: text,
+        o: z.array(text).min(2).max(4),
+        idx: z.number().int().min(0),
+        type: text,
+        hint: optionalText,
+        explain: optionalText,
+    })
+    .refine(({ o, idx }) => idx < o.length, {
+        path: ['idx'],
+        message: 'must be the position of the correct option in "o", counting from 0',
+    });
 const nodeCards = z.looseObject({ nodeId: text, flashcards: z.array(card) });
 const prompted = z.looseObject({ content: text });
 const gap = z.looseObject({ word: text, suggestion: text });

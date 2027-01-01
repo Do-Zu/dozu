@@ -327,15 +327,14 @@ const QuestionEditor = ({
                             <Generate<IGeneratedQuizItem[]>
                                 type="quiz"
                                 onSuccess={(generated) => {
-                                    if (!Array.isArray(generated) || generated.length === 0) {
+                                    const mapped = Array.isArray(generated) ? mapGeneratedToQuestions(generated) : [];
+                                    if (mapped.length === 0) {
                                         toast({
                                             description: t('noGenerated'),
                                             variant: 'destructive',
                                         });
                                         return;
                                     }
-
-                                    const mapped = mapGeneratedToQuestions(generated);
 
                                     setGeneratedQuestionsForEdit?.(mapped);
                                 }}

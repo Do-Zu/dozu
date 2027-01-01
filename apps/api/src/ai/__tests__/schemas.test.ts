@@ -25,6 +25,22 @@ describe('structured output specs per prompt type', () => {
         expect(spec.schema.safeParse([{ q: 'Q?', o: ['a', 'b'], idx: 0, type: 't' }]).success).toBe(true);
     });
 
+    it('refuses a quiz question whose answer is not one of its options, or that has more than four', () => {
+        const spec = structuredSpecFor('QUIZ')!;
+        const question = { q: 'Q?', o: ['a', 'b', 'c', 'd'], idx: 3, type: 'MULTIPLE CHOICE' };
+        const accepts = (patch: object) => spec.schema.safeParse([{ ...question, ...patch }]).success;
+
+        expect(accepts({})).toBe(true);
+        expect(accepts({ o: ['True', 'False'], idx: 1 })).toBe(true);
+        expect(accepts({ idx: 4 })).toBe(false);
+        expect(accepts({ idx: 9 })).toBe(false);
+        expect(accepts({ o: ['True', 'False'], idx: 2 })).toBe(false);
+        expect(accepts({ o: ['a', 'b', 'c', 'd', 'e'], idx: 4 })).toBe(false);
+        expect(accepts({ o: ['a', 'b', 'c', 'd', 'e'], idx: 0 })).toBe(false);
+        // A provider that takes one question at a time is checked by the same rules.
+        expect(spec.element!.safeParse({ ...question, idx: 9 }).success).toBe(false);
+    });
+
     it('reads multi-node flashcards as an array of { nodeId, flashcards }', () => {
         const spec = structuredSpecFor('MULTI_NODE_FLASHCARD')!;
 
