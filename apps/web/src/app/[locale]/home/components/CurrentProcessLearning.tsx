@@ -91,7 +91,7 @@ export default function CurrentProcessLearning() {
             </div>
             <Button
                 onClick={resume}
-                className="h-12 w-full rounded-xl bg-brand px-6 text-md text-brand-foreground hover:bg-brand-hover sm:w-fit"
+                className="h-12 w-full rounded-full bg-brand px-6 text-md text-brand-foreground hover:bg-brand-hover sm:w-fit"
             >
                 {t('continueButton')}
                 <ArrowRight />

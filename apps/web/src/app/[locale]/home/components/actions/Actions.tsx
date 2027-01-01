@@ -37,7 +37,7 @@ function ActionsContent() {
         <>
             <form
                 onSubmit={handleSubmit}
-                className="flex items-center gap-2 rounded-[20px] border bg-surface-raised/65 py-2 pl-4 pr-2 shadow-lg backdrop-blur-2xl backdrop-saturate-150 focus-within:ring-2 focus-within:ring-ring sm:pl-5"
+                className="flex items-center gap-2 rounded-full border bg-surface-raised/65 py-2 pl-4 pr-2 shadow-lg backdrop-blur-2xl backdrop-saturate-150 focus-within:ring-2 focus-within:ring-ring sm:pl-5"
             >
                 <Input
                     aria-label={t('linkLabel')}
@@ -50,7 +50,7 @@ function ActionsContent() {
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-11 rounded-xl bg-surface-raised px-3 sm:px-4"
+                    className="h-11 rounded-full bg-surface-raised px-3 sm:px-4"
                     disabled={isBusy}
                     aria-label={t('uploadPdf')}
                     onClick={() => setShowUpload(true)}
@@ -62,7 +62,7 @@ function ActionsContent() {
                 <Button
                     type="submit"
                     size="icon"
-                    className="size-11 shrink-0 rounded-xl"
+                    className="size-11 shrink-0 rounded-full"
                     aria-label={t('create')}
                     disabled={isBusy}
                 >
