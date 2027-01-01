@@ -73,7 +73,11 @@ function NavItem({ url, activeUrl = url, icon: Icon, label, pathname, onNavigate
     );
 }
 
-export function AppSidebar() {
+// Home shows the sidebar as a floating pane of glass
+const glassClassName =
+    '[&>[data-sidebar=sidebar]]:!rounded-[20px] [&>[data-sidebar=sidebar]]:!bg-surface-raised/65 [&>[data-sidebar=sidebar]]:backdrop-blur-2xl [&>[data-sidebar=sidebar]]:backdrop-saturate-150';
+
+export function AppSidebar({ isGlass = false }: { isGlass?: boolean }) {
     const pathname = usePathname();
     const t = useTranslations('sidebar');
     const { hasRole } = useAuth();
@@ -86,7 +90,11 @@ export function AppSidebar() {
     const { isDisplayPackages } = safeDestructure(getConfigLayoutPackageForSidebar(pathname));
 
     return (
-        <Sidebar collapsible="icon">
+        <Sidebar
+            collapsible="icon"
+            variant={isGlass ? 'floating' : 'sidebar'}
+            className={isGlass ? glassClassName : undefined}
+        >
             <nav
                 aria-label={t('main')}
                 className="flex h-full min-h-0 flex-col gap-1 p-3 group-data-[collapsible=icon]:px-2.5"

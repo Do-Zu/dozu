@@ -167,3 +167,43 @@
   --sidebar-border            : 240 3.7% 15.9%;
   --sidebar-ring              : 217.2 91.2% 59.8%;
 }
+/* The Home page's own palette, set on the layout while Home is open (DefaultLayout). */
+.home-theme {
+  --background        : 60 7% 95%;
+  --foreground        : 240 6% 7%;
+  --surface-raised    : 0 0% 100%;
+  --body-foreground   : 240 5% 25%;
+  --muted             : 60 7% 92%;
+  --muted-foreground  : 240 4% 37%;
+  --subtle-foreground : 240 4% 42%;
+  --accent            : 60 7% 92%;
+  --accent-foreground : 240 6% 7%;
+  --border            : 60 6% 88%;
+  --border-strong     : 60 5% 80%;
+  --primary           : 240 6% 7%;
+  --primary-foreground: 0 0% 100%;
+  --brand             : 230 87% 54%;
+  --brand-hover       : 230 80% 47%;
+  --brand-foreground  : 0 0% 100%;
+  --link              : 230 87% 54%;
+}
+
+.dark .home-theme {
+  --background        : 240 7% 6%;
+  --foreground        : 240 5% 96%;
+  --surface-raised    : 240 6% 10%;
+  --body-foreground   : 240 5% 85%;
+  --muted             : 240 7% 14%;
+  --muted-foreground  : 240 5% 65%;
+  --subtle-foreground : 240 4% 60%;
+  --accent            : 240 7% 14%;
+  --accent-foreground : 240 5% 96%;
+  --border            : 240 6% 17%;
+  --border-strong     : 240 5% 28%;
+  --primary           : 240 5% 96%;
+  --primary-foreground: 240 7% 6%;
+  --brand             : 228 100% 78%;
+  --brand-hover       : 228 100% 72%;
+  --brand-foreground  : 240 7% 6%;
+  --link              : 228 100% 78%;
+}

@@ -7,6 +7,8 @@ import { getLayoutSettings } from '@/configs/layout/layoutConfig';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/side-bar/SideBar';
 import { MobileTopBar } from '@/components/side-bar/MobileTopBar';
+import { isActiveRoute } from '@/components/side-bar/activeRoute';
+import { ROUTES } from '@/utils/constants/routes';
 import { readSidebarOpen, saveSidebarOpen } from '@/components/side-bar/sidebarState';
 
 interface LayoutProps {
@@ -27,7 +29,18 @@ const DefaultLayout: React.FC<LayoutProps> = ({
     // read after mounting: the static export renders the default first
     useEffect(() => setSidebarOpen(readSidebarOpen()), []);
 
+    // Home has its own look and opens as the icon rail; expanding it there lasts until the Learner leaves
+    const isHome = isActiveRoute(pathname, ROUTES.HOME);
+    const [homeSidebarOpen, setHomeSidebarOpen] = useState(false);
+    useEffect(() => {
+        if (!isHome) setHomeSidebarOpen(false);
+    }, [isHome]);
+
     const changeSidebarOpen = (open: boolean) => {
+        if (isHome) {
+            setHomeSidebarOpen(open);
+            return;
+        }
         setSidebarOpen(open);
         saveSidebarOpen(open);
     };
@@ -49,7 +62,7 @@ const DefaultLayout: React.FC<LayoutProps> = ({
     // Main layout content: `main` takes what is left under the top bar and scrolls by itself at every window width,
     // so the document never scrolls and the page's own height (e.g. the lesson's panels) fits the window.
     const layoutContent = (
-        <div className="flex h-svh flex-col bg-background transition-colors dark:bg-muted">
+        <div className={`flex h-svh flex-col bg-background transition-colors ${isHome ? '' : 'dark:bg-muted'}`}>
             {hasSidebar && <MobileTopBar />}
             <main className={`min-h-0 flex-1 overflow-auto bg-background ${className}`}>
                 {children}
@@ -60,11 +73,12 @@ const DefaultLayout: React.FC<LayoutProps> = ({
 
     const sidebarLayout = (
         <SidebarProvider
-            open={sidebarOpen}
+            open={isHome ? homeSidebarOpen : sidebarOpen}
+            className={isHome ? 'home-theme' : undefined}
             onOpenChange={changeSidebarOpen}
             style={{ '--sidebar-width': '232px', '--sidebar-width-icon': '64px' } as CSSProperties}
         >
-            <AppSidebar />
+            <AppSidebar isGlass={isHome} />
             <SidebarInset>{layoutContent}</SidebarInset>
         </SidebarProvider>
     );
