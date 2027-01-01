@@ -75,7 +75,7 @@ export default function usePdfReader(args?: Props) {
                 const textItems: TextItem[] = textContent.items as TextItem[];
 
                 textItems.forEach((item: TextItem) => {
-                    pageText += item.str;
+                    pageText += item.str + (item.hasEOL ? '\n' : '');
                 });
 
                 if (!range) {

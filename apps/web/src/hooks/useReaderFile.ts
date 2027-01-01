@@ -138,7 +138,7 @@ const useReaderFile = (fileInit?: File) => {
                 const textItems: TextItem[] = textContent.items as TextItem[];
 
                 textItems.forEach((item: TextItem) => {
-                    fullText += item.str;
+                    fullText += item.str + (item.hasEOL ? '\n' : '');
                 });
 
                 if (!range) {
