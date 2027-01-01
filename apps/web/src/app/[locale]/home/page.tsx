@@ -1,36 +1,22 @@
 'use client';
 
-import React, { ComponentType, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { ROUTES } from '@/utils/constants/routes';
 import { useRouter } from 'next/navigation';
 import PersonalTopicLibrary from '../topics/components/ui/PersonalTopicLibrary';
 import CurrentProcessLearning from './components/CurrentProcessLearning';
-import HeroSection from './components/HeroSection';
+import FirstLessonHeading from './components/FirstLessonHeading';
 import Actions from './components/actions/Actions';
 import LoadingPage from '@/app/loading';
 import { useRoleChecker } from '@/hooks/useRoleChecker';
-import { BackgroundGradient } from '@/components/common/BackgroundGradient';
-import Title from './components/Title';
-
-type Section = {
-    key: string;
-    Comp: ComponentType;
-};
-
-const SECTIONS: Section[] = [
-    { key: 'bg', Comp: BackgroundGradient },
-    { key: 'title', Comp: Title },
-    { key: 'hero', Comp: HeroSection },
-    { key: 'actions', Comp: Actions },
-    { key: 'current', Comp: CurrentProcessLearning },
-    { key: 'library', Comp: PersonalTopicLibrary },
-];
 
 // only for the Learner (and the admin, who is redirected)
 const Home: React.FC = () => {
     const router = useRouter();
     const { isAdmin } = useRoleChecker();
+    // a Learner with no lesson yet is asked for material instead of being shown an empty list
+    const [isNewLearner, setIsNewLearner] = useState(false);
 
     // Block admin from accessing home page
     useEffect(() => {
@@ -46,10 +32,10 @@ const Home: React.FC = () => {
     }
 
     return (
-        <div className="relative flex flex-col h-full w-full">
-            {SECTIONS.map(({ key, Comp }) => (
-                <Comp key={key} />
-            ))}
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-6 md:px-8 md:py-9">
+            {isNewLearner ? <FirstLessonHeading /> : <CurrentProcessLearning />}
+            <Actions />
+            <PersonalTopicLibrary onEmptyChange={setIsNewLearner} />
         </div>
     );
 };

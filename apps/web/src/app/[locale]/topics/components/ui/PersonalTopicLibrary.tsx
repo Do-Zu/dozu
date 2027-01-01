@@ -1,22 +1,20 @@
 'use client';
 
-import { Fragment, ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 
-import LoadingPage from '@/app/loading';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ROUTES } from '@/utils/constants/routes';
-import { Edit, Filter, Package, Plus, Search, Trash2 } from 'lucide-react';
+import { Edit, Package, Plus, Search, Trash2 } from 'lucide-react';
 
 import { useTopics } from '../../hooks/useTopics';
 import { ITopic } from '../../types/topic.type';
-import Metric from '../common/Metric';
-import TopicCard from '../common/TopicCard';
-import LearningSpace from '../common/LearningSpace';
+import TopicRow from '../common/TopicRow';
 import { CreateTopicModal } from '../modals/CreateTopicModal';
 import { DeleteTopicModal } from '../modals/DeleteTopicModal';
 import TopicDetailsModal from '../modals/TopicDetailsModal';
@@ -28,10 +26,17 @@ type TopicFilteringAction =
     | 'oldest'
     | 'title-asc'
     | 'title-desc'
-    | 'recently-studied'
     | 'flashcards-due-today';
 
-export default function PersonalTopicLibrary() {
+const TABS = ['all', 'new', 'learning', 'review'] as const;
+type Tab = (typeof TABS)[number];
+
+interface Props {
+    /** tells Home whether the Learner has no lesson yet, once the list has loaded */
+    onEmptyChange?: (isEmpty: boolean) => void;
+}
+
+export default function PersonalTopicLibrary({ onEmptyChange }: Props) {
     const router = useRouter();
     const t = useTranslations('home.contentLibrary');
     const tCommon = useTranslations('common');
@@ -40,27 +45,8 @@ export default function PersonalTopicLibrary() {
     const [sortBy, setSortBy] = useState<TopicFilteringAction>('newest');
 
     const [topicsFiltered, setTopicsFiltered] = useState<ITopic[]>();
-
-    const metrics = useMemo(() => {
-        const list = topicsFiltered ?? [];
-        let due = 0;
-        let fresh = 0;
-        let totalFlashcards = 0;
-        let learning = 0;
-        list.forEach((t) => {
-            fresh += t.flashcardCounts?.new || 0;
-            learning += t.flashcardCounts?.learning || 0;
-            due += t.flashcardCounts?.review || 0;
-            totalFlashcards += t.flashcardCounts?.total || 0;
-        });
-        return {
-            topics: list.length,
-            fresh,
-            learning,
-            due,
-            totalFlashcards,
-        };
-    }, [topicsFiltered]);
+    const [tab, setTab] = useState<Tab>('all');
+    const [isSearching, setIsSearching] = useState(false);
 
     const { fetchTopics, createTopic, updateTopic, deleteTopic, showTopicDetails, selectPackage } = useTopics();
 
@@ -99,6 +85,20 @@ export default function PersonalTopicLibrary() {
         open: onSelectTopicForPackage,
         selectingTopic: selectingTopicForPackageModal,
     } = selectPackage;
+
+    // how many cards the Learner's lessons hold in each state
+    const counts = useMemo(() => {
+        const sum = { new: 0, learning: 0, review: 0 };
+        topics?.forEach(({ flashcardCounts }) => {
+            sum.new += flashcardCounts?.new || 0;
+            sum.learning += flashcardCounts?.learning || 0;
+            sum.review += flashcardCounts?.review || 0;
+        });
+        return sum;
+    }, [topics]);
+
+    const hasNoTopics = topics?.length === 0;
+    useEffect(() => onEmptyChange?.(hasNoTopics), [hasNoTopics, onEmptyChange]);
 
     useEffect(() => {
         if (!topics) {
@@ -179,118 +179,139 @@ export default function PersonalTopicLibrary() {
         );
     };
 
-    const cardFooter = (topic: ITopic) => {
-        const newFlashcards = topic.flashcardCounts?.new || 0;
-        const totalFlashcards = topic.flashcardCounts?.total || 0;
-        const learningFlashcards = topic.flashcardCounts?.learning || 0;
-        const dueTodayFlashcards = topic.flashcardCounts?.review || 0;
-        //TODO: note for update logic calculate remain flashcard remain and get progress
-
-        let progressValue = 0;
-        if (totalFlashcards) {
-            const completed = totalFlashcards - (newFlashcards + learningFlashcards + dueTodayFlashcards);
-            const percentage = Math.round((completed / totalFlashcards) * 100);
-            // Clamp between 0 and 100
-            progressValue = Math.min(100, Math.max(0, percentage));
-        }
-
-        return (
-            <div className="mt-2 w-full">
-                <div className="mb-2 flex items-end justify-between">
-                    <span className="text-xs font-medium text-muted-foreground">Progress</span>
-                    <span className="text-xs font-bold text-foreground">{progressValue}%</span>
-                </div>
-                <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                        className="h-full bg-foreground transition-all duration-500 ease-out"
-                        style={{ width: `${progressValue}%` }}
-                    />
-                </div>
-            </div>
-        );
+    const toggleSearch = () => {
+        setIsSearching((open) => !open);
+        setSearchQuery('');
     };
+
+    const visibleTopics = topicsFiltered?.filter((topic) => tab === 'all' || (topic.flashcardCounts?.[tab] || 0) > 0);
 
     const handleRenderTopicsSection = () => {
         if (topicsError) {
-            return <div className="rounded-lg border border-destructive/30 bg-destructive-soft/50 p-6 text-destructive"></div>;
+            return <p className="py-8 text-center text-sm text-destructive-text">{t('loadError')}</p>;
         }
-        if (topicsLoading || !topics || !topicsFiltered) {
-            return <LoadingPage />;
+        if (topicsLoading || !visibleTopics) {
+            return (
+                <div className="space-y-3 pt-3">
+                    <Skeleton className="h-14 w-full rounded-xl" />
+                    <Skeleton className="h-14 w-full rounded-xl" />
+                    <Skeleton className="h-14 w-full rounded-xl" />
+                </div>
+            );
         }
-        if (topics?.length === 0) {
-            return <div className="p-8 text-center text-muted-foreground">No topics found.</div>;
+        if (visibleTopics.length === 0) {
+            return (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                    {searchQuery ? t('noContent.searchMessage', { query: searchQuery }) : t('noContent.emptyMessage')}
+                </p>
+            );
         }
         return (
-            <div className="relative z-10 px-4 pb-12 pt-6 md:px-8">
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-                    {topicsFiltered?.map((topic) => (
-                        <TopicCard
-                            key={topic.topicId}
-                            topic={topic}
-                            handleNameClick={handleTopicNameClick}
-                            menuContent={menuContentInCard}
-                            footer={cardFooter}
-                        />
-                    ))}
-                </div>
-            </div>
+            <ul>
+                {visibleTopics.map((topic) => (
+                    <TopicRow
+                        key={topic.topicId}
+                        topic={topic}
+                        onOpen={handleTopicNameClick}
+                        menuContent={menuContentInCard}
+                    />
+                ))}
+            </ul>
         );
     };
 
-    const metricContent: ReactElement = (
-        <div className="relative z-10 px-4 pt-8 md:px-8">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <Metric label="New" value={metrics.fresh} />
-                <Metric label="Learning" value={metrics.learning} />
-                <Metric label="Due Today" value={metrics.due} />
-            </div>
-
-            <div className="mt-8 flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-center md:justify-between">
-                <div className="relative w-full md:max-w-md">
-                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
-                    <Input
-                        placeholder={t('searchPlaceholder')}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-10 rounded-full border-border bg-background pl-9 text-sm text-foreground placeholder:text-subtle-foreground focus:border-foreground focus:ring-ring"
-                    />
-                </div>
-                <div className="flex items-center gap-3">
-                    <span className="hidden text-xs font-medium uppercase tracking-wider text-muted-foreground sm:block">
-                        {t('sortBy')}
-                    </span>
-                    <Select value={sortBy} onValueChange={(value: TopicFilteringAction) => setSortBy(value)}>
-                        <SelectTrigger className="h-10 w-full rounded-full border-border bg-background text-foreground focus:ring-ring md:w-[200px]">
-                            <div className="flex items-center gap-2">
-                                <Filter className="size-3.5 opacity-70" />
-                                <SelectValue placeholder={t('sortBy')} />
-                            </div>
-                        </SelectTrigger>
-                        <SelectContent className="border-border bg-background">
-                            <SelectItem value="newest">{t('sortOptions.newest')}</SelectItem>
-                            <SelectItem value="oldest">{t('sortOptions.oldest')}</SelectItem>
-                            <SelectItem value="title-asc">{t('sortOptions.titleAsc')}</SelectItem>
-                            <SelectItem value="title-desc">{t('sortOptions.titleDesc')}</SelectItem>
-                            <SelectItem value="recently-studied">{t('sortOptions.recentlyStudied')}</SelectItem>
-                            <SelectItem value="flashcards-due-today">Flashcards Due Today</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
+    const toolbar = (
+        <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold tracking-tight">{t('title')}</h2>
+            <div className="flex items-center gap-1">
+                <Select value={sortBy} onValueChange={(value: TopicFilteringAction) => setSortBy(value)}>
+                    <SelectTrigger
+                        aria-label={t('sortBy')}
+                        className="h-11 w-auto gap-2 rounded-xl border-0 bg-transparent text-muted-foreground"
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="newest">{t('sortOptions.newest')}</SelectItem>
+                        <SelectItem value="oldest">{t('sortOptions.oldest')}</SelectItem>
+                        <SelectItem value="title-asc">{t('sortOptions.titleAsc')}</SelectItem>
+                        <SelectItem value="title-desc">{t('sortOptions.titleDesc')}</SelectItem>
+                        <SelectItem value="flashcards-due-today">{t('sortOptions.dueToday')}</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 rounded-xl"
+                    aria-label={t('searchPlaceholder')}
+                    aria-expanded={isSearching}
+                    onClick={toggleSearch}
+                >
+                    <Search />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 rounded-xl"
+                    aria-label={t('createNewContent')}
+                    onClick={handleOpenCreateModal}
+                >
+                    <Plus />
+                </Button>
             </div>
         </div>
     );
 
-    const topicContent = (
+    const lessons = (
+        <section className="flex flex-col">
+            {toolbar}
+            {isSearching && (
+                <Input
+                    autoFocus
+                    aria-label={t('searchPlaceholder')}
+                    placeholder={t('searchPlaceholder')}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="my-2 h-11 rounded-xl bg-surface-raised"
+                />
+            )}
+            <div className="flex gap-5 border-b sm:gap-6">
+                {TABS.map((key) => (
+                    <button
+                        key={key}
+                        type="button"
+                        aria-pressed={tab === key}
+                        onClick={() => setTab(key)}
+                        className={`flex h-11 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm font-medium ${
+                            tab === key
+                                ? 'border-foreground text-foreground'
+                                : 'border-transparent text-muted-foreground hover:text-foreground'
+                        }`}
+                    >
+                        {t(`filters.${key}`)}
+                        {key !== 'all' && <span className="font-geist text-xs">{counts[key]}</span>}
+                    </button>
+                ))}
+            </div>
+            {handleRenderTopicsSection()}
+        </section>
+    );
+
+    const emptyActions = (
+        <Button variant="link" className="self-center text-muted-foreground" onClick={handleOpenCreateModal}>
+            {t('createEmpty')}
+        </Button>
+    );
+
+    return (
         <Fragment>
-            {metricContent}
+            {hasNoTopics ? emptyActions : lessons}
 
             <ListPackage
                 isOpenListPackage={isOpenListPackage}
                 setIsOpenListPackage={setIsOpenListPackage}
                 topic={selectingTopicForPackageModal}
             />
-
-            {handleRenderTopicsSection()}
 
             <CreateTopicModal
                 isOpen={isCreateTopicModalOpen}
@@ -322,12 +343,4 @@ export default function PersonalTopicLibrary() {
             />
         </Fragment>
     );
-
-    const mainActionButtons = (
-        <Button onClick={handleOpenCreateModal} className="h-10 px-6 font-medium" variant="outline">
-            <Plus className="size-4" /> {t('createNewContent')}
-        </Button>
-    );
-
-    return <LearningSpace topicContent={topicContent} mainActionButtons={mainActionButtons} />;
 }
