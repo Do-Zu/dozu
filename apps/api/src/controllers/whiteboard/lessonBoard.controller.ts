@@ -147,6 +147,11 @@ export const streamLessonBoardQuestion = async (req: Request, res: Response) => 
  * board of the lesson is never read or changed. The first event is awaited before the answer begins, so a request that fails at
  * once (no provider, over the quota, signed out) answers with an HTTP status and the `errorCode` that `POST /board` gives.
  * Closing the connection stops the request to the Provider.
+ *
+ * **Questions.** Body `questions: false` (the learner turned them off) asks for none; absent or `true` asks for them. After
+ * `completed`, and only when the explanation was told to its last step, the same connection may carry `{ status: 'connected', event:
+ * 'question', index, question: { ask, answer, why, help } }` for steps (each `index` is that of a `step` packet, in step order),
+ * and then it is closed. Nothing that goes wrong with the questions is ever sent: the connection just ends with no question.
  */
 export const streamLessonBoardExplanation = async (req: Request, res: Response) => {
     const topic = requestHelper.getResource(req, 'topic') as { name: string };
@@ -155,7 +160,7 @@ export const streamLessonBoardExplanation = async (req: Request, res: Response) 
     const body = req.body ?? {};
 
     const stream = await explainService.explain(
-        { ...lessonOf(req), title: topic.name, passage: body.passage, kind: body.kind, confusion: body.confusion, language: body.language, model: body.model },
+        { ...lessonOf(req), title: topic.name, passage: body.passage, kind: body.kind, confusion: body.confusion, language: body.language, model: body.model, questions: body.questions },
         clientGone.signal
     );
 
@@ -176,6 +181,7 @@ export const streamLessonBoardExplanation = async (req: Request, res: Response) 
     const send = (event: ExplainStreamEvent) => {
         if (event.type === 'plan') sendPacket(res, { status: STATUS_GEN.connected, event: 'plan', title: event.title, steps: event.steps });
         else if (event.type === 'step') sendPacket(res, { status: STATUS_GEN.connected, event: 'step', index: event.index, step: event.step });
+        else if (event.type === 'question') sendPacket(res, { status: STATUS_GEN.connected, event: 'question', index: event.index, question: event.question });
         else sendPacket(res, { status: STATUS_GEN.completed, outcome: event.outcome, steps: event.steps });
     };
     try {

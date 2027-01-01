@@ -73,7 +73,8 @@ export async function* runQuestionSession(input: {
                     leave('malformed');
                     continue;
                 }
-                const { step: number, type: _type, ...question } = item.value;
+                const { step: number, ask, answer, why, help } = item.value;
+                const question: StepQuestion = { ask, answer, why, help };
                 if (number < 1 || number > steps.length) leave('unknown-step');
                 else if (seen.has(number)) leave('repeated-step');
                 else if (number < highest) leave('out-of-order');

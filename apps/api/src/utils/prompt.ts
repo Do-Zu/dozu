@@ -32,7 +32,9 @@ export type TYPE_PROMPT =
     | 'WHITEBOARD_OBJECTION'
     | 'WHITEBOARD_EXPLANATION'
     /** An explanation told step by step: streamed text of JSON objects, read and checked by the Local Service, so it has no format here. */
-    | 'WHITEBOARD_EXPLAIN';
+    | 'WHITEBOARD_EXPLAIN'
+    /** The questions that close the steps of an explanation: one more request after the steps, streamed text of JSON objects, read and checked by the Local Service. */
+    | 'WHITEBOARD_EXPLAIN_QUESTIONS';
 
 /** The generation type a request names (`flashcard`, `mind map`...) to the type the prompts and schemas know. */
 const PROMPT_TYPE_BY_REQUEST_TYPE: Record<string, TYPE_PROMPT> = {
