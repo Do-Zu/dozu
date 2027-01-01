@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { explainTrialEnv } = require('./explain-trial.cjs');
 
 const here = path.resolve(__dirname, '..');
 const webSrc = path.resolve(here, '..', 'web');
@@ -139,7 +140,7 @@ count('storeLocale');
 const t0 = Date.now();
 const r = spawnSync(process.execPath, [path.join(webSrc, 'node_modules', 'next', 'dist', 'bin', 'next'), 'build'], {
     cwd: stage, encoding: 'utf8', maxBuffer: 1 << 28,
-    env: { ...process.env, DOZU_TARGET: 'desktop', NEXT_TELEMETRY_DISABLED: '1' },
+    env: { ...process.env, ...explainTrialEnv(process.env), DOZU_TARGET: 'desktop', NEXT_TELEMETRY_DISABLED: '1' },
 });
 stats.buildSeconds = Math.round((Date.now() - t0) / 100) / 10;
 stats.exitCode = r.status;
