@@ -46,18 +46,19 @@ On a lesson page, "I'm stuck here" then **Why it works** asks the learner's own 
 passage, and the player tells it in the lesson page's right panel (`LessonBoardPanel` shows `ExplainScreen`). The other three
 kinds, "Not sure, choose for me" and "A term" are as they were, and with the trial off so is "Why it works".
 
-**The switch** is `apps/web/src/lib/whiteboard-explain.ts`: on with `NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN=1` when the web UI is built, and
-in local development (`next dev`); off in what learners get. Nothing else turns it on.
+**The switch** is `apps/web/src/lib/whiteboard-explain.ts`: on in local development (`next dev`) and in every
+Desktop App UI built with `build:ui`, with nothing to set. Off in what learners get: the release workflow sets
+`NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN` to `0`, and a production build of the Website leaves it unset. Do not hand out an installer packaged by hand:
+it has the trial on, unless its UI was built with that `0`.
 
-- **In the Desktop App, with real lessons** (the way that was tried): build the pages with the switch on, then start the app. Close Dozu first (it keeps one instance). In PowerShell, from the repo root:
+- **In the Desktop App, with real lessons** (the way that was tried): build the pages, then start the app. Close Dozu first (it keeps one instance). In PowerShell, from the repo root:
 
 ```powershell
-$env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN = '1'; pnpm --filter dozu-desktop build:ui
-Remove-Item Env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN
+pnpm --filter dozu-desktop build:ui
 pnpm --filter dozu-desktop dev
 ```
 
-  `build:ui` writes `apps/desktop/ui` (not in git) and takes a few minutes; `dev` builds the Local Service again, so the app has the explaining endpoint. Without the first line the app has the pages learners get, and "Why it works" makes a board as before. To keep the real lessons untouched, set `$env:DOZU_DATA_DIR = 'D:\some\folder'` before `dev`.
+  `build:ui` writes `apps/desktop/ui` (not in git) and takes a few minutes; `dev` builds the Local Service again, so the app has the explaining endpoint. To see what learners get, where "Why it works" makes a board as before, set `$env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN = '0'` before the first line. To keep the real lessons untouched, set `$env:DOZU_DATA_DIR = 'D:\some\folder'` before `dev`.
 - **With `DOZU_UI_URL` and `pnpm dev:web`** the switch is on too (development), but the dev pages do not know where the Desktop App's Local Service listens (the static export is patched for that; `next dev` is not, so its API calls go to `undefined/api/...` and no lesson opens). It is good for the sample page only.
 - In a browser: `pnpm dev:web` and `pnpm dev:api`, then open a lesson. The switch is on in development.
 

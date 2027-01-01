@@ -117,6 +117,9 @@ jobs:
           key: embedding-model-${{ hashFiles('apps/api/scripts/fetch-embedding-model.cjs') }}
       - name: Build the API, the web export and the Electron app
         run: pnpm exec turbo run build --filter=dozu-desktop
+        env:
+          # the step-by-step "Why it works" is a trial: on in a UI built by hand, off in what learners install
+          NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN: '0'
       # this checkout is thrown away, so the version of the app and of the installer's file name is set here
       - name: Set the app version
         working-directory: apps/desktop
