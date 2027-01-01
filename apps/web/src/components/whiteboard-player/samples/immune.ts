@@ -1,5 +1,6 @@
 import fluImage from './flu.jpg';
 import tcellImage from './tcell.jpg';
+import type { StepQuestion } from '../questions';
 import type { LessonLine, Move, PictureImage, Sentence, Session } from '../types';
 
 /**
@@ -190,9 +191,61 @@ const build = (w: Words, lang: Lang): Session => {
     };
 };
 
+/**
+ * The question that closes a step, written by hand for the sample (the page has no AI): for steps 2, 3 and 4, and none for step
+ * 1, which ends as it always did. They follow the rules of docs/whiteboard-step-questions.md: a new case, answered by naming one
+ * part of the board, a reason, and the sentence that helps (step and number, from 1).
+ */
+const QUESTIONS: Record<Lang, Array<StepQuestion | undefined>> = {
+    en: [
+        undefined,
+        {
+            ask: 'A year later the same flu shot comes again, with the same shape. Which part of the board answers it first?',
+            answer: 'memory',
+            why: 'The cells that stayed behind remember the shape, so they are the ones that answer it.',
+            help: { step: 2, sentence: 3 },
+        },
+        {
+            ask: 'Now a virus comes with a shape nobody has met. Which part of the board says how its first response will go?',
+            answer: 'slow',
+            why: 'Nothing remembers a new shape, so the body has to search again, and that makes the first response slow.',
+            help: { step: 1, sentence: 3 },
+        },
+        {
+            ask: 'A third time, the same virus comes back. Which part of the board says how long the body waits?',
+            answer: 'result',
+            why: 'The memory cells are still there, so the body starts from them and hardly waits at all.',
+            help: { step: 3, sentence: 2 },
+        },
+    ],
+    vi: [
+        undefined,
+        {
+            ask: 'Một năm sau, mũi tiêm cúm đó lại đến với đúng hình dạng cũ. Phần nào trên bảng sẽ trả lời nó trước?',
+            answer: 'memory',
+            why: 'Những tế bào ở lại đã ghi nhớ hình dạng đó, nên chính chúng trả lời nó.',
+            help: { step: 2, sentence: 3 },
+        },
+        {
+            ask: 'Giờ có một vi-rút mang hình dạng chưa ai từng gặp. Phần nào trên bảng nói phản ứng đầu của nó sẽ thế nào?',
+            answer: 'slow',
+            why: 'Chưa có gì nhớ hình dạng mới, nên cơ thể lại phải tìm, và điều đó làm phản ứng đầu chậm.',
+            help: { step: 1, sentence: 3 },
+        },
+        {
+            ask: 'Lần thứ ba, chính vi-rút ấy quay lại. Phần nào trên bảng nói cơ thể phải chờ bao lâu?',
+            answer: 'result',
+            why: 'Tế bào nhớ vẫn còn đó, nên cơ thể bắt đầu từ chúng và hầu như không phải chờ.',
+            help: { step: 3, sentence: 2 },
+        },
+    ],
+};
+
 export interface Sample {
     lang: Lang;
     session: Session;
+    /** The question that closes each step (from 0), where there is one. */
+    questions: Array<StepQuestion | undefined>;
     lesson: { name: string; passage: string; question: string; lines: LessonLine[] };
 }
 
@@ -226,6 +279,6 @@ const LESSON: Record<Lang, Sample['lesson']> = {
 };
 
 export const IMMUNE_SAMPLES: Record<Lang, Sample> = {
-    en: { lang: 'en', session: build(EN, 'en'), lesson: LESSON.en },
-    vi: { lang: 'vi', session: build(VI, 'vi'), lesson: LESSON.vi },
+    en: { lang: 'en', session: build(EN, 'en'), questions: QUESTIONS.en, lesson: LESSON.en },
+    vi: { lang: 'vi', session: build(VI, 'vi'), questions: QUESTIONS.vi, lesson: LESSON.vi },
 };
