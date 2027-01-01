@@ -74,7 +74,7 @@ const DefaultLayout: React.FC<LayoutProps> = ({
     const sidebarLayout = (
         <SidebarProvider
             open={isHome ? homeSidebarOpen : sidebarOpen}
-            className={isHome ? 'home-theme' : undefined}
+            className={isHome ? 'home-theme bg-background text-foreground' : undefined}
             onOpenChange={changeSidebarOpen}
             style={{ '--sidebar-width': '232px', '--sidebar-width-icon': '64px' } as CSSProperties}
         >

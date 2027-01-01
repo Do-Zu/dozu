@@ -52,10 +52,12 @@ function ActionsContent() {
                     variant="outline"
                     className="h-11 rounded-xl bg-surface-raised px-3 sm:px-4"
                     disabled={isBusy}
+                    aria-label={t('uploadPdf')}
                     onClick={() => setShowUpload(true)}
                 >
                     <Upload />
-                    {t('uploadPdf')}
+                    <span className="hidden sm:inline">{t('uploadPdf')}</span>
+                    <span className="sm:hidden">PDF</span>
                 </Button>
                 <Button
                     type="submit"
