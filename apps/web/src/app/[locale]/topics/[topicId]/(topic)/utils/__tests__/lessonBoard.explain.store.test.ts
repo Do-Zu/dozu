@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StepQuestion } from '@/components/whiteboard-player/questions';
 import type { Step } from '@/components/whiteboard-player/types';
 import { LessonBoardRequestError, type BoardOverview, type BoardSnapshot, type ExplainBody, type ExplainEvent } from '../../types/lessonBoard.type';
 import { createLessonBoardStore, type BoardRequest, type LessonBoardApi } from '../lessonBoard.store';
@@ -16,15 +17,25 @@ const step = (name: string, at = '12:12'): Step => ({ name, sentences: [{ say: `
 const plan = (...names: string[]): ExplainEvent => ({ type: 'plan', title: 'Why it works', steps: names });
 const stepEvent = (index: number, name = `Step ${index + 1}`): ExplainEvent => ({ type: 'step', index, step: step(name) });
 const done: ExplainEvent = { type: 'done', outcome: 'complete', steps: 2 };
+const question = (name = 'A', stepNumber = 1): StepQuestion => ({ ask: `Which part is ${name}?`, answer: name, why: `${name} is why.`, help: { step: stepNumber, sentence: 1 } });
+const questionEvent = (index: number, given: StepQuestion = question(`Q${index + 1}`, index + 1)): ExplainEvent => ({ type: 'question', index, question: given });
 
-/** An explanation that arrives when the test says so, and ends when the request is closed. */
-function channel() {
-    const queue: Array<ExplainEvent | Error> = [];
+/**
+ * An explanation that arrives when the test says so, and ends when the request is closed. With `keepOpen` it stays open after the
+ * end, as the connection does while the questions come, until the test closes it (`close`) or the request is closed.
+ */
+function channel(keepOpen = false) {
+    const queue: Array<ExplainEvent | Error | null> = [];
     let wake: (() => void) | null = null;
     let signal!: AbortSignal;
     let body!: ExplainBody;
     const push = (...items: Array<ExplainEvent | Error>) => {
         queue.push(...items);
+        wake?.();
+    };
+    /** The server closes the connection. */
+    const close = () => {
+        queue.push(null);
         wake?.();
     };
     async function* run(b: ExplainBody, s: AbortSignal): AsyncGenerator<ExplainEvent> {
@@ -40,17 +51,18 @@ function channel() {
                 });
             }
             const next = queue.shift()!;
+            if (next === null) return;
             if (next instanceof Error) throw next;
             yield next;
-            if (next.type === 'done') return;
+            if (next.type === 'done' && !keepOpen) return;
         }
     }
-    return { run, push, signal: () => signal, body: () => body };
+    return { run, push, close, signal: () => signal, body: () => body };
 }
 
 const stored = { boardId: 7, step: 'board', kind: 'auto' } as unknown as BoardSnapshot;
 
-async function setup(overview: Partial<BoardOverview> = {}) {
+async function setup(overview: Partial<BoardOverview> = {}, options: { keepOpen?: boolean; questionsOn?: () => boolean } = {}) {
     const channels: ReturnType<typeof channel>[] = [];
     const api = {
         overview: vi.fn<LessonBoardApi['overview']>(async () => ({ available: true, sourceKind: 'video', providerReady: true, board: null, ...overview })),
@@ -60,14 +72,14 @@ async function setup(overview: Partial<BoardOverview> = {}) {
         reveal: vi.fn<LessonBoardApi['reveal']>(),
         ask: vi.fn<LessonBoardApi['ask']>(),
         explain: vi.fn<LessonBoardApi['explain']>((body, signal) => {
-            const c = channel();
+            const c = channel(options.keepOpen);
             channels.push(c);
             return c.run(body, signal);
         }),
         object: vi.fn<LessonBoardApi['object']>(),
         remove: vi.fn<LessonBoardApi['remove']>(),
     };
-    const store = createLessonBoardStore({ api, language: () => 'vi', saveDelayMs: 1000 });
+    const store = createLessonBoardStore({ api, language: () => 'vi', saveDelayMs: 1000, questionsOn: options.questionsOn });
     await store.load();
     store.open(request, 795);
     return { api, store, channels };
@@ -83,10 +95,10 @@ describe('explaining a passage (the trial)', () => {
         const { store, api, channels } = await setup();
         const run = store.explain();
         expect(store.getState().phase).toBe('explaining');
-        expect(store.getState().explanation).toMatchObject({ title: '', plan: [], steps: [], status: 'arriving', lit: '' });
+        expect(store.getState().explanation).toMatchObject({ title: '', plan: [], steps: [], questions: [], status: 'arriving', lit: '' });
         await flush();
         expect(api.explain).toHaveBeenCalledTimes(1);
-        expect(channels[0].body()).toEqual({ passage: request.passage, kind: 'why', confusion: 'why the second time is faster', language: 'vi' });
+        expect(channels[0].body()).toEqual({ passage: request.passage, kind: 'why', confusion: 'why the second time is faster', language: 'vi', questions: true });
         channels[0].push(done);
         await run;
     });
@@ -412,5 +424,245 @@ describe('explaining a passage (the trial)', () => {
         const closed = createLessonBoardStore({ api, language: () => 'en' });
         await closed.explain();
         expect(api.explain).not.toHaveBeenCalled();
+    });
+
+    describe('the question of each step', () => {
+        /** A two-step explanation that is complete, on a connection that stays open for the questions. */
+        async function told(options: Parameters<typeof setup>[1] = { keepOpen: true }) {
+            const made = await setup({}, options);
+            const run = made.store.explain();
+            await flush();
+            made.channels[0].push(plan('One', 'Two'), stepEvent(0, 'One'), stepEvent(1, 'Two'), done);
+            await flush();
+            return { ...made, run };
+        }
+
+        it('tells the Local Service whether questions are wanted: yes by default, and what the learner chose', async () => {
+            const by = async (questionsOn?: () => boolean) => {
+                const { store, channels } = await setup({}, { questionsOn });
+                const run = store.explain();
+                await flush();
+                const { questions } = channels[0].body();
+                channels[0].push(done);
+                await run;
+                return questions;
+            };
+            expect(await by()).toBe(true);
+            expect(await by(() => true)).toBe(true);
+            expect(await by(() => false)).toBe(false);
+        });
+
+        it('asks again with what the learner chooses at that moment', async () => {
+            let on = true;
+            const { store, channels } = await setup({}, { questionsOn: () => on });
+            const first = store.explain();
+            await flush();
+            channels[0].push(plan('One'), stepEvent(0, 'One'), new LessonBoardRequestError('Stopped.', undefined, 'provider_error'));
+            await first;
+            on = false;
+            const again = store.explain();
+            await flush();
+            expect(channels[1].body().questions).toBe(false);
+            channels[1].push(done);
+            await again;
+        });
+
+        it('starts with no question', async () => {
+            const { store } = await setup();
+            void store.explain();
+            expect(store.getState().explanation?.questions).toEqual([]);
+            store.stopExplaining();
+        });
+
+        it('is complete as soon as the end arrives, while the connection stays open, and keeps the questions by step', async () => {
+            const { store, channels, run } = await told();
+            expect(store.getState().explanation).toMatchObject({ status: 'complete', questions: [] });
+            expect(channels[0].signal().aborted).toBe(false);
+            channels[0].push(questionEvent(1), questionEvent(0));
+            await flush();
+            const { explanation } = store.getState();
+            expect(explanation?.questions).toEqual([question('Q1', 1), question('Q2', 2)]);
+            expect(explanation?.status).toBe('complete');
+            channels[0].close();
+            await run;
+            expect(store.getState().explanation).toMatchObject({ status: 'complete', questions: [question('Q1', 1), question('Q2', 2)] });
+            expect(store.getState().phase).toBe('explaining');
+        });
+
+        it('keeps a question that came for a later step before the earlier one, with a gap that is not a question', async () => {
+            const { store, channels, run } = await told();
+            channels[0].push(questionEvent(1));
+            await flush();
+            const { questions } = store.getState().explanation!;
+            expect(questions).toHaveLength(2);
+            expect(questions[0]).toBeUndefined();
+            expect(questions[1]).toEqual(question('Q2', 2));
+            channels[0].close();
+            await run;
+        });
+
+        it('drops a question for a step that does not exist', async () => {
+            const { store, channels, run } = await told();
+            channels[0].push(questionEvent(2), questionEvent(7), questionEvent(-1), questionEvent(0.5));
+            await flush();
+            expect(store.getState().explanation?.questions).toEqual([]);
+            channels[0].close();
+            await run;
+        });
+
+        it('never replaces the question a step already has', async () => {
+            const { store, channels, run } = await told();
+            channels[0].push(questionEvent(0, question('First', 1)), questionEvent(0, question('Second', 1)));
+            await flush();
+            expect(store.getState().explanation?.questions).toEqual([question('First', 1)]);
+            channels[0].close();
+            await run;
+        });
+
+        it('ignores a question that is not a question', async () => {
+            const { store, channels, run } = await told();
+            channels[0].push(
+                { type: 'question', index: 0, question: { ask: 'Which?' } } as unknown as ExplainEvent,
+                { type: 'question', index: 0, question: null } as unknown as ExplainEvent,
+            );
+            await flush();
+            expect(store.getState().explanation?.questions).toEqual([]);
+            channels[0].push(questionEvent(0));
+            await flush();
+            expect(store.getState().explanation?.questions).toEqual([question('Q1', 1)]);
+            channels[0].close();
+            await run;
+        });
+
+        it.each([
+            ['the provider fails', new LessonBoardRequestError('Stopped.', undefined, 'provider_error')],
+            ['the connection is lost', new LessonBoardRequestError('Offline.')],
+            ['something else throws', new Error('boom')],
+            ['what came does not pass the checks', new LessonBoardRequestError('Bad.', undefined, 'invalid_output')],
+        ])('is not changed when, after the end, %s', async (_what, error) => {
+            const { store, channels, run } = await told();
+            channels[0].push(questionEvent(0), error);
+            await run;
+            const { explanation, phase, error: shown } = store.getState();
+            expect(phase).toBe('explaining');
+            expect(shown).toBeNull();
+            expect(explanation).toMatchObject({ status: 'complete', questions: [question('Q1', 1)] });
+            expect(explanation?.steps.map((s) => s.name)).toEqual(['One', 'Two']);
+            expect(explanation?.lostBecause).toBeUndefined();
+            expect(explanation?.retrying).toBeFalsy();
+            expect(explanation?.retryError).toBeUndefined();
+        });
+
+        it('is not changed when the connection ends with no question at all', async () => {
+            const { store, channels, run } = await told();
+            channels[0].close();
+            await run;
+            expect(store.getState().explanation).toMatchObject({ status: 'complete', questions: [] });
+            expect(store.getState().phase).toBe('explaining');
+        });
+
+        it('does not let an explanation that ends with its connection change, when no connection is kept open', async () => {
+            const { store, run } = await told({});
+            await run;
+            expect(store.getState().explanation).toMatchObject({ status: 'complete' });
+        });
+
+        it('stops the request, and so the questions, when the learner closes the panel after the end', async () => {
+            const { store, channels, run } = await told();
+            await store.close();
+            expect(channels[0].signal().aborted).toBe(true);
+            await run;
+            channels[0].push(questionEvent(0));
+            await flush();
+            expect(store.getState()).toMatchObject({ phase: 'closed', explanation: null });
+        });
+
+        it('stops the request when the learner stops, or asks "I\'m stuck here" again, after the end', async () => {
+            const stopped = await told();
+            stopped.store.stopExplaining();
+            expect(stopped.channels[0].signal().aborted).toBe(true);
+            await stopped.run;
+            expect(stopped.store.getState()).toMatchObject({ phase: 'choose', explanation: null, error: null });
+
+            const again = await told();
+            again.store.open(request, 800);
+            expect(again.channels[0].signal().aborted).toBe(true);
+            await again.run;
+            expect(again.store.getState()).toMatchObject({ phase: 'choose', explanation: null });
+        });
+
+        it('stops the request when the page is left after the end, and the explanation stays as it was', async () => {
+            const { store, channels, run } = await told();
+            store.stop();
+            expect(channels[0].signal().aborted).toBe(true);
+            await run;
+            expect(store.getState().explanation).toMatchObject({ status: 'complete' });
+            expect(store.getState().error).toBeNull();
+        });
+
+        it('does not put a question of an old request into the explanation that came after it', async () => {
+            const made = await setup();
+            // a request that goes on giving events after it was closed, as a slow connection may
+            const late: ExplainEvent[] = [];
+            const waker: { wake: (() => void) | null } = { wake: null };
+            made.api.explain.mockImplementationOnce(async function* () {
+                yield plan('Old');
+                yield stepEvent(0, 'Old');
+                yield done;
+                for (;;) {
+                    while (late.length === 0) await new Promise<void>((resolve) => (waker.wake = resolve));
+                    yield late.shift()!;
+                }
+            });
+            void made.store.explain();
+            await flush();
+            expect(made.store.getState().explanation).toMatchObject({ status: 'complete' });
+            const second = made.store.explain();
+            await flush();
+            made.channels[0].push(plan('New'), stepEvent(0, 'New'));
+            await flush();
+            late.push(questionEvent(0, question('Old', 1)));
+            waker.wake?.();
+            await flush();
+            expect(made.store.getState().explanation?.steps.map((s) => s.name)).toEqual(['New']);
+            expect(made.store.getState().explanation?.questions).toEqual([]);
+            made.channels[0].push(questionEvent(0, question('New', 1)), done);
+            await flush();
+            expect(made.store.getState().explanation?.questions).toEqual([question('New', 1)]);
+            made.store.stopExplaining();
+            await second;
+        });
+
+        it('does not put a question into an explanation that was closed', async () => {
+            const { store, channels, run } = await told();
+            await store.close();
+            await run;
+            channels[0].push(questionEvent(0));
+            await flush();
+            expect(store.getState().explanation).toBeNull();
+        });
+
+        it('starts a fresh list of questions with the explanation that comes from asking again after the connection was lost', async () => {
+            const { store, channels } = await setup({}, { keepOpen: true });
+            const first = store.explain();
+            await flush();
+            channels[0].push(plan('One', 'Two'), stepEvent(0, 'One'), new LessonBoardRequestError('Stopped.', undefined, 'provider_error'));
+            await first;
+            expect(store.getState().explanation).toMatchObject({ status: 'lost', questions: [] });
+            const again = store.explain();
+            await flush();
+            // a question that cannot belong to what is kept
+            channels[1].push(plan('A', 'B'), questionEvent(0));
+            await flush();
+            expect(store.getState().explanation).toMatchObject({ status: 'lost', retrying: true, questions: [] });
+            channels[1].push(stepEvent(0, 'A'), stepEvent(1, 'B'), done, questionEvent(1));
+            await flush();
+            const { explanation } = store.getState();
+            expect(explanation?.steps.map((s) => s.name)).toEqual(['A', 'B']);
+            expect(explanation?.questions).toEqual([undefined, question('Q2', 2)]);
+            expect(explanation).toMatchObject({ status: 'complete' });
+            channels[1].close();
+            await again;
+        });
     });
 });

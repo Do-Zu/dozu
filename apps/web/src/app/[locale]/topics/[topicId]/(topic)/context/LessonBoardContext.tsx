@@ -2,6 +2,7 @@
 
 import { createContext, MutableRefObject, ReactNode, useContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocale } from 'next-intl';
+import { readQuestionsOn } from '@/components/whiteboard-player/questions';
 import { lessonBoardService } from '../service/lessonBoard.service';
 import type { BoardLanguage } from '../types/lessonBoard.type';
 import type { TranscriptLine } from '../utils/boardPassage.utils';
@@ -36,6 +37,7 @@ export function LessonBoardProvider({ topicId, children }: { topicId: number; ch
             remove: () => lessonBoardService.remove(topicId),
         },
         language: () => language.current,
+        questionsOn: () => readQuestionsOn(),
     });
     const store = storeRef.current;
     const transcript = useRef<TranscriptLine[]>([]);
