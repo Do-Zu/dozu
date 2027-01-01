@@ -103,6 +103,30 @@
                 "cc0": "CC0",
                 "ccBy": "CC BY",
                 "ccBySa": "CC BY-SA"
+            },
+            "ask": {
+                "group": "Câu hỏi: {question}. Chọn phần trên bảng trả lời câu này.",
+                "turn": "Đến lượt bạn",
+                "hint": "Chạm vào phần trên bảng trả lời câu này.",
+                "hintAgain": "Thử thêm một lần. Chạm vào phần trả lời câu này.",
+                "helpLead": "Chưa phải phần này. Nghe lại chỗ này nhé:",
+                "tagRight": "Đúng rồi",
+                "tagMiss": "Chưa phải",
+                "tagAnswer": "Đáp án",
+                "showAnswer": "Xem đáp án",
+                "partMiss": "{name}. Chưa phải.",
+                "partRight": "{name}. Đúng rồi.",
+                "partAnswer": "{name}. Đây là đáp án.",
+                "announceRight": "Đúng rồi: {name}.",
+                "announceMiss": "Chưa phải phần này. Nghe chỗ giúp bạn, rồi thử thêm một lần.",
+                "announceShown": "Đáp án là {name}.",
+                "announceAsk": "Đến lượt bạn. {question}",
+                "toggleOn": "Tắt câu hỏi",
+                "toggleOff": "Đặt câu hỏi cho tôi",
+                "answered": "Đã trả lời",
+                "again": "Nên nghe lại",
+                "hearAgainLead": "Nên nghe lại:",
+                "hearAgain": "Nghe lại bước “{name}”"
             }
         }
     }
