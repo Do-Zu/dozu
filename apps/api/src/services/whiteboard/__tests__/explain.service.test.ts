@@ -76,6 +76,52 @@ describe('explaining a passage', () => {
         assert.deepEqual(send && send.type === 'send' && [send.from, send.to], ['a1', 'a2']);
     });
 
+    const movesOf = (events: ExplainStreamEvent[]) => events.flatMap(event => (event.type === 'step' ? event.step.sentences.flatMap(sentence => sentence.moves) : []));
+
+    it('names the things a search looks through, and the one it found, by what is on the board, not by ids', async () => {
+        const { llm } = scriptedLlm([good]);
+        const events = await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en' }));
+        const search = movesOf(events).find(move => move.type === 'search');
+        assert.ok(search && search.type === 'search');
+        assert.deepEqual(search.through, ['First idea', 'Second idea']);
+        assert.equal(search.found, 'Second idea');
+    });
+
+    describe('when two things have the same name', () => {
+        // the second thing of the scripted reply is given the name of the first
+        const twin = (reply: string) =>
+            reply
+                .split('\n')
+                .filter(Boolean)
+                .map(line => {
+                    const object = JSON.parse(line);
+                    for (const sentence of object.sentences ?? []) if (sentence.move?.id === 'a2') sentence.move.name = 'First idea';
+                    return JSON.stringify(object);
+                })
+                .join('\n') + '\n';
+
+        it('keeps the labels distinct, in the thing itself and in the search and the comparison that name it', async () => {
+            const { llm } = scriptedLlm([twin(good)]);
+            const events = await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en' }));
+            const moves = movesOf(events);
+            const placed = moves.filter(move => move.type === 'place').map(move => (move.type === 'place' ? [move.id, move.name] : []));
+            assert.deepEqual(placed, [['a1', 'First idea'], ['a2', 'First idea (2)']]);
+            const search = moves.find(move => move.type === 'search');
+            assert.ok(search && search.type === 'search');
+            assert.deepEqual(search.through, ['First idea', 'First idea (2)']);
+            assert.equal(search.found, 'First idea (2)', 'the one that was found, not the first with that name');
+            const compare = moves.find(move => move.type === 'compare');
+            assert.ok(compare && compare.type === 'compare');
+            assert.deepEqual([compare.a, compare.b], ['First idea', 'First idea (2)']);
+        });
+
+        it('still names a thing that is not renamed as it was', async () => {
+            const { llm } = scriptedLlm([good]);
+            const events = await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en' }));
+            assert.deepEqual(movesOf(events).filter(move => move.type === 'place').map(move => (move.type === 'place' ? move.name : '')), ['First idea', 'Second idea']);
+        });
+    });
+
     it('hands a picture sentence over with no move: the trial looks up no pictures, so there is no frame to draw, and the words are still told', async () => {
         const { llm } = scriptedLlm([good]);
         const events = await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en' }));

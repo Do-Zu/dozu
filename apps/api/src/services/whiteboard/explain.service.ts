@@ -90,21 +90,67 @@ export function createExplainService(deps: ExplainDeps = defaultDeps) {
     };
 }
 
-async function* events(input: Parameters<typeof runExplainSession>[0]): AsyncGenerator<ExplainStreamEvent, void, unknown> {
-    // what each id on the board stands for: the player shows the two sides of a comparison by the words it is given, not by ids
+/** What the player reads from a name: the same name in another case or with other spaces is the same name. */
+const sameName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+
+/**
+ * The player draws and reads the things a move names as the words it is given, so a move that says "a2" would show "a2". This gives
+ * each id on the board a label that stays apart from the others ("blood" and "blood (2)"), and puts the label in the place of the
+ * id where the player shows it: the two sides of a comparison, and the things a search looks through and the one it found. Everything
+ * else still names things by id, which the player resolves to the thing placed (and never to a chip or a side, whose labels it keeps
+ * apart from the things' own names).
+ */
+function createLabels() {
     const labels = new Map<string, string>();
-    const named = (id: string) => labels.get(id) ?? id;
+    const taken = new Set<string>();
+    const distinct = (name: string, used: Set<string>) => {
+        let label = name;
+        for (let n = 2; used.has(sameName(label)); n++) label = `${name} (${n})`;
+        return label;
+    };
+    return {
+        /** A thing placed: its label, which is its name, or its name with a number when an earlier thing has it. */
+        place(id: string, name: string) {
+            const label = distinct(name, taken);
+            taken.add(sameName(label));
+            labels.set(id, label);
+            return label;
+        },
+        /** Written text is its own label; text written twice keeps one label, and the player points both at the first. */
+        write(id: string, text: string) {
+            taken.add(sameName(text));
+            labels.set(id, text);
+        },
+        named: (id: string) => labels.get(id) ?? id,
+        /** The things looked through, each with a label of its own in the list, and the label of the one that was found. */
+        through(ids: string[], found: string) {
+            const used = new Set<string>();
+            const through = ids.map(id => {
+                const label = distinct(labels.get(id) ?? id, used);
+                used.add(sameName(label));
+                return label;
+            });
+            const at = ids.indexOf(found);
+            return { through, found: at >= 0 ? through[at] : labels.get(found) ?? found };
+        },
+    };
+}
+
+async function* events(input: Parameters<typeof runExplainSession>[0]): AsyncGenerator<ExplainStreamEvent, void, unknown> {
+    const board = createLabels();
     for await (const event of runExplainSession(input)) {
         if (event.type === 'plan') {
             yield { type: 'plan', title: event.plan.title, steps: event.plan.steps.map(step => step.name) };
         } else if (event.type === 'step') {
             const sentences = event.step.sentences.map(({ say, source, at, move }): ExplainedSentence => {
-                if (move.type === 'place') labels.set(move.id, move.name);
-                else if (move.type === 'write') labels.set(move.id, move.text);
                 // the trial looks up no pictures: a picture move would draw an empty frame, so the words are told with no move. The thing it
                 // belongs to was placed by an earlier sentence, and later moves still name it by its id
                 if (move.type === 'picture') return { say, source, at, moves: [] };
-                return { say, source, at, moves: [move.type === 'compare' ? { ...move, a: named(move.a), b: named(move.b) } : move] };
+                if (move.type === 'place') return { say, source, at, moves: [{ ...move, name: board.place(move.id, move.name) }] };
+                if (move.type === 'write') board.write(move.id, move.text);
+                if (move.type === 'compare') return { say, source, at, moves: [{ ...move, a: board.named(move.a), b: board.named(move.b) }] };
+                if (move.type === 'search') return { say, source, at, moves: [{ ...move, ...board.through(move.through, move.found) }] };
+                return { say, source, at, moves: [move] };
             });
             yield { type: 'step', index: event.index, step: { name: event.step.name, sentences } };
         } else if (event.stopped === 'provider') {
