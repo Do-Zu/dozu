@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Settings, Play, Pause, RefreshCw, ArrowLeft } from 'lucide-react';
 import GameArea from '@/app/[locale]/games/brain-chase/components/GameArea';
+import NoCardsState from '@/app/[locale]/games/brain-chase/components/NoCardsState';
 import QuestionArea from '@/app/[locale]/games/brain-chase/components/QuestionArea';
 import Setting from '@/app/[locale]/games/brain-chase/components/Setting';
 import { useBrainChase } from '@/app/[locale]/games/brain-chase/context/brainChaseContext';
@@ -29,6 +30,7 @@ export default function BrainChaseGame() {
         loadError,
         topicId,
         topicInfo,
+        flashcards,
     } = useBrainChase();
 
     const handleQuit = () => {
@@ -58,6 +60,8 @@ export default function BrainChaseGame() {
             </div>
         );
     }
+
+    if (!flashcards?.length) return <NoCardsState onBack={handleQuit} />;
 
     return (
         <div className="flex flex-col h-full bg-background relative">

@@ -6,6 +6,8 @@
             "description": "Trả lời câu hỏi nhanh nhất có thể!",
             "loading": "Đang Tải Trò Chơi",
             "loadingMessage": "Đang tải flashcards cho Đua Trí Tuệ...",
+            "emptyTitle": "Chưa có flashcard",
+            "emptyMessage": "Hãy thêm flashcard vào chủ đề này rồi quay lại chơi.",
             "errorTitle": "Lỗi Khi Tải Trò Chơi",
             "errorMessage": "Không thể tải flashcards cho chủ đề này.",
             "tryAgain": "Thử Lại",

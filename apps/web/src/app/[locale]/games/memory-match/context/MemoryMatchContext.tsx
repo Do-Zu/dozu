@@ -119,6 +119,7 @@ type MemoryMatchAction =
   | { type: 'UNFLIP_CARDS'; payload: string[] }
   | { type: 'UPDATE_STATS'; payload: Partial<IGameStats> }
   | { type: 'TICK_TIMER' }
+  | { type: 'END_GAME' }
   | { type: 'UPDATE_SETTINGS'; payload: Partial<IGameSettings> }
   | { type: 'RESET_GAME' }
   | { type: 'COMPLETE_BATCH' };
@@ -201,6 +202,16 @@ function memoryMatchReducer(state: IMemoryMatchState, action: MemoryMatchAction)
         stats: { ...state.stats, timeElapsed: state.stats.timeElapsed + 1 },
       };
       
+    case 'END_GAME': {
+      // Worked out here so that it counts the last move, which the caller has not rendered yet
+      const { matches, moves } = state.stats;
+      return {
+        ...state,
+        gameStatus: 'completed',
+        stats: { ...state.stats, accuracy: moves > 0 ? (matches / moves) * 100 : 0 },
+      };
+    }
+
     case 'UPDATE_SETTINGS':
       return {
         ...state,
@@ -366,15 +377,11 @@ export function MemoryMatchProvider({
   }, [topicId]);
 
   const endGame = useCallback(() => {
-    dispatch({ type: 'SET_GAME_STATUS', payload: 'completed' });
+    dispatch({ type: 'END_GAME' });
     if (gameTimerRef.current) {
       clearInterval(gameTimerRef.current);
     }
-    
-    // Calculate final stats
-    const accuracy = state.stats.moves > 0 ? (state.stats.matches / state.stats.moves) * 100 : 0;
-    dispatch({ type: 'UPDATE_STATS', payload: { accuracy } });
-  }, [state.stats.moves, state.stats.matches]);
+  }, []);
 
   // Can flip card validation
   const canFlipCard = useCallback((cardId: string): boolean => {
@@ -402,13 +409,11 @@ export function MemoryMatchProvider({
     const newSelectedCards = [...state.selectedCards, card];
     dispatch({ type: 'SET_SELECTED_CARDS', payload: newSelectedCards });
     
-    // Update moves
-    dispatch({ type: 'UPDATE_STATS', payload: { 
-      moves: state.stats.moves + 1 
-    } });
-    
     // Check for match when 2 cards are selected
     if (newSelectedCards.length === 2) {
+      // A move is one pair of cards turned over
+      dispatch({ type: 'UPDATE_STATS', payload: { moves: state.stats.moves + 1 } });
+
       const [card1, card2] = newSelectedCards;
       const isMatch = card1.pairId === card2.pairId && card1.id !== card2.id;
       
@@ -514,14 +519,14 @@ export function MemoryMatchProvider({
     // Update state
     dispatch({ type: 'SET_CURRENT_BATCH', payload: completedBatch });
     dispatch({ type: 'SET_BATCH_PROGRESS', payload: updatedProgress });
-    
-    // Check if topic is completed
-    if (BatchManager.isTopicMastered(updatedProgress)) {
-      dispatch({ type: 'SET_GAME_STATUS', payload: 'completed' });
-    } else {
-      dispatch({ type: 'SET_GAME_STATUS', payload: 'batch-completed' });
-    }
   }, [state.currentBatch, state.batchProgress, state.stats, topicId]);
+
+  // Save the batch once the game is over; this render has its final stats
+  useEffect(() => {
+    if (state.gameStatus === 'completed' && !state.currentBatch?.isCompleted) {
+      completeBatch();
+    }
+  }, [state.gameStatus, state.currentBatch, completeBatch]);
 
   const updateBatchStrategy = useCallback((strategy: Partial<IBatchSelectionStrategy>) => {
     const newStrategy = { ...state.batchStrategy, ...strategy };

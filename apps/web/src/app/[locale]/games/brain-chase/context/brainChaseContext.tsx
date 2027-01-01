@@ -36,47 +36,6 @@ export interface IQuestion {
   correctAnswerIdx: number;
 }
 
-// Sample questions - moved from page.tsx
-const sampleQuestions: IQuestion[] = [
-  {
-    id: 1,
-    question: 'What is the capital of France?',
-    answers: [
-      'Paris Paris Paris Paris Paris Paris Paris Paris',
-      'London',
-      'Berlin',
-      'Madrid',
-      'Rome',
-      'Lisbon',
-    ],
-    correctAnswerIdx: 0,
-  },
-  {
-    id: 2,
-    question: 'Which planet is known as the Red Planet?',
-    answers: ['Earth', 'Mars', 'Jupiter', 'Venus', 'Saturn', 'Mercury'],
-    correctAnswerIdx: 1,
-  },
-  {
-    id: 3,
-    question: 'What is the chemical symbol for gold?',
-    answers: ['Au', 'Ag', 'Fe', 'Cu', 'Pb', 'Hg'],
-    correctAnswerIdx: 0,
-  },
-  {
-    id: 4,
-    question: 'Which famous scientist developed the theory of relativity?',
-    answers: ['Newton', 'Einstein', 'Galileo', 'Darwin', 'Tesla', 'Hawking'],
-    correctAnswerIdx: 1,
-  },
-  {
-    id: 5,
-    question: 'What is the largest ocean on Earth?',
-    answers: ['Atlantic', 'Indian', 'Arctic', 'Pacific', 'Southern', 'Mediterranean'],
-    correctAnswerIdx: 3,
-  },
-];
-
 export const DEFAULT_SETTINGS: GameSettings = {
   speed: 'medium', // slow, medium, fast
   questionCount: 10, // Default to 10 questions
@@ -142,7 +101,7 @@ export function BrainChaseProvider({ children, topicId }: { children: ReactNode;
   const [score, setScore] = useState(0);
   const [errorsRemaining, setErrorsRemaining] = useState(2);
   const [showSettings, setShowSettings] = useToggle<boolean>(false);
-  const [questions, setQuestions] = useState<IQuestion[]>(sampleQuestions);
+  const [questions, setQuestions] = useState<IQuestion[]>([]);
 
   // Game settings with defaults
   const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS);
@@ -213,16 +172,13 @@ export function BrainChaseProvider({ children, topicId }: { children: ReactNode;
       });
 
       setQuestions(gameQuestions);
-    } else if (!topicId) {
-      // Use sample questions if no topicId provided
-      setQuestions(sampleQuestions);
     }
-  }, [flashcards, topicId]);
+  }, [flashcards]);
 
   //TODO : shuffled after get from db or setting is setting on
   useEffect(() => {
     if (gameActive && settings.shuffleQuestions) generateShuffledQuestions();
-  }, [gameActive, sampleQuestions]);
+  }, [gameActive]);
 
   /**
    * @description Shuffle questions
@@ -290,11 +246,7 @@ export function BrainChaseProvider({ children, topicId }: { children: ReactNode;
 
   //
   const handleShuffledQuestionGame = () => {
-    if (settings.shuffleQuestions) {
-      generateShuffledQuestions();
-    } else {
-      setQuestions([...sampleQuestions]);
-    }
+    if (settings.shuffleQuestions) generateShuffledQuestions();
     resetStateGame();
   };
 
