@@ -8,7 +8,7 @@ import transcriptUtils from '../../../utils/transcript.utils';
 import SelectMenu from '../SelectMenu';
 import StuckButton from '../../board/StuckButton';
 import { useLessonBoardOptional } from '../../../context/LessonBoardContext';
-import { rangeOfPassage } from '../../../utils/boardPassage.utils';
+import { lineAtClock, rangeOfPassage } from '../../../utils/boardPassage.utils';
 
 interface Props {
     videoId: string;
@@ -33,7 +33,10 @@ export default function YoutubeLearningMaterial({ videoId, content }: Props) {
     // F2: the passage stays marked in the transcript while its board is open
     const phase = board?.state.phase ?? 'closed';
     const passage = phase === 'board' ? board?.state.board?.passage : phase === 'closed' ? undefined : board?.state.request?.passage;
-    const marked = passage && lines ? rangeOfPassage(lines.current, passage) : null;
+    // an explanation that is told marks the line of the lesson the sentence being told comes from, and the passage when there is none
+    const passageRange = passage && lines ? rangeOfPassage(lines.current, passage) : null;
+    const lit = phase === 'explaining' && lines ? lineAtClock(lines.current, board?.state.explanation?.lit ?? '') : null;
+    const marked = lit ?? passageRange;
 
     useEffect(() => {
         if (!isNilOrEmpty(content)) {

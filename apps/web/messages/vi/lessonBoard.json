@@ -38,6 +38,11 @@
             "cancel": "Hủy",
             "chatInstead": "Nhận câu trả lời trong chat"
         },
+        "explain": {
+            "label": "Phần giải thích",
+            "aiNote": "Do nhà cung cấp AI của bạn viết. Hãy đối chiếu với bài học.",
+            "notSaved": "Không có gì được lưu: nếu bạn đóng, phần giải thích sẽ mất."
+        },
         "failed": {
             "kept": "Không mất gì cả. Lựa chọn của bạn vẫn được giữ, và yêu cầu sẽ không tự gửi lại cho đến khi bạn bảo.",
             "again": "Thử lại"

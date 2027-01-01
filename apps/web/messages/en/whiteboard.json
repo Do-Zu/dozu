@@ -81,6 +81,23 @@
                 "vi": "Vietnamese"
             },
             "keys": "Space pauses and plays.",
+            "arrival": {
+                "reading": "Reading your passage.",
+                "readingHint": "The first step starts in a few seconds.",
+                "planning": "Planning the steps.",
+                "planningHint": "The first one starts as soon as it is ready.",
+                "stop": "Stop",
+                "waiting": "Still writing the next part.",
+                "waitingHint": "It plays as soon as it is ready.",
+                "lost": "Your AI provider stopped responding.",
+                "lostChecks": "The rest did not pass Dozu's checks, so it is left out.",
+                "lostHint": "The steps you have are kept.",
+                "retrying": "Asking again. Your steps stay here until the new ones come.",
+                "retry": "Try again",
+                "nextStep": "Next step",
+                "stepNotReady": "Step {n} of {total}: {name}. Not ready yet.",
+                "planned": "Planned steps"
+            },
             "licences": {
                 "publicDomain": "Public domain",
                 "cc0": "CC0",

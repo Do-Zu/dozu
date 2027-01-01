@@ -38,6 +38,11 @@
             "cancel": "Cancel",
             "chatInstead": "Get a chat answer instead"
         },
+        "explain": {
+            "label": "Explanation",
+            "aiNote": "Written by your AI provider. Check it against the lesson.",
+            "notSaved": "Nothing is saved: if you close this, the explanation is gone."
+        },
         "failed": {
             "kept": "Nothing was lost. Your choices are kept, and the request is not sent again until you ask.",
             "again": "Try again"

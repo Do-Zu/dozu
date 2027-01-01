@@ -1,3 +1,4 @@
+import type { Step as PlayerStep } from '@/components/whiteboard-player/types';
 import type { BoardView, SavedBoard } from '@/components/whiteboard/types';
 import type { BoardPassage } from '../utils/boardPassage.utils';
 
@@ -119,6 +120,20 @@ export interface ObjectionResult {
     /** Empty while the box is empty. */
     correction: string;
 }
+
+/** `POST /topics/:topicId/board/explanations/stream`: the trial of the explaining board. */
+export interface ExplainBody {
+    passage: BoardPassage;
+    kind: BoardKind;
+    confusion?: string;
+    language: BoardLanguage;
+}
+
+/** What the stream of an explanation says, in order: the plan, each step once it has passed its checks, and the end. */
+export type ExplainEvent =
+    | { type: 'plan'; title: string; steps: string[] }
+    | { type: 'step'; index: number; step: PlayerStep }
+    | { type: 'done'; outcome: 'complete' | 'words'; steps: number };
 
 /** `GET /topics/:topicId/board`. */
 export interface BoardOverview {

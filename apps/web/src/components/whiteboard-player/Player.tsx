@@ -10,6 +10,8 @@ import { Whiteboard, type SceneCamera, type SceneViewport, type WhiteboardScene 
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import type { BoardView } from '@/components/whiteboard/types';
 import { toScreen, type Camera } from './camera';
+import { arrivingRowWidth, layoutArriving } from './arrivingLayout';
+import { lostNoteKey, trackSteps, type Arrival } from './arrival';
 import { initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
 import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
 import SceneView from './SceneView';
@@ -19,6 +21,7 @@ import { followThings } from './follow';
 import { arrangeWhole } from './wholeLayout';
 import type { Licence, Session } from './types';
 import { useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
+import { noVoiceNote } from './voice';
 import { createVoiceSource, type Speaker } from './voiceSource';
 import { timerSource, type WordSource } from './wordSource';
 
@@ -41,6 +44,12 @@ export interface PlayerProps {
     source?: WordSource;
     /** The language of the session. With it the sentences are read aloud by a voice installed in Windows, if there is one for it. */
     voiceLang?: 'en' | 'vi';
+    /**
+     * Given when the session is written while it is told: `session` then holds the steps that have arrived. The player starts with
+     * the first step, lists the planned steps in the track, goes on by itself only for a learner who asked for the next step, and
+     * lays the board out so that nothing moves when a step arrives. Not given, the session is whole and told as it always was.
+     */
+    arrival?: Arrival;
     className?: string;
 }
 
@@ -99,12 +108,17 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
     );
 };
 
-export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, className }: PlayerProps) => {
+export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, arrival, className }: PlayerProps) => {
     const t = useTranslations('whiteboard.player');
     const tSource = useTranslations('whiteboard.source');
     const reduced = !!useReducedMotion();
 
-    const timeline = useMemo(() => makeTimeline(session), [session]);
+    const live = !!arrival;
+    const more = arrival?.status === 'arriving';
+    const timeline = useMemo(() => makeTimeline(session, more), [session, more]);
+    // the word source reads the timeline as it is when a sentence starts: a step that arrives does not start the sentence again
+    const timelineRef = useRef(timeline);
+    timelineRef.current = timeline;
     const licences = useMemo<Record<Licence, string>>(
         // eslint-disable-next-line @typescript-eslint/naming-convention -- the keys are the licence ids of the session format
         () => ({ 'public-domain': t('licences.publicDomain'), cc0: t('licences.cc0'), 'cc-by': t('licences.ccBy'), 'cc-by-sa': t('licences.ccBySa') }),
@@ -140,11 +154,12 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
 
     const phase = state.phase;
     // the rows follow the width of the board until the session starts, and stay as they are after
-    const [rowWidth, setRowWidth] = useState(() => pickRowWidth(session, size));
+    // (a session that is still arriving cannot be tried at several widths: its width follows the board)
+    const [rowWidth, setRowWidth] = useState(() => (live ? arrivingRowWidth(size) : pickRowWidth(session, size)));
     useEffect(() => {
-        if (phase === 'ready' && size.w > 0) setRowWidth(pickRowWidth(session, size, licences));
-    }, [phase, size, session, licences]);
-    const layout = useMemo(() => layoutSession(session, { licenceNames: licences, rowWidth }), [session, licences, rowWidth]);
+        if (phase === 'ready' && size.w > 0) setRowWidth(live ? arrivingRowWidth(size) : pickRowWidth(session, size, licences));
+    }, [phase, size, session, licences, live]);
+    const layout = useMemo(() => (live ? layoutArriving(session, { licenceNames: licences, rowWidth }) : layoutSession(session, { licenceNames: licences, rowWidth })), [session, licences, rowWidth, live]);
     const here = timeline.sentences[state.g];
     const pos = useMemo(() => position(timeline, state), [timeline, state]);
     const scene = useMemo(() => boardAt(session, layout, pos, timeline), [session, layout, pos, timeline]);
@@ -171,11 +186,21 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     useEffect(() => {
         if (phase !== 'telling' || state.paused) return;
         const now = stateRef.current;
-        const flat = timeline.sentences[now.g];
+        const flat = timelineRef.current.sentences[now.g];
         const job = { text: flat.sentence.say, words: flat.words.length, from: now.shown, settleMs: settleMs(flat.sentence), rate: now.speed, instant: reduced };
         const running = words.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }), onFallback: () => setLostG(now.g) });
         return () => running.stop();
-    }, [phase, state.paused, state.g, state.speed, run, reduced, words, timeline]);
+    }, [phase, state.paused, state.g, state.speed, run, reduced, words]);
+
+    // a session that arrives starts with its first step; and goes on to the next for a learner who asked for it when it arrives
+    const hasSteps = timeline.steps.length > 0;
+    const noVoice = noVoiceNote({ lang: voiceLang, choice, phase, live, hasSteps });
+    useEffect(() => {
+        if (live && phase === 'ready' && hasSteps) act({ type: 'start' });
+    }, [live, phase, hasSteps, act]);
+    useEffect(() => {
+        if (state.waiting) dispatch({ type: 'arrived' });
+    }, [state.waiting, timeline]);
 
     useEffect(() => {
         // the whole picture is no sentence of the lesson: no line is lit
@@ -214,7 +239,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         const wait = setTimeout(() => setSettled(freeView), reduced ? 0 : SETTLE_MS);
         return () => clearTimeout(wait);
     }, [phase, freeView, reduced]);
-    const wholeChoice = useMemo(() => (phase === 'whole' && settled ? arrangeWhole(session, settled, licences) : undefined), [phase, settled, session, licences]);
+    const wholeChoice = useMemo(() => (phase === 'whole' && settled ? arrangeWhole(session, settled, licences, live || undefined) : undefined), [phase, settled, session, licences, live]);
     // until then the camera stays where it was
     const holding = phase === 'whole' && !wholeChoice;
     const shownLayout = phase === 'whole' && wholeChoice ? wholeChoice.layout : layout;
@@ -275,15 +300,20 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         }
     };
 
-    const steps = timeline.steps.map((s, i) => ({ name: session.steps[i].name, count: s.last - s.first + 1 }));
+    const steps = trackSteps(timeline, session.steps.map((st) => st.name), arrival);
     const stepIndex = here ? here.step : 0;
-    const lastStep = stepIndex + 1 >= steps.length;
-    const nextLabel = lastStep ? t('seeWhole') : t('next', { name: steps[stepIndex + 1]?.name ?? '' });
+    // the last step there is: the next one, if there is one, is not written yet
+    const lastStep = stepIndex + 1 >= timeline.steps.length;
+    const nextName = steps[stepIndex + 1]?.name;
+    const nextLabel = lastStep && !more ? t('seeWhole') : nextName ? t('next', { name: nextName }) : t('arrival.nextStep');
+    const waiting = phase === 'ended' && state.waiting;
+    // the connection was lost: what is there is told to its end, and the learner is told so where it ends
+    const lostNote = arrival?.status === 'lost' && hasSteps && (phase === 'whole' || (phase === 'ended' && lastStep));
 
     const sentenceText = phase === 'whole' ? t('wholeCaption') : (here?.sentence.say ?? '');
     // what the voice reads is not announced as well (it would be heard twice); the end of a step is, and so is a sentence the voice let down
     const voiceReads = voiceOn && phase === 'telling' && lostG !== state.g;
-    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: steps[stepIndex].name }) : voiceReads ? '' : sentenceText;
+    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: session.steps[stepIndex].name }) : voiceReads ? '' : sentenceText;
 
     const credit = useCallback((node: PictureNode) => (node.image ? creditLine(node.image, licences) : ''), [licences]);
 
@@ -311,8 +341,14 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
             <div ref={boardRef} className="relative min-h-[300px] flex-1">
                 <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} />
+                {noVoice === 'quiet' && voiceLang && (
+                    // over the top margin of the board: it takes no room, so nothing around it moves and the panel gets no wider
+                    <p data-testid="player-no-voice-live" className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background/85 px-2 py-0.5 text-sm leading-5 text-muted-foreground">
+                        {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                    </p>
+                )}
                 <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />
-                {phase === 'ready' && (
+                {phase === 'ready' && !live && (
                     <div className="absolute inset-0 z-30 grid place-items-center overflow-auto rounded-lg bg-background/95 p-4">
                         <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-body-foreground shadow-lg">
                             <h2 className="text-xl font-semibold leading-7">{session.title}</h2>
@@ -327,7 +363,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                     </li>
                                 ))}
                             </ol>
-                            {voiceLang && choice.status === 'none' && (
+                            {noVoice === 'start' && (
                                 <p data-testid="player-no-voice" className="mt-4 text-[16px] leading-6 text-muted-foreground">
                                     {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
                                 </p>
@@ -335,6 +371,48 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             <Button type="button" data-testid="player-start" autoFocus className="mt-6 min-h-11 w-full text-[16px]" onClick={() => act({ type: 'start' })}>
                                 {t('start')}
                             </Button>
+                        </div>
+                    </div>
+                )}
+                {phase === 'ready' && live && arrival && !hasSteps && (
+                    <div className="absolute inset-0 z-30 grid place-items-center overflow-auto rounded-lg bg-background/95 p-4" data-testid="player-planning">
+                        <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-body-foreground shadow-lg">
+                            {arrival.status === 'lost' ? (
+                                <p role="status" className="text-[16px] leading-6">
+                                    <b className="font-semibold">{t(`arrival.${lostNoteKey(arrival)}`)}</b> {t('arrival.lostHint')}
+                                </p>
+                            ) : (
+                                <p role="status" className="text-[16px] leading-6">
+                                    <b className="font-semibold">{arrival.plan.length ? t('arrival.planning') : t('arrival.reading')}</b> {arrival.plan.length ? t('arrival.planningHint') : t('arrival.readingHint')}
+                                </p>
+                            )}
+                            {arrival.plan.length > 0 && (
+                                <ol aria-label={t('arrival.planned')} className="mt-4 flex flex-col gap-2">
+                                    {arrival.plan.map((name, i) => (
+                                        <li key={i} className="flex items-center gap-3 text-[16px] leading-6">
+                                            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-info-soft text-sm font-semibold text-info-soft-foreground">
+                                                {i + 1}
+                                            </span>
+                                            <span>{name}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                            {noVoice === 'planning' && voiceLang && (
+                                <p data-testid="player-no-voice" className="mt-4 text-[16px] leading-6 text-muted-foreground">
+                                    {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                                </p>
+                            )}
+                            {arrival.status === 'lost' && arrival.onRetry && (
+                                <Button type="button" data-testid="player-retry" autoFocus className="mt-6 min-h-11 w-full text-[16px]" onClick={arrival.onRetry}>
+                                    {t('arrival.retry')}
+                                </Button>
+                            )}
+                            {arrival.status === 'arriving' && arrival.onStop && (
+                                <Button type="button" variant="outline" data-testid="player-stop" className="mt-6 min-h-11 w-full text-[16px]" onClick={arrival.onStop}>
+                                    {t('arrival.stop')}
+                                </Button>
+                            )}
                         </div>
                     </div>
                 )}
@@ -369,10 +447,27 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 </p>
             </div>
 
-            <nav aria-label={t('steps')}>
+            {/* the names of the steps are as long as the writer made them: the track takes the width it is given and cuts them, and never asks for more */}
+            <nav aria-label={t('steps')} className="[contain:inline-size]">
                 <ol ref={trackRef} className="flex gap-2">
                     {steps.map((s, i) => {
                         const current = phase !== 'ready' && phase !== 'whole' && i === stepIndex;
+                        if (!s.ready) {
+                            // a step the writer has not finished: it shows where it will be, and cannot be opened yet
+                            const next = i === timeline.steps.length;
+                            return (
+                                <li key={i} style={{ flex: `${s.count} 1 0` }} className="min-w-0">
+                                    <button type="button" disabled aria-label={t('arrival.stepNotReady', { n: i + 1, total: steps.length, name: s.name })} title={s.name} className="flex min-h-11 w-full cursor-not-allowed flex-col justify-end gap-1.5 rounded-md px-0.5 pb-1 text-left">
+                                        <span className="truncate text-sm leading-5 text-muted-foreground/70">{s.name}</span>
+                                        <span aria-hidden className="flex h-1.5 gap-0.5">
+                                            {Array.from({ length: s.count }, (_, k) => (
+                                                <span key={k} className={cn('flex-1 rounded-full bg-border-strong/30', next && 'motion-safe:animate-pulse')} />
+                                            ))}
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        }
                         return (
                             <li key={i} style={{ flex: `${s.count} 1 0` }} className="min-w-0">
                                 <button
@@ -397,6 +492,26 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                     })}
                 </ol>
             </nav>
+
+            {lostNote && arrival && (
+                <div className="flex flex-wrap items-center justify-between gap-2" data-testid="player-lost">
+                    <p role="status" className="text-[16px] leading-6 text-body-foreground">
+                        {arrival.retrying ? (
+                            <b className="font-semibold">{t('arrival.retrying')}</b>
+                        ) : (
+                            <>
+                                <b className="font-semibold">{t(`arrival.${lostNoteKey(arrival)}`)}</b> {t('arrival.lostHint')}
+                            </>
+                        )}
+                    </p>
+                    {arrival.onRetry && (
+                        <Button type="button" variant="outline" data-testid="player-retry" disabled={arrival.retrying} className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={arrival.onRetry}>
+                            <RotateCcw aria-hidden className="size-4" />
+                            {t('arrival.retry')}
+                        </Button>
+                    )}
+                </div>
+            )}
 
             {/* in the final picture there is nothing to press here, so the board has the room */}
             {phase !== 'whole' && (
@@ -429,11 +544,18 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                 {t('again')}
                             </Button>
                         )}
-                        {/* the same button all the way: outlined while the tutor tells, solid when the step has ended */}
-                        <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
-                            {nextLabel}
-                            <ArrowRight aria-hidden className="size-4" />
-                        </Button>
+                        {waiting ? (
+                            // the learner asked for the next step and it is not written yet: it plays when it is
+                            <p role="status" data-testid="player-waiting" className="max-w-xs text-[16px] leading-6 text-body-foreground">
+                                <b className="font-semibold">{t('arrival.waiting')}</b> {t('arrival.waitingHint')}
+                            </p>
+                        ) : (
+                            // the same button all the way: outlined while the tutor tells, solid when the step has ended
+                            <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
+                                {nextLabel}
+                                <ArrowRight aria-hidden className="size-4" />
+                            </Button>
+                        )}
                     </div>
                 )}
             </div>

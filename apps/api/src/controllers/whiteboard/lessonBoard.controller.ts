@@ -5,6 +5,7 @@ import requestHelper from '@/core/request/request.helper';
 import { SuccessResponse } from '@/core/success';
 import { STATUS_GEN } from '@/services/generative/utils/constant';
 import { lessonBoardService } from '@/services/whiteboard/lessonBoard.service';
+import { explainService, type ExplainStreamEvent } from '@/services/whiteboard/explain.service';
 import { lessonBoardAskService } from '@/services/whiteboard/lessonBoardAsk.service';
 import { getUserIdFromRequest } from '@/utils/auth/authHelpers.utils';
 import logger from '@/utils/logger';
@@ -131,6 +132,61 @@ export const streamLessonBoardQuestion = async (req: Request, res: Response) => 
     } catch (error) {
         if (!clientGone.signal.aborted) sendPacket(res, errorPacket(error));
         else logger.info('Client left the board question stream');
+    } finally {
+        res.end();
+    }
+};
+
+/**
+ * POST /topics/:topicId/board/explanations/stream. Body: `{ passage, kind, confusion?, language?, model? }`, as for a board. A
+ * trial that learners do not see: the learner's Provider explains the passage step by step. Server-sent events:
+ * `{ status: 'connected' }`, then `{ status: 'connected', event: 'plan', title, steps }` (the names of the steps), then
+ * `{ status: 'connected', event: 'step', index, step }` for each step once it has passed its checks (never unchecked text),
+ * and last `{ status: 'completed', outcome: 'complete' | 'words', steps }` or `{ status: 'error', message, code }`, which comes
+ * after the steps already sent. `words`: a few plain words would help more than a board. **Nothing is stored** and the saved
+ * board of the lesson is never read or changed. The first event is awaited before the answer begins, so a request that fails at
+ * once (no provider, over the quota, signed out) answers with an HTTP status and the `errorCode` that `POST /board` gives.
+ * Closing the connection stops the request to the Provider.
+ */
+export const streamLessonBoardExplanation = async (req: Request, res: Response) => {
+    const topic = requestHelper.getResource(req, 'topic') as { name: string };
+    const clientGone = new AbortController();
+    res.on('close', () => clientGone.abort());
+    const body = req.body ?? {};
+
+    const stream = await explainService.explain(
+        { ...lessonOf(req), title: topic.name, passage: body.passage, kind: body.kind, confusion: body.confusion, language: body.language, model: body.model },
+        clientGone.signal
+    );
+
+    // the first event is awaited before the answer begins: a request that fails at once has an HTTP status and code, as a board has
+    const first = await withProviderCode(() => stream.next()).catch(error => {
+        if (clientGone.signal.aborted) return undefined;
+        throw error;
+    });
+    if (!first) return void res.end();
+
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+    });
+    sendPacket(res, { status: STATUS_GEN.connected });
+
+    const send = (event: ExplainStreamEvent) => {
+        if (event.type === 'plan') sendPacket(res, { status: STATUS_GEN.connected, event: 'plan', title: event.title, steps: event.steps });
+        else if (event.type === 'step') sendPacket(res, { status: STATUS_GEN.connected, event: 'step', index: event.index, step: event.step });
+        else sendPacket(res, { status: STATUS_GEN.completed, outcome: event.outcome, steps: event.steps });
+    };
+    try {
+        if (!first.done) send(first.value);
+        for await (const event of stream) {
+            if (clientGone.signal.aborted) break;
+            send(event);
+        }
+    } catch (error) {
+        if (!clientGone.signal.aborted) sendPacket(res, errorPacket(error));
+        else logger.info('Client left the explanation stream');
     } finally {
         res.end();
     }

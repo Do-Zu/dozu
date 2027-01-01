@@ -1,0 +1,138 @@
+{
+ "id": "f-e06b",
+ "lang": "vi",
+ "planned": 3,
+ "complete": true,
+ "session": {
+  "title": "Vì sao thuyền mắc cọc lúc triều rút",
+  "steps": [
+   {
+    "name": "Cọc bị che khi triều lên",
+    "sentences": [
+     {
+      "say": "Nước triều là mực nước biển lên xuống theo thời gian.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "trieu",
+        "shape": "oval",
+        "icon": "",
+        "name": "nước triều"
+       }
+      ]
+     },
+     {
+      "say": "Ngô Quyền cho đóng nhiều cọc gỗ lớn xuống lòng sông gần cửa biển.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "place",
+        "id": "coc",
+        "shape": "icon",
+        "icon": "cọc gỗ",
+        "name": "bãi cọc"
+       }
+      ]
+     },
+     {
+      "say": "Khi nước triều dâng, bãi cọc bị che khuất.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "trieu",
+        "to": "coc",
+        "label": "che khuất",
+        "reads": "nước triều che khuất bãi cọc"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Thuyền địch bị nhử vào",
+    "sentences": [
+     {
+      "say": "Ngô Quyền cho thuyền nhẹ ra khiêu chiến rồi giả thua.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "place",
+        "id": "thuyenNhe",
+        "shape": "icon",
+        "icon": "thuyền",
+        "name": "thuyền nhẹ"
+       }
+      ]
+     },
+     {
+      "say": "Quân địch có thuyền đi vào sông Bạch Đằng.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "place",
+        "id": "thuyenDich",
+        "shape": "icon",
+        "icon": "thuyền",
+        "name": "thuyền địch"
+       }
+      ]
+     },
+     {
+      "say": "Thuyền nhẹ nhử thuyền địch vượt qua bãi cọc.",
+      "source": "lesson",
+      "at": "p. 19",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "thuyenNhe",
+        "to": "thuyenDich",
+        "label": "nhử qua cọc",
+        "reads": "thuyền nhẹ nhử thuyền địch qua bãi cọc"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Triều rút làm thuyền mắc cọc",
+    "sentences": [
+     {
+      "say": "Khi triều rút, quân ta đổ ra phản công.",
+      "source": "lesson",
+      "at": "p. 20",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "trieu",
+        "to": "coc",
+        "label": "triều rút",
+        "reads": "nước triều rút khỏi bãi cọc"
+       }
+      ]
+     },
+     {
+      "say": "Thuyền lớn của địch tháo chạy thì mắc vào cọc nhọn mà vỡ đắm.",
+      "source": "lesson",
+      "at": "p. 20",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "thuyenDich",
+        "to": "coc",
+        "label": "mắc vào",
+        "reads": "thuyền địch mắc vào bãi cọc"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

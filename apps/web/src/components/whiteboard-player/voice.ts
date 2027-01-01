@@ -1,3 +1,4 @@
+import type { Phase } from './engine';
 /**
  * Which Windows voice reads the sentences, and whether the learner has muted it. The voice is one already installed in
  * Windows (the browser's `speechSynthesis`): nothing is downloaded and no text leaves the computer, so only a voice that
@@ -30,6 +31,21 @@ export const pickVoice = <V extends VoiceInfo>(voices: readonly V[], lang: strin
 }
 
 export type VoiceChoice = { status: 'loading' } | { status: 'ready'; voice: VoiceInfo } | { status: 'none' };
+
+/** Where the player says that Windows has no voice for the language: on the start card, on the planning card, or quietly near the controls. */
+export type NoVoiceNote = 'start' | 'planning' | 'quiet';
+
+/**
+ * The player says it when there is no voice for the language (the learner who muted a voice they have never sees it). A session that is
+ * all there says it on its start card, as it always did. One that arrives has no start card (it starts by itself with its first step), so
+ * it says it on the planning card, which may be gone in a second, and then quietly near the controls while it is told.
+ */
+export const noVoiceNote = (o: { lang: string | undefined; choice: VoiceChoice; phase: Phase; live: boolean; hasSteps: boolean }): NoVoiceNote | null => {
+    if (!o.lang || o.choice.status !== 'none') return null;
+    if (!o.live) return o.phase === 'ready' ? 'start' : null;
+    if (o.phase === 'ready') return o.hasSteps ? null : 'planning';
+    return o.phase === 'telling' || o.phase === 'ended' ? 'quiet' : null;
+};
 
 /** How long the list of voices has to show up. It is empty at first and fills a few ms later. */
 export const VOICE_WAIT_MS = 1500;

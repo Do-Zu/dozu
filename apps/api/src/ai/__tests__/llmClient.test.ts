@@ -7,7 +7,7 @@ import type { ModelSelection, ProviderResolver, StructuredStrategy } from '../ty
 
 const cards = [{ q: 'What is X?', a: 'Y', type: 'term' }];
 
-function clientFor(script: FakeModelScript, structured: StructuredStrategy = 'prompt', maxOutputTokens?: number) {
+function clientFor(script: FakeModelScript, structured: StructuredStrategy = 'prompt', maxOutputTokens?: number, reasoningEffort?: boolean) {
     const model = fakeModel(script);
     const selections: Array<ModelSelection | undefined> = [];
     const resolver: ProviderResolver = {
@@ -16,7 +16,7 @@ function clientFor(script: FakeModelScript, structured: StructuredStrategy = 'pr
             selections.push(selection);
             return {
                 model,
-                capabilities: { structured, maxOutputTokens },
+                capabilities: { structured, maxOutputTokens, reasoningEffort },
                 selection: selection ?? { connectionId: 'default', modelId: 'fake' },
             };
         },
@@ -176,6 +176,19 @@ describe('LlmClient.stream', () => {
         await collect(client.stream('FLASH_CARD', 'p', { abortSignal: controller.signal }));
 
         expect(model.doStreamCalls[0].abortSignal).toBe(controller.signal);
+    });
+
+    it('asks for a low reasoning effort only of a provider that takes the option', async () => {
+        const takes = clientFor({ stream: ['[]'] }, 'prompt', undefined, true);
+        const refuses = clientFor({ stream: ['[]'] }, 'prompt', undefined, false);
+
+        await collect(takes.client.stream('FLASH_CARD', 'p', { reasoningEffort: 'low' }));
+        await collect(takes.client.stream('FLASH_CARD', 'p'));
+        await collect(refuses.client.stream('FLASH_CARD', 'p', { reasoningEffort: 'low' }));
+
+        expect(takes.model.doStreamCalls[0].providerOptions).toEqual({ openai: { reasoningEffort: 'low' } });
+        expect(takes.model.doStreamCalls[1].providerOptions).toBeUndefined();
+        expect(refuses.model.doStreamCalls[0].providerOptions).toBeUndefined();
     });
 
     it('stops without an error when the signal is aborted', async () => {

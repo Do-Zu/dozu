@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { isWhiteboardExplainEnabled } from '@/lib/whiteboard-explain';
 import { useLessonBoard } from '../../context/LessonBoardContext';
 import type { BoardKind } from '../../types/lessonBoard.type';
 import {
@@ -53,7 +54,9 @@ export default function ChooseScreen() {
     };
     const start = (kind: BoardKind) => {
         store.setRequest({ kind });
-        void store.make();
+        // the trial: "Why it works" is explained step by step and told on the whiteboard; the other kinds are made as ever
+        if (kind === 'why' && isWhiteboardExplainEnabled()) void store.explain();
+        else void store.make();
     };
 
     return (

@@ -40,6 +40,44 @@ and, once it says "Ready", in another:
 $env:DOZU_UI_URL = 'http://localhost:3000/en/whiteboard-sample'; pnpm --filter dozu-desktop dev
 ```
 
+## On a real lesson (a trial, hidden from learners)
+
+On a lesson page, "I'm stuck here" then **Why it works** asks the learner's own AI provider for a step-by-step explanation of the
+passage, and the player tells it in the lesson page's right panel (`LessonBoardPanel` shows `ExplainScreen`). The other three
+kinds, "Not sure, choose for me" and "A term" are as they were, and with the trial off so is "Why it works".
+
+**The switch** is `apps/web/src/lib/whiteboard-explain.ts`: on with `NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN=1` when the web UI is built, and
+in local development (`next dev`); off in what learners get. Nothing else turns it on.
+
+- **In the Desktop App, with real lessons** (the way that was tried): build the pages with the switch on, then start the app. Close Dozu first (it keeps one instance). In PowerShell, from the repo root:
+
+```powershell
+$env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN = '1'; pnpm --filter dozu-desktop build:ui
+Remove-Item Env:NEXT_PUBLIC_DOZU_WHITEBOARD_EXPLAIN
+pnpm --filter dozu-desktop dev
+```
+
+  `build:ui` writes `apps/desktop/ui` (not in git) and takes a few minutes; `dev` builds the Local Service again, so the app has the explaining endpoint. Without the first line the app has the pages learners get, and "Why it works" makes a board as before. To keep the real lessons untouched, set `$env:DOZU_DATA_DIR = 'D:\some\folder'` before `dev`.
+- **With `DOZU_UI_URL` and `pnpm dev:web`** the switch is on too (development), but the dev pages do not know where the Desktop App's Local Service listens (the static export is patched for that; `next dev` is not, so its API calls go to `undefined/api/...` and no lesson opens). It is good for the sample page only.
+- In a browser: `pnpm dev:web` and `pnpm dev:api`, then open a lesson. The switch is on in development.
+
+What it does: the video is paused while the tutor tells (and again whenever the tutor moves to a line of the lesson); the line of the lesson
+behind the sentence is marked in the transcript (`lineAtClock`); for the final picture the lesson folds away and comes back with a step, as
+on the sample page (`lessonColumn.ts`), and the learner can hide or show it; the language is the one the lesson board uses, and the voice
+follows. A quiet line says it is AI-written and that closing it loses it: **nothing is stored**. Closing the panel, leaving the lesson,
+pressing "I'm stuck here" again, or asking again stops the voice and the request to the provider. A board saved earlier stays saved.
+The trial looks up no pictures, so the Local Service hands a sentence whose move is a picture over with no move (its words are still told, and the thing it belongs to was placed earlier); the player's own picture support and the sample page are as they were (`__tests__/withoutPictures.test.ts`). The Local Service names what the player shows by labels, not ids: the two sides of a comparison, and the things a search looks through with the one it found. Two things of one name get labels that stay apart ("blood" and "blood (2)"). A sentence of the lesson has its place written as the transcript shows it ("05:03", "1:02:03", "p. 4") once its quote is found there, whatever form the AI wrote. Not in the trial: questions, "Explain it another way", "Say it in my own words", online pictures, saving.
+
+## A session that is still arriving
+
+The Local Service sends the plan first (a title and the names of the steps) and then each step as it passes its checks
+(`POST /topics/:id/board/explanations/stream`, `lessonBoardService.explain`). The player takes it with `arrival` (`arrival.ts`):
+
+- `status`: `arriving` (more may come), `complete`, or `lost` (it stopped; what came is kept and "Try again" asks for the whole explanation again, because the service cannot resume). While it is asked (`retrying`) the kept steps stay on screen with their own id, so the player stays where it is, and the button is off with "Asking again. Your steps stay here until the new ones come."; the new explanation (a new id, so the player starts it over) takes their place when its first step arrives. If that request fails before any step, the old steps stay with `retryError` shown above the player, and Try again is offered again; if it answers `words`, the learner goes to the chat. The player's callbacks (`onLitChange`, `onPhaseChange`) reach the page once per change, so a page that renders again cannot fold the lesson or pause the video a second time (`explainSignals.utils.ts`). `lostBecause` says why: `provider` (the connection was lost or the provider stopped: "Your AI provider stopped responding.") or `checks` (the provider answered, and the rest did not pass the checks of the app, error code `invalid_output`: "The rest did not pass Dozu's checks, so it is left out."). The steps that came are kept in both cases.
+- **The board never moves when a step arrives.** `arrivingLayout.ts` lays steps out one after another and only adds: a new thing goes in the row where it fits, or in a new row under everything; arrows are routed around what is already placed, labels and earlier arrows included (`LayoutOptions.careful`, which also keeps arrows apart at their ends). The sample page keeps the old layout, byte for byte. The row width is chosen from the board's width alone (`arrivingRowWidth`), since it cannot be tried against steps that have not come. `__tests__/arriving.test.ts` checks, for 19 recorded sessions at every length, that each layout is the earlier one with things added, and that the layout promises hold.
+- **Waiting:** Next at the end of the last ready step says the next part is not ready and goes on by itself, only because the learner pressed it (`engine.ts`, `waiting`, action `arrived`). Steps that have not come cannot be opened. "Planning" lists the planned step names. The final picture waits until the session is complete, or it was cut short and the learner reached the end of what exists.
+- The recorded sessions (`__tests__/recorded/*.json`, from made-up passages, English and Vietnamese, two of them cut short) are real writer output. With the old layout, two of them (`e02`, `p-g08`) have no room for a label: an arrow of a later step runs through the label of an earlier one. `careful` fixes that.
+
 ## The final picture
 
 When the last step ends, the same things are arranged anew for the shape of the board (`wholeLayout.ts`): closer gaps, wider
@@ -57,7 +95,7 @@ the same thing in the step layout.
 The player reads each sentence aloud with a voice already installed in Windows (the browser's `speechSynthesis`). No AI request, no download, nothing is sent anywhere. The page passes the language of the session (`voiceLang`, `en` or `vi`).
 
 - **Which voice** (`pickVoice`): one for the language of the session (the first part of the tag: `en_US` and `en-US` are both `en`) that runs on this computer (`localService`; other voices send the text to a server), preferring the one Windows uses by default. With none, there is no voice and no sound: a voice of another language would read the words wrongly. The list of voices is empty at first and fills a few ms later, so it is awaited for up to 1.5 s and followed afterwards (`voiceschanged`).
-- **No voice for the language:** no mute button, everything runs on the timer as before, and the start card says so in one line. The line is not shown until the wait is over.
+- **No voice for the language:** no mute button, everything runs on the timer as before, and the start card says so in one line. A session that is still arriving has no start card, so it says it on the planning card and then quietly over the top of the board while it is told (`noVoiceNote`); a learner who has a voice, muted or not, never sees it. The line is not shown until the wait is over.
 - **Mute:** a round button after the speed button, while the tutor tells and when a step has ended. The voice is on at first; the choice is kept on this computer (`localStorage`, for both languages; a blocked storage only means it is not kept). Muting stops the sound at once and the timer goes on from the same word; turning it on goes on with the voice from the word being said. Nothing jumps and no drawing starts again.
 - **Words follow the voice:** the voice's `boundary` events (`charIndex`) become the number of words shown, counted the way `wordsOf` splits. A sentence resumed after a pause, a change of speed or the voice turned on starts at the beginning of the word being said. It ends when the voice has ended and the board has had its `settleMs` after the last word, whichever is later (the voice's silent tail counts as part of that time). With reduced motion all words show at once and the voice still reads.
 - **It never gets stuck:** if the voice does not start (2.5 s), fails, says nothing for 3 s, never ends, or ends at once without a word, the timer goes on from the same word (and what is left of the board's time). After two sentences in a row let down, the voice is not asked again until the learner turns it on or a new step begins (`retry()`); a sentence read well also clears the count. What an old, stopped utterance says is ignored.

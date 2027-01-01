@@ -94,13 +94,13 @@ export const rowWidthScore = (session: Session, layout: SceneLayout, board: { w:
 /** The row widths tried. */
 export const ROW_WIDTHS = Array.from({ length: 13 }, (_, i) => 520 + i * 100);
 
-export const pickRowWidth = (session: Session, board: { w: number; h: number }, licenceNames?: Record<Licence, string>): number => {
+export const pickRowWidth = (session: Session, board: { w: number; h: number }, licenceNames?: Record<Licence, string>, careful?: boolean): number => {
     if (!(board.w > 0 && board.h > 0)) return ROW_WIDTH;
     const timeline = makeTimeline(session);
     let best = ROW_WIDTH;
     let bestScore = -Infinity;
     for (const width of ROW_WIDTHS) {
-        const layout = layoutSession(session, { rowWidth: width, licenceNames });
+        const layout = layoutSession(session, { rowWidth: width, licenceNames, careful });
         // a width where the layout reports a problem (a label with no clear place) is not one to tell a session on
         if (layout.issues.length) continue;
         const { score } = rowWidthScore(session, layout, board, timeline);

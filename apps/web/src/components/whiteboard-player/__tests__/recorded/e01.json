@@ -1,0 +1,159 @@
+{
+ "id": "e01",
+ "lang": "en",
+ "planned": 3,
+ "complete": true,
+ "session": {
+  "title": "Why opposite flow matters",
+  "steps": [
+   {
+    "name": "Oxygen moves from water to blood",
+    "sentences": [
+     {
+      "say": "The water has more oxygen than the blood, so oxygen can move from the water into the blood.",
+      "source": "lesson",
+      "at": "04:26",
+      "moves": [
+       {
+        "type": "place",
+        "id": "water",
+        "shape": "oval",
+        "icon": "",
+        "name": "water with more oxygen"
+       }
+      ]
+     },
+     {
+      "say": "The blood is the other side of that exchange.",
+      "source": "lesson",
+      "at": "01:52",
+      "moves": [
+       {
+        "type": "place",
+        "id": "blood",
+        "shape": "oval",
+        "icon": "",
+        "name": "blood"
+       }
+      ]
+     },
+     {
+      "say": "Oxygen crosses from water into blood because there is more oxygen in the water.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "send",
+        "from": "water",
+        "to": "blood",
+        "what": "oxygen"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Opposite flow keeps oxygen moving",
+    "sentences": [
+     {
+      "say": "Water flows over the plates, and blood flows through them in the opposite direction.",
+      "source": "lesson",
+      "at": "03:05",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "water",
+        "to": "blood",
+        "label": "opposite flows"
+       }
+      ]
+     },
+     {
+      "say": "Near the blood’s arrival, the blood has little oxygen, but the water still has more.",
+      "source": "lesson",
+      "at": "03:48",
+      "moves": [
+       {
+        "type": "compare",
+        "a": "water",
+        "b": "blood",
+        "on": "oxygen near arriving blood",
+        "aShows": "more oxygen",
+        "bShows": "very little oxygen"
+       }
+      ]
+     },
+     {
+      "say": "Farther along, richer blood meets water that is richer still, so oxygen can keep moving into the blood.",
+      "source": "lesson",
+      "at": "05:02",
+      "moves": [
+       {
+        "type": "send",
+        "from": "water",
+        "to": "blood",
+        "what": "oxygen farther along"
+       }
+      ]
+     },
+     {
+      "say": "Because the water and blood flow opposite ways, their oxygen difference remains along the whole plate.",
+      "source": "lesson",
+      "at": "05:44",
+      "moves": [
+       {
+        "type": "write",
+        "id": "difference",
+        "text": "oxygen difference along the whole plate",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "The flows meet water and blood with differing oxygen levels all along the plate, so diffusion never stalls.",
+      "source": "lesson",
+      "at": "05:44",
+      "moves": [
+       {
+        "type": "mark",
+        "id": "difference",
+        "words": "oxygen difference along the whole plate"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Same-direction flow loses the difference",
+    "sentences": [
+     {
+      "say": "If water and blood flowed the same way, their oxygen levels would become equal around halfway along the plate.",
+      "source": "lesson",
+      "at": "06:20",
+      "moves": [
+       {
+        "type": "write",
+        "id": "sameway",
+        "text": "same direction: levels equal around halfway",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Once the levels equalize, there is no oxygen difference left to keep oxygen moving into the blood.",
+      "source": "added",
+      "at": "",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "sameway",
+        "to": "blood",
+        "label": "no further transfer"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

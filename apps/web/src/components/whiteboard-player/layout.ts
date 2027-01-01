@@ -150,6 +150,12 @@ export interface LayoutOptions {
     rowWidth?: number;
     /** How the licences are named in the language shown (for the room a picture's credit needs). */
     licenceNames?: Record<Licence, string>;
+    /**
+     * Route more carefully: around the labels already placed as well as the things (two arrows between the same two things
+     * must not run through each other's label), and not within a few units of the head of another arrow. The fixed sample is laid
+     * out without, so that its arrows stay as they were drawn; sessions the AI writes are laid out with.
+     */
+    careful?: boolean;
 }
 
 export const ROW_WIDTH = 980;
@@ -160,7 +166,7 @@ const LABEL_H = 28;
 export const GLYPHS = 6;
 
 export const normalise = (name: string): string => name.trim().toLowerCase().replace(/\s+/g, ' ');
-const slug = (name: string): string => `pic:${normalise(name).replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/g, '-')}`;
+export const slug = (name: string): string => `pic:${normalise(name).replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/g, '-')}`;
 
 const CARD_TEXT_W = 190;
 const PANEL = { minW: 150 };
@@ -177,7 +183,7 @@ const CARD_GAP_COMPACT = 14;
 /** The width of the label of an arrow, as a pill. */
 export const labelSize = (label: string): { w: number; h: number } => ({ w: textWidth(label, FONT.body) + 24, h: LABEL_H });
 
-const cardNode = (id: string, move: Extract<Move, { type: 'place' }>, first: Trigger): CardNode => {
+export const cardNode = (id: string, move: Extract<Move, { type: 'place' }>, first: Trigger): CardNode => {
     const panel = move.shape === 'box';
     if (panel) {
         const block = textBlock(move.name, 250, FONT.name, LINE.name, true);
@@ -198,7 +204,7 @@ const cardNode = (id: string, move: Extract<Move, { type: 'place' }>, first: Tri
     };
 };
 
-const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first: Trigger, creditText: string, compact = false): PictureNode => {
+export const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first: Trigger, creditText: string, compact = false): PictureNode => {
     const PIC = compact ? PICTURE_COMPACT : PICTURE;
     const title = textBlock(move.of, PIC.text, FONT.name, LINE.name, true);
     const credit = creditText ? textBlock(creditText, PIC.text, FONT.body, LINE.body) : { lines: [], w: 0, h: 0 };
@@ -220,7 +226,7 @@ const pictureNode = (id: string, move: Extract<Move, { type: 'picture' }>, first
     };
 };
 
-const stripNode = (id: string, move: Extract<Move, { type: 'search' }>, first: Trigger, compact = false): StripNode => {
+export const stripNode = (id: string, move: Extract<Move, { type: 'search' }>, first: Trigger, compact = false): StripNode => {
     const CHIP = compact ? CHIP_COMPACT : CHIP_NORMAL;
     // the things looked through are drawn as shapes without words; only the one that fits is named, under its shape
     const foundIndex = move.found ? move.through.findIndex((label) => normalise(label) === normalise(move.found)) : -1;
@@ -245,7 +251,7 @@ const stripNode = (id: string, move: Extract<Move, { type: 'search' }>, first: T
     return { kind: 'strip', id, first, label: move.through.join(', '), chips, found, rect: { x: 0, y: 0, w: width, h: rows.length * rowH + (rows.length - 1) * CHIP.gap + 2 * PAD } };
 };
 
-const writeNode = (id: string, move: Extract<Move, { type: 'write' }>, first: Trigger): WriteNode => {
+export const writeNode = (id: string, move: Extract<Move, { type: 'write' }>, first: Trigger): WriteNode => {
     const big = move.as !== 'words';
     const size = big ? FONT.big : 22;
     const lineHeight = big ? LINE.big : 30;
@@ -253,7 +259,7 @@ const writeNode = (id: string, move: Extract<Move, { type: 'write' }>, first: Tr
     return { kind: 'write', id, first, label: move.text, text: move.text, as: move.as, lines: block.lines, size, lineHeight, rect: { x: 0, y: 0, w: block.w + 28, h: block.h + 20 } };
 };
 
-const compareNode = (id: string, move: Extract<Move, { type: 'compare' }>, first: Trigger, compact = false): CompareNode => {
+export const compareNode = (id: string, move: Extract<Move, { type: 'compare' }>, first: Trigger, compact = false): CompareNode => {
     const CARD_W = compact ? CARD_W_COMPACT : CARD_W_NORMAL;
     const gap = compact ? CARD_GAP_COMPACT : CARD_GAP;
     const inner = CARD_W - 2 * PAD;
@@ -305,17 +311,23 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
         draftTargets[id] = { node, label, text };
         nodeOf[id] = node;
     };
-    const name = (key: string, id: string, at: string): void => {
+    // a thing's own id and name are `primary`; the names of what is drawn inside or about a thing (a chip, a side of a comparison,
+    // the subject of a picture) are not: when one is already a thing's name it points there, and that is no fault
+    const name = (key: string, id: string, at: string, secondary = false): void => {
         const k = normalise(key);
         if (!k) return;
-        if (refs[k] && refs[k] !== id) issues.push(`${at}: the name “${key}” is used for two things`);
+        if (refs[k] && refs[k] !== id) {
+            if (secondary) return;
+            issues.push(`${at}: the name “${key}” is used for two things`);
+        }
         refs[k] = id;
     };
-    const add = (node: SceneNode, names: string[], at: string, text = ''): void => {
+    const add = (node: SceneNode, names: string[], at: string, text = '', secondary: string[] = []): void => {
         if (nodeOf[node.id]) issues.push(`${at}: the id “${node.id}” is used twice`);
         nodes.push(node);
         known(node.id, node.id, node.label, text);
         names.forEach((n) => name(n, node.id, at));
+        secondary.forEach((n) => name(n, node.id, at, true));
     };
 
     let g = 0;
@@ -331,7 +343,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
                         break;
                     case 'picture': {
                         const id = slug(move.of);
-                        add(pictureNode(id, move, first, move.image ? creditLine(move.image, licenceNames) : '', arrangement.compact), [id, move.of], at);
+                        add(pictureNode(id, move, first, move.image ? creditLine(move.image, licenceNames) : '', arrangement.compact), [id], at, '', [move.of]);
                         break;
                     }
                     case 'search': {
@@ -347,7 +359,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
                         add(strip, [id], at);
                         strip.chips.forEach((c) => {
                             known(c.id, id, c.label, c.label);
-                            name(c.label, c.id, at);
+                            name(c.label, c.id, at, true);
                         });
                         if (move.found && !strip.found) issues.push(`${at}: “${move.found}” is not one of the things looked through`);
                         break;
@@ -361,7 +373,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
                         add(cmp, [id], at);
                         cmp.cards.forEach((c) => {
                             known(c.id, id, c.name, c.shows);
-                            name(c.name, c.id, at);
+                            name(c.name, c.id, at, true);
                         });
                         break;
                     }
@@ -506,8 +518,10 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
         const a = targets[e.from];
         const b = targets[e.to];
         const [fromNode, toNode] = [hostOf(a.node), hostOf(b.node)];
+        // the labels already placed are in the way too: an arrow does not run through the label of another
         const others = obstacles.filter((o) => o.id !== fromNode && o.id !== toNode).map((o) => o.rect);
-        const path = route(targets[fromNode].rect, targets[toNode].rect, others, gutterXs, gutterYs, issues, e.id, edges.map((x) => x.path));
+        if (options.careful) others.push(...labels);
+        const path = route(targets[fromNode].rect, targets[toNode].rect, others, gutterXs, gutterYs, issues, e.id, edges.map((x) => x.path), options.careful);
         let labelRect: Rect | undefined;
         if (e.kind === 'connect' && e.label) {
             const size = labelSize(e.label);
@@ -522,7 +536,7 @@ export const layoutSession = (session: Session, options: LayoutOptions = {}): Sc
     return { nodes, edges, targets, refs, bounds: union(everything), issues };
 };
 
-const pathRect = (path: Point[]): Rect => {
+export const pathRect = (path: Point[]): Rect => {
     const xs = path.map((p) => p.x);
     const ys = path.map((p) => p.y);
     return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
@@ -566,6 +580,8 @@ const portsOf = (r: Rect): Port[] => {
 
 /** Two parallel stretches of different arrows closer than this are one stretch to the eye. */
 export const ARROW_SEP = 14;
+/** No stretch of another arrow passes closer than this to the end of an arrow. */
+const ARROW_END_CLEAR = 6;
 /** Crossing another arrow at a right angle is allowed, but only when the other ways cost more than this. */
 const CROSS_COST = 700;
 
@@ -588,8 +604,14 @@ const segmentsOf = (paths: Point[][]): { segs: Seg[]; ends: Point[] } => {
 const overlapLen = (a1: number, a2: number, b1: number, b2: number): number => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2));
 
 /** What a stretch from p to q does to the arrows already drawn: nothing, crosses one at a right angle, or runs along one or meets its end (not allowed). */
-const meets = (p: Point, q: Point, taken: { segs: Seg[]; ends: Point[] }): 'free' | 'cross' | 'share' => {
+const meets = (p: Point, q: Point, taken: { segs: Seg[]; ends: Point[] }, careful = false): 'free' | 'cross' | 'share' => {
     const horizontal = p.y === q.y;
+    // a stretch that passes close to the end of an arrow, in front of its head or beside it, is as bad as one that meets it
+    for (const e of careful ? taken.ends : []) {
+        const dx = Math.max(Math.min(p.x, q.x) - e.x, 0, e.x - Math.max(p.x, q.x));
+        const dy = Math.max(Math.min(p.y, q.y) - e.y, 0, e.y - Math.max(p.y, q.y));
+        if (Math.hypot(dx, dy) < ARROW_END_CLEAR) return 'share';
+    }
     let crossed = false;
     for (const s of taken.segs) {
         const sHorizontal = s.a.y === s.b.y;
@@ -674,7 +696,7 @@ const uniqueSorted = (values: number[]): number[] => Array.from(new Set(values.m
  * the cheapest walk (few bends first, then short) over the lines along the sides of the things and through the gaps
  * between them. It leaves a thing and enters the next one straight on.
  */
-const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], issues: string[], id: string, drawn: Point[][] = []): Point[] => {
+export const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], issues: string[], id: string, drawn: Point[][] = [], careful = false): Point[] => {
     const taken = segmentsOf(drawn);
     const solid = others.map((r) => inflate(r, 6));
     const own = [inflate(a, -1), inflate(b, -1)];
@@ -736,7 +758,7 @@ const route = (a: Rect, b: Rect, others: Rect[], gx: number[], gy: number[], iss
             const there = { x: xs[ni], y: ys[nj] };
             if (!free(there) && !goals.has(nj * nx + ni)) continue;
             if (!clear(here, there)) continue;
-            const meeting = meets(here, there, taken);
+            const meeting = meets(here, there, taken, careful);
             if (meeting === 'share') continue;
             const c = cost + Math.hypot(there.x - here.x, there.y - here.y) + (nd === d ? 0 : BEND) + (meeting === 'cross' ? CROSS_COST : 0);
             const ns = idx(ni, nj, nd);
@@ -795,7 +817,7 @@ export const tipOf = (path: readonly Point[], length: number = ARROW_CLEAR): Poi
  * Puts the label of an arrow on its path where it overlaps nothing, the middle of the longest stretch first, and leaves its
  * head and the line just before it free. When the arrow is too short for that, the label goes beside the line instead.
  */
-const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[], taken: Rect[], lines: Point[][] = []): Rect | undefined => {
+export const placeLabel = (path: Point[], size: { w: number; h: number }, solids: Rect[], taken: Rect[], lines: Point[][] = []): Rect | undefined => {
     const segments = path
         .slice(1)
         .map((p, i) => ({ a: path[i], b: p, len: Math.hypot(p.x - path[i].x, p.y - path[i].y) }))

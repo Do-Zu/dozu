@@ -25,9 +25,14 @@ export interface Timeline {
     sentences: FlatSentence[];
     /** The first and the last sentence (`g`) of each step. */
     steps: { first: number; last: number }[];
+    /**
+     * More steps may still come: the session is being written while it is told. The sentences it has keep their numbers when steps are
+     * added after them, so a place in a shorter timeline is the same place in a longer one.
+     */
+    more: boolean;
 }
 
-export const makeTimeline = (session: Session): Timeline => {
+export const makeTimeline = (session: Session, more = false): Timeline => {
     const sentences: FlatSentence[] = [];
     const steps: Timeline['steps'] = [];
     session.steps.forEach((step, stepIndex) => {
@@ -35,7 +40,7 @@ export const makeTimeline = (session: Session): Timeline => {
         step.sentences.forEach((sentence, index) => sentences.push({ g: sentences.length, step: stepIndex, index, sentence, words: wordsOf(sentence.say) }));
         steps.push({ first, last: sentences.length - 1 });
     });
-    return { sentences, steps };
+    return { sentences, steps, more };
 };
 
 /** `ready`: waiting for the learner to start. `telling`: a sentence is being told (or is paused). `ended`: a step is over and the tutor waits. `whole`: the whole picture. */
@@ -49,6 +54,8 @@ export interface PlayerState {
     /** How many of its words are shown. */
     shown: number;
     speed: number;
+    /** The learner asked for the next step at the end of the last one there is, and it has not arrived: it starts when it does. */
+    waiting: boolean;
 }
 
 export type Action =
@@ -65,20 +72,24 @@ export type Action =
     | { type: 'next' }
     | { type: 'again' }
     | { type: 'jump'; step: number }
+    /** The timeline has grown (a step arrived), or no more steps are coming. */
+    | { type: 'arrived' }
     | { type: 'whole' };
 
-export const initialState = (): PlayerState => ({ phase: 'ready', paused: false, g: 0, shown: 0, speed: 1 });
+export const initialState = (): PlayerState => ({ phase: 'ready', paused: false, g: 0, shown: 0, speed: 1, waiting: false });
 
 const nearestSpeed = (speed: number): number => SPEEDS.reduce((best, s) => (Math.abs(s - speed) < Math.abs(best - speed) ? s : best), SPEEDS[0] as number);
 
 export const reduce = (tl: Timeline, state: PlayerState, action: Action): PlayerState => {
     if (tl.sentences.length === 0) return state;
     const here = tl.sentences[state.g];
-    const startOf = (step: number): PlayerState => ({ ...state, phase: 'telling', paused: false, g: tl.steps[step].first, shown: 0 });
+    const startOf = (step: number): PlayerState => ({ ...state, phase: 'telling', paused: false, g: tl.steps[step].first, shown: 0, waiting: false });
     const whole = (): PlayerState => {
         const last = tl.sentences[tl.sentences.length - 1];
-        return { ...state, phase: 'whole', paused: false, g: last.g, shown: last.words.length };
+        return { ...state, phase: 'whole', paused: false, g: last.g, shown: last.words.length, waiting: false };
     };
+    // the end of the last step there is, while more may come: the tutor stands there and the learner is told the next one is not ready
+    const wait = (): PlayerState => ({ ...state, phase: 'ended', paused: false, g: tl.steps[here.step].last, shown: tl.sentences[tl.steps[here.step].last].words.length, waiting: true });
     switch (action.type) {
         case 'start':
             return state.phase === 'ready' ? { ...state, phase: 'telling', g: 0, shown: 0, paused: false } : state;
@@ -108,14 +119,21 @@ export const reduce = (tl: Timeline, state: PlayerState, action: Action): Player
         case 'next': {
             if (state.phase === 'ready') return reduce(tl, state, { type: 'start' });
             if (state.phase !== 'telling' && state.phase !== 'ended') return state;
-            return here.step + 1 < tl.steps.length ? startOf(here.step + 1) : whole();
+            if (here.step + 1 < tl.steps.length) return startOf(here.step + 1);
+            return tl.more ? wait() : whole();
+        }
+        case 'arrived': {
+            if (!state.waiting || state.phase !== 'ended') return state;
+            if (here.step + 1 < tl.steps.length) return startOf(here.step + 1);
+            return tl.more ? state : whole();
         }
         case 'again':
             return state.phase === 'telling' || state.phase === 'ended' ? startOf(here.step) : state;
         case 'jump':
             return Number.isInteger(action.step) && action.step >= 0 && action.step < tl.steps.length ? startOf(action.step) : state;
         case 'whole':
-            return whole();
+            // there is no whole picture of a session that is not all there yet
+            return tl.more ? state : whole();
     }
 };
 

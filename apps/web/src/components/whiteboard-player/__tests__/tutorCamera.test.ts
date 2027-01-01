@@ -29,6 +29,9 @@ const sessions = (): { name: string; session: Session }[] => {
 
 const sample = IMMUNE_SAMPLES.en;
 
+/** These two lay out every session on every board: about 2 s alone, but over the 5 s limit when the computer is busy with other suites. */
+const SLOW = 30_000;
+
 /** The layout the player makes for a board: the row width that shows the whole picture largest. */
 const widths = new Map<string, number>();
 const layoutFor = (name: string, session: Session, board: { name: string; w: number; h: number }) => {
@@ -54,7 +57,7 @@ describe('the tutor camera', () => {
                 }
             }
         }
-    });
+     }, SLOW);
 
     it('at the end of a step frames what the step put on the board, in view and not cut, on every board', () => {
         for (const { name, session } of sessions()) {
@@ -166,7 +169,7 @@ describe('the width of a row', () => {
                 expect(rowWidthScore(session, layoutSession(session, { rowWidth: picked }), board).share, `${lang}, ${board.name}`).toBeGreaterThan(0.7);
             }
         }
-    });
+     }, SLOW);
 
     it('is one where no arrow crosses another, for the sample in both languages, on every board', () => {
         for (const lang of ['en', 'vi'] as const) {

@@ -1,4 +1,5 @@
 import { appendSpoken } from '@/lib/voice/audio.utils';
+import type { Step as PlayerStep } from '@/components/whiteboard-player/types';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import { SERVER_ERROR_CODES, type GenerateErrorCode } from '@/hooks/generate/generateStream';
 import {
@@ -13,6 +14,8 @@ import {
     type BoardOverview,
     type BoardSnapshot,
     type ChatReason,
+    type ExplainBody,
+    type ExplainEvent,
     type MakeBoardBody,
     type MakeOutcome,
     type ObjectionBody,
@@ -43,6 +46,8 @@ export type BoardPhase =
     | 'making'
     /** F5, F6: the lesson chat answers instead. */
     | 'chat'
+    /** The trial of the explaining board: a step-by-step explanation of the passage that is told while it arrives. Nothing is stored. */
+    | 'explaining'
     | 'board';
 
 export interface BoardRequest {
@@ -83,6 +88,27 @@ export interface AskError extends BoardError {
     question: string;
 }
 
+/** An explanation of a passage as far as it has come. It lives here only while its panel is open. */
+export interface Explanation {
+    /** A new number for each request, so a player starts over when the learner asks again. */
+    id: number;
+    title: string;
+    /** The names of the steps the writer planned. */
+    plan: string[];
+    /** The steps that passed their checks, in order. */
+    steps: PlayerStep[];
+    /** `arriving`: more may come. `complete`: every step is there. `lost`: it stopped before the end; what came is kept. */
+    status: 'arriving' | 'complete' | 'lost';
+    /** With `lost`: the provider stopped or the connection was lost (`provider`), or it answered and what came did not pass the checks (`checks`). */
+    lostBecause?: 'provider' | 'checks';
+    /** The line of the lesson the sentence being told comes from ('' when none). */
+    lit: string;
+    /** With `lost`: the learner asked again. These steps stay on screen until the first step of the new explanation arrives. */
+    retrying?: boolean;
+    /** With `lost`: why the last try to ask again failed, before it gave any step. The steps that are here are kept. */
+    retryError?: BoardError | null;
+}
+
 export interface LessonBoardState {
     load: 'idle' | 'loading' | 'ready' | 'error';
     available: boolean;
@@ -91,6 +117,8 @@ export interface LessonBoardState {
     existing: BoardSnapshot | null;
     phase: BoardPhase;
     request: BoardRequest | null;
+    /** The explanation being told, while the phase is `explaining`. */
+    explanation: Explanation | null;
     /** Where the lesson was paused when the learner got stuck: a video time in seconds, or a PDF page. */
     pausedAt: number | null;
     /** The request that failed, and why. Cleared by the next try. */
@@ -136,6 +164,8 @@ export interface LessonBoardApi {
     reveal(): Promise<{ answer: AnswerReveal }>;
     /** An answer as it streams. Closing `signal` ends it. */
     ask(body: AskBody, signal: AbortSignal): AsyncIterable<AskEvent>;
+    /** An explanation of a passage as it streams (the trial). Closing `signal` ends it. */
+    explain(body: ExplainBody, signal: AbortSignal): AsyncIterable<ExplainEvent>;
     object(body: ObjectionBody, signal: AbortSignal): Promise<ObjectionResult>;
     remove(): Promise<void>;
 }
@@ -168,6 +198,7 @@ const INITIAL: LessonBoardState = {
     existing: null,
     phase: 'closed',
     request: null,
+    explanation: null,
     pausedAt: null,
     error: null,
     chatReason: null,
@@ -410,6 +441,89 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         }
     }
 
+    let explainRuns = 0;
+
+    /**
+     * The trial of the explaining board: "Why it works" asks for a step-by-step explanation, which is told while it arrives.
+     * One request to the provider; nothing is stored, and a request that fails is not sent again by itself. Before the first
+     * step a failure sends the learner back to the choice; after it, what came is kept and the learner may ask again.
+     */
+    async function explain(): Promise<void> {
+        const request = state.request;
+        if (!request || request.kind === 'term' || state.phase === 'making') return;
+        // asking again after a connection was lost: the steps that came stay on screen, with their own id so the player stays where it
+        // is, until the first step of the new explanation arrives
+        const kept = state.phase === 'explaining' && state.explanation?.status === 'lost' && state.explanation.steps.length > 0 ? state.explanation : null;
+        if (kept?.retrying) return;
+        abortRequest();
+        const mine = new AbortController();
+        controller = mine;
+        const phaseBefore = state.phase;
+        const id = ++explainRuns;
+        /** The explanation in the state that this request writes to: the kept one until its first step arrives. */
+        let shown = kept ? kept.id : id;
+        let title = '';
+        let planned: string[] = [];
+        if (kept) update({ error: null, chatReason: null, explanation: { ...kept, retrying: true, retryError: null } });
+        else update({ phase: 'explaining', error: null, chatReason: null, explanation: { id, title: '', plan: [], steps: [], status: 'arriving', lit: '' } });
+        const current = () => controller === mine && !mine.signal.aborted;
+        const change = (patch: Partial<Explanation>) => {
+            if (state.explanation?.id === shown) update({ explanation: { ...state.explanation, ...patch } });
+        };
+        const body: ExplainBody = { passage: request.passage, kind: request.kind, confusion: request.confusion.trim() || undefined, language: config.language() };
+        try {
+            for await (const event of config.api.explain(body, mine.signal)) {
+                if (!current()) return;
+                const have = state.explanation;
+                if (!have || have.id !== shown) return;
+                if (event.type === 'plan') {
+                    title = event.title;
+                    planned = event.steps;
+                    if (!have.retrying) change({ title, plan: planned });
+                } else if (event.type === 'step') {
+                    if (have.retrying) {
+                        // the first step of the new explanation: it takes the place of the kept one, and the player starts it from its first sentence
+                        if (event.index !== 0) continue;
+                        shown = id;
+                        update({ explanation: { id, title, plan: planned, steps: [event.step], status: 'arriving', lit: '' } });
+                    } else if (event.index === have.steps.length) {
+                        // a step the writer sent twice, or out of order, is not told twice
+                        change({ steps: [...have.steps, event.step] });
+                    }
+                } else if (event.outcome === 'words' && (have.retrying || have.steps.length === 0)) {
+                    controller = null;
+                    update({ phase: 'chat', chatReason: 'better_chat', explanation: null });
+                    return;
+                } else if (!have.retrying) change({ status: 'complete' });
+            }
+            if (!current()) return;
+            controller = null;
+            if (state.explanation?.id === shown && state.explanation.retrying) change({ retrying: false });
+            else if (state.explanation?.id === shown && state.explanation.status === 'arriving') change({ status: 'complete' });
+        } catch (error) {
+            if (!current() || isAborted(error)) return; // stopped, or the page was left
+            controller = null;
+            const failed = errorOf(error);
+            if (state.explanation?.id === shown && state.explanation.retrying) {
+                // the new try gave no step: the steps that were there stay, with the reason, and the learner may try again
+                change({ retrying: false, retryError: failed });
+                if (failed.code === 'no_provider') update({ providerReady: false });
+                return;
+            }
+            if (state.explanation?.id === shown && state.explanation.steps.length > 0) {
+                // what came is kept, and told to its end
+                change({ status: 'lost', lostBecause: failed.code === 'invalid_output' ? 'checks' : 'provider' });
+                return;
+            }
+            update({
+                phase: failed.code === 'no_provider' ? 'noProvider' : phaseBefore === 'screen' ? 'screen' : 'choose',
+                explanation: null,
+                error: failed.code === 'no_provider' ? null : failed,
+                providerReady: failed.code === 'no_provider' ? false : state.providerReady,
+            });
+        }
+    }
+
     async function loadOverview(): Promise<void> {
         update({ load: state.load === 'ready' ? 'ready' : 'loading' });
         try {
@@ -618,8 +732,10 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             if (state.phase === 'making') return;
             // the button stays in reach with a board open: that board is left as closing it would leave it
             if (state.phase === 'board') void leaveBoard();
+            // and an explanation that is being told is stopped: nothing of it is kept
+            if (state.phase === 'explaining') abortRequest();
             const phase: BoardPhase = state.existing ? 'exists' : state.providerReady ? 'choose' : 'noProvider';
-            update({ request, pausedAt, phase, error: null, chatReason: null, replacing: false });
+            update({ request, pausedAt, phase, error: null, chatReason: null, replacing: false, explanation: null });
             if (state.load !== 'ready')
                 void loadOverview().then(() => {
                     // the answer to "can a board be made" arrived after the button was pressed
@@ -651,6 +767,13 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
 
         /** One request to the provider. */
         make: () => make(),
+        /** The trial: "Why it works" is explained step by step and told while it arrives (nothing is stored). */
+        explain,
+        /** The line of the lesson the sentence being told comes from, for the transcript to mark. */
+        setExplainLit(at: string): void {
+            if (!state.explanation || state.explanation.lit === at) return;
+            update({ explanation: { ...state.explanation, lit: at } });
+        },
         /** F6: the learner wants a board although the AI thinks a chat answer fits better. */
         makeAnyway: () => make({ makeAnyway: true }),
         /** F7: the learner says what is on the screen, or asks for words only. */
@@ -661,6 +784,13 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             if (state.phase !== 'making') return;
             abortRequest();
             update({ phase: state.request ? 'choose' : 'closed', error: null });
+        },
+
+        /** "Stop" while the explanation has no step yet: the request to the provider stops, and the learner goes back to the choice. */
+        stopExplaining(): void {
+            if (state.phase !== 'explaining') return;
+            abortRequest();
+            update({ phase: state.request ? 'choose' : 'closed', explanation: null, error: null });
         },
 
         /** "Get a chat answer instead" while the board is being made: the request to the provider stops. */
@@ -681,6 +811,7 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             update({
                 phase: 'closed',
                 request: null,
+                explanation: null,
                 error: null,
                 chatReason: null,
                 checkError: null,
@@ -858,6 +989,8 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             if (saveTimer) clearTimeout(saveTimer);
             saveTimer = null;
             abortRequest();
+            // a new try that was running ends with it: the steps that are kept must not wait for it
+            if (state.explanation?.retrying) update({ explanation: { ...state.explanation, retrying: false } });
             // leaving the page ends an answer that is coming, and what arrived is kept
             stopAnswer();
             objectionController?.abort();

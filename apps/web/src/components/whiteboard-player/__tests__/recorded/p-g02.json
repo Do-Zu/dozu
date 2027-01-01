@@ -1,0 +1,166 @@
+{
+ "id": "p-g02",
+ "lang": "vi",
+ "planned": 5,
+ "complete": true,
+ "session": {
+  "title": "Vì sao cơm lâu chín trên núi cao",
+  "steps": [
+   {
+    "name": "Áp suất quyết định điểm sôi",
+    "sentences": [
+     {
+      "say": "Nước sôi khi áp suất hơi của nó bằng áp suất của không khí xung quanh.",
+      "source": "lesson",
+      "at": "07:30",
+      "moves": [
+       {
+        "type": "write",
+        "id": "dinhnghia",
+        "text": "Nước sôi khi áp suất hơi bằng áp suất không khí xung quanh",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "So sánh đồng bằng và núi cao",
+    "sentences": [
+     {
+      "say": "Ở mực nước biển, áp suất khí quyển lớn nên nước phải nóng tới một trăm độ mới sôi.",
+      "source": "lesson",
+      "at": "07:41",
+      "moves": [
+       {
+        "type": "write",
+        "id": "bien",
+        "text": "Mực nước biển: áp suất lớn; nước sôi ở 100 độ",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Trên núi cao, không khí loãng hơn nên áp suất thấp hơn.",
+      "source": "lesson",
+      "at": "07:53",
+      "moves": [
+       {
+        "type": "write",
+        "id": "nuiap",
+        "text": "Núi cao: không khí loãng, áp suất thấp",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Vì áp suất thấp hơn, nước trên núi sôi trước khi đạt một trăm độ.",
+      "source": "lesson",
+      "at": "07:53",
+      "moves": [
+       {
+        "type": "write",
+        "id": "nuinong",
+        "text": "Núi cao: nước sôi dưới 100 độ",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Ở độ cao khoảng ba nghìn mét, nước sôi ở khoảng chín mươi độ.",
+      "source": "lesson",
+      "at": "08:03",
+      "moves": [
+       {
+        "type": "write",
+        "id": "chinmuoi",
+        "text": "Khoảng 3.000 mét: nước sôi khoảng 90 độ",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Nhiệt độ nước giới hạn việc nấu",
+    "sentences": [
+     {
+      "say": "Để thức ăn chín, điều cần thiết là nhiệt độ của nước.",
+      "source": "lesson",
+      "at": "08:17",
+      "moves": [
+       {
+        "type": "write",
+        "id": "cannd",
+        "text": "Nấu chín thức ăn cần nhiệt độ của nước",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Nước sôi ở chín mươi độ thì nhiệt độ nước chỉ là chín mươi độ, dù lửa lớn đến đâu.",
+      "source": "lesson",
+      "at": "08:29",
+      "moves": [
+       {
+        "type": "write",
+        "id": "gioihan",
+        "text": "Nước sôi ở 90 độ: nước chỉ đạt 90 độ",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Nối nhiệt độ thấp với lâu mềm",
+    "sentences": [
+     {
+      "say": "Vì vậy, gạo và khoai trên núi cao lâu mềm hơn.",
+      "source": "lesson",
+      "at": "08:40",
+      "moves": [
+       {
+        "type": "write",
+        "id": "laumem",
+        "text": "Gạo và khoai: lâu mềm hơn",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Nồi áp suất làm nước nóng hơn",
+    "sentences": [
+     {
+      "say": "Nồi áp suất làm ngược lại: nó tăng áp suất để nước sôi trên một trăm độ.",
+      "source": "lesson",
+      "at": "08:40",
+      "moves": [
+       {
+        "type": "write",
+        "id": "noiap",
+        "text": "Nồi áp suất: tăng áp suất, nước sôi trên 100 độ",
+        "as": "words"
+       }
+      ]
+     },
+     {
+      "say": "Nhờ vậy, nồi áp suất nấu nhanh hơn, kể cả ở đồng bằng.",
+      "source": "lesson",
+      "at": "08:53",
+      "moves": [
+       {
+        "type": "write",
+        "id": "nhanh",
+        "text": "Nồi áp suất: nấu nhanh hơn, kể cả ở đồng bằng",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

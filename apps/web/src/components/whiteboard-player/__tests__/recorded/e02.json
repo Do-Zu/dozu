@@ -1,0 +1,221 @@
+{
+ "id": "e02",
+ "lang": "en",
+ "planned": 4,
+ "complete": true,
+ "session": {
+  "title": "From meander to oxbow lake",
+  "steps": [
+   {
+    "name": "What happens on each bank",
+    "sentences": [
+     {
+      "say": "A meander is a bend in a river channel.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "meander",
+        "shape": "oval",
+        "icon": "",
+        "name": "meander"
+       }
+      ]
+     },
+     {
+      "say": "The fastest current swings toward the outside of the bend.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "outercurrent",
+        "shape": "icon",
+        "icon": "water",
+        "name": "fast current outside"
+       }
+      ]
+     },
+     {
+      "say": "That current wears away the outer bank and forms a steep river cliff.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "outercurrent",
+        "to": "meander",
+        "label": "erodes outside bank"
+       }
+      ]
+     },
+     {
+      "say": "On the inside, water is shallow and slow.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "innerwater",
+        "shape": "icon",
+        "icon": "water",
+        "name": "shallow, slow water inside"
+       }
+      ]
+     },
+     {
+      "say": "The slow water loses energy and drops sand and gravel.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "sediment",
+        "shape": "icon",
+        "icon": "rocks",
+        "name": "sand and gravel"
+       }
+      ]
+     },
+     {
+      "say": "The deposits build a gently sloping point bar on the inside.",
+      "source": "lesson",
+      "at": "p. 12",
+      "moves": [
+       {
+        "type": "place",
+        "id": "pointbar",
+        "shape": "oval",
+        "icon": "",
+        "name": "point bar inside"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "How the bend grows",
+    "sentences": [
+     {
+      "say": "The outer bank retreats while the inner bank advances.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "meander",
+        "to": "pointbar",
+        "label": "inner bank advances"
+       }
+      ]
+     },
+     {
+      "say": "Together, those bank changes make the bend migrate sideways.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "meander",
+        "to": "outercurrent",
+        "label": "shifts sideways"
+       }
+      ]
+     },
+     {
+      "say": "As it moves, the bend becomes more exaggerated.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "write",
+        "id": "bendchange",
+        "text": "bend grows more pronounced",
+        "as": "words"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "How the river cuts through",
+    "sentences": [
+     {
+      "say": "Over time, a narrow neck of land separates two neighbouring bends.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "place",
+        "id": "neck",
+        "shape": "box",
+        "icon": "",
+        "name": "narrow neck of land"
+       }
+      ]
+     },
+     {
+      "say": "During a flood, the river may break through the neck and take a shorter, steeper route.",
+      "source": "lesson",
+      "at": "p. 13",
+      "moves": [
+       {
+        "type": "send",
+        "from": "meander",
+        "to": "neck",
+        "what": "floodwater takes a shorter, steeper route"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "How the oxbow lake forms",
+    "sentences": [
+     {
+      "say": "After the river cuts through, flow through the old loop slackens.",
+      "source": "lesson",
+      "at": "p. 14",
+      "moves": [
+       {
+        "type": "connect",
+        "from": "meander",
+        "to": "neck",
+        "label": "old loop slows"
+       }
+      ]
+     },
+     {
+      "say": "Sediment is deposited at both ends of the old loop until it is sealed off.",
+      "source": "lesson",
+      "at": "p. 14",
+      "moves": [
+       {
+        "type": "place",
+        "id": "loopends",
+        "shape": "icon",
+        "icon": "rocks",
+        "name": "sediment seals both loop ends"
+       }
+      ]
+     },
+     {
+      "say": "The stranded, crescent-shaped water body is called an oxbow lake.",
+      "source": "lesson",
+      "at": "p. 14",
+      "moves": [
+       {
+        "type": "place",
+        "id": "oxbow",
+        "shape": "oval",
+        "icon": "",
+        "name": "oxbow lake"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
