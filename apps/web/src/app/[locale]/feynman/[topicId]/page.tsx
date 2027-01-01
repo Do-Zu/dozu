@@ -47,7 +47,7 @@ const FeynmanPage = () => {
     const [history, setHistory] = useState<{ content: string; ts: number }[]>([]);
     const [openReview, setOpenReview] = useState(false);
 
-    const { get, update } = useFeynmanService();
+    const { get, update, saveReview } = useFeynmanService();
 
     const isValidToFetchOriginDataMethod = (): boolean => {
         return !!method && !!topicId;
@@ -88,11 +88,13 @@ const FeynmanPage = () => {
             setReview(generated);
             setStep(2);
             setOpenReview(true);
+            void handleStorageReview(generated);
         },
     });
     const { isGenerating: isGeneratingReview } = reviewStream;
 
     const htmlRefOlder = useRef(html);
+    const textLengthRef = useRef(0);
 
     const textRef = useRef(text);
     const htmlRef = useRef(html);
@@ -176,7 +178,12 @@ const FeynmanPage = () => {
     };
 
     const handleSubmitEssay = async () => {
-        await reviewStream.execute(buildReviewRequest(questions, text));
+        if (textLengthRef.current > maxLengthExplain) {
+            toast({ description: tFeynman('messages.explanationTooLong', { max: maxLengthExplain }) });
+            return;
+        }
+        const lessonText = handleParseDataOriginToString(getKeysByMethod());
+        await reviewStream.execute(buildReviewRequest(text, questions, lessonText));
     };
 
     const handleGetOriginContentFlashcard = async () => {
@@ -285,6 +292,22 @@ const FeynmanPage = () => {
         });
     }
 
+    // Saved as soon as it arrives: the Save button and the save on leaving only run when the text changes afterwards
+    async function handleStorageReview(generated: IFeynmanReviewedResponse) {
+        if (!topicId || !method) return;
+
+        await saveReview.execute({
+            topicId: toNumber(topicId, -1),
+            method,
+            review: generated,
+            step: 2,
+            questions: questions ?? undefined,
+            explanationText: text || undefined,
+            explanationHtml: html || undefined,
+            highlightedWords,
+        });
+    }
+
     const isDisableSave = useMemo(() => {
         return isNullOrEmpty(html) || html == htmlRefOlder.current;
     }, [html, htmlRefOlder.current]);
@@ -390,6 +413,7 @@ const FeynmanPage = () => {
                             value={text}
                             onChange={handleChange}
                             onChangeHtml={setHtml}
+                            onLengthChange={(length) => (textLengthRef.current = length)}
                             maxLength={maxLengthExplain}
                             minWordLength={minWordLength}
                         />

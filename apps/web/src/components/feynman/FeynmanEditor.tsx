@@ -44,6 +44,8 @@ type EditorProps = {
     value: string;
     onChange: (next: string, highlighted: string[]) => void;
     onChangeHtml: (html: string) => void;
+    /** The length of the plain text, as the counter shows it. */
+    onLengthChange?: (length: number) => void;
     placeholder?: string;
     maxLength?: number;
     minWordLength?: number;
@@ -77,6 +79,7 @@ export const FeynmanEditor: React.FC<EditorProps> = ({
     value,
     onChange,
     onChangeHtml,
+    onLengthChange,
     placeholder = 'Explain this topic as if you’re teaching a friend who knows nothing about it…',
     maxLength = 4000,
     minWordLength = 9,
@@ -170,7 +173,6 @@ export const FeynmanEditor: React.FC<EditorProps> = ({
             const plain = editor.getText();
             const html = editor.getHTML();
             onChangeHtml(html);
-            if (plain.length > maxLength) return;
             const jargon = detectJargon(plain, minWordLength);
 
             setHighlighted(jargon);
@@ -291,9 +293,15 @@ export const FeynmanEditor: React.FC<EditorProps> = ({
 
     // Keep external value in sync (e.g., restore)
     useEffect(() => {
-        if (editor && editor.getText() !== value) {
+        // `value` is HTML: compared with the plain text it never matched, and each keystroke reset the content
+        if (editor && editor.getHTML() !== value) {
             editor.commands.setContent(value || '', { emitUpdate: false });
         }
+    }, [value, editor]);
+
+    // After the sync above, so a restored or reset text is measured too. The page refuses one past `maxLength`.
+    useEffect(() => {
+        if (editor) onLengthChange?.(editor.getText().length);
     }, [value, editor]);
 
     // Pass detected words + user-selected colors into the extension

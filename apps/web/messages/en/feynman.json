@@ -52,7 +52,8 @@
         "showMore": "Show {count} more",
         "messages": {
             "emptyOriginContent": "Origin content empty",
-            "flashcard": "flashcard"
+            "flashcard": "flashcard",
+            "explanationTooLong": "Your explanation is over {max} characters. Shorten it to submit."
         }
     }
 }

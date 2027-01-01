@@ -42,6 +42,13 @@ export interface IGenerateOptions {
     commonGenerateOptions?: ICommonGenerateOptions;
     nodesData?: NodesData;
     mindmapGenerateOptions?: IMindmapGenerateOptions;
+    feynmanReviewOptions?: IFeynmanReviewOptions;
+}
+
+/** What a Feynman review is checked against. `content` holds only the Learner's own explanation. */
+export interface IFeynmanReviewOptions {
+    questions?: string[];
+    lessonText?: string;
 }
 
 export interface ICommonGenerateOptions {

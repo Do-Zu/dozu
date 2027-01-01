@@ -12,6 +12,9 @@ export const useFeynmanService = () => {
 
     const update = usePost<FeynmanSessionUpdate, unknown>(feynmanService.updateSession);
 
+    // Its own loading state: saving a finished review must not cover the page while the Learner reads it
+    const review = usePost<FeynmanSessionUpdate, unknown>(feynmanService.updateSession);
+
     const storage = usePost<IFeynmanSessionRequest, IFeynmanSessionRequest>(feynmanService.storageQuestions);
 
     return {
@@ -28,6 +31,9 @@ export const useFeynmanService = () => {
             loading: update.loading,
             error: update.error,
             reset: update.reset,
+        },
+        saveReview: {
+            execute: review.execute,
         },
         storage: {
             execute: storage.execute,

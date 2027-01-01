@@ -52,7 +52,8 @@
         "showMore": "Xem thêm",
         "messages": {
             "emptyOriginContent": "Không có nội dung",
-            "flashcard": "flashcard"
+            "flashcard": "flashcard",
+            "explanationTooLong": "Phần giải thích dài quá {max} ký tự. Hãy rút ngắn để gửi."
         }
     }
 }
