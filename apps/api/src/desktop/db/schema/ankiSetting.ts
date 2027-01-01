@@ -23,7 +23,7 @@ export const ankiSettingsTable = pgTable(
         easyInterval: integer('easy_interval').notNull().default(4), // time-unit: DAY
         relearningSteps: integer('relearning_steps').array().notNull().default([10]), // time-unit: MINUTE
         minimumInterval: integer('minimum_interval').notNull().default(1), // time-unit: DAY
-        maximumInterval: integer('maximum_interval').notNull().default(36500), // time-unit: DAY
+        maximumInterval: integer('maximum_interval').notNull().default(365), // time-unit: DAY
         startingEase: real('starting_ease').notNull().default(2.5),
         easyBonus: real('easy_bonus').notNull().default(1.3),
         intervalModifier: real('interval_modifier').notNull().default(1.0),

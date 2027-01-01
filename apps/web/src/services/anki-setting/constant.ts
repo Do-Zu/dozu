@@ -5,7 +5,7 @@ export const DEFAULT_ANKI_SETTING = {
     easyInterval: 4,
     relearningSteps: [10],
     minimumInterval: 1,
-    maximumInterval: 36500,
+    maximumInterval: 365,
     startingEase: 2.5,
     easyBonus: 1.3,
     intervalModifier: 1.0,

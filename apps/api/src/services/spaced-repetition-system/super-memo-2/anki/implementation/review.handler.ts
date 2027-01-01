@@ -10,7 +10,14 @@ import { addDays, addMinutes, differenceInHours } from 'date-fns';
 import { IPrivateAnkiCard } from './anki-scheduler';
 import Fuzz from './fuzz';
 import { TimeUnit } from '@/utils/date';
-import { INVALID_RATING_MESSAGE } from '../constants/anki.constant';
+import {
+    AGAIN_EASE_CHANGE,
+    EASY_EASE_CHANGE,
+    HARD_EASE_CHANGE,
+    INVALID_RATING_MESSAGE,
+    MAXIMUM_EASE,
+    MINIMUM_EASE,
+} from '../constants/anki.constant';
 
 export default class ReviewStageHandler {
     private readonly fuzzHandler;
@@ -29,6 +36,11 @@ export default class ReviewStageHandler {
         return result;
     }
 
+    private changeEase(easinessFactor: string, change: number) {
+        const ease = parseFloat(easinessFactor) + change;
+        return Math.min(MAXIMUM_EASE, Math.max(MINIMUM_EASE, ease)).toFixed(3);
+    }
+
     public handleReview(card: IPrivateAnkiCard, rating: IAnkiRating): IAnkiResult {
         let nextReview: Date;
         let nextReviewInterval: INextReviewInterval;
@@ -37,8 +49,7 @@ export default class ReviewStageHandler {
         if (rating === IAnkiRating.AGAIN) {
             // calculate ease and interval
 
-            // reduce ease by 20%
-            card.easinessFactor = Math.max(1.3, parseFloat(card.easinessFactor) * 0.8).toFixed(3);
+            card.easinessFactor = this.changeEase(card.easinessFactor, AGAIN_EASE_CHANGE);
             card.reviewInterval = Math.round(card.reviewInterval * newInterval * intervalModifier);
             card.reviewInterval = this.clampReviewInterval(card.reviewInterval);
 
@@ -65,7 +76,7 @@ export default class ReviewStageHandler {
             }
         } else if (rating === IAnkiRating.HARD) {
             // calculate ease and interval
-            card.easinessFactor = Math.max(1.3, parseFloat(card.easinessFactor) * 0.85).toFixed(3);
+            card.easinessFactor = this.changeEase(card.easinessFactor, HARD_EASE_CHANGE);
             card.reviewInterval = Math.round(card.reviewInterval * hardInterval * intervalModifier);
             card.reviewInterval = this.clampReviewInterval(card.reviewInterval);
 
@@ -122,8 +133,7 @@ export default class ReviewStageHandler {
 
             card.reviewInterval = this.clampReviewInterval(card.reviewInterval);
 
-            // increase ease by 15%
-            card.easinessFactor = (parseFloat(card.easinessFactor) * 1.15).toFixed(3);
+            card.easinessFactor = this.changeEase(card.easinessFactor, EASY_EASE_CHANGE);
 
             const { fuzzedInterval, fuzzDeviation } = this.fuzzHandler.getFuzzedInterval(card.reviewInterval);
             baseIntervalWithDeviation = {
