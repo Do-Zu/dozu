@@ -1,28 +1,32 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import MediaPlayerController from '../../media/core/MediaPlayerController';
 
+/**
+ * The functions keep their identity from one render to the next (they only read the ref): the whiteboard hands them to effects, and
+ * an effect that runs again because a function changed would pause or move the video again.
+ */
 export default function useMediaPlayer() {
     const controllerRef = useRef<MediaPlayerController | null>(null);
 
-    function registerPlayer(controller: MediaPlayerController) {
+    const registerPlayer = useCallback((controller: MediaPlayerController) => {
         controllerRef.current = controller;
-    }
+    }, []);
 
-    function seekTo(seconds: number) {
+    const seekTo = useCallback((seconds: number) => {
         controllerRef.current?.seekTo(seconds);
-    }
+    }, []);
 
-    function play() {
+    const play = useCallback(() => {
         controllerRef.current?.play();
-    }
+    }, []);
 
-    function pause() {
+    const pause = useCallback(() => {
         controllerRef.current?.pause();
-    }
+    }, []);
 
-    function seekToPaused(seconds: number) {
+    const seekToPaused = useCallback((seconds: number) => {
         controllerRef.current?.seekToPaused(seconds);
-    }
+    }, []);
 
     return { registerPlayer, seekTo, seekToPaused, play, pause, controllerRef };
 }

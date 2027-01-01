@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Arrival } from '@/components/whiteboard-player/arrival';
 import type { Phase } from '@/components/whiteboard-player/engine';
@@ -8,6 +8,7 @@ import Player from '@/components/whiteboard-player/Player';
 import type { Session } from '@/components/whiteboard-player/types';
 import { useLessonBoard } from '../../context/LessonBoardContext';
 import { useTopicWorkspace } from '../../context/TopicWorkspaceContext';
+import { onlyWhenChanged } from '../../utils/explainSignals.utils';
 
 /**
  * The trial of the explaining board: the passage explained step by step and told while it arrives, in the language of the
@@ -30,21 +31,26 @@ export default function ExplainScreen({ onPhase }: { onPhase: (phase: Phase) => 
         () => ({ status, lostBecause, plan: plan ?? [], onRetry: () => void store.explain(), onStop: () => store.stopExplaining() }),
         [status, lostBecause, plan, store],
     );
-    // two voices at once would be worse than none: the lesson is paused again whenever the tutor moves to a line of it
-    const onLit = useCallback(
-        (at: string) => {
-            store.setExplainLit(at);
-            if (at) pause();
-        },
-        [store, pause],
-    );
-    const onPhaseChange = useCallback(
-        (phase: Phase) => {
-            if (phase === 'telling') pause();
-            onPhase(phase);
-        },
-        [pause, onPhase],
-    );
+    // The player runs its effects again when a callback it was given changes, and this screen renders often. So what it is given does not
+    // change while this explanation is on screen (whatever `pause` and `onPhase` of the page are), and what it tells is told once per change:
+    // the whole picture must not fold the lesson again after the learner brought it back, nor pause a video the learner resumed.
+    const latest = useRef({ pause, onPhase });
+    latest.current = { pause, onPhase };
+    const id = explanation?.id;
+    const handlers = useMemo(() => {
+        void id;
+        return {
+            // two voices at once would be worse than none: the lesson is paused again whenever the tutor moves to a line of it
+            onLit: onlyWhenChanged<string>((at) => {
+                store.setExplainLit(at);
+                if (at) latest.current.pause();
+            }),
+            onPhaseChange: onlyWhenChanged<Phase>((phase) => {
+                if (phase === 'telling') latest.current.pause();
+                latest.current.onPhase(phase);
+            }),
+        };
+    }, [store, id]);
     if (!explanation) return null;
 
     return (
@@ -54,7 +60,7 @@ export default function ExplainScreen({ onPhase }: { onPhase: (phase: Phase) => 
                 {t('aiNote')} {t('notSaved')}
             </p>
             <div className="min-h-0 flex-1">
-                <Player key={explanation.id} session={session} arrival={arrival} voiceLang={lang} onLitChange={onLit} onPhaseChange={onPhaseChange} />
+                <Player key={explanation.id} session={session} arrival={arrival} voiceLang={lang} onLitChange={handlers.onLit} onPhaseChange={handlers.onPhaseChange} />
             </div>
         </section>
     );
