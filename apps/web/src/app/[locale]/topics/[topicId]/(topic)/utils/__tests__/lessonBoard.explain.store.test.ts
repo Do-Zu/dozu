@@ -190,6 +190,131 @@ describe('explaining a passage (the trial)', () => {
         expect(store.getState().explanation?.lostBecause).toBeUndefined();
     });
 
+    describe('asking again after the connection was lost', () => {
+        /** An explanation with two of three steps that then lost its connection, and a second request that the test drives. */
+        async function lost(error: Error = new LessonBoardRequestError('Stopped.', undefined, 'provider_error')) {
+            const { store, channels, api } = await setup();
+            const first = store.explain();
+            await flush();
+            channels[0].push(plan('One', 'Two', 'Three'), stepEvent(0, 'One'), stepEvent(1, 'Two'), error);
+            await first;
+            const before = store.getState().explanation!;
+            expect(before.status).toBe('lost');
+            return { store, channels, api, before };
+        }
+
+        it('keeps the steps on screen, with the same id, while the new request runs, and says it is asking again', async () => {
+            const { store, channels, before } = await lost();
+            const again = store.explain();
+            await flush();
+            const { explanation, phase } = store.getState();
+            expect(phase).toBe('explaining');
+            expect(explanation?.id).toBe(before.id);
+            expect(explanation?.steps.map((s) => s.name)).toEqual(['One', 'Two']);
+            expect(explanation).toMatchObject({ status: 'lost', retrying: true });
+            expect(channels).toHaveLength(2);
+            channels[1].push(plan('A', 'B'));
+            await flush();
+            expect(store.getState().explanation?.id, 'the plan of the new one does not replace the steps that are told').toBe(before.id);
+            expect(store.getState().explanation?.steps.map((s) => s.name)).toEqual(['One', 'Two']);
+            channels[1].push(stepEvent(0, 'A'), stepEvent(1, 'B'), done);
+            await again;
+        });
+
+        it('swaps to the new explanation, with a new id, when its first step arrives', async () => {
+            const { store, channels, before } = await lost();
+            const again = store.explain();
+            await flush();
+            channels[1].push(plan('A', 'B', 'C'), stepEvent(0, 'A'));
+            await flush();
+            const { explanation } = store.getState();
+            expect(explanation?.id).not.toBe(before.id);
+            expect(explanation).toMatchObject({ title: 'Why it works', plan: ['A', 'B', 'C'], status: 'arriving', lit: '' });
+            expect(explanation?.steps.map((s) => s.name)).toEqual(['A']);
+            expect(explanation?.retrying).toBeFalsy();
+            channels[1].push(stepEvent(1, 'B'), stepEvent(2, 'C'), done);
+            await again;
+            expect(store.getState().explanation?.status).toBe('complete');
+        });
+
+        it.each([
+            ['the provider fails', new LessonBoardRequestError('Stopped.', undefined, 'provider_error'), 'provider_error'],
+            ['the connection is lost', new LessonBoardRequestError('Offline.'), 'connection_lost'],
+            ['what came does not pass the checks', new LessonBoardRequestError('Bad.', undefined, 'invalid_output'), 'invalid_output'],
+            ['there is no provider', new LessonBoardRequestError('No provider.', undefined, 'no_provider'), 'no_provider'],
+        ])('keeps the old steps and shows the reason when, before any new step, %s, and lets the learner try again', async (_what, error, code) => {
+            const { store, channels, before } = await lost();
+            const again = store.explain();
+            await flush();
+            channels[1].push(plan('A', 'B'), error);
+            await again;
+            const { explanation, phase } = store.getState();
+            expect(phase).toBe('explaining');
+            expect(explanation?.id).toBe(before.id);
+            expect(explanation?.steps.map((s) => s.name)).toEqual(['One', 'Two']);
+            expect(explanation).toMatchObject({ status: 'lost', retrying: false, retryError: { code } });
+            // and the learner may try again, which clears the reason while it runs
+            const third = store.explain();
+            await flush();
+            expect(store.getState().explanation).toMatchObject({ retrying: true, retryError: null });
+            expect(channels).toHaveLength(3);
+            channels[2].push(done);
+            await third;
+        });
+
+        it('does not start a second request while one is being asked', async () => {
+            const { store, channels, api } = await lost();
+            const again = store.explain();
+            await flush();
+            void store.explain();
+            await flush();
+            expect(api.explain).toHaveBeenCalledTimes(2);
+            channels[1].push(done);
+            await again;
+        });
+
+        it('goes to the chat when the new request answers that words fit better', async () => {
+            const { store, channels } = await lost();
+            const again = store.explain();
+            await flush();
+            channels[1].push(plan(), { type: 'done', outcome: 'words', steps: 0 });
+            await again;
+            expect(store.getState()).toMatchObject({ phase: 'chat', chatReason: 'better_chat', explanation: null });
+        });
+
+        it('stops the new request and forgets the explanation when the panel is closed or "I\'m stuck here" is pressed', async () => {
+            type Store = ReturnType<typeof createLessonBoardStore>;
+            for (const stop of [(s: Store) => s.close(), (s: Store) => s.open(request, 800), (s: Store) => s.stopExplaining()]) {
+                const { store, channels } = await lost();
+                const again = store.explain();
+                await flush();
+                await stop(store);
+                await again;
+                expect(channels[1].signal().aborted).toBe(true);
+                expect(store.getState().explanation).toBeNull();
+            }
+        });
+
+        it('stops the new request when the page is left, and the kept steps do not wait for it', async () => {
+            const { store, channels } = await lost();
+            const again = store.explain();
+            await flush();
+            store.stop();
+            await again;
+            expect(channels[1].signal().aborted).toBe(true);
+            expect(store.getState().explanation).toMatchObject({ status: 'lost', retrying: false });
+        });
+
+        it('keeps a failed first try as it was: it goes back to the choice, with nothing to keep', async () => {
+            const { store, channels } = await setup();
+            const run = store.explain();
+            await flush();
+            channels[0].push(new LessonBoardRequestError('Down.', undefined, 'provider_error'));
+            await run;
+            expect(store.getState()).toMatchObject({ phase: 'choose', explanation: null });
+        });
+    });
+
     it('offers the lesson chat instead when the writer thinks words fit better, and shows no board', async () => {
         const { store, channels } = await setup();
         const run = store.explain();

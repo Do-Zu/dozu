@@ -103,6 +103,10 @@ export interface Explanation {
     lostBecause?: 'provider' | 'checks';
     /** The line of the lesson the sentence being told comes from ('' when none). */
     lit: string;
+    /** With `lost`: the learner asked again. These steps stay on screen until the first step of the new explanation arrives. */
+    retrying?: boolean;
+    /** With `lost`: why the last try to ask again failed, before it gave any step. The steps that are here are kept. */
+    retryError?: BoardError | null;
 }
 
 export interface LessonBoardState {
@@ -447,40 +451,66 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
     async function explain(): Promise<void> {
         const request = state.request;
         if (!request || request.kind === 'term' || state.phase === 'making') return;
+        // asking again after a connection was lost: the steps that came stay on screen, with their own id so the player stays where it
+        // is, until the first step of the new explanation arrives
+        const kept = state.phase === 'explaining' && state.explanation?.status === 'lost' && state.explanation.steps.length > 0 ? state.explanation : null;
+        if (kept?.retrying) return;
         abortRequest();
         const mine = new AbortController();
         controller = mine;
         const phaseBefore = state.phase;
         const id = ++explainRuns;
-        update({ phase: 'explaining', error: null, chatReason: null, explanation: { id, title: '', plan: [], steps: [], status: 'arriving', lit: '' } });
+        /** The explanation in the state that this request writes to: the kept one until its first step arrives. */
+        let shown = kept ? kept.id : id;
+        let title = '';
+        let planned: string[] = [];
+        if (kept) update({ error: null, chatReason: null, explanation: { ...kept, retrying: true, retryError: null } });
+        else update({ phase: 'explaining', error: null, chatReason: null, explanation: { id, title: '', plan: [], steps: [], status: 'arriving', lit: '' } });
         const current = () => controller === mine && !mine.signal.aborted;
         const change = (patch: Partial<Explanation>) => {
-            if (state.explanation?.id === id) update({ explanation: { ...state.explanation, ...patch } });
+            if (state.explanation?.id === shown) update({ explanation: { ...state.explanation, ...patch } });
         };
         const body: ExplainBody = { passage: request.passage, kind: request.kind, confusion: request.confusion.trim() || undefined, language: config.language() };
         try {
             for await (const event of config.api.explain(body, mine.signal)) {
                 if (!current()) return;
                 const have = state.explanation;
-                if (!have || have.id !== id) return;
-                if (event.type === 'plan') change({ title: event.title, plan: event.steps });
-                else if (event.type === 'step') {
-                    // a step the writer sent twice, or out of order, is not told twice
-                    if (event.index === have.steps.length) change({ steps: [...have.steps, event.step] });
-                } else if (event.outcome === 'words' && have.steps.length === 0) {
+                if (!have || have.id !== shown) return;
+                if (event.type === 'plan') {
+                    title = event.title;
+                    planned = event.steps;
+                    if (!have.retrying) change({ title, plan: planned });
+                } else if (event.type === 'step') {
+                    if (have.retrying) {
+                        // the first step of the new explanation: it takes the place of the kept one, and the player starts it from its first sentence
+                        if (event.index !== 0) continue;
+                        shown = id;
+                        update({ explanation: { id, title, plan: planned, steps: [event.step], status: 'arriving', lit: '' } });
+                    } else if (event.index === have.steps.length) {
+                        // a step the writer sent twice, or out of order, is not told twice
+                        change({ steps: [...have.steps, event.step] });
+                    }
+                } else if (event.outcome === 'words' && (have.retrying || have.steps.length === 0)) {
                     controller = null;
                     update({ phase: 'chat', chatReason: 'better_chat', explanation: null });
                     return;
-                } else change({ status: 'complete' });
+                } else if (!have.retrying) change({ status: 'complete' });
             }
             if (!current()) return;
             controller = null;
-            if (state.explanation?.id === id && state.explanation.status === 'arriving') change({ status: 'complete' });
+            if (state.explanation?.id === shown && state.explanation.retrying) change({ retrying: false });
+            else if (state.explanation?.id === shown && state.explanation.status === 'arriving') change({ status: 'complete' });
         } catch (error) {
             if (!current() || isAborted(error)) return; // stopped, or the page was left
             controller = null;
             const failed = errorOf(error);
-            if (state.explanation?.id === id && state.explanation.steps.length > 0) {
+            if (state.explanation?.id === shown && state.explanation.retrying) {
+                // the new try gave no step: the steps that were there stay, with the reason, and the learner may try again
+                change({ retrying: false, retryError: failed });
+                if (failed.code === 'no_provider') update({ providerReady: false });
+                return;
+            }
+            if (state.explanation?.id === shown && state.explanation.steps.length > 0) {
                 // what came is kept, and told to its end
                 change({ status: 'lost', lostBecause: failed.code === 'invalid_output' ? 'checks' : 'provider' });
                 return;
@@ -959,6 +989,8 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
             if (saveTimer) clearTimeout(saveTimer);
             saveTimer = null;
             abortRequest();
+            // a new try that was running ends with it: the steps that are kept must not wait for it
+            if (state.explanation?.retrying) update({ explanation: { ...state.explanation, retrying: false } });
             // leaving the page ends an answer that is coming, and what arrived is kept
             stopAnswer();
             objectionController?.abort();

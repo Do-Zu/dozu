@@ -483,10 +483,16 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             {lostNote && arrival && (
                 <div className="flex flex-wrap items-center justify-between gap-2" data-testid="player-lost">
                     <p role="status" className="text-[16px] leading-6 text-body-foreground">
-                        <b className="font-semibold">{t(`arrival.${lostNoteKey(arrival)}`)}</b> {t('arrival.lostHint')}
+                        {arrival.retrying ? (
+                            <b className="font-semibold">{t('arrival.retrying')}</b>
+                        ) : (
+                            <>
+                                <b className="font-semibold">{t(`arrival.${lostNoteKey(arrival)}`)}</b> {t('arrival.lostHint')}
+                            </>
+                        )}
                     </p>
                     {arrival.onRetry && (
-                        <Button type="button" variant="outline" data-testid="player-retry" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={arrival.onRetry}>
+                        <Button type="button" variant="outline" data-testid="player-retry" disabled={arrival.retrying} className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={arrival.onRetry}>
                             <RotateCcw aria-hidden className="size-4" />
                             {t('arrival.retry')}
                         </Button>

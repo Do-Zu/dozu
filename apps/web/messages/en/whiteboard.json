@@ -92,6 +92,7 @@
                 "lost": "Your AI provider stopped responding.",
                 "lostChecks": "The rest did not pass Dozu's checks, so it is left out.",
                 "lostHint": "The steps you have are kept.",
+                "retrying": "Asking again. Your steps stay here until the new ones come.",
                 "retry": "Try again",
                 "nextStep": "Next step",
                 "stepNotReady": "Step {n} of {total}: {name}. Not ready yet.",

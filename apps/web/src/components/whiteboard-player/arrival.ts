@@ -16,6 +16,8 @@ export interface Arrival {
     lostBecause?: LostBecause;
     /** The names of the steps the writer planned, as they came: more than the steps that exist while it writes. */
     plan: string[];
+    /** With `lost`: the learner asked again and the new explanation has not given a step yet. The steps there are stay on screen, and asking is not offered again. */
+    retrying?: boolean;
     /** The learner asks for the explanation again (offered when the connection is lost). */
     onRetry?: () => void;
     /** The learner stops waiting for the first steps. */
