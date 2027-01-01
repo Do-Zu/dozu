@@ -209,7 +209,8 @@ const TranscriptViewer = forwardRef<HTMLDivElement, Props>(({ transcript, onSegm
                 </Button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto py-1" ref={listRef} data-transcript-list>
+            {/* `relative` keeps the absolutely placed `sr-only` labels inside the list; without it they stretch the whole page */}
+            <div className="relative min-h-0 flex-1 overflow-y-auto py-1" ref={listRef} data-transcript-list>
                 {transcript.map((segment, index) => {
                     const activeIndex = current - matchesBefore;
                     matchesBefore += matches[index].length;
