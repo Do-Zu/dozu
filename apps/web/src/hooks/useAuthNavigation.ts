@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/contexts/auth/AuthContext';
+import { skipOnboarding } from '@/services/learner/learner.service';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
@@ -11,9 +12,16 @@ export function useAuthNavigation() {
     const { markOnboardingComplete, hasCompletedOnboarding } = useAuth();
     const router = useRouter();
 
-    const handleSkipOnboarding = useCallback(() => {
+    const handleSkipOnboarding = useCallback(async () => {
+        try {
+            await skipOnboarding();
+            markOnboardingComplete();
+        } catch (error) {
+            // Still let the Learner in; onboarding is offered again on the next start.
+            console.error('Could not save the skipped onboarding:', error);
+        }
         router.push(ROUTES.HOME);
-    }, [router]);
+    }, [markOnboardingComplete, router]);
 
     const handleOnboardingComplete = useCallback(() => {
         markOnboardingComplete();

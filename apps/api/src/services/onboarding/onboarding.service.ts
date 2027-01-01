@@ -32,6 +32,22 @@ class OnboardingService {
             throw new DatabaseError('Failed to store onboarding preferences');
         }
     }
+
+    /**
+     * Remember that the user skipped onboarding
+     */
+    async skipOnboarding(userId: number): Promise<void> {
+        const user = await userRepository.getUserById(userId);
+        if (!user) {
+            throw new NotFoundError('User not found');
+        }
+
+        try {
+            await onboardingRepo.markOnboardingSkipped(userId);
+        } catch {
+            throw new DatabaseError('Failed to skip onboarding');
+        }
+    }
 }
 
 export const onboardingService = new OnboardingService();

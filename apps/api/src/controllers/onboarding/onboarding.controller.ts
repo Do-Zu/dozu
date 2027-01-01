@@ -35,6 +35,15 @@ class OnboardingController {
             'Onboarding preferences stored successfully'
         );
     }
+
+    /**
+     * Skip onboarding, so the app opens on home from now on
+     */
+    async skipOnboarding(req: Request, res: Response): Promise<void> {
+        await onboardingService.skipOnboarding(getUserIdFromRequest(req));
+
+        SuccessResponse.ok(res, { message: 'Onboarding skipped' }, 'Onboarding skipped');
+    }
 }
 
 export const onboardingController = new OnboardingController();
