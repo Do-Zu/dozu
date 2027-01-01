@@ -11,6 +11,7 @@ globalAsyncHandler(router);
 
 // Define routes - onboarding result requires authentication
 router.post('/onboarding-result', authMiddleware, onboardingController.storeOnboardingResult);
+router.post('/skip', authMiddleware, onboardingController.skipOnboarding);
 
 // Register the router
 registerRoute('/onboarding', router, {
