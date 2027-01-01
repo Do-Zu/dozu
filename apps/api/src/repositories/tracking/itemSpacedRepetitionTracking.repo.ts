@@ -1,7 +1,7 @@
 import db, { Transaction } from '@/libs/drizzleClient.lib';
 import { IItemType, itemSpacedRepetitionTrackingTable } from '@/models';
 import { ICreateTrackingRecord } from '@/types/tracking/itemSpacedRepetitionTracking.type';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 class ItemSpacedRepetitionTrackingRepo {
     public async initializeTrackingRecords(data: ICreateTrackingRecord[], tx?: Transaction): Promise<void> {
@@ -28,6 +28,22 @@ class ItemSpacedRepetitionTrackingRepo {
                 )
             );
         return result;
+    }
+
+    /**
+     * Removes the tracking of items that are being deleted: no foreign key does it, because `itemId` points at a
+     * flashcard or a question depending on `type`. Pass the transaction that deletes the items.
+     */
+    public async deleteTrackingRecordsByItemIds(type: IItemType, itemIds: number[], tx?: Transaction) {
+        const executor = tx ?? db;
+        await executor
+            .delete(itemSpacedRepetitionTrackingTable)
+            .where(
+                and(
+                    eq(itemSpacedRepetitionTrackingTable.type, type),
+                    inArray(itemSpacedRepetitionTrackingTable.itemId, itemIds)
+                )
+            );
     }
 
     public async deleteTrackingRecordsByTopicId(topicId: number, tx?: Transaction) {

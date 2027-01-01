@@ -3,6 +3,7 @@ import { questionsTable } from '@/models/quiz/question.model';
 import { eq, and, inArray } from 'drizzle-orm';
 import { QuestionBatchPayload } from '@/dtos/question/question.dto';
 import { IFlashcardStatus, itemSpacedRepetitionTrackingTable } from '@/models';
+import itemSpacedRepetitionTrackingRepo from '@/repositories/tracking/itemSpacedRepetitionTracking.repo';
 
 export type IQuestionBasic = {
     questionId: number;
@@ -79,13 +80,14 @@ class QuestionRepo {
                         .where(eq(questionsTable.questionId, q.id as number))
                 ) ?? [];
 
-        const deleteQuery = deleteIds?.length
-            ? db.delete(questionsTable).where(inArray(questionsTable.questionId, deleteIds))
-            : null;
-
         if (insertData.length) await db.insert(questionsTable).values(insertData);
         if (updateOps.length) await Promise.all(updateOps.map(q => q));
-        if (deleteQuery) await deleteQuery;
+        if (deleteIds?.length) {
+            await db.transaction(async tx => {
+                await tx.delete(questionsTable).where(inArray(questionsTable.questionId, deleteIds));
+                await itemSpacedRepetitionTrackingRepo.deleteTrackingRecordsByItemIds('question', deleteIds, tx);
+            });
+        }
     }
 }
 

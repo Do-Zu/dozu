@@ -1,6 +1,6 @@
 import { flashcardsTable, itemSpacedRepetitionTrackingTable, topicsTable, TypeInsertFlashcard } from '@/models';
 import { IFlashcard, IUpdateFlashcard } from '@/types/flashcard/flashcard.type';
-import db from '@/libs/drizzleClient.lib';
+import db, { Transaction } from '@/libs/drizzleClient.lib';
 import { and, asc, eq, getTableColumns, inArray, isNull, lte } from 'drizzle-orm';
 
 class FlashcardRepo {
@@ -25,8 +25,13 @@ class FlashcardRepo {
         return result;
     }
 
-    public async deleteFlashcardsInTopic(topicId: number, flashcardsIds: number[]): Promise<IFlashcard[]> {
-        const result = await db
+    public async deleteFlashcardsInTopic(
+        topicId: number,
+        flashcardsIds: number[],
+        tx?: Transaction
+    ): Promise<IFlashcard[]> {
+        const executor = tx ?? db;
+        const result = await executor
             .delete(flashcardsTable)
             .where(and(eq(flashcardsTable.topicId, topicId), inArray(flashcardsTable.flashcardId, flashcardsIds)))
             .returning();

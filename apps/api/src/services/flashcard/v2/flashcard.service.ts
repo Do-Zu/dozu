@@ -1,3 +1,4 @@
+import db from '@/libs/drizzleClient.lib';
 import unsplashLib from '@/libs/unsplash.lib';
 import flashcardRepo from '@/repositories/flashcard/v2/flashcard.repo';
 import itemSpacedRepetitionTrackingRepo from '@/repositories/tracking/itemSpacedRepetitionTracking.repo';
@@ -89,11 +90,15 @@ class FlashcardService {
     }
 
     public async deleteFlashcardsInTopic(topicId: number, flashcardIds: number[]) {
-        // todo: handle delete flashcards uploaded & delete sm2 records
+        // todo: handle delete flashcards uploaded
 
-        const deletedFlashcards = await flashcardRepo.deleteFlashcardsInTopic(topicId, flashcardIds);
-        const deletedIds = deletedFlashcards.map(item => item.flashcardId);
-        return deletedIds;
+        return db.transaction(async tx => {
+            const deletedFlashcards = await flashcardRepo.deleteFlashcardsInTopic(topicId, flashcardIds, tx);
+            const deletedIds = deletedFlashcards.map(item => item.flashcardId);
+            // only the ids really deleted: the request may name cards of another topic
+            await itemSpacedRepetitionTrackingRepo.deleteTrackingRecordsByItemIds('flashcard', deletedIds, tx);
+            return deletedIds;
+        });
     }
 
     private async lazyInitTracking(topicId: number, userId: number) {

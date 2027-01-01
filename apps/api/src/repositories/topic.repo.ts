@@ -117,9 +117,14 @@ class TopicRepo {
             .from(topicsTable)
             // some topics don't have a single flashcard, so using left join to get that topics
             .leftJoin(flashcardsTable, eq(flashcardsTable.topicId, topicsTable.topicId))
+            // flashcard and question ids overlap, so the type is part of what a tracking row points at
             .leftJoin(
                 itemSpacedRepetitionTrackingTable,
-                eq(itemSpacedRepetitionTrackingTable.itemId, flashcardsTable.flashcardId)
+                and(
+                    eq(itemSpacedRepetitionTrackingTable.userId, userId),
+                    eq(itemSpacedRepetitionTrackingTable.itemId, flashcardsTable.flashcardId),
+                    eq(itemSpacedRepetitionTrackingTable.type, 'flashcard')
+                )
             )
             .where(eq(topicsTable.userId, userId))
             .groupBy(topicsTable.topicId);

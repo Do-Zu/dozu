@@ -150,6 +150,7 @@ class FlashcardService {
     public async deleteFlashcardsByIds(flashcardsIds: number[]): Promise<void> {
         await db.transaction(async tx => {
             await flashcardRepo.deleteFlashcards(flashcardsIds, tx);
+            await itemSpacedRepetitionTrackingRepo.deleteTrackingRecordsByItemIds('flashcard', flashcardsIds, tx);
         });
     }
 

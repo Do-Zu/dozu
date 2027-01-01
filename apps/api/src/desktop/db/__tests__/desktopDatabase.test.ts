@@ -241,6 +241,49 @@ describe('a migration that fails', () => {
     });
 });
 
+describe('upgrading a database that kept the schedule of deleted flashcards and questions', () => {
+    const upTo0007 = (): string => {
+        const folder = path.join(dataDir, '..', `dozu-migrations-0007-${path.basename(dataDir)}`);
+        copyFolder(DESKTOP_MIGRATIONS_FOLDER, folder);
+        const journalPath = path.join(folder, 'meta', '_journal.json');
+        const journal = JSON.parse(fs.readFileSync(journalPath, 'utf8'));
+        journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx <= 7);
+        fs.writeFileSync(journalPath, JSON.stringify(journal));
+        return folder;
+    };
+
+    it('removes the orphan rows and keeps the rows of what still exists (#200)', async () => {
+        const old = upTo0007();
+        try {
+            const before = await launch(old);
+            // One card (id 1) and one question (id 1). Rows for id 2 of each type have nothing left to schedule.
+            await before.client.exec(`
+                insert into users (email, username, password_hash) values ('learner@local', 'learner', 'x');
+                insert into topics (user_id, name) values (1, 'Spanish');
+                insert into flashcards (topic_id, front, back) values (1, 'hola', 'hello');
+                insert into questions (topic_id, question_text) values (1, 'hola?');
+                insert into item_spaced_repetition_tracking (item_id, user_id, topic_id, type)
+                values (1, 1, 1, 'flashcard'), (2, 1, 1, 'flashcard'), (1, 1, 1, 'question'), (2, 1, 1, 'question');
+            `);
+            await closeAll();
+        } finally {
+            fs.rmSync(old, { recursive: true, force: true });
+        }
+
+        const upgraded = await launch();
+
+        expect(
+            await rows(
+                upgraded,
+                `select type, item_id from item_spaced_repetition_tracking order by type, item_id`
+            )
+        ).toEqual([
+            { type: 'flashcard', item_id: 1 },
+            { type: 'question', item_id: 1 },
+        ]);
+    });
+});
+
 describe('upgrading a database that was stopped at migration 0005', () => {
     const upTo0005 = (): string => {
         const folder = path.join(dataDir, '..', `dozu-migrations-0005-${path.basename(dataDir)}`);
