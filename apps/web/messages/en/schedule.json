@@ -34,22 +34,75 @@
             "errorSaveMessage": "There was an error saving your changes. Please try again."
         },
         "setup": {
-            "pageTitle": "Schedule Setup",
             "freeTime": {
-                "title": "Free time during the week",
-                "description": "Choose a time period you can study each day"
+                "title": "When are you free to study?",
+                "hint": "Click an hour, or drag to pick a block.",
+                "total": "{count, plural, one {# hour} other {# hours}} a week selected.",
+                "clear": "Clear all",
+                "undo": "Undo clear",
+                "toggleDay": "Select all or none of {day}",
+                "cell": "{day} {time}"
             },
-            "studyHabits": {
-                "title": "Study habits",
-                "description": "The system will suggest a schedule that suits you better."
+            "days": {
+                "Monday": {
+                    "short": "Mon",
+                    "long": "Monday"
+                },
+                "Tuesday": {
+                    "short": "Tue",
+                    "long": "Tuesday"
+                },
+                "Wednesday": {
+                    "short": "Wed",
+                    "long": "Wednesday"
+                },
+                "Thursday": {
+                    "short": "Thu",
+                    "long": "Thursday"
+                },
+                "Friday": {
+                    "short": "Fri",
+                    "long": "Friday"
+                },
+                "Saturday": {
+                    "short": "Sat",
+                    "long": "Saturday"
+                },
+                "Sunday": {
+                    "short": "Sun",
+                    "long": "Sunday"
+                }
             },
-            "actions": {
-                "save": "Save",
-                "saving": "Saving..."
+            "session": {
+                "title": "Average study session",
+                "minutes": "{count} min",
+                "hours": "{count, plural, one {# hour} other {# hours}}",
+                "custom": "Custom",
+                "unit": "minutes",
+                "range": "Enter 5 to 480 minutes."
             },
-            "messages": {
-                "saveError": "Unable to save settings. Please try again later.",
-                "errorOccurred": "An error occurred: {error}"
+            "methods": {
+                "title": "What learning method do you usually use?",
+                "flashcards": "Flashcards",
+                "quizzes": "Quizzes",
+                "lessonReading": "Lesson reading",
+                "whiteboardLesson": "Whiteboard lesson",
+                "mindMaps": "Mind maps",
+                "notes": "Notes",
+                "feynman": "Feynman technique",
+                "pomodoro": "Pomodoro",
+                "learningGames": "Learning games"
+            },
+            "status": {
+                "saving": "Saving…",
+                "saved": "All changes saved",
+                "error": "Couldn't save your last change",
+                "retry": "Try again"
+            },
+            "load": {
+                "loading": "Loading your schedule settings",
+                "error": "Couldn't load your schedule settings.",
+                "retry": "Try again"
             }
         }
     }
