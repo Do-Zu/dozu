@@ -79,6 +79,8 @@ export interface PlayerState {
     tries: number;
     /** The part that was tapped wrongly, while the sentence that helps is told. */
     miss?: string;
+    /** The part that was tapped wrongly, kept for the one more try: it is marked as tried and cannot be tapped again. Cleared when the step begins again or another begins. */
+    tried?: string;
     /** The part that was tapped last (right, or the second miss). Not set when the answer was shown on request. */
     picked?: string;
     /** How the question of this step ended, once the reason is told. */
@@ -114,7 +116,7 @@ export type Action =
 export const initialState = (): PlayerState => ({ phase: 'ready', paused: false, g: 0, shown: 0, speed: 1, waiting: false, beat: 'sentence', tries: 0, results: {} });
 
 /** What a step that is told, or told again, starts with: no question in play. */
-const CLEAR = { beat: 'sentence', tries: 0, miss: undefined, picked: undefined, result: undefined } as const;
+const CLEAR = { beat: 'sentence', tries: 0, miss: undefined, tried: undefined, picked: undefined, result: undefined } as const;
 
 /** The sentence a question's help tells again. */
 const helpOf = (tl: Timeline, question: Question): FlatSentence | undefined => tl.sentences.find((s) => s.step === question.help.step - 1 && s.index === question.help.sentence - 1);
@@ -223,6 +225,8 @@ export const reduce = (tl: Timeline, state: PlayerState, action: Action): Player
             const question = tl.questions[here.step];
             if (!question || !(action.type === 'tap' ? canTap : canShowAnswer)(tl, state)) return state;
             if (action.type === 'tap' && !question.parts.some((part) => part.id === action.id)) return state;
+            // a part that was tried is not tried again: the tap does nothing, and the last try is kept
+            if (action.type === 'tap' && action.id === state.tried) return state;
             const right = action.type === 'tap' && action.id === question.answer;
             if (right || action.type === 'showAnswer' || state.tries >= 1) {
                 const result = right ? 'right' : 'shown';
@@ -231,7 +235,7 @@ export const reduce = (tl: Timeline, state: PlayerState, action: Action): Player
                 return { ...state, phase: 'telling', paused: false, beat: 'why', shown: 0, result, picked, miss: undefined, results: { ...state.results, [here.step]: first ? 'first' : 'more' } };
             }
             // a first miss: the part is marked, the sentence that helps is told again, and there is one more try
-            return { ...state, phase: 'telling', paused: false, beat: 'help', shown: 0, tries: state.tries + 1, miss: action.type === 'tap' ? action.id : undefined, picked: undefined };
+            return { ...state, phase: 'telling', paused: false, beat: 'help', shown: 0, tries: state.tries + 1, miss: action.type === 'tap' ? action.id : undefined, tried: action.type === 'tap' ? action.id : undefined, picked: undefined };
         }
         case 'sync': {
             const question = tl.questions[here.step];

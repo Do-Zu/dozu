@@ -285,7 +285,7 @@ describe('the end', () => {
     it('offers for hearing again the steps that took more than one try, in step order, and none that were skipped or right at once', () => {
         const tl = asking;
         let s = open(tl);
-        s = run(tl, [{ type: 'tap', id: 'b' }, { type: 'finish' }, { type: 'next' }, { type: 'words', shown: 9 }, { type: 'finish' }, { type: 'tap', id: 'a' }, { type: 'finish' }, { type: 'tap', id: 'a' }, { type: 'finish' }], s);
+        s = run(tl, [{ type: 'tap', id: 'b' }, { type: 'finish' }, { type: 'next' }, { type: 'words', shown: 9 }, { type: 'finish' }, { type: 'tap', id: 'a' }, { type: 'finish' }, { type: 'tap', id: 'b' }, { type: 'finish' }], s);
         expect(s.results).toEqual({ 0: 'first', 1: 'more' });
         expect(hearAgain(s)).toEqual([1]);
         expect(hearAgain(run(tl, [{ type: 'next' }, { type: 'next' }], s))).toEqual([1]);

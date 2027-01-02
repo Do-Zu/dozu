@@ -51,7 +51,7 @@ describe('what the page shows for a question', () => {
     it('after the help the marks are cleared and there is one more try', () => {
         const again = run([{ type: 'tap', id: 'a' }, { type: 'finish' }], open);
         expect(askView(tl, again)).toMatchObject({ hint: 'again', lead: false, tappable: true });
-        expect(status(again)).toEqual({ a: 'open', b: 'open', c: 'open' });
+        expect(status(again)).toEqual({ a: 'tried', b: 'open', c: 'open' });
     });
 
     it('a right tap marks the answer "You got it", and nothing more can be tapped', () => {

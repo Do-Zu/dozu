@@ -8,9 +8,10 @@ import type { Question } from './questions';
 
 /**
  * How a part looks. `open`: can be tapped. `miss`: tapped wrongly, marked "Not this one". `right`: the answer, tapped. `answer`:
- * the answer, shown because it was missed twice or asked for. `locked`: in play, but not for a tap now.
+ * the answer, shown because it was missed twice or asked for. `tried`: tapped wrongly before, and waits for the one more try without
+ * being open to a tap. `locked`: in play, but not for a tap now.
  */
-export type PartStatus = 'open' | 'miss' | 'right' | 'answer' | 'locked';
+export type PartStatus = 'open' | 'tried' | 'miss' | 'right' | 'answer' | 'locked';
 
 export interface AskPart {
     id: string;
@@ -61,6 +62,7 @@ export function askView(tl: Timeline, state: PlayerState): AskView {
             if (part.id === state.picked) return { ...base, status: 'miss', mark: 'miss' };
             return { ...base, status: 'locked' };
         }
+        if (tappable && part.id === state.tried) return { ...base, status: 'tried' };
         return { ...base, status: tappable ? 'open' : 'locked' };
     });
     return {
