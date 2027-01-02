@@ -260,7 +260,7 @@ export const boardAt = (session: Session, layout: SceneLayout, position: Positio
 };
 
 /** An arrow with its label. */
-const arrowBox = (edge: { path: { x: number; y: number }[]; labelRect?: Rect }): Rect => {
+export const arrowBox = (edge: { path: { x: number; y: number }[]; labelRect?: Rect }): Rect => {
     const box = pathBox(edge.path);
     return edge.labelRect ? union([box, edge.labelRect]) : box;
 };
