@@ -39,7 +39,7 @@ Player                                   Local Service
   plays the sound, shows the words   <--   WAV, made by a worker thread, never written to disk
 ```
 
-- **Ahead of time.** The player asks for the next sentence while this one is read, and for the first sentence of a step as soon as it has the step. The model is loaded when an explanation opens, and unloaded after two minutes without work.
+- **Ahead of time.** The player asks for the next sentence while this one is read, and for the first sentence of a step as soon as it has the step. When a step ends with a question ([whiteboard-step-questions.md](whiteboard-step-questions.md)), the question is made ahead of the step's last sentence, and then, while the question waits for a tap, the reason and the sentence that helps, so a tap is answered without the silence of making it. The model is loaded when an explanation opens, and unloaded after two minutes without work.
 - **Words follow the sound by estimate.** This model does not say when each word is spoken. The length of the sound is known, so each word gets a share by its length, with a pause after punctuation. Silence at both ends is cut.
 - **Speed and pause** change the playing of the sound that is there. Nothing is made again.
 - **Numbers** are spelled out for the voice ("2024" came out garbled in Vietnamese). The captions keep the digits.
