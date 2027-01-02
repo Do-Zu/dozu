@@ -31,6 +31,7 @@ import LessonBoardPanel from '../board/LessonBoardPanel';
 import UnsavedBoardNotice from '../board/UnsavedBoardNotice';
 import { useLessonBoardOptional } from '../../context/LessonBoardContext';
 import { KeepAliveTabsContent } from './KeepAliveTab';
+import FloatingNotes from '../note/FloatingNotes';
 
 export default function TopicWorkspace(): JSX.Element {
     const tabs = TOPIC_WORKSPACE_TABS;
@@ -47,6 +48,7 @@ export default function TopicWorkspace(): JSX.Element {
         learningFlashcards,
         isLearningContentFullscreen,
         setIsLearningContentFullscreen,
+        isPipMode,
     } = useTopicWorkspace();
 
     function handleScreenModeToggle(): void {
@@ -170,6 +172,7 @@ export default function TopicWorkspace(): JSX.Element {
                     </div>
                 </ResizablePanel>
             </ResizablePanelGroup>
+            {isPipMode && <FloatingNotes />}
         </div>
     );
 }

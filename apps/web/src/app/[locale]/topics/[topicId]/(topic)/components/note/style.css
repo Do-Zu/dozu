@@ -177,39 +177,36 @@
     }
 }
 
-/* Reference segment styles */
-.tiptap p[data-reference],
-.tiptap .reference-paragraph {
-    position        : relative;
-    border-left     : 3px solid hsl(var(--warning));
-    padding-left    : 0.75rem;
-    padding-right   : 2rem;
-    margin          : 0.5rem 0;
-    border-radius   : 0 4px 4px 0;
-    background-color: hsl(var(--warning) / 0.06);
-    transition      : background-color 0.2s ease;
-    cursor          : pointer;
+/* A line that points at a place in the lesson: a chip, then the text */
+.tiptap .reference-line {
+    display    : flex;
+    align-items: flex-start;
+    gap        : 0.75rem;
+    margin     : 0.75rem 0;
 }
 
-.tiptap p[data-reference]:hover,
-.tiptap .reference-paragraph:hover {
-    background-color: hsl(var(--warning) / 0.15);
+.tiptap .reference-chip {
+    display        : inline-flex;
+    flex-shrink    : 0;
+    align-items    : center;
+    justify-content: center;
+    gap            : 0.35rem;
+    min-width      : 4.25rem;
+    padding        : 0.125rem 0.625rem;
+    border         : 1px solid hsl(var(--warning) / 0.4);
+    border-radius  : 999px;
+    background     : hsl(var(--warning) / 0.08);
+    color          : hsl(var(--warning-soft-foreground));
+    font-size      : 0.8125rem;
+    font-weight    : 700;
+    user-select    : none;
+    cursor         : pointer;
 }
 
-.tiptap p[data-reference]::after,
-.tiptap .reference-paragraph::after {
-    content       : '\01F4CC';
-    position      : absolute;
-    right         : 8px;
-    top           : 50%;
-    transform     : translateY(-50%);
-    font-size     : 0.75rem;
-    opacity       : 0.4;
-    transition    : opacity 0.2s ease;
-    pointer-events: none;
+.tiptap .reference-chip:hover {
+    background: hsl(var(--warning) / 0.2);
 }
 
-.tiptap p[data-reference]:hover::after,
-.tiptap .reference-paragraph:hover::after {
-    opacity: 1;
+.tiptap .reference-line [data-node-view-content] {
+    margin: 0;
 }

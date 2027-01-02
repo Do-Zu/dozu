@@ -2,6 +2,9 @@ import { useCallback, useMemo } from 'react';
 import { useTopicWorkspace } from '../context/TopicWorkspaceContext';
 import { IResponseFlashCardGenerate } from './useFlashCardWorkSpace';
 import { useUpdateNoteAsync } from './useNote';
+import noteService from '../service/note.service';
+import { addLineToNote } from '../utils/addLineToNote.utils';
+import toastHelper from '@/utils/toast.helper';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { METHOD_LEARNING } from '@/utils/constants/method';
@@ -53,6 +56,7 @@ export default function useSelectMenu() {
         setTab,
         setFlashcardTab,
         note,
+        noteDraft,
         getContentReference,
     } = useTopicWorkspace();
     const t = useTranslations('generate.selectMenu');
@@ -92,11 +96,20 @@ export default function useSelectMenu() {
             ? `<p data-reference="${btoa(JSON.stringify(reference))}">${escapedContent}</p>`
             : `<p>${escapedContent}</p>`;
 
-        // Append to existing content
-        const currentContent = note?.content || '';
-        const newContent = currentContent ? `${currentContent}<p></p>${htmlContent}` : htmlContent;
-        await updateNoteAsync({ topicId, content: newContent });
-    }, [note, getCleanedContent, updateNoteAsync, topicId, getContentReference]);
+        try {
+            await addLineToNote({
+                topicId,
+                line: htmlContent,
+                draft: noteDraft,
+                note,
+                load: (args) => noteService.getNoteForTopic(args),
+                save: updateNoteAsync,
+            });
+        } catch (error) {
+            // the saved note could not be loaded: saving the line alone would replace it
+            toastHelper.showErrorMessage(error as Error);
+        }
+    }, [note, noteDraft, getCleanedContent, updateNoteAsync, topicId, getContentReference]);
 
     const GenerateFlashcardsComponent = useMemo(
         () => (
@@ -120,11 +133,7 @@ export default function useSelectMenu() {
 
     const AddToNoteComponent = useMemo(
         () => (
-            <Button
-                variant="ghost"
-                className={selectMenuRowClass}
-                onClick={onAddToNoteClick}
-            >
+            <Button variant="ghost" className={selectMenuRowClass} onClick={onAddToNoteClick}>
                 {updateNoteLoading ? (
                     <LoadingNode title={t('saving')} />
                 ) : (

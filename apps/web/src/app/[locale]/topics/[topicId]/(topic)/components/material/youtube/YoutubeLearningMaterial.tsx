@@ -32,10 +32,16 @@ export default function YoutubeLearningMaterial({ videoId, content }: Props) {
 
     // F2: the passage stays marked in the transcript while its board is open
     const phase = board?.state.phase ?? 'closed';
-    const passage = phase === 'board' ? board?.state.board?.passage : phase === 'closed' ? undefined : board?.state.request?.passage;
+    const passage =
+        phase === 'board'
+            ? board?.state.board?.passage
+            : phase === 'closed'
+              ? undefined
+              : board?.state.request?.passage;
     // an explanation that is told marks the line of the lesson the sentence being told comes from, and the passage when there is none
     const passageRange = passage && lines ? rangeOfPassage(lines.current, passage) : null;
-    const lit = phase === 'explaining' && lines ? lineAtClock(lines.current, board?.state.explanation?.lit ?? '') : null;
+    const lit =
+        phase === 'explaining' && lines ? lineAtClock(lines.current, board?.state.explanation?.lit ?? '') : null;
     const marked = lit ?? passageRange;
 
     useEffect(() => {

@@ -65,12 +65,22 @@ class NoteReferenceUtils {
         return parts.join(' • ');
     }
 
+    /** What the chip in front of a referenced line shows: a time, or a PDF page number. */
+    formatPosition(seconds: number): string {
+        const total = Math.floor(seconds);
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        const rest = (total % 60).toString().padStart(2, '0');
+        return hours ? `${hours}:${minutes.toString().padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
+    }
+
     /**
      * Get the origin content URL for navigation
      */
     getOriginUrl(reference: IContentReference): string | null {
-        if (reference.type === 'youtube' && reference.videoId && reference.timestamp) {
-            return `https://www.youtube.com/watch?v=${reference.videoId}&t=${reference.timestamp}`;
+        if (reference.type === 'youtube' && reference.videoId && reference.timestamp != null) {
+            const id = encodeURIComponent(reference.videoId);
+            return `https://www.youtube.com/watch?v=${id}&t=${Math.floor(reference.timestamp)}s`;
         }
 
         return null;

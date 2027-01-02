@@ -86,6 +86,9 @@ interface ContextType {
 
     note: INote | null;
     setNote: Dispatch<SetStateAction<INote | null>>;
+    /** What is typed in the note and not saved yet; null when there is nothing. */
+    noteDraft: string | null;
+    setNoteDraft: Dispatch<SetStateAction<string | null>>;
 
     selectingContentText: string;
     setSelectingContentText: Dispatch<SetStateAction<string>>;
@@ -126,6 +129,10 @@ interface ContextType {
     seekTo: (seconds: number) => void;
     /** Jumps and stays paused: the whiteboard leaves the video where it paused. */
     seekToPaused: (seconds: number) => void;
+
+    /** Picture-in-Picture Learning Mode: the note floats over the lesson page, whichever tab is open. */
+    isPipMode: boolean;
+    setIsPipMode: Dispatch<SetStateAction<boolean>>;
 
     // for all types of material
     getLearningMaterialContent: (args: { start: number; end: number }) => string;
@@ -177,6 +184,8 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
         setPageNumber,
     } = usePdfMaterial();
     const { registerPlayer, play, pause, seekTo, seekToPaused, controllerRef } = useMediaPlayer();
+    const [isPipMode, setIsPipMode] = useState<boolean>(false);
+
     const selectionContentTimestampRef = useRef<number | null>(null);
     const setSelectionContentTimestamp = useCallback((timestamp: number | null) => {
         selectionContentTimestampRef.current = timestamp;
@@ -219,7 +228,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
 
     const { selectedGame, selectGame, resetGame } = useGamesWorkSpace();
 
-    const { note, setNote } = useNoteWorkspace();
+    const { note, setNote, noteDraft, setNoteDraft } = useNoteWorkspace();
 
     const setTopicId = useCallback((topicIdArg: TypeTopicId) => {
         topicIdRef.current = topicIdArg;
@@ -315,6 +324,8 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             resetGame,
             note,
             setNote,
+            noteDraft,
+            setNoteDraft,
             selectingContentText,
             setSelectingContentText,
             isFlashcardTabLoading,
@@ -345,6 +356,8 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             pause,
             seekTo,
             seekToPaused,
+            isPipMode,
+            setIsPipMode,
             getLearningMaterialContent,
             getContentReference,
             getCurrentPosition,
@@ -366,6 +379,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             selectGame,
             resetGame,
             note,
+            noteDraft,
             selectingContentText,
             isFlashcardTabLoading,
             flashcardTabError,
@@ -392,6 +406,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             pause,
             seekTo,
             seekToPaused,
+            isPipMode,
             getLearningMaterialContent,
             getContentReference,
             getCurrentPosition,

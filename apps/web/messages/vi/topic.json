@@ -8,6 +8,21 @@
         "settings": "Settings",
         "addPackage": "Phân loại",
         "workspace": {
+            "note": {
+                "title": "Ghi chú",
+                "pip": "Hình trong hình",
+                "save": "Lưu",
+                "resize": "Đổi kích thước (kéo, hoặc dùng phím mũi tên)",
+                "floating": "Ghi chú đang nổi. Bạn có thể dùng bất kỳ tab nào.",
+                "size": "Kích thước",
+                "dock": "Đưa video về chỗ cũ",
+                "copyLink": "Sao chép liên kết",
+                "copied": "Đã sao chép ✓",
+                "openYoutube": "Mở trên YouTube",
+                "copyFailed": "Không sao chép được liên kết",
+                "jumpTo": "Chuyển đến {position}",
+                "page": "Trang {page}"
+            },
             "tabs": {
                 "overview": "Tổng quan",
                 "mindmap": "Sơ đồ tư duy",
