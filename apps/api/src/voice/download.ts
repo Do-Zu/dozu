@@ -1,12 +1,12 @@
 /**
- * Downloads the voice model: every file is streamed into `<folder>.partial`, checked against its hash, and the folder
+ * Downloads a model: every file is streamed into `<folder>.partial`, checked against its hash, and the folder
  * takes its real name only once all of them match. Cancelling or failing removes what arrived.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { fileUrl, hasherFor, VoiceModel } from './model';
+import { fileUrl, hasherFor, ModelFile, ModelManifest } from './model';
 
 export type DownloadErrorCode = 'connection' | 'no_space' | 'corrupt' | 'failed';
 
@@ -20,10 +20,12 @@ const STALL_MS = 60_000;
 
 export interface DownloaderOptions {
     dir: string;
-    model: VoiceModel;
+    model: ModelManifest;
     fetch?: typeof fetch;
-    url?: (file: VoiceModel['files'][number]) => string;
+    url?: (file: ModelFile) => string;
     stallMs?: number;
+    /** Names the model in the log, which never holds more than a file name. */
+    label?: string;
     log?: (line: string) => void;
 }
 
@@ -65,7 +67,7 @@ export class ModelDownloader {
                 await this.removePartial();
                 const cancelled = abort.signal.aborted && abort.signal.reason === 'cancel';
                 this.current = cancelled ? { state: 'idle' } : { state: 'failed', code: codeOf(error), received };
-                if (!cancelled) this.options.log?.(`voice model download failed: ${error instanceof Error ? error.message : String(error)}`);
+                if (!cancelled) this.options.log?.(`${this.options.label ?? 'voice model'} download failed: ${error instanceof Error ? error.message : String(error)}`);
             })
             .finally(() => {
                 this.running = undefined;

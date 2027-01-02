@@ -38,6 +38,7 @@ import './image/image.routes';
 import './feedback/feedback.routes';
 import './youtube/youtube.routes';
 import './voice/voice.routes';
+import './reading-voice/readingVoice.routes';
 
 // Apply global async handler to router
 globalAsyncHandler(router);

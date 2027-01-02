@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Loader2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -20,8 +20,12 @@ import { pickRowWidth, tutorCamera } from './tutorCamera';
 import { followThings } from './follow';
 import { arrangeWhole } from './wholeLayout';
 import type { Licence, Session } from './types';
+import ReadingVoiceDialog from '@/components/reading-voice/ReadingVoiceDialog';
+import { isWhiteboardExplainEnabled } from '@/lib/whiteboard-explain';
+import { BoardNote, GetVoiceButton, ReadyNote } from './ReadingParts';
+import { useReadingVoice } from './useReadingVoice';
 import { useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
-import { noVoiceNote } from './voice';
+import { noVoiceNote, type VoiceChoice } from './voice';
 import { createVoiceSource, type Speaker } from './voiceSource';
 import { timerSource, type WordSource } from './wordSource';
 
@@ -111,6 +115,7 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
 export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, arrival, className }: PlayerProps) => {
     const t = useTranslations('whiteboard.player');
     const tSource = useTranslations('whiteboard.source');
+    const tReading = useTranslations('readingVoice.player');
     const reduced = !!useReducedMotion();
 
     const live = !!arrival;
@@ -173,11 +178,17 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         const synth = browserSynth();
         return voice && synth ? createVoiceSource({ synth: synth as unknown as Speaker, voice, fallback: source }) : undefined;
     }, [voice, source]);
-    const voiceOn = !!voiceSource && !muted;
+    // the Dozu voice, if the learner has downloaded it and the trial is on: it comes first, then the Windows voice, then the timer
+    const trial = isWhiteboardExplainEnabled() && !!voiceLang;
+    const reading = useReadingVoice({ enabled: trial, lang: voiceLang, timeline, state, muted, windows: voiceSource, timer: source });
+    const voiceOn = (!!voiceSource || !!reading.source) && !muted;
     // a voice that was given up (it let down two sentences in a row) is asked again with each new step, and when the learner turns it on
     const stepNow = here?.step;
     useEffect(() => voiceSource?.retry(), [voiceSource, stepNow]);
-    const words = voiceOn ? voiceSource : source;
+    const words = !voiceOn ? source : (reading.source ?? voiceSource ?? source);
+    // no sound is coming: the learner muted it, or the Dozu voice gave up and no Windows voice is there to go on
+    const silent = muted || (reading.given !== null && !voiceSource);
+    const hasVoice = !!voice || reading.installed;
 
     // the words: from the source, one sentence at a time, until the sentence and the board's time to settle are over.
     // Muting or turning the voice on starts the source again from the word shown: the sentence does not jump or repeat.
@@ -192,9 +203,25 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         return () => running.stop();
     }, [phase, state.paused, state.g, state.speed, run, reduced, words]);
 
+    // a popup of the reading voice holds the explanation, and lets it go on when it is closed (unless the learner paused it meanwhile)
+    const popupOpen = reading.model.state.dialog !== null;
+    const heldByPopup = useRef(false);
+    useEffect(() => {
+        if (popupOpen) {
+            heldByPopup.current = stateRef.current.phase === 'telling' && !stateRef.current.paused;
+            if (heldByPopup.current) act({ type: 'pause' });
+        } else if (heldByPopup.current) {
+            heldByPopup.current = false;
+            act({ type: 'resume' });
+        }
+    }, [popupOpen, act]);
+
     // a session that arrives starts with its first step; and goes on to the next for a learner who asked for it when it arrives
     const hasSteps = timeline.steps.length > 0;
-    const noVoice = noVoiceNote({ lang: voiceLang, choice, phase, live, hasSteps });
+    // with the Dozu voice there, coming or not yet known, there is no "no voice" to say
+    const covered: VoiceChoice = reading.covered ? { status: 'loading' } : choice;
+    const noVoice = noVoiceNote({ lang: voiceLang, choice: covered, phase, live, hasSteps });
+    const noVoiceText = (language: 'en' | 'vi') => (trial ? tReading('noVoice', { language: t(`voiceLanguage.${language}`) }) : t('noVoice', { language: t(`voiceLanguage.${language}`) }));
     useEffect(() => {
         if (live && phase === 'ready' && hasSteps) act({ type: 'start' });
     }, [live, phase, hasSteps, act]);
@@ -313,7 +340,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const sentenceText = phase === 'whole' ? t('wholeCaption') : (here?.sentence.say ?? '');
     // what the voice reads is not announced as well (it would be heard twice); the end of a step is, and so is a sentence the voice let down
     const voiceReads = voiceOn && phase === 'telling' && lostG !== state.g;
-    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: session.steps[stepIndex].name }) : voiceReads ? '' : sentenceText;
+    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: session.steps[stepIndex].name }) : voiceReads ? (reading.waiting ? tReading('making') : '') : sentenceText;
 
     const credit = useCallback((node: PictureNode) => (node.image ? creditLine(node.image, licences) : ''), [licences]);
 
@@ -344,8 +371,12 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 {noVoice === 'quiet' && voiceLang && (
                     // over the top margin of the board: it takes no room, so nothing around it moves and the panel gets no wider
                     <p data-testid="player-no-voice-live" className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background/85 px-2 py-0.5 text-sm leading-5 text-muted-foreground">
-                        {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                        {noVoiceText(voiceLang)}
                     </p>
+                )}
+                {trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
+                {trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
+                    <BoardNote testId="player-voice-given-up" text={tReading(`${reading.given}${voiceSource ? 'Windows' : ''}` as 'slow' | 'slowWindows' | 'broken' | 'brokenWindows')} />
                 )}
                 <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />
                 {phase === 'ready' && !live && (
@@ -365,7 +396,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             </ol>
                             {noVoice === 'start' && (
                                 <p data-testid="player-no-voice" className="mt-4 text-[16px] leading-6 text-muted-foreground">
-                                    {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                                    {noVoiceText(voiceLang!)}
                                 </p>
                             )}
                             <Button type="button" data-testid="player-start" autoFocus className="mt-6 min-h-11 w-full text-[16px]" onClick={() => act({ type: 'start' })}>
@@ -400,7 +431,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             )}
                             {noVoice === 'planning' && voiceLang && (
                                 <p data-testid="player-no-voice" className="mt-4 text-[16px] leading-6 text-muted-foreground">
-                                    {t('noVoice', { language: t(`voiceLanguage.${voiceLang}`) })}
+                                    {noVoiceText(voiceLang)}
                                 </p>
                             )}
                             {arrival.status === 'lost' && arrival.onRetry && (
@@ -527,12 +558,24 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             </Button>
                         </>
                     )}
-                    {voice && (phase === 'telling' || phase === 'ended') && (
-                        <Button type="button" variant="outline" size="icon" data-testid="player-voice" className={cn('size-11 rounded-full', FOCUS)} aria-label={muted ? t('voiceOn') : t('voiceMute')} title={muted ? t('voiceOn') : t('voiceMute')} onClick={() => {
-                                if (muted) voiceSource?.retry();
-                                setMuted(!muted);
+                    {trial && !hasVoice && choice.status === 'none' && reading.known && (phase === 'telling' || phase === 'ended') && (
+                        <GetVoiceButton
+                            label={reading.downloading ? tReading('downloading', { percent: reading.percent }) : tReading('get')}
+                            percent={reading.percent}
+                            downloading={reading.downloading}
+                            onClick={() => void reading.model.store.open()}
+                        />
+                    )}
+                    {hasVoice && (phase === 'telling' || phase === 'ended') && (
+                        <Button type="button" variant="outline" size="icon" data-testid="player-voice" aria-busy={reading.waiting || undefined} className={cn('size-11 rounded-full', FOCUS)} aria-label={silent ? t('voiceOn') : t('voiceMute')} title={reading.waiting && !silent ? tReading('making') : silent ? t('voiceOn') : t('voiceMute')} onClick={() => {
+                                if (muted) {
+                                    voiceSource?.retry();
+                                    reading.retry();
+                                    setMuted(false);
+                                } else if (silent) reading.retry();
+                                else setMuted(true);
                             }}>
-                            {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+                            {reading.waiting && !silent ? <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" /> : silent ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
                         </Button>
                     )}
                 </div>
@@ -560,6 +603,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 )}
             </div>
             )}
+
+            {trial && <ReadingVoiceDialog model={reading.model} windows={{ en: false, vi: false }} />}
 
             <section aria-label={t('onBoard')} className="sr-only">
                 <ul>

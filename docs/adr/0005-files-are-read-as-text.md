@@ -14,3 +14,15 @@ What makes it different from what was dropped:
 
 Accuracy on real Vietnamese and English speech is **unverified**. The model needs up to about 3 GB of memory while it works.
 
+## Update 2027-01-02: a voice that reads aloud is allowed
+
+Text-to-speech comes for one purpose: the whiteboard player can read an explanation aloud in Vietnamese, for Learners whose Windows has no Vietnamese voice ([whiteboard-reading-voice.md](../whiteboard-reading-voice.md)). This is sound made from text Dozu already has; no audio or video material is transcribed. The rest of this decision stands.
+
+Same shape as voice input:
+
+- **Nothing is added to the installer.** Supertonic 3 (about 400 MB, four ONNX files and four voices) is downloaded only when the Learner asks for it, and can be deleted in Settings. It is a separate download from the voice input model.
+- **No new runtime or binary.** It runs on the `onnxruntime-node` the app already ships (ADR 0006), in a worker thread of the Local Service.
+- **Text and sound stay on the computer.** The text is not logged and the sound is not written to disk. The Provider never gets either.
+- **The licence is shown before the download** with a link to it, as the model's terms ask for.
+
+It belongs to the "Why it works" trial and is off with it.

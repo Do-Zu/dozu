@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Cell, DAYS, HOURS, paintBlock, toggleDay, WeekGrid as Grid } from './weekGrid';
+import { Cell, DAYS, HOURS, paintBlock, toggleDay, WeekGrid as Grid } from './weekGrid.utils';
 
 type Drag = { from: Cell; to: Cell; on: boolean };
 

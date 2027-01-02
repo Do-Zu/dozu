@@ -1,0 +1,112 @@
+{
+    "readingVoice": {
+        "player": {
+            "get": "Tải giọng đọc",
+            "downloading": "Giọng đọc {percent}%",
+            "ready": "Giọng đọc đã sẵn sàng, bắt đầu từ câu tiếp theo.",
+            "chooseVoice": "Chọn giọng",
+            "noVoice": "Máy này chưa có giọng đọc {language}, nên phần giải thích chạy không có tiếng.",
+            "slow": "Giọng đọc chạy quá chậm trên máy này, nên phần còn lại không có tiếng.",
+            "slowWindows": "Giọng Dozu chạy quá chậm trên máy này, nên giọng Windows đọc phần còn lại.",
+            "broken": "Giọng Dozu đã ngừng hoạt động, nên phần còn lại không có tiếng.",
+            "brokenWindows": "Giọng Dozu đã ngừng hoạt động, nên giọng Windows đọc phần còn lại.",
+            "making": "Đang chuẩn bị câu tiếp theo"
+        },
+        "dialog": {
+            "title": "Tải giọng đọc?",
+            "body": "Dozu có thể đọc phần giải thích thành tiếng bằng giọng đọc chạy trên máy của bạn.",
+            "voice": "Giọng đọc",
+            "languages": "Ngôn ngữ",
+            "languagesValue": "Tiếng Việt, tiếng Anh",
+            "downloadSize": "Dung lượng tải",
+            "memoryInUse": "Bộ nhớ khi đang dùng",
+            "about": "Khoảng {size}",
+            "thisComputer": "Máy của bạn",
+            "memory": "Bộ nhớ",
+            "disk": "Ổ đĩa",
+            "processor": "Bộ xử lý",
+            "free": "{size} trống",
+            "processors": "{count} bộ xử lý logic",
+            "enough": "Đủ",
+            "belowSuggested": "Thấp hơn mức đề xuất",
+            "weak": "Máy này thấp hơn mức đề xuất. Giọng đọc có thể bắt đầu trễ. Bạn vẫn có thể tải và thử tốc độ.",
+            "noSpace": "Không đủ dung lượng trống. Cần {needed}. Hãy giải phóng ít nhất {more} rồi kiểm tra lại.",
+            "privacy": "Chữ được chuyển thành tiếng ngay trên máy này, không gửi đi đâu. Đây là giọng do máy tạo ra, không phải người thật.",
+            "licence": "Giấy phép và quy định sử dụng",
+            "notNow": "Để sau",
+            "download": "Tải xuống",
+            "downloadAnyway": "Vẫn tải xuống",
+            "checkAgain": "Kiểm tra lại"
+        },
+        "downloading": {
+            "title": "Đang tải giọng đọc",
+            "progress": "{done} trên {total}",
+            "meanwhile": "Bạn có thể xem tiếp phần giải thích. Giọng đọc sẽ bắt đầu khi tải xong.",
+            "cancel": "Hủy",
+            "keepWatching": "Xem tiếp"
+        },
+        "failed": {
+            "title": "Tải xuống chưa xong",
+            "connection": "Mất kết nối sau {done}. Chưa cài đặt gì cả.",
+            "connectionHelp": "Hãy kiểm tra kết nối mạng rồi thử lại. Phần giải thích vẫn chạy với phụ đề.",
+            "no_space": "Ổ đĩa đầy sau {done}. Chưa cài đặt gì cả.",
+            "no_spaceHelp": "Hãy giải phóng dung lượng rồi thử lại. Phần giải thích vẫn chạy với phụ đề.",
+            "corrupt": "Tệp tải về không qua được bước kiểm tra. Chưa cài đặt gì cả.",
+            "corruptHelp": "Hãy thử lại. Phần giải thích vẫn chạy với phụ đề.",
+            "failed": "Không lưu được tệp trên máy này. Chưa cài đặt gì cả.",
+            "failedHelp": "Hãy kiểm tra xem thư mục dữ liệu của Dozu có ghi được không, rồi thử lại. Phần giải thích vẫn chạy với phụ đề.",
+            "retry": "Thử lại"
+        },
+        "ready": {
+            "title": "Giọng đọc đã sẵn sàng",
+            "choose": "Chọn người đọc cho bạn. Bạn có thể đổi trong Cài đặt.",
+            "speed": "Trên máy này, một câu mất khoảng {count} giây để tạo. Tốc độ: {rating}.",
+            "testing": "Đang đo tốc độ tạo một câu trên máy này...",
+            "noTime": "Không đo được tốc độ. Bạn có thể thử trong Cài đặt.",
+            "good": "tốt",
+            "fair": "tạm được",
+            "slow": "chậm",
+            "done": "Xong"
+        },
+        "voices": {
+            "label": "Giọng đọc",
+            "F1": "Nữ 1",
+            "F2": "Nữ 2",
+            "M1": "Nam 1",
+            "M2": "Nam 2",
+            "listen": "Nghe thử",
+            "listenTo": "Nghe thử {name}",
+            "stop": "Dừng",
+            "stopName": "Dừng {name}",
+            "failed": "Không tạo được bản nghe thử. Hãy thử lại."
+        },
+        "delete": {
+            "title": "Xóa giọng đọc?",
+            "frees": "Việc này giải phóng {size}. {first}, còn {second}. Bạn có thể tải lại.",
+            "windows": "{language} sẽ dùng giọng đọc của Windows",
+            "captions": "{language} chỉ có phụ đề",
+            "keep": "Giữ lại",
+            "confirm": "Xóa giọng đọc"
+        },
+        "unreachable": "Giọng đọc không phản hồi. Hãy thử lại sau giây lát.",
+        "settings": {
+            "tab": "Giọng nói",
+            "aloud": "Đọc thành tiếng",
+            "intro": "Phần giải thích trên bảng dùng giọng Dozu nếu bạn đã tải, nếu chưa thì dùng giọng của Windows, không có nữa thì chỉ có phụ đề.",
+            "none": "Chưa có giọng, chỉ có phụ đề",
+            "windowsVoice": "Giọng Windows: {name}",
+            "dozuVoice": "Giọng Dozu: {name}",
+            "dozu": "Giọng Dozu",
+            "missing": "Chưa tải. Khoảng {size}.",
+            "downloading": "Đang tải, {percent}%.",
+            "installed": "Đã cài, chiếm {size} trên ổ đĩa.",
+            "speed": "Một câu mất khoảng {count} giây để tạo trên máy này.",
+            "download": "Tải xuống",
+            "testSpeed": "Thử tốc độ",
+            "delete": "Xóa",
+            "windows": "Hoặc thêm giọng trong Windows: Cài đặt, Thời gian & ngôn ngữ, Giọng nói, Thêm giọng nói. Dozu sẽ tự dùng giọng đó.",
+            "unreachable": "Không đọc được trạng thái giọng đọc.",
+            "inputHeading": "Nhập bằng giọng nói"
+        }
+    }
+}

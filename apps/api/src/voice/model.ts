@@ -1,7 +1,8 @@
 /**
- * The speech-to-text model voice input downloads (issue #185): quantized Whisper small at a pinned revision. Sizes and
- * hashes are from the Hugging Face tree API at that revision; a 64-character hash is the file's SHA256, a
- * 40-character one its git blob SHA-1 (small files are not stored in LFS). Used by the voice worker, so no `@/` imports.
+ * The models Dozu downloads: what a model is (name, repo, revision, files), and the speech-to-text model voice input
+ * uses (issue #185): quantized Whisper small at a pinned revision. Sizes and hashes are from the Hugging Face tree API at
+ * that revision; a 64-character hash is the file's SHA256, a 40-character one its git blob SHA-1 (small files are not
+ * stored in LFS). Used by the voice worker, so no `@/` imports.
  */
 import { createHash, Hash } from 'node:crypto';
 import fs from 'node:fs';
@@ -13,15 +14,22 @@ export interface ModelFile {
     hash: string;
 }
 
-export interface VoiceModel {
+/** What any downloaded model is: where it comes from and the files it is made of. */
+export interface ModelManifest {
     name: string;
     repo: string;
     revision: string;
-    /** The ONNX Runtime version the app pins (ADR 0006). */
+    files: ModelFile[];
+}
+
+/** The ONNX Runtime version the app pins (ADR 0006), which the models that run on it are checked against. */
+export const ONNX_RUNTIME_VERSION = '1.23.2';
+
+/** The speech-to-text model: a manifest and the two networks of Whisper. */
+export interface VoiceModel extends ModelManifest {
     onnxRuntime: string;
     encoder: string;
     decoder: string;
-    files: ModelFile[];
 }
 
 const file = (p: string, bytes: number, hash: string): ModelFile => ({ path: p, bytes, hash });
@@ -30,7 +38,7 @@ export const VOICE_MODEL: VoiceModel = {
     name: 'Whisper small',
     repo: 'Xenova/whisper-small',
     revision: '2d67713f236afa48a18992566e7647f6ca848e13',
-    onnxRuntime: '1.23.2',
+    onnxRuntime: ONNX_RUNTIME_VERSION,
     encoder: 'onnx/encoder_model_quantized.onnx',
     decoder: 'onnx/decoder_model_merged_quantized.onnx',
     files: [
@@ -42,13 +50,13 @@ export const VOICE_MODEL: VoiceModel = {
     ],
 };
 
-export const downloadBytes = (model: VoiceModel): number => model.files.reduce((sum, f) => sum + f.bytes, 0);
+export const downloadBytes = (model: ModelManifest): number => model.files.reduce((sum, f) => sum + f.bytes, 0);
 
-export const fileUrl = (model: VoiceModel, f: ModelFile): string =>
+export const fileUrl = (model: ModelManifest, f: ModelFile): string =>
     `https://huggingface.co/${model.repo}/resolve/${model.revision}/${f.path}`;
 
 /** The folder of one model revision, so a later model never reads this one's files. */
-export const modelFolder = (model: VoiceModel): string => `${model.repo.split('/')[1]}-${model.revision.slice(0, 8)}`;
+export const modelFolder = (model: ModelManifest): string => `${model.repo.split('/')[1]}-${model.revision.slice(0, 8)}`;
 
 export function hasherFor(f: ModelFile): Hash {
     const hash = createHash(f.hash.length === 64 ? 'sha256' : 'sha1');
@@ -57,7 +65,7 @@ export function hasherFor(f: ModelFile): Hash {
 }
 
 /** True when every file is there with its size. Cheap: nothing is read. */
-export function hasModelFiles(dir: string, model: VoiceModel): boolean {
+export function hasModelFiles(dir: string, model: ModelManifest): boolean {
     return model.files.every(f => {
         try {
             const stat = fs.statSync(path.join(dir, f.path));
@@ -69,7 +77,7 @@ export function hasModelFiles(dir: string, model: VoiceModel): boolean {
 }
 
 /** Reads every file and checks its hash, before any of it is loaded. Throws naming the first that does not match. */
-export async function verifyVoiceModel(dir: string, model: VoiceModel): Promise<void> {
+export async function verifyVoiceModel(dir: string, model: ModelManifest): Promise<void> {
     for (const f of model.files) {
         const full = path.join(dir, f.path);
         const hash = hasherFor(f);
@@ -77,4 +85,15 @@ export async function verifyVoiceModel(dir: string, model: VoiceModel): Promise<
         for await (const chunk of fs.createReadStream(full, { highWaterMark: 1 << 20 })) hash.update(chunk as Buffer);
         if (size !== f.bytes || hash.digest('hex') !== f.hash) throw new Error(`The voice model file ${f.path} does not match its recorded hash`);
     }
+}
+
+/**
+ * Removes the files a download put there and the folders that are left empty, nothing else: the folder may have been
+ * named by a developer. `extra` are other files this model's service keeps in the folder.
+ */
+export async function removeModelFiles(dir: string, model: ModelManifest, extra: string[] = []): Promise<void> {
+    for (const f of [...model.files.map(f => f.path), ...extra]) await fs.promises.rm(path.join(dir, f), { force: true });
+    // deepest first, so each is empty by the time its turn comes
+    const folders = [...new Set([dir, ...model.files.map(f => path.dirname(path.join(dir, f.path)))])].sort((a, b) => b.length - a.length);
+    for (const folder of folders) await fs.promises.rmdir(folder).catch(() => undefined);
 }

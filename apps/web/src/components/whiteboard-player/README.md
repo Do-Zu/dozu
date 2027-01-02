@@ -9,6 +9,7 @@ nothing of it yet.
 | `types.ts` | The session format: title, steps, sentences (words, source, zero or more moves) and the nine moves. |
 | `engine.ts`, `wordSource.ts` | Playback as a pure reducer (`ready`, `telling`, `ended`, `whole`) and the replaceable source of word positions: `WordSource`, with the timer. |
 | `voice.ts`, `voiceSource.ts`, `useVoice.ts` | The voice: which Windows voice to use, the mute memory, the source that follows the voice's word positions, and the hooks the player uses. |
+| `readingSource.ts`, `wordTimes.ts`, `useReadingVoice.ts`, `ReadingParts.tsx` | The Dozu voice (trial only): a source over a played sound with estimated word times, the hook that makes and hands over the sound, and the button and notes. The cache and the popups are in `lib/reading-voice` and `components/reading-voice`. |
 | `layout.ts`, `text.ts`, `geometry.ts` | Automatic layout of a whole session: things in rows, arrows routed around things, labels placed clear of things. The AI never gives positions. |
 | `scene.ts` | The board at a position: a pure function of session, layout and where playback is. |
 | `camera.ts`, `tutorCamera.ts` | Where the camera looks (never below the zoom where the smallest text is 14 px; cuts instead of moving with reduced motion). |
@@ -103,3 +104,14 @@ The player reads each sentence aloud with a voice already installed in Windows (
 - **Starting again in the middle of a sentence** (a pause, a new speed, mute and unmute) goes on from what the voice itself did, which the source remembers for the sentence: from the word it was saying (also with reduced motion, where all words are shown from the start), and, once it has said the sentence to its end, with no speech at all, only the rest of the board's time (the time of a pause does not count). A job that starts at word 0 is a new sentence and forgets all of this.
 - **Silence:** pause, the end of a step, Next, "Show me again", jumping to a step, the final picture, leaving the page and closing the player all stop the voice, so two sentences are never heard at once.
 - **Screen readers:** while the voice reads, the sentence is not also announced through the live region; the end of a step is, and so is a sentence the voice let down. Muted, or with no voice, announcements are as they were.
+
+## The Dozu voice (trial only)
+
+With `isWhiteboardExplainEnabled()` on, the player tries the Dozu voice first, then the Windows voice, then the timer. The plan is in `docs/whiteboard-reading-voice.md`; this is what the player does.
+
+- **Sound** comes from the Local Service (`/api/v1/reading-voice/speech`), one sentence at a time, into `lib/reading-voice/speechCache.ts`, which also makes the next sentences and the first of the next step ahead of time and never twice. A sentence needed now goes before one needed later; Next, close and mute drop what is not needed.
+- **Words** are estimated: each word costs its spoken letters plus a little, with a pause after punctuation, shared over the length of the sound (`wordTimes.ts`). The service says the spoken length of each word (`X-Speech-Weights`) because it spells numbers out. Captions keep the original words. The estimate can be a little off a word's true time; a sentence still ends when its sound ends.
+- **Same guarantees as the Windows voice** in `readingSource.ts`: pause and resume, speed with the pitch kept, mute and unmute from the word reached, `settleMs`, reduced motion, never two sounds, never stuck (2.5 s to start, 3 s of silence, 8 s late, 15 s for the first sentence). A sentence let down goes on from the same word with the next voice; after two in a row the rest of this explanation uses the next voice and the player says so once. A new explanation tries the Dozu voice again.
+- **While the first sentence is made** the speaker button shows a spinner, and no caption runs ahead of the sound.
+- **Get a voice** (a pill, only when nothing reads the language) opens the popups. The explanation pauses while a popup is open and goes on when it closes. The download is the Local Service's and goes on with the popup or the page closed; the pill shows its percent. When it is done a note at the top left of the board says so for 15 s and moves nothing.
+- **The choice** of voice (F1, F2, M1, M2) is kept in `localStorage` next to the mute memory.
