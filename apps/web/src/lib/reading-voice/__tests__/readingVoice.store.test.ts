@@ -250,6 +250,34 @@ describe('the voice that is there', () => {
         expect(store.getState().status?.state).toBe('not_installed');
     });
 
+    it('keeps the popup open and says the service did not answer when the delete failed', async () => {
+        const { store, api } = setup(status({ state: 'installed' }));
+        await store.refresh();
+        store.askDelete();
+        api.deleteModel.mockRejectedValueOnce(new Error('no'));
+        await store.remove();
+        expect(store.getState().dialog).toBe('delete');
+        expect(store.getState().unreachable).toBe(true);
+        expect(store.getState().status?.state).toBe('installed');
+        // and it may be tried again
+        await store.remove();
+        expect(store.getState().dialog).toBeNull();
+        expect(store.getState().unreachable).toBe(false);
+    });
+
+    it('keeps the download popup open, and goes on watching, when cancelling did not get through', async () => {
+        const { store, api, set } = setup();
+        await store.open();
+        await store.download();
+        api.cancelDownload.mockRejectedValueOnce(new Error('no'));
+        await store.cancelDownload();
+        expect(store.getState().dialog).toBe('downloading');
+        expect(store.getState().unreachable).toBe(true);
+        set(status({ state: 'downloading', receivedBytes: 200e6 }));
+        await settle(POLL_MS);
+        expect(percentOf(store.getState().status)).toBe(50);
+    });
+
     it('leaves no speed when the test failed', async () => {
         const { store, api } = setup(status({ state: 'installed' }));
         api.speedTest.mockRejectedValueOnce(new Error('no'));

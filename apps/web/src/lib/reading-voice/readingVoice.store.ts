@@ -171,7 +171,12 @@ export function createReadingStore(api: Omit<ReadingApi, 'speech'>, options: { p
         async cancelDownload(): Promise<void> {
             stopPolling();
             const status = await call(() => api.cancelDownload());
-            update({ status: status ?? state.status, dialog: null });
+            if (!status) {
+                // it did not get through: the popup stays, says so, and the download is watched again
+                watch();
+                return;
+            }
+            update({ status, dialog: null });
         },
 
         /** The note's "Choose a voice". */
@@ -191,7 +196,9 @@ export function createReadingStore(api: Omit<ReadingApi, 'speech'>, options: { p
             stopPolling();
             hideNote();
             const status = await call(() => api.deleteModel());
-            update({ status: status ?? state.status, dialog: null });
+            // it did not get through: the popup stays and says so
+            if (!status) return;
+            update({ status, dialog: null });
         },
 
         /**
