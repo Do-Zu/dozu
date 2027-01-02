@@ -47,6 +47,27 @@ export const AskTiles = ({ view, width, height, from, labels, onTap, focusToken,
     const token = useRef(focusToken);
     const buttons = () => Array.from(group.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
 
+    // the rows share the height of the board, each as high as its name needs at least. When the names need more than that the grid is as
+    // high as they need and the board scrolls, so that nothing is squeezed; but first the padding above and below goes from 12 to 6 px,
+    // since 12 px may be all that stands between the rows and a scroll
+    useLayoutEffect(() => {
+        const el = group.current;
+        const box = el?.parentElement;
+        if (!el || !box) return;
+        const available = box.clientHeight;
+        el.style.paddingTop = el.style.paddingBottom = `${GRID.pad}px`;
+        el.style.height = `${Math.round(askGrid({ width, height, count: view.parts.length }).gridHeight)}px`;
+        // offsets, not rectangles: a tile that is gliding has a transform, and the layout is what counts here
+        const bottom = Math.max(...buttons().map((b) => b.offsetTop + b.offsetHeight), el.offsetTop) - el.offsetTop;
+        const need = Math.ceil(bottom + GRID.pad);
+        if (need <= el.offsetHeight + 0.5) return;
+        const tight = need - (GRID.pad - GRID.padTight) * 2;
+        if (tight <= available + 0.5) {
+            el.style.paddingTop = el.style.paddingBottom = `${GRID.padTight}px`;
+            el.style.height = `${Math.max(tight, Math.round(available))}px`;
+        } else el.style.height = `${need}px`;
+    });
+
     // the tiles glide from where their parts stand: measured once they are in place, before they are painted
     useLayoutEffect(() => {
         if (reduced) return;
@@ -102,7 +123,8 @@ export const AskTiles = ({ view, width, height, from, labels, onTap, focusToken,
         gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
         // the rows share the height: each is as high as its name needs (at least `minHeight`), and the rest is divided, up to `maxHeight` a row
         gridTemplateRows: `repeat(${grid.rows}, minmax(auto, 1fr))`,
-        minHeight: Math.round(grid.gridHeight),
+        // a definite height, so that the rows really share it (with none, every row takes the height of the highest); see the effect
+        height: Math.round(grid.gridHeight),
     };
 
     return (
@@ -122,10 +144,12 @@ export const AskTiles = ({ view, width, height, from, labels, onTap, focusToken,
                             onClick={() => {
                                 if (!disabled && part.status === 'open') onTap(part.id);
                             }}
-                            style={{ fontSize: grid.fontSize, minHeight: GRID.minHeight }}
+                            style={{ fontSize: grid.fontSize }}
                             className={`flex items-center justify-center gap-1.5 break-words rounded-[14px] border-2 px-2 py-1 text-center font-semibold leading-tight outline-none [overflow-wrap:anywhere] focus-visible:ring-4 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-blue-400 ${disabled ? 'cursor-default' : part.status === 'open' ? 'cursor-pointer' : 'cursor-default'} ${reduced ? '' : 'motion-safe:transition-colors'} ${TONE[part.status === 'open' || part.status === 'tried' ? part.status : 'locked']}`}
                         >
                             {disabled && <X aria-hidden className="size-4 shrink-0 text-amber-700 dark:text-amber-300" strokeWidth={3} />}
+                            {/* keeps a tile at least `GRID.minHeight` high without a min-height, which would stop the row from growing with a long name */}
+                            <span aria-hidden className="-mr-1.5 w-0 shrink-0 self-stretch" style={{ minHeight: GRID.minHeight - 12 }} />
                             <span>{part.name}</span>
                         </button>
                     );

@@ -10,6 +10,8 @@ export const GRID = {
     gap: 10,
     /** The margin between the grid and the edge of the board. */
     pad: 12,
+    /** The margin above and below when the rows would just not fit with `pad`. */
+    padTight: 6,
     minColumns: 2,
     maxColumns: 5,
     /** A tile is at least this high, and at most `tileMax` when there is room. It grows with its name. */
