@@ -9,7 +9,7 @@ import Spinner from '@/components/ui/spinner';
 import { diskSize, megabytes, memorySize, roundGigabytes } from './format';
 import type { VoiceModel } from './useVoice';
 
-const Row = ({ label, value, ok }: { label: string; value: string; ok?: { good: boolean; label: string } }) => (
+export const Row = ({ label, value, ok }: { label: string; value: string; ok?: { good: boolean; label: string } }) => (
     <div className="flex justify-between gap-4 border-t py-1.5 text-sm">
         <span className="text-muted-foreground">{label}</span>
         <span className="flex items-center gap-2 text-right font-medium">
@@ -24,7 +24,7 @@ const Row = ({ label, value, ok }: { label: string; value: string; ok?: { good: 
     </div>
 );
 
-const Actions = ({ children }: { children: React.ReactNode }) => (
+export const Actions = ({ children }: { children: React.ReactNode }) => (
     <div className="flex flex-wrap justify-end gap-2">{children}</div>
 );
 

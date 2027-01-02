@@ -11,7 +11,6 @@ Run the work in subagents. Keep only their reports in this context.
 
 2. **Brief** each task so a cold agent can finish it without asking anything. Every brief carries:
    - the goal, plus the issue number and its acceptance criteria (read them with `gh issue view <n> --repo Do-Zu/dozu`);
-   - the docs to read first: `GLOSSARY.md`, the relevant `docs/adr/*`, `planning/desktop/*`;
    - the skill the agent should invoke (Skill tool), picked from the table below;
    - where its output goes, and that it does not commit, push, or edit GitHub issues;
    - the report: what was done, what was verified (with the command output), what is still open, and the files changed.
@@ -36,6 +35,5 @@ Run the work in subagents. Keep only their reports in this context.
 | Feature or bug fix in the app | `mattpocock-skills:tdd` |
 | Broken, failing or slow behaviour | `mattpocock-skills:diagnosing-bugs` |
 | Reading docs or researching a question | `mattpocock-skills:research` |
-| ADR or glossary change | `mattpocock-skills:domain-modeling` |
 | Module or interface design | `mattpocock-skills:codebase-design` |
 | Review of a branch | `mattpocock-skills:code-review` |

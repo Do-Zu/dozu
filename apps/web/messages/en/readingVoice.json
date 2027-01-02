@@ -1,0 +1,112 @@
+{
+    "readingVoice": {
+        "player": {
+            "get": "Get a voice",
+            "downloading": "Voice {percent}%",
+            "ready": "The voice is ready. It starts with the next sentence.",
+            "chooseVoice": "Choose a voice",
+            "noVoice": "This computer has no {language} voice, so this plays without sound.",
+            "slow": "The voice is too slow on this computer, so the rest plays without sound.",
+            "slowWindows": "The Dozu voice is too slow on this computer, so the Windows voice reads the rest.",
+            "broken": "The Dozu voice stopped working, so the rest plays without sound.",
+            "brokenWindows": "The Dozu voice stopped working, so the Windows voice reads the rest.",
+            "making": "Getting the next sentence ready"
+        },
+        "dialog": {
+            "title": "Download a reading voice?",
+            "body": "Dozu can read explanations aloud with a voice that runs on your computer.",
+            "voice": "Voice",
+            "languages": "Languages",
+            "languagesValue": "Vietnamese, English",
+            "downloadSize": "Download size",
+            "memoryInUse": "Memory while in use",
+            "about": "About {size}",
+            "thisComputer": "This computer",
+            "memory": "Memory",
+            "disk": "Disk space",
+            "processor": "Processor",
+            "free": "{size} free",
+            "processors": "{count} logical processors",
+            "enough": "Enough",
+            "belowSuggested": "Below the suggested level",
+            "weak": "This computer is below the suggested level. The voice may start late. You can still download it and test the speed.",
+            "noSpace": "Not enough disk space. {needed} free is needed. Free at least {more}, then check again.",
+            "privacy": "The words are turned into speech on this computer and sent nowhere. The voice is made by a computer, not a person.",
+            "licence": "Licence and rules of use",
+            "notNow": "Not now",
+            "download": "Download",
+            "downloadAnyway": "Download anyway",
+            "checkAgain": "Check again"
+        },
+        "downloading": {
+            "title": "Downloading the voice",
+            "progress": "{done} of {total}",
+            "meanwhile": "You can go on with the explanation. The voice starts when it is ready.",
+            "cancel": "Cancel",
+            "keepWatching": "Keep watching"
+        },
+        "failed": {
+            "title": "The download did not finish",
+            "connection": "The connection was lost after {done}. Nothing was installed.",
+            "connectionHelp": "Check your internet connection, then try again. The explanation still works with captions.",
+            "no_space": "The disk filled up after {done}. Nothing was installed.",
+            "no_spaceHelp": "Free some disk space, then try again. The explanation still works with captions.",
+            "corrupt": "The downloaded file did not pass the check. Nothing was installed.",
+            "corruptHelp": "Try again. The explanation still works with captions.",
+            "failed": "The file could not be saved on this computer. Nothing was installed.",
+            "failedHelp": "Check that Dozu's data folder can be written to, then try again. The explanation still works with captions.",
+            "retry": "Try again"
+        },
+        "ready": {
+            "title": "The voice is ready",
+            "choose": "Choose who reads to you. You can change it in Settings.",
+            "speed": "On this computer a sentence takes about {count, plural, one {# second} other {# seconds}} to make. Speed: {rating}.",
+            "testing": "Testing how fast a sentence is made on this computer...",
+            "noTime": "The speed could not be timed. You can test it in Settings.",
+            "good": "good",
+            "fair": "fair",
+            "slow": "slow",
+            "done": "Done"
+        },
+        "voices": {
+            "label": "Voice",
+            "F1": "Female 1",
+            "F2": "Female 2",
+            "M1": "Male 1",
+            "M2": "Male 2",
+            "listen": "Listen",
+            "listenTo": "Listen to {name}",
+            "stop": "Stop",
+            "stopName": "Stop {name}",
+            "failed": "The sample could not be made. Try again."
+        },
+        "delete": {
+            "title": "Delete the reading voice?",
+            "frees": "This frees {size}. {first}, and {second}. You can download it again.",
+            "windows": "{language} will be read with the Windows voice",
+            "captions": "{language} will have captions only",
+            "keep": "Keep it",
+            "confirm": "Delete voice"
+        },
+        "unreachable": "The reading voice is not answering. Try again in a moment.",
+        "settings": {
+            "tab": "Voice",
+            "aloud": "Reading aloud",
+            "intro": "Whiteboard explanations use the Dozu voice if you have downloaded it, then a Windows voice, then captions only.",
+            "none": "No voice yet, captions only",
+            "windowsVoice": "Windows voice: {name}",
+            "dozuVoice": "Dozu voice: {name}",
+            "dozu": "Dozu voice",
+            "missing": "Not downloaded. About {size}.",
+            "downloading": "Downloading, {percent}%.",
+            "installed": "Installed, {size} on disk.",
+            "speed": "A sentence takes about {count, plural, one {# second} other {# seconds}} to make here.",
+            "download": "Download",
+            "testSpeed": "Test speed",
+            "delete": "Delete",
+            "windows": "Or add a voice in Windows: Settings, Time & language, Speech, Add voices. Dozu uses it by itself.",
+            "unreachable": "The reading voice could not be read.",
+            "inputHeading": "Voice input"
+        }
+    }
+}

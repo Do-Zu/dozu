@@ -8,7 +8,7 @@ import { hasSpeech, MAX_SECONDS, pcm16ToSamples } from './audio';
 import { Device, MEMORY_IN_USE_BYTES, readDevice, REQUIRED_DISK_BYTES, SUGGESTED_MEMORY_BYTES } from './device';
 import { DownloaderOptions, DownloadErrorCode, ModelDownloader } from './download';
 import { SAMPLE_RATE } from './features';
-import { downloadBytes, hasModelFiles, VoiceModel } from './model';
+import { downloadBytes, hasModelFiles, removeModelFiles, VoiceModel } from './model';
 import { Transcriber } from './transcriber';
 
 export type Rating = 'good' | 'fair' | 'slow';
@@ -120,13 +120,7 @@ export class VoiceService {
         await this.downloader.cancel();
         await this.transcriber.unload();
         const { dir, model } = this.options;
-        // only what this put there: the folder may have been named by a developer
-        for (const f of [...model.files.map(f => f.path), SPEED_FILE]) await fs.promises.rm(path.join(dir, f), { force: true });
-        // deepest first, so each is empty by the time its turn comes
-        const folders = [...new Set([dir, ...model.files.map(f => path.dirname(path.join(dir, f.path)))])].sort((a, b) => b.length - a.length);
-        for (const folder of folders) {
-            await fs.promises.rmdir(folder).catch(() => undefined);
-        }
+        await removeModelFiles(dir, model, [SPEED_FILE]);
         return this.status();
     }
 

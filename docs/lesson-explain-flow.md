@@ -48,7 +48,7 @@ flowchart TB
 - **Try again** keeps the steps on screen, where the learner is, while the new request runs. They are swapped for the new ones when the new first step arrives. If the new request fails before that, the old steps stay with the reason, and the learner may try again.
 - **The learner can close it at any time**, not only at the end. The saved board of the lesson is never read or changed.
 - **After the last step, one more request asks for a short question for each step** (see [whiteboard-step-questions.md](whiteboard-step-questions.md)). It is sent only when the explanation is complete and the learner has not turned the questions off, it runs on the same connection, and nothing that goes wrong with it changes the explanation or shows an error. A step whose question has not come, or did not pass its checks, ends as it always did. The quality of these questions has not been tested.
-- **The voice** is one installed in Windows. Without one for the language, the words and drawings go on in silence, and the player says so (on the card that lists the steps, then quietly over the top of the board while it is told).
+- **The voice** is the Dozu voice if the learner downloaded it, else one installed in Windows. Without either for the language, the words and drawings go on in silence, and the player says so (on the card that lists the steps, then quietly over the top of the board while it is told), with a button to get the Dozu voice. A sentence the Dozu voice cannot read in time goes on from the same word with the Windows voice, or the timer ([whiteboard-reading-voice.md](whiteboard-reading-voice.md)).
 
 | Part | Where |
 | --- | --- |

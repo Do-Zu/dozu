@@ -9,8 +9,8 @@ import VoiceModelDialog from './VoiceModelDialog';
 import { megabytes } from './format';
 import { useVoiceModel } from './useVoice';
 
-/** Settings > Voice input: the model on this computer, its speed, and deleting it. */
-export default function VoiceSettings() {
+/** Settings > Voice input: the model on this computer, its speed, and deleting it. `heading` replaces the title where the page has other voice settings above. */
+export default function VoiceSettings({ heading }: { heading?: string } = {}) {
     const t = useTranslations('voiceInput');
     const voice = useVoiceModel();
     const { state, store } = voice;
@@ -45,7 +45,7 @@ export default function VoiceSettings() {
 
     return (
         <section className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold">{t('settings.heading')}</h2>
+            <h2 className="text-base font-semibold">{heading ?? t('settings.heading')}</h2>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
                 <div className="min-w-0">
                     <p className="font-medium">{status.model.name}</p>
