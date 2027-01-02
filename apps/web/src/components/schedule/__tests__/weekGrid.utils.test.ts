@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countHours, paintBlock, toFreeTime, toGrid, toggleDay } from '../weekGrid';
+import { countHours, paintBlock, toFreeTime, toGrid, toggleDay } from '../weekGrid.utils';
 
 const empty = toGrid({});
 

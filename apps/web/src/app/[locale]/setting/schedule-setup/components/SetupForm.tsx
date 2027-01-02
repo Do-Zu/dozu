@@ -5,7 +5,7 @@ import LearningMethods from '@/components/schedule/LearningMethods';
 import SessionLength from '@/components/schedule/SessionLength';
 import { normalizeMethods } from '@/components/schedule/studyMethods';
 import WeekGrid from '@/components/schedule/WeekGrid';
-import { countHours, toFreeTime, toGrid, WeekGrid as Grid } from '@/components/schedule/weekGrid';
+import { countHours, toFreeTime, toGrid, WeekGrid as Grid } from '@/components/schedule/weekGrid.utils';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGetSchedulePreferences } from '@/hooks/useSchedule';
