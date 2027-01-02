@@ -660,7 +660,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             {/* in the final picture there is nothing to press here, so the board has the room */}
             {phase !== 'whole' && (
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {phase === 'telling' && (
                         <>
                             <Button ref={pauseRef} type="button" variant="outline" size="icon" className={cn('size-11 rounded-full', FOCUS)} aria-label={state.paused ? t('play') : t('pause')} title={`${state.paused ? t('play') : t('pause')} (${t('keys')})`} onClick={() => act({ type: 'togglePause' })}>
