@@ -5,7 +5,8 @@ import { boardUnderTiles } from '../boardUnderTiles';
 describe('the board under the tiles', () => {
     it('hides the drawings (the viewport of the board) and cannot be reached while the tiles are up', () => {
         const under = boardUnderTiles(true);
-        expect(under.className).toContain('[&_.react-flow__viewport]:invisible');
+        // the underscores of React Flow's class name are escaped, for Tailwind reads an unescaped one as a space
+        expect(under.className).toContain(String.raw`[&_.react-flow\_\_viewport]:opacity-0`);
         expect(under.inert).toEqual({ inert: '' });
     });
 
