@@ -7,10 +7,9 @@ Approved from the design canvas: time chips (option B) for references, and the i
 A paragraph added from the lesson shows a chip in front of it: the time for a video or audio, the page for a PDF.
 
 - The chip jumps there. The text beside it stays ordinary, editable text.
-- For YouTube, hovering or focusing the line shows "Copy link" and "Open on YouTube" for that moment.
-  Screens without hover show them all the time.
+- For YouTube, hovering or focusing the chip shows "Copy link" and "Open on YouTube" for that moment.
 - The saved HTML is unchanged (`<p data-reference="…">`); the link is built from the video id and time stored there.
-- Pressing Enter at the end of a referenced line starts a plain paragraph.
+- Pressing Enter at the end or the start of a referenced line starts a plain paragraph.
 
 ## Picture-in-Picture Learning Mode
 

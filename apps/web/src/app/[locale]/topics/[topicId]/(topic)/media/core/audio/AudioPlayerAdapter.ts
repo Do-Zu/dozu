@@ -35,6 +35,11 @@ export class AudioPlayerAdapter implements MediaPlayerController {
         }
     }
 
+    isPlaying(): boolean {
+        const audio = this.audioRef.current?.audio.current;
+        return audio ? !audio.paused : false;
+    }
+
     getCurrentTime(): number {
         return this.audioRef.current?.audio.current?.currentTime || 0;
     }

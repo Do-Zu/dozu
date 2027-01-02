@@ -6,6 +6,7 @@ import { isNilOrEmpty, safeDestructure } from '@/utils';
 import transcriptUtils from '../../../../utils/transcript.utils';
 import { useTopicWorkspace } from '../../../../context/TopicWorkspaceContext';
 import VideoPlayer from './VideoPlayer';
+import FloatingPlayer from '../../common/FloatingPlayer';
 import { VideoPlayerAdapter } from '../../../../media/core/video/VideoPlayerAdapter';
 
 interface IData {
@@ -55,7 +56,9 @@ export default function VideoLearningMaterial({ data }: IProps) {
 
     return (
         <div className="flex flex-col p-4 h-full gap-8">
-            <VideoPlayer url={videoUrl} playerRef={playerRef} />
+            <FloatingPlayer>
+                <VideoPlayer url={videoUrl} playerRef={playerRef} />
+            </FloatingPlayer>
             <>
                 <SelectMenu refNode={ref} />
                 <TranscriptViewer transcript={content} onSegmentClick={onSegmentClick} ref={ref} />

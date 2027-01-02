@@ -12,6 +12,7 @@ import React, {
     ReactNode,
     SetStateAction,
     useCallback,
+    useEffect,
     useContext,
     useMemo,
     useRef,
@@ -126,6 +127,11 @@ interface ContextType {
     seekTo: (seconds: number) => void;
     /** Jumps and stays paused: the whiteboard leaves the video where it paused. */
     seekToPaused: (seconds: number) => void;
+    isPlaying: () => boolean;
+
+    /** Picture-in-Picture Learning Mode: the notes take the page and the video floats over them. */
+    isPipMode: boolean;
+    setIsPipMode: Dispatch<SetStateAction<boolean>>;
 
     // for all types of material
     getLearningMaterialContent: (args: { start: number; end: number }) => string;
@@ -176,7 +182,13 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
         setIsPdfViewerFullscreen,
         setPageNumber,
     } = usePdfMaterial();
-    const { registerPlayer, play, pause, seekTo, seekToPaused, controllerRef } = useMediaPlayer();
+    const { registerPlayer, play, pause, seekTo, seekToPaused, isPlaying, controllerRef } = useMediaPlayer();
+    const [isPipMode, setIsPipMode] = useState<boolean>(false);
+
+    // the mode belongs to the Note tab: leaving the tab leaves the mode
+    useEffect(() => {
+        if (tab !== 'note') setIsPipMode(false);
+    }, [tab]);
     const selectionContentTimestampRef = useRef<number | null>(null);
     const setSelectionContentTimestamp = useCallback((timestamp: number | null) => {
         selectionContentTimestampRef.current = timestamp;
@@ -345,6 +357,9 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             pause,
             seekTo,
             seekToPaused,
+            isPlaying,
+            isPipMode,
+            setIsPipMode,
             getLearningMaterialContent,
             getContentReference,
             getCurrentPosition,
@@ -392,6 +407,8 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             pause,
             seekTo,
             seekToPaused,
+            isPlaying,
+            isPipMode,
             getLearningMaterialContent,
             getContentReference,
             getCurrentPosition,

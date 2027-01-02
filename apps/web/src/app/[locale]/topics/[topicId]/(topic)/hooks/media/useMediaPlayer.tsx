@@ -28,5 +28,7 @@ export default function useMediaPlayer() {
         controllerRef.current?.seekToPaused(seconds);
     }, []);
 
-    return { registerPlayer, seekTo, seekToPaused, play, pause, controllerRef };
+    const isPlaying = useCallback(() => controllerRef.current?.isPlaying() ?? false, []);
+
+    return { registerPlayer, seekTo, seekToPaused, play, pause, isPlaying, controllerRef };
 }

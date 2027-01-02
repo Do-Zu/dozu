@@ -72,6 +72,18 @@ describe('the embedded YouTube player', () => {
         expect(player.getCurrentTime()).toBe(12.5);
     });
 
+    it('knows whether the video is playing', () => {
+        const { player, receive } = make();
+        expect(player.isPlaying()).toBe(false);
+
+        receive({ event: 'infoDelivery', info: { playerState: 1 } });
+        receive({ event: 'infoDelivery', info: { currentTime: 3 } });
+        expect(player.isPlaying()).toBe(true);
+
+        receive({ event: 'infoDelivery', info: { playerState: 2 } });
+        expect(player.isPlaying()).toBe(false);
+    });
+
     it('ignores messages from anywhere else, and ones it cannot read', () => {
         const { player, receive } = make();
 
