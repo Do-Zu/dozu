@@ -59,7 +59,7 @@ export function browserClip(reply: SpeechReply): Clip {
             return sound;
         },
         release() {
-            for (const sound of [...open]) sound.release();
+            Array.from(open).forEach((sound) => sound.release());
             if (url) URL.revokeObjectURL(url);
             url = undefined;
         },

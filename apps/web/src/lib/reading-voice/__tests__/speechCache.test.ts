@@ -8,7 +8,7 @@ const wav = (seconds: number, rate = 44100): ArrayBuffer => {
     const bytes = Math.round(seconds * rate) * 2;
     const out = new ArrayBuffer(44 + bytes);
     const v = new DataView(out);
-    const put = (at: number, s: string) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    const put = (at: number, s: string) => Array.from(s).forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
     put(0, 'RIFF');
     v.setUint32(4, 36 + bytes, true);
     put(8, 'WAVE');

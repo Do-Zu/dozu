@@ -40,12 +40,11 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
 
     const evict = () => {
         const keep = wanted();
-        for (const [key, clip] of clips) {
-            if (clips.size <= limit) break;
-            if (keep.has(key)) continue;
+        Array.from(clips.entries()).forEach(([key, clip]) => {
+            if (clips.size <= limit || keep.has(key)) return;
             clips.delete(key);
             clip.release();
-        }
+        });
     };
 
     const issue = (text: string, priority: Request['priority']): Request => {
@@ -77,7 +76,7 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
 
     /** Sentences ahead are made one at a time, so a sentence that is needed never waits behind more than one of them. */
     const pump = () => {
-        if (closed || [...requests.values()].some((r) => r.priority === 'ahead')) return;
+        if (closed || Array.from(requests.values()).some((r) => r.priority === 'ahead')) return;
         const next = ahead.find((text) => {
             const key = keyOf(text);
             return !clips.has(key) && !requests.has(key) && !abandoned.has(key);
@@ -87,11 +86,11 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
 
     const dropUnwanted = () => {
         const keep = wanted();
-        for (const [key, request] of requests) {
-            if (keep.has(key)) continue;
+        Array.from(requests.entries()).forEach(([key, request]) => {
+            if (keep.has(key)) return;
             requests.delete(key);
             request.abort.abort();
-        }
+        });
     };
 
     return {
@@ -139,9 +138,9 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
 
         close(): void {
             closed = true;
-            for (const request of requests.values()) request.abort.abort();
+            requests.forEach((request) => request.abort.abort());
             requests.clear();
-            for (const clip of clips.values()) clip.release();
+            clips.forEach((clip) => clip.release());
             clips.clear();
         },
     };

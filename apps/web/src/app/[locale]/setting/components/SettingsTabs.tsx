@@ -6,18 +6,21 @@ import { useTranslations } from 'next-intl';
 
 import { isActiveRoute } from '@/components/side-bar/activeRoute';
 import { cn } from '@/lib/utils';
+import { isWhiteboardExplainEnabled } from '@/lib/whiteboard-explain';
 import { ROUTES } from '@/utils/constants/routes';
 
 const SettingsTabs = () => {
     const pathname = usePathname();
     const t = useTranslations('settings');
     const tProviders = useTranslations('providers');
+    const tReading = useTranslations('readingVoice.settings');
 
     const tabs = [
         { label: t('profile'), url: ROUTES.PROFILE },
         { label: t('schedule'), url: ROUTES.SETTING_SCHEDULE_SETUP },
         { label: tProviders('title'), url: ROUTES.SETTING_PROVIDERS },
-        { label: t('voiceInput'), url: ROUTES.SETTING_VOICE_INPUT },
+        // with the trial on the page has the reading voice as well, and is called Voice
+        { label: isWhiteboardExplainEnabled() ? tReading('tab') : t('voiceInput'), url: ROUTES.SETTING_VOICE_INPUT },
     ];
 
     return (

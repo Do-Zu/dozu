@@ -8,9 +8,9 @@
 const WORD_COST = 1.5;
 /** A pause after a mark inside the sentence, in spoken letters (about 0.06 s each at normal speed). */
 const PAUSES: [RegExp, number][] = [
-    [/[.!?…]["'”’)\]]*$/u, 5],
-    [/[,;:]["'”’)\]]*$/u, 4],
-    [/[—–-]$/u, 2],
+    [/[.!?…]["'”’)\]]*$/, 5],
+    [/[,;:]["'”’)\]]*$/, 4],
+    [/[—–-]$/, 2],
 ];
 
 /** The pause that follows a word, for the mark at its end. */
@@ -23,7 +23,7 @@ export const pauseAfter = (word: string): number => PAUSES.find(([mark]) => mark
  */
 export function wordStartTimes(words: readonly string[], weights: readonly number[], seconds: number): number[] {
     if (words.length === 0) return [];
-    const spoken = words.map((w, i) => (weights.length === words.length && weights[i] > 0 ? weights[i] : Math.max(1, Array.from(w.replace(/[^\p{L}\p{N}]/gu, '')).length)));
+    const spoken = words.map((w, i) => (weights.length === words.length && weights[i] > 0 ? weights[i] : Math.max(1, w.replace(/[\s.,;:!?…"'“”‘’()[\]{}—–-]/g, '').length)));
     const costs = words.map((w, i) => spoken[i] + WORD_COST + (i < words.length - 1 ? pauseAfter(w) : 0));
     const total = costs.reduce((sum, c) => sum + c, 0);
     let at = 0;
