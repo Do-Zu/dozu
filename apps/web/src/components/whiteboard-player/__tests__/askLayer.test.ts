@@ -5,36 +5,31 @@ import { describe, expect, it } from 'vitest';
 import { AskLayer, type AskLayerLabels } from '../AskLayer';
 import { NO_ASK, type AskPart, type AskView } from '../askView';
 
-/** What the parts look like and say: buttons while they wait, a word on a mark so that colour is never the only sign. */
+/** The marks on the picture: a word on each, so that colour is never the only sign. The parts that wait for a tap are tiles, not drawn here. */
 const labels: AskLayerLabels = {
-    group: 'Question: Which one? Choose the part.',
     marks: { miss: 'Not this one', right: 'You got it', answer: 'The answer' },
     part: (part) => (part.status === 'miss' ? `${part.name}. Not this one.` : part.status === 'right' ? `${part.name}. You got it.` : part.status === 'answer' ? `${part.name}. This is the answer.` : part.name),
 };
 const rects = { a: { x: 0, y: 0, w: 100, h: 40 }, b: { x: 200, y: 0, w: 100, h: 40 }, c: { x: 0, y: 100, w: 100, h: 40 } };
 const part = (id: string, status: AskPart['status'], mark?: AskPart['mark']): AskPart => ({ id, name: id.toUpperCase(), status, mark });
 const view = (parts: AskPart[], over: Partial<AskView> = {}): AskView => ({ ...NO_ASK, active: true, tappable: true, parts, ...over });
-const html = (v: AskView, zoom = 1) => renderToStaticMarkup(createElement(AskLayer, { view: v, rects, zoom, labels, onTap: () => undefined, reduced: false }));
+const html = (v: AskView, zoom = 1) => renderToStaticMarkup(createElement(AskLayer, { view: v, rects, zoom, labels }));
 
-describe('the parts that can be tapped', () => {
+describe('the marks on the parts', () => {
     it('draw nothing when no question is in play', () => {
         expect(html(NO_ASK)).toBe('');
     });
 
-    it('are one group named with the question, and each part that waits is a button with its name', () => {
-        const out = html(view([part('a', 'open'), part('b', 'open'), part('c', 'open')]));
-        expect(out).toContain('role="group"');
-        expect(out).toContain('aria-label="Question: Which one? Choose the part."');
-        expect(out.match(/<button/g)).toHaveLength(3);
-        for (const name of ['A', 'B', 'C']) expect(out).toContain(`aria-label="${name}"`);
+    it('draw nothing for the parts that wait for a tap (they are tiles), or were tried before', () => {
+        const out = html(view([part('a', 'open'), part('b', 'tried'), part('c', 'open')]));
+        expect(out).not.toContain('<button');
+        expect(out).not.toContain('data-part');
     });
 
-    it('put the button where the part is on the board', () => {
-        const out = html(view([part('b', 'open')]));
+    it('put the outline where the part is on the board', () => {
+        const out = html(view([part('b', 'miss', 'miss')]));
         expect(out).toMatch(/left:\s*195px/);
         expect(out).toMatch(/top:\s*-5px/);
-        expect(out).toContain('pointer-events-auto');
-        expect(out).toContain('nodrag');
     });
 
     it('a part that is tapped wrongly says so in words, and is no button', () => {
@@ -52,7 +47,7 @@ describe('the parts that can be tapped', () => {
     });
 
     it('a part that is locked is not drawn', () => {
-        expect(html(view([part('a', 'locked'), part('b', 'open')]))).not.toContain('data-part="a"');
+        expect(html(view([part('a', 'locked'), part('b', 'miss', 'miss')]))).not.toContain('data-part="a"');
     });
 
     it('keep the size they have on the screen whatever the zoom', () => {
@@ -61,6 +56,6 @@ describe('the parts that can be tapped', () => {
     });
 
     it('skip a part the layout does not know', () => {
-        expect(html(view([part('zzz', 'open'), part('a', 'open')])).match(/<button/g)).toHaveLength(1);
+        expect(html(view([part('zzz', 'miss', 'miss'), part('a', 'miss', 'miss')])).match(/data-part=/g)).toHaveLength(1);
     });
 });

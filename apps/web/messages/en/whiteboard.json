@@ -115,6 +115,7 @@
                 "tagAnswer": "The answer",
                 "showAnswer": "Show the answer",
                 "partMiss": "{name}. Not this one.",
+                "partTried": "{name}. Tried already, not this one.",
                 "partRight": "{name}. You got it.",
                 "partAnswer": "{name}. This is the answer.",
                 "announceRight": "You got it: {name}.",

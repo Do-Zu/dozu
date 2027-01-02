@@ -13,6 +13,7 @@ import { toScreen, type Camera } from './camera';
 import { arrivingRowWidth, layoutArriving } from './arrivingLayout';
 import { lostNoteKey, trackSteps, type Arrival } from './arrival';
 import { AskLayer } from './AskLayer';
+import { AskTiles } from './AskTiles';
 import { askView, NO_ASK } from './askView';
 import { beatText, beatWords, hearAgain, helpSentence, initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
 import type { Rect } from './geometry';
@@ -298,17 +299,17 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const follow = useMemo(() => (phase === 'whole' && wholeChoice ? followThings(layout, wholeChoice.layout) : undefined), [phase, layout, wholeChoice]);
     const arrangement = shownLayout === layout ? 'steps' : `whole:${Math.round(shownLayout.bounds.w)}x${Math.round(shownLayout.bounds.h)}`;
 
-    // where the parts that can be tapped are: the camera shows all of them while the question is in play
-    const askRects = useMemo(() => (ask.active ? ask.parts.map((part) => shownLayout.targets[part.id]?.rect).filter((r): r is Rect => !!r) : undefined), [ask.active, ask.parts, shownLayout]);
+    // while the question waits the parts stand as tiles over the board and the camera stays as it was: the tiles glide from where their parts are
+    const tiles = ask.active && ask.turn && ask.parts.length > 0;
     const compute = useCallback(
         (viewport: SceneViewport) => {
             lookedAt(viewport);
-            if (holding && cameraRef.current) return cameraRef.current;
-            return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current, askRects });
+            if ((holding || tiles) && cameraRef.current) return cameraRef.current;
+            return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current });
         },
-        [shownLayout, scene, phase, reduced, lookedAt, holding, askRects],
+        [shownLayout, scene, phase, reduced, lookedAt, holding, tiles],
     );
-    const ownKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}|${ask.active ? `ask${ask.parts.length}` : ''}`;
+    const ownKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}|${ask.active ? `${state.beat}${ask.parts.length}` : ''}`;
     const keptKey = useRef(ownKey);
     if (!holding) keptKey.current = ownKey;
     const viewKey = keptKey.current;
@@ -321,21 +322,28 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const askQuestion = here ? timeline.questions[here.step] : undefined;
     const askLabels = useMemo(
         () => ({
-            group: t('ask.group', { question: askQuestion?.ask ?? '' }),
             marks: { miss: t('ask.tagMiss'), right: t('ask.tagRight'), answer: t('ask.tagAnswer') },
-            part: (part: { name: string; status: string }) => (part.status === 'miss' ? t('ask.partMiss', { name: part.name }) : part.status === 'right' ? t('ask.partRight', { name: part.name }) : part.status === 'answer' ? t('ask.partAnswer', { name: part.name }) : part.name),
+            part: (part: { name: string; status: string }) => (part.status === 'tried' ? t('ask.partTried', { name: part.name }) : part.status === 'miss' ? t('ask.partMiss', { name: part.name }) : part.status === 'right' ? t('ask.partRight', { name: part.name }) : part.status === 'answer' ? t('ask.partAnswer', { name: part.name }) : part.name),
         }),
-        [t, askQuestion],
+        [t],
     );
     // the first part takes the focus when the question opens after it was told, or after the help
     const [focusToken, setFocusToken] = useState(0);
+    const tileLabels = useMemo(() => ({ group: t('ask.group', { question: askQuestion?.ask ?? '' }), part: askLabels.part }), [t, askQuestion, askLabels]);
+    // where each part stands on the screen now, relative to the board: the tiles glide from there
+    const askFrom = useMemo(
+        () => (camera && tiles ? Object.fromEntries(ask.parts.flatMap((part) => (shownLayout.targets[part.id] ? [[part.id, toScreen(shownLayout.targets[part.id].rect, camera)]] : []))) : {}),
+        // the tiles glide once, from where the parts were when they came up
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [tiles],
+    );
 
     const whiteboardScene = useMemo<WhiteboardScene>(
         () => ({
             content: (
                 <>
-                    <SceneView layout={shownLayout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} />
-                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} onTap={(id) => act({ type: 'tap', id })} focusToken={focusToken} reduced={reduced} />
+                    <SceneView layout={shownLayout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} hidden={tiles} />
+                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} />
                 </>
             ),
             view: { key: viewKey, instant: reduced, compute },
@@ -343,7 +351,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             follow,
             onCamera,
         }),
-        [follow, layout, shownLayout, arrangement, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase, ask, askTargets, camera?.zoom, askLabels, act, focusToken],
+        [follow, layout, shownLayout, arrangement, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase, ask, askTargets, camera?.zoom, askLabels, tiles],
     );
 
     // focus follows what the learner has to do next
@@ -441,18 +449,24 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     return (
         <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
             <div ref={boardRef} className="relative min-h-[300px] flex-1">
-                <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} />
-                {noVoice === 'quiet' && voiceLang && (
+                {/* while the tiles are up nothing behind them can be reached: not with the pointer, the keyboard or a screen reader */}
+                <div className="h-full" {...(tiles ? ({ inert: '' } as Record<string, string>) : {})}>
+                    <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} />
+                </div>
+                {tiles && (
+                    <AskTiles view={ask} width={size.w - 2} height={size.h - 2} from={askFrom} labels={tileLabels} onTap={(id) => act({ type: 'tap', id })} focusToken={focusToken} reduced={reduced} />
+                )}
+                {!tiles && noVoice === 'quiet' && voiceLang && (
                     // over the top margin of the board: it takes no room, so nothing around it moves and the panel gets no wider
                     <p data-testid="player-no-voice-live" className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background/85 px-2 py-0.5 text-sm leading-5 text-muted-foreground">
                         {noVoiceText(voiceLang)}
                     </p>
                 )}
-                {trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
-                {trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
+                {!tiles && trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
+                {!tiles && trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
                     <BoardNote testId="player-voice-given-up" text={tReading(`${reading.given}${voiceSource ? 'Windows' : ''}` as 'slow' | 'slowWindows' | 'broken' | 'brokenWindows')} />
                 )}
-                <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />
+                {!tiles && <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />}
                 {phase === 'ready' && !live && (
                     <div className="absolute inset-0 z-30 grid place-items-center overflow-auto rounded-lg bg-background/95 p-4">
                         <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-body-foreground shadow-lg">

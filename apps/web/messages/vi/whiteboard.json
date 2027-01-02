@@ -115,6 +115,7 @@
                 "tagAnswer": "Đáp án",
                 "showAnswer": "Xem đáp án",
                 "partMiss": "{name}. Chưa phải.",
+                "partTried": "{name}. Đã thử, chưa phải.",
                 "partRight": "{name}. Đúng rồi.",
                 "partAnswer": "{name}. Đây là đáp án.",
                 "announceRight": "Đúng rồi: {name}.",

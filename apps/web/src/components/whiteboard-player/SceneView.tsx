@@ -28,6 +28,8 @@ export interface SceneViewProps {
     speed: number;
     /** Which arrangement of the things this is (the steps' or the final picture's). When it changes the things glide to their new places and the arrows draw in again. */
     arrangement?: string;
+    /** The picture is not seen while the parts stand as tiles over the board: it stays where it is, so it is back as it was. */
+    hidden?: boolean;
 }
 
 interface Motion {
@@ -395,7 +397,7 @@ const Token = ({ edge, m }: { edge: SceneEdge; m: Motion }) => {
     );
 };
 
-const SceneView = ({ layout, scene, animate, reduced, speed, arrangement = '' }: SceneViewProps) => {
+const SceneView = ({ layout, scene, animate, reduced, speed, arrangement = '', hidden = false }: SceneViewProps) => {
     const m: Motion = { live: animate, reduced, speed };
     // when the things are arranged anew they glide, and the arrows are drawn in again once they have arrived
     const [arranged, setArranged] = useState({ key: arrangement, epoch: 0, at: 0 });
@@ -406,7 +408,7 @@ const SceneView = ({ layout, scene, animate, reduced, speed, arrangement = '' }:
     const connects = layout.edges.filter((e) => e.kind === 'connect' && edgeViews.has(e.id));
     const sends = layout.edges.filter((e) => e.kind === 'send' && scene.sends.includes(e.id));
     return (
-        <div aria-hidden className="pointer-events-none absolute left-0 top-0 size-px select-none overflow-visible">
+        <div aria-hidden className={`pointer-events-none absolute left-0 top-0 size-px select-none overflow-visible${hidden ? ' invisible' : ''}`}>
             <svg width={1} height={1} className="absolute left-0 top-0 overflow-visible" fill="none">
                 {connects.map((e) => (
                     <Arrow key={`${e.id}@${epoch}`} again={again} edge={e} entering={edgeViews.get(e.id)!.entering} dim={edgeViews.get(e.id)!.dim} m={m} />
