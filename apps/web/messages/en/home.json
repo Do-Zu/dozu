@@ -1,6 +1,5 @@
 {
     "home": {
-        "title": "Accelerate Your Adaptive Learning Journey",
         "coreActionCards": {
             "schedule": {
                 "title": "View Schedule",
@@ -12,40 +11,55 @@
             }
         },
         "currentProcessLearning": {
-            "title": "Current Learning",
-            "description": "Description",
+            "title": "Continue",
             "progress": "Progress",
-            "remaining": "remaining",
-            "continueButton": "Continue",
-            "error": {
-                "title": "No current topic learning",
-                "message": "You have no active learning sessions at the moment.",
-                "noTopicFound": "No topic found for this current learning session."
-            }
+            "continueButton": "Resume session",
+            "flashcards": "Flashcards",
+            "quiz": "Quiz",
+            "cardsRemaining": "{count, plural, one {# card} other {# cards}} remaining",
+            "questionsRemaining": "{count, plural, one {# question} other {# questions}} remaining"
         },
         "contentLibrary": {
-            "title": "Content Library",
-            "createNewContent": "Create",
-            "searchPlaceholder": "Search content...",
+            "title": "Lessons",
+            "createNewContent": "New lesson",
+            "searchPlaceholder": "Search lessons",
             "sortBy": "Sort by:",
             "sortOptions": {
                 "newest": "Newest First",
                 "oldest": "Oldest First",
                 "titleAsc": "Title (A-Z)",
                 "titleDesc": "Title (Z-A)",
-                "recentlyStudied": "Recently Studied"
-            },
-            "tabs": {
-                "all": "All Content",
-                "flashcards": "Flashcards",
-                "notes": "Notes",
-                "quizzes": "Quizzes"
+                "dueToday": "Due today"
             },
             "noContent": {
-                "title": "No content found",
                 "searchMessage": "No results found for \"{query}\". Try a different search term.",
                 "emptyMessage": "You don't have any content in this category yet."
+            },
+            "createEmpty": "Or create an empty lesson",
+            "loadError": "Your lessons could not be loaded.",
+            "options": "Options for {name}",
+            "filters": {
+                "all": "All",
+                "new": "New",
+                "learning": "Learning",
+                "review": "Due"
+            },
+            "status": {
+                "due": "{count} due",
+                "learning": "{count} learning",
+                "new": "{count} new"
             }
+        },
+        "firstLesson": {
+            "title": "What do you want to learn?",
+            "description": "Add a PDF or a YouTube link to make your first lesson."
+        },
+        "composer": {
+            "linkLabel": "YouTube link",
+            "placeholder": "Paste a YouTube link…",
+            "uploadPdf": "Upload PDF",
+            "create": "Create lesson",
+            "invalidLink": "Invalid link"
         }
     }
 }

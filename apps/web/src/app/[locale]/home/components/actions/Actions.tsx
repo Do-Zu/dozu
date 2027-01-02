@@ -1,92 +1,78 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { Card } from '@/components/ui/card';
-import { Upload, Link } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { UploadModal } from './UploadModal';
-import { PasteLinkModal } from './PasteLinkModal';
-import { ActionProvider, useActionStore } from './context/ActionContext';
-import { IMPORT_METHOD, TypeImportMethod } from './constants/resource';
-import LoadingOverlay from '@/components/loading/LoadingOverLay';
-import { compareIgnoreCapitalization } from '@/utils';
+import React, { useState } from 'react';
+import { ArrowRight, Loader2, Upload } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
-interface IActionCard {
-    title: string;
-    description: string;
-    icon: typeof Upload;
-    onClick: () => void;
-    delay: number;
-    type: TypeImportMethod;
-}
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+import { PasteLinkModal } from './PasteLinkModal';
+import { UploadModal } from './UploadModal';
+import { ActionProvider, useActionStore } from './context/ActionContext';
+import { validateUrl } from './helper/helper';
 
 function ActionsContent() {
-    const { isProcessing, processingType, setShowLink, setShowUpload } = useActionStore((state) => state);
+    const t = useTranslations('home.composer');
+    const { isProcessing, setShowLink, setShowUpload, setLinkDraft } = useActionStore((state) => state);
+    const [link, setLink] = useState('');
+    const isBusy = isProcessing();
 
-    const actions: IActionCard[] = useMemo(() => {
-        return [
-            {
-                title: 'Upload',
-                description: 'PDF',
-                icon: Upload,
-                onClick: () => setShowUpload(true),
-                delay: 0.1,
-                type: IMPORT_METHOD.FILE,
-            },
-            {
-                title: 'Paste',
-                description: 'YouTube, website, text',
-                icon: Link,
-                onClick: () => setShowLink(true),
-                delay: 0.2,
-                type: IMPORT_METHOD.TEXT,
-            },
-        ];
-    }, []);
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        const url = link.trim();
 
-    const isDisabled = isProcessing();
+        if (url && !validateUrl(url)) {
+            toast.error(t('invalidLink'));
+            return;
+        }
+
+        setLinkDraft(url);
+        setShowLink(true);
+        setLink('');
+    };
 
     return (
-        <div className="w-full max-w-3xl mx-auto px-4 py-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {actions?.map((action, index) => {
-                    const isCardProcessing =
-                        isDisabled && processingType && compareIgnoreCapitalization(processingType, action?.type);
-
-                    return (
-                        <motion.div
-                            key={index}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: action.delay }}
-                            className="relative"
-                        >
-                            <Card
-                                className={`max-w-[250px] border-0.5 dark:border-2 dark:border-border/50 px-2 py-6 rounded-[2.5em] shadow-md  group h-full flex flex-col items-center justify-center text-center gap-4 bg-card/50 backdrop-blur-lg overflow-hidden ${
-                                    isDisabled
-                                        ? 'opacity-50 cursor-not-allowed'
-                                        : 'cursor-pointer dark:hover:shadow-md transition-all hover:border-primary/10 '
-                                }`}
-                                onClick={isDisabled ? undefined : action.onClick}
-                            >
-                                <div className="p-4 rounded-full bg-primary/10 group-hover:bg-primary/20  group-hover:text-primary transition-colors">
-                                    <action.icon className="w-4 h-4 " />
-                                </div>
-                                <div className="space-y-1">
-                                    <h3 className="font-semibold text-sm">{action.title}</h3>
-                                    <p className="text-xs text-muted-foreground">{action.description}</p>
-                                </div>
-
-                                {isCardProcessing && <LoadingOverlay />}
-                            </Card>
-                        </motion.div>
-                    );
-                })}
-            </div>
+        <>
+            <form
+                onSubmit={handleSubmit}
+                className="flex items-center gap-2 rounded-full border bg-surface-raised/65 py-2 pl-4 pr-2 shadow-lg backdrop-blur-2xl backdrop-saturate-150 focus-within:ring-2 focus-within:ring-ring sm:pl-5"
+            >
+                <Input
+                    aria-label={t('linkLabel')}
+                    placeholder={t('placeholder')}
+                    value={link}
+                    onChange={(e) => setLink(e.target.value)}
+                    disabled={isBusy}
+                    className="h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-md shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 rounded-full bg-surface-raised px-3 sm:px-4"
+                    disabled={isBusy}
+                    aria-label={t('uploadPdf')}
+                    onClick={() => setShowUpload(true)}
+                >
+                    <Upload />
+                    <span className="hidden sm:inline">{t('uploadPdf')}</span>
+                    <span className="sm:hidden">PDF</span>
+                </Button>
+                <Button
+                    type="submit"
+                    size="icon"
+                    className="size-11 shrink-0 rounded-full"
+                    aria-label={t('create')}
+                    disabled={isBusy}
+                >
+                    {isBusy ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+                </Button>
+            </form>
 
             <UploadModal />
             <PasteLinkModal />
-        </div>
+        </>
     );
 }
 

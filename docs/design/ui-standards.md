@@ -40,6 +40,8 @@ The class name is the token name after the utility prefix: `bg-surface-raised`, 
 | `sidebar-*` | the sidebar |
 | `chart-1` to `chart-5` | chart series in CSS |
 
+`.home-theme` in `theme.css` gives the Home page its own values for some of these tokens. `DefaultLayout` sets the class while Home is open, so menus and dialogs, which are portals, keep the app's values.
+
 ## Type, radius, shadow
 
 Font sizes: the Tailwind scale plus `text-2xs` (11px), `text-sm-compact` (13px) and `text-md` (15px). The three extra ones set the size only, not the line height.

@@ -11,6 +11,9 @@ interface ActionState {
     showUpload: boolean;
     showLink: boolean;
     processingType: TypeImportMethod | null;
+    /** a link typed on Home, which the paste dialog takes over when it opens */
+    linkDraft: string;
+    setLinkDraft: (link: string) => void;
     setShowUpload: (show: boolean) => void;
     setShowLink: (show: boolean) => void;
     setProcessingType: (type: TypeImportMethod | null) => void;
@@ -23,6 +26,8 @@ const createActionStore = (router: ReturnType<typeof useRouter>) => {
         showUpload: false,
         showLink: false,
         processingType: null,
+        linkDraft: '',
+        setLinkDraft: (link) => set({ linkDraft: link }),
         setProcessingType: (type) => set({ processingType: type }),
         setShowUpload: (show) => set({ showUpload: show }),
         setShowLink: (show) => set({ showLink: show }),

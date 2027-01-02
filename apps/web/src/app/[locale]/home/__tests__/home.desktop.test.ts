@@ -6,12 +6,10 @@ const section = (name: string) => ({ default: () => createElement('section', nul
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 vi.mock('@/app/loading', () => section('loading'));
-vi.mock('@/components/common/BackgroundGradient', () => ({ BackgroundGradient: () => null }));
 vi.mock('@/app/[locale]/topics/components/ui/PersonalTopicLibrary', () => section('learner-library'));
 vi.mock('@/app/[locale]/home/components/actions/Actions', () => section('import-actions'));
 vi.mock('@/app/[locale]/home/components/CurrentProcessLearning', () => section('current-learning'));
-vi.mock('@/app/[locale]/home/components/HeroSection', () => section('hero'));
-vi.mock('@/app/[locale]/home/components/Title', () => section('title'));
+vi.mock('@/app/[locale]/home/components/FirstLessonHeading', () => section('first-lesson'));
 vi.mock('@/services/learner/learner.service', () => ({ getLearner: () => new Promise(() => {}) }));
 
 describe('the Desktop App home', () => {

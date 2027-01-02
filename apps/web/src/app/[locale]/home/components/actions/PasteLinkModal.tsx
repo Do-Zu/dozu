@@ -44,6 +44,8 @@ export const PasteLinkModal: React.FC = () => {
         redirectTopicWorkspace,
         setProcessingType,
         isProcessing,
+        linkDraft,
+        setLinkDraft,
     } = useActionStore((state) => state);
     const [inputUrl, setInputUrl] = useState<string>('');
     const uploadToastIdRef = React.useRef<string | number | undefined>();
@@ -150,6 +152,14 @@ export const PasteLinkModal: React.FC = () => {
         setInputUrl('');
         uploadToastIdRef.current = undefined;
     };
+
+    useEffect(() => {
+        if (!isOpen || !linkDraft) return;
+
+        setInputUrl(linkDraft);
+        setLinkDraft('');
+        handleProcessingUrl(linkDraft);
+    }, [isOpen, linkDraft]);
 
     useEffect(() => {
         if (!isOpen) {

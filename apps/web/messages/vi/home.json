@@ -1,7 +1,5 @@
 {
     "home": {
-        "title": "Thúc đẩy hành trình học tập của bạn",
-
         "coreActionCards": {
             "schedule": {
                 "title": "Lịch Trình",
@@ -13,40 +11,55 @@
             }
         },
         "currentProcessLearning": {
-            "title": "Học Tập Hiện Tại",
-            "description": "Description",
+            "title": "Học tiếp",
             "progress": "Tiến độ",
-            "remaining": "còn lại",
-            "continueButton": "Tiếp Tục",
-            "error": {
-                "title": "Không có lịch học tập",
-                "message": "Bạn không có phiên học tập nào đang hoạt động.",
-                "noTopicFound": "Không tìm thấy chủ đề cho phiên học tập hiện tại này."
-            }
+            "continueButton": "Tiếp tục học",
+            "flashcards": "Thẻ ghi nhớ",
+            "quiz": "Câu hỏi",
+            "cardsRemaining": "Còn {count} thẻ",
+            "questionsRemaining": "Còn {count} câu hỏi"
         },
         "contentLibrary": {
-            "title": "Thư Viện Nội Dung",
-            "createNewContent": "Tạo Nội Dung Mới",
-            "searchPlaceholder": "Tìm kiếm nội dung...",
+            "title": "Bài học",
+            "createNewContent": "Tạo bài học",
+            "searchPlaceholder": "Tìm bài học",
             "sortBy": "Sắp xếp theo:",
             "sortOptions": {
                 "newest": "Mới Nhất Trước",
                 "oldest": "Cũ Nhất Trước",
                 "titleAsc": "Tiêu Đề (A-Z)",
                 "titleDesc": "Tiêu Đề (Z-A)",
-                "recentlyStudied": "Học Gần Đây"
-            },
-            "tabs": {
-                "all": "Tất Cả Nội Dung",
-                "flashcards": "Thẻ Ghi Nhớ",
-                "notes": "Ghi Chú",
-                "quizzes": "Câu Hỏi"
+                "dueToday": "Đến hạn hôm nay"
             },
             "noContent": {
-                "title": "Không tìm thấy nội dung",
                 "searchMessage": "Không có kết quả cho \"{query}\". Hãy thử từ khóa khác.",
                 "emptyMessage": "Bạn chưa có nội dung nào trong danh mục này."
+            },
+            "createEmpty": "Hoặc tạo bài học trống",
+            "loadError": "Không tải được danh sách bài học.",
+            "options": "Tùy chọn cho {name}",
+            "filters": {
+                "all": "Tất cả",
+                "new": "Mới",
+                "learning": "Đang học",
+                "review": "Đến hạn"
+            },
+            "status": {
+                "due": "{count} đến hạn",
+                "learning": "{count} đang học",
+                "new": "{count} mới"
             }
+        },
+        "firstLesson": {
+            "title": "Bạn muốn học gì?",
+            "description": "Thêm tệp PDF hoặc liên kết YouTube để tạo bài học đầu tiên."
+        },
+        "composer": {
+            "linkLabel": "Liên kết YouTube",
+            "placeholder": "Dán liên kết YouTube…",
+            "uploadPdf": "Tải PDF",
+            "create": "Tạo bài học",
+            "invalidLink": "Liên kết không hợp lệ"
         }
     }
 }
