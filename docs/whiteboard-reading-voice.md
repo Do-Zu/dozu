@@ -46,6 +46,16 @@ Player                                   Local Service
 - **Too slow or broken.** A sentence that is not ready in time, or fails, goes to the next voice in the order. After two in a row, so does the rest of the explanation, and the player says so once. It never gets stuck.
 - **Text stays on the computer**, and so does the sound.
 
+### The Local Service side (step 1, built)
+
+Routes under `/api/v1/reading-voice`: `GET /status`, `POST /download`, `DELETE /download`, `DELETE /model`, `POST /speed-test`, `POST /load` and `POST /speech`. Status has the shape of voice input's, for a model of 400 MB that needs 700 MB free and about 600 MB of memory.
+
+- `POST /speech` takes `{ text, language: 'en' | 'vi', voice: 'F1' | 'F2' | 'M1' | 'M2', priority?: 'now' | 'ahead' }` (text of 1 to 2000 characters) and answers `audio/wav` with `X-Speech-Weights`: one number for each whitespace-separated word of the text, the letters and digits said for it (a number counts its spelled-out letters). The player maps the length of the sound back to the captions with them. A request with nothing to say (only emojis or marks) gets 0.1 s of silence.
+- One request is made at a time; `now` is served before `ahead`, and a request whose caller has gone is taken out of the queue at once or stopped between two denoising steps.
+- Loudness is levelled to -21 dBFS over the speech (the four voices come out between -25 and -23), and silence is cut at both ends, about 40 ms is left.
+- Numbers: Vietnamese uses "linh" ("một trăm linh năm"), "tư" after "mươi", "không trăm" inside a group ("hai nghìn không trăm hai mươi tư"), decimals with a comma read digit by digit ("một phẩy năm"), dots as thousands. English reads digits badly too (`3-5`, `2nd`, `1.5 percent` and `100°C` came back wrong), so it is spelled as well: years in pairs, ordinals, "point", "percent", "to", "degrees Celsius".
+- Heard back by Whisper (the app's own voice input): no word was dropped in 16 sentences on four voices, numbers included. A few words differed in Vietnamese (one "ba mươi lăm" came back as "ba 15"); whether the voice or the listener is to blame is not known.
+
 ## Getting it
 
 - With no voice for the language, the speaker button of the player becomes **Get a voice**.

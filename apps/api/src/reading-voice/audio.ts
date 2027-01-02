@@ -13,8 +13,12 @@ const KEEP_SECONDS = 0.04;
 /** What a request that has nothing to say gets, because a sound with no length cannot be played. */
 const EMPTY_SECONDS = 0.1;
 
-/** The loudness every voice is brought to: -20 dBFS measured over the speech (docs/whiteboard-reading-voice.md). */
-export const TARGET_RMS = 10 ** (-20 / 20);
+/**
+ * The loudness every voice is brought to: -21 dBFS over the speech. The four voices come out of the model between -25 and
+ * -23 dBFS with peaks up to -4.4 dBFS (M2), so -20 would ask the soft limiter to work on about 1 sentence in 16; at -21 the
+ * peaks measured stay below the knee.
+ */
+export const TARGET_RMS = 10 ** (-21 / 20);
 /** Above the knee a level is bent towards the ceiling instead of clipping; the ceiling is never reached. */
 const KNEE = 0.8;
 const CEILING = 0.98;
