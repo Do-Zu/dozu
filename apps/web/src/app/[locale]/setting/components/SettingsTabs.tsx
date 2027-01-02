@@ -26,7 +26,7 @@ const SettingsTabs = () => {
     return (
         <div className="flex flex-col gap-2 md:gap-3">
             <h1 className="text-[22px] font-semibold md:text-2xl">{t('title')}</h1>
-            <nav aria-label={t('title')} className="flex gap-5 border-b md:gap-6">
+            <nav aria-label={t('title')} className="flex gap-5 overflow-x-auto border-b md:gap-6">
                 {tabs.map(({ label, url }) => {
                     const isCurrent = isActiveRoute(pathname, url);
                     return (
@@ -35,7 +35,8 @@ const SettingsTabs = () => {
                             href={url}
                             aria-current={isCurrent ? 'page' : undefined}
                             className={cn(
-                                'flex h-10 items-center rounded-t-xl border-b-2 px-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                // a tab keeps its words on one line: at a narrow width the row scrolls, the page does not
+                                'flex h-10 shrink-0 items-center whitespace-nowrap rounded-t-xl border-b-2 px-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                 isCurrent
                                     ? 'border-foreground font-semibold text-foreground'
                                     : 'border-transparent font-medium text-muted-foreground hover:text-foreground',

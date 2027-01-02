@@ -30,6 +30,18 @@ describe('the Settings tabs', () => {
         expect(tabsAt('/en/setting/voice-input').current).toEqual(['Voice input']);
     });
 
+    it('keep each tab on one line and let the row scroll sideways when it does not fit', () => {
+        page.pathname = '/vi/setting/profile';
+        const view = renderToStaticMarkup(createElement(SettingsTabs));
+        expect(view).toMatch(/<nav[^>]*class="[^"]*overflow-x-auto/);
+        const links = Array.from(view.matchAll(/<a[^>]*class="([^"]*)"/g));
+        expect(links).toHaveLength(4);
+        links.forEach(([, classes]) => {
+            expect(classes).toContain('shrink-0');
+            expect(classes).toContain('whitespace-nowrap');
+        });
+    });
+
     it('mark the page the Learner is on', () => {
         expect(tabsAt('/en/setting/providers').current).toEqual(['AI Providers']);
         expect(tabsAt('/vi/setting/profile').current).toEqual(['Profile']);
