@@ -4,11 +4,11 @@ import { centre, type Rect } from './geometry';
 import type { SceneLayout } from './layout';
 import { arrowBox, boardAt, type SceneState } from './scene';
 import type { Session } from './types';
-import { ZOOM_RANGE } from './tutorCamera';
+import { ASK_RANGE, ZOOM_RANGE } from './tutorCamera';
 
 /**
  * What the board shows while the sentence that helps is told (`help`) and while the reason is (`why`): the things that matter, as
- * large as the least zoom of the steps allows, and the rest dimmed and out of the frame. Pure: rectangles in, rectangles out
+ * large as the least zoom of `ASK_RANGE` allows, and the rest dimmed and out of the frame. Pure: rectangles in, rectangles out
  * (docs/whiteboard-step-questions.md, "Larger parts while a question waits", rule 4).
  */
 
@@ -35,16 +35,17 @@ export interface AskShow {
     arrows: string[];
 }
 
-/** Whether a rectangle goes into the frame with everything that is in it, at a readable zoom. */
-const fits = (frame: Rect[], more: Rect, viewport: Viewport): boolean => chooseFrame([...frame, more], viewport, ZOOM_RANGE).length === frame.length + 1;
+/** Whether a rectangle goes into the frame with everything that is in it, at the zoom of the range (the least zoom where names are 14 px, or the steps' own). */
+const fits = (frame: Rect[], more: Rect, viewport: Viewport, range: { min: number; max: number } = ASK_RANGE): boolean => chooseFrame([...frame, more], viewport, range).length === frame.length + 1;
 
 /**
  * The help: the things the sentence that helps is about, as many as are readable together (the newest, as the tutor frames them
- * while it tells), with the arrows of the sentence that fit with them; then the part that was tapped, if it still fits.
+ * while it tells), down to the least zoom where names are 14 px (`ASK_RANGE`), with the arrows of the sentence that fit with them;
+ * then the part that was tapped, only if it still fits at the steps' normal least zoom (`ZOOM_RANGE`).
  */
 export const helpShow = ({ told, toldArrows, missed }: { told: FrameThing[]; toldArrows: FrameArrow[]; missed: FrameThing | undefined }, viewport: Viewport): AskShow | undefined => {
     if (told.length === 0) return missed ? { frame: [missed.rect], bright: [missed.id], arrows: [] } : undefined;
-    const frame = chooseFrame(told.map((t) => t.rect), viewport, ZOOM_RANGE);
+    const frame = chooseFrame(told.map((t) => t.rect), viewport, ASK_RANGE);
     const bright = told.slice(told.length - frame.length).map((t) => t.id);
     const arrows: string[] = [];
     for (const arrow of toldArrows) {
@@ -52,7 +53,7 @@ export const helpShow = ({ told, toldArrows, missed }: { told: FrameThing[]; tol
         frame.push(arrow.box);
         arrows.push(arrow.id);
     }
-    if (missed && !bright.includes(missed.id) && fits(frame, missed.rect, viewport)) {
+    if (missed && !bright.includes(missed.id) && fits(frame, missed.rect, viewport, ZOOM_RANGE)) {
         frame.push(missed.rect);
         bright.push(missed.id);
     }
@@ -61,7 +62,7 @@ export const helpShow = ({ told, toldArrows, missed }: { told: FrameThing[]; tol
 
 /**
  * The reason: the answer first, then the things its arrows join it to, nearest first, each as long as it (with its arrow, when that
- * fits too) is readable beside what is there. The answer alone may be too big to read: the camera then shows it whole.
+ * fits too) is readable beside what is there, down to the least zoom where names are 14 px (`ASK_RANGE`). The answer alone may be too big to read: the camera then shows it whole.
  */
 export const whyShow = ({ answer, joined }: { answer: FrameThing; joined: Array<{ thing: FrameThing; arrow: FrameArrow }> }, viewport: Viewport): AskShow => {
     const frame = [answer.rect];

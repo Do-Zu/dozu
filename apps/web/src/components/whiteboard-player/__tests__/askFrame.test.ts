@@ -8,14 +8,15 @@ import { playableQuestions } from '../questions';
 import { IMMUNE_SAMPLES } from '../samples/immune';
 import { boardAt } from '../scene';
 import { MIN_ZOOM } from '../text';
-import { pickRowWidth, ZOOM_RANGE } from '../tutorCamera';
+import { ASK_RANGE, pickRowWidth, ZOOM_RANGE } from '../tutorCamera';
 
 /**
  * What is shown while the sentence that helps is told, and while the reason is: the things that matter, as large as the
  * steps' least zoom allows, and the rest dimmed and left out of the frame (docs/whiteboard-step-questions.md, rule 4).
  */
 
-// the free part is 608 x 380: at the least zoom (0.875) and with a little air, 625 x 390 board units fit
+// the free part is 608 x 380: at the least zoom of the steps (0.875) and with a little air, 625 x 390 board units fit; at the least zoom
+// of the help and the reason (names of 14 px, 0.778), 703 x 439
 const vp: Viewport = { w: 632, h: 512, top: 36, bottom: 96, left: 12, right: 12 };
 const thing = (id: string, x: number, y: number, w = 160, h = 60): FrameThing => ({ id, rect: { x, y, w, h } });
 const arrow = (id: string, from: string, to: string, box: Rect): FrameArrow => ({ id, from, to, box });
@@ -24,7 +25,7 @@ const union = (rects: Rect[]): Rect => {
     const y = Math.min(...rects.map((r) => r.y));
     return { x, y, w: Math.max(...rects.map((r) => r.x + r.w)) - x, h: Math.max(...rects.map((r) => r.y + r.h)) - y };
 };
-const readable = (frame: Rect[]) => zoomToFit(union(frame), vp, { min: 0, max: 9 }) >= ZOOM_RANGE.min - 1e-9;
+const readable = (frame: Rect[], least: number = ASK_RANGE.min) => zoomToFit(union(frame), vp, { min: 0, max: 9 }) >= least - 1e-9;
 
 describe('the help: what the sentence that helps is about, then the part that was missed', () => {
     const a = thing('a', 0, 0);
@@ -36,6 +37,24 @@ describe('the help: what the sentence that helps is about, then the part that wa
         expect(show.bright).toEqual(['a', 'b', 'm']);
         expect(show.frame).toHaveLength(3);
         expect(readable(show.frame)).toBe(true);
+    });
+
+    it('goes down to the zoom where names are 14 px for the things of the sentence, rather than leave one out', () => {
+        // 680 units wide: too wide for the steps' least zoom (625), fits at 0.778 (703)
+        const far = thing('far', 520, 0);
+        const show = helpShow({ told: [a, far], toldArrows: [], missed: undefined }, vp)!;
+        expect(show.bright).toEqual(['a', 'far']);
+        expect(readable(show.frame)).toBe(true);
+        expect(readable(show.frame, ZOOM_RANGE.min)).toBe(false);
+    });
+
+    it('adds the missed part only if it fits at the steps\' least zoom, though it would at the lower one', () => {
+        const far = thing('far', 520, 0);
+        // the things alone need 0.778: the missed part beside them fits there, but not at 0.875
+        const show = helpShow({ told: [a, far], toldArrows: [], missed: thing('m', 0, 100) }, vp)!;
+        expect(show.bright).toEqual(['a', 'far']);
+        // beside things that fit at the steps' least zoom, it is added
+        expect(helpShow({ told: [a, b], toldArrows: [], missed: thing('m', 0, 100) }, vp)!.bright).toEqual(['a', 'b', 'm']);
     });
 
     it('leaves the missed part out when it would not fit readably beside them', () => {
@@ -115,6 +134,14 @@ describe('the reason: the answer, then the things its arrows join it to', () => 
         expect(readable(show.frame)).toBe(true);
         const big = thing('big', 0, 0, 1200, 500);
         expect(whyShow({ answer: big, joined: many }, vp).frame).toEqual([big.rect]);
+    });
+
+    it('goes down to the zoom where names are 14 px for what the answer is joined to', () => {
+        const wide = { thing: thing('t', 520, 0), arrow: arrow('e', 'ans', 't', { x: 160, y: 20, w: 360, h: 20 }) };
+        const show = whyShow({ answer: thing('ans', 0, 0), joined: [wide] }, vp);
+        expect(show.bright).toEqual(['ans', 't']);
+        expect(readable(show.frame)).toBe(true);
+        expect(readable(show.frame, ZOOM_RANGE.min)).toBe(false);
     });
 
     it('leaves out the arrow of a thing that was left out', () => {

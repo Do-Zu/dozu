@@ -7,7 +7,7 @@ import { layoutSession } from '../layout';
 import { playableQuestions } from '../questions';
 import { IMMUNE_SAMPLES } from '../samples/immune';
 import { boardAt } from '../scene';
-import { pickRowWidth, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
+import { ASK_RANGE, pickRowWidth, tutorCamera, ZOOM_RANGE } from '../tutorCamera';
 import { generateSession } from './generate';
 
 /** While the help or the reason is told, the camera frames what matters at a readable zoom (rule 4), on every panel width. */
@@ -46,8 +46,8 @@ describe('the camera while the help or the reason is told', () => {
                         show.frame.forEach((rect) => expect(contains(seen, rect), where).toBe(true));
                         // never below the least zoom of the steps, unless one thing alone is too big
                         const whole = union(show.frame);
-                        const tooBig = whole.w * ZOOM_RANGE.min > vp.w - vp.left - vp.right || whole.h * ZOOM_RANGE.min > vp.h - vp.top - vp.bottom;
-                        if (!tooBig) expect(camera.zoom, where).toBeGreaterThanOrEqual(ZOOM_RANGE.min - 0.001);
+                        const tooBig = whole.w * ASK_RANGE.min > vp.w - vp.left - vp.right || whole.h * ASK_RANGE.min > vp.h - vp.top - vp.bottom;
+                        if (!tooBig) expect(camera.zoom, where).toBeGreaterThanOrEqual(ASK_RANGE.min - 0.001);
                         // what is too big to read is one thing alone, shown whole
                         else expect(show.frame, where).toHaveLength(1);
                         expect(camera.zoom, where).toBeGreaterThanOrEqual(0.25);
@@ -65,8 +65,23 @@ describe('the camera while the help or the reason is told', () => {
         const scene = boardAt(session, layout, { g: 2, shown: 3, calm: true }, tl);
         const big = { x: 0, y: 0, w: 700, h: 400 };
         const camera = tutorCamera({ layout, scene, phase: 'telling', viewport: vp, frame: [big] });
-        expect(camera.zoom).toBeLessThan(ZOOM_RANGE.min);
+        expect(camera.zoom).toBeLessThan(ASK_RANGE.min);
         expect(contains(inflate(visibleRect(camera, vp), 1), big)).toBe(true);
+    });
+
+    it('goes down to the zoom where names are 14 px for a frame the steps\' least zoom would not hold, and not below', () => {
+        const session = IMMUNE_SAMPLES.en.session;
+        const tl = makeTimeline(session);
+        const vp = viewportOf(BOARDS[0]);
+        const layout = layoutSession(session, { rowWidth: pickRowWidth(session, BOARDS[0]) });
+        const scene = boardAt(session, layout, { g: 2, shown: 3, calm: true }, tl);
+        // 680 x 100 units in a free part of 608 x 380: 0.875 needs 625, 0.778 holds 703
+        const frame = [{ x: 0, y: 0, w: 160, h: 100 }, { x: 520, y: 0, w: 160, h: 100 }];
+        const camera = tutorCamera({ layout, scene, phase: 'telling', viewport: vp, frame });
+        expect(camera.zoom).toBeLessThan(ZOOM_RANGE.min);
+        expect(camera.zoom).toBeGreaterThanOrEqual(ASK_RANGE.min - 0.001);
+        expect(contains(inflate(visibleRect(camera, vp), 1), union(frame))).toBe(true);
+        expect(ASK_RANGE.min).toBeCloseTo(14 / 18, 5);
     });
 
     it('keeps its place with reduced motion while the frame is still in view', () => {
