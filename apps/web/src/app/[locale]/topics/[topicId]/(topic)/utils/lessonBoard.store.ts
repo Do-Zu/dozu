@@ -100,6 +100,11 @@ export interface Explanation {
     steps: PlayerStep[];
     /** The question that closes each step, by step (from 0), as far as they have come. They come after the end and never change the status. */
     questions: Array<StepQuestion | undefined>;
+    /**
+     * No more questions will come: the connection they come on ended (finished, failed or was cut), or none were asked for. Until then a
+     * step that ended without a question may still get one, so it does not go on by itself at once.
+     */
+    questionsEnded?: boolean;
     /** `arriving`: more may come. `complete`: every step is there. `lost`: it stopped before the end; what came is kept. */
     status: 'arriving' | 'complete' | 'lost';
     /** With `lost`: the provider stopped or the connection was lost (`provider`), or it answered and what came did not pass the checks (`checks`). */
@@ -478,9 +483,13 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         const body: ExplainBody = { passage: request.passage, kind: request.kind, confusion: request.confusion.trim() || undefined, language: config.language(), questions: config.questionsOn ? config.questionsOn() !== false : true };
         /** The end came: the explanation is whole, and whatever happens to the connection after it (the questions still come on it) does not change it. */
         let finishedTelling = false;
-        const finish = () => {
+        const finish = (noQuestions = false) => {
             if (state.explanation?.id === shown && state.explanation.retrying) change({ retrying: false });
-            else if (state.explanation?.id === shown && state.explanation.status === 'arriving') change({ status: 'complete' });
+            else if (state.explanation?.id === shown && state.explanation.status === 'arriving') change({ status: 'complete', ...(noQuestions ? { questionsEnded: true } : {}) });
+        };
+        /** The connection of the questions is over, and the explanation is not changed by it. */
+        const endQuestions = () => {
+            if (state.explanation?.id === shown && !state.explanation.retrying) change({ questionsEnded: true });
         };
         try {
             for await (const event of config.api.explain(body, mine.signal)) {
@@ -515,16 +524,23 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                 } else {
                     // the request stays open for the questions: it is closed by leaving, closing, asking again or stopping
                     finishedTelling = true;
-                    finish();
+                    // none are asked for when the learner turned them off, or when the explanation is words only
+                    finish(body.questions === false || event.outcome !== 'complete');
                 }
             }
             if (!current()) return;
             controller = null;
             if (!finishedTelling) finish();
+            // the connection ended: what did not come will not
+            if (finishedTelling) endQuestions();
         } catch (error) {
             if (!current() || isAborted(error)) return; // stopped, or the page was left
             controller = null;
-            if (finishedTelling) return; // the explanation is whole: a connection that fails now only ends the questions
+            if (finishedTelling) {
+                // the explanation is whole: a connection that fails now only ends the questions
+                endQuestions();
+                return;
+            }
             const failed = errorOf(error);
             if (state.explanation?.id === shown && state.explanation.retrying) {
                 // the new try gave no step: the steps that were there stay, with the reason, and the learner may try again

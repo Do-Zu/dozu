@@ -561,6 +561,85 @@ describe('explaining a passage (the trial)', () => {
             expect(store.getState().phase).toBe('explaining');
         });
 
+        describe('whether more questions may still come (for a step that goes on by itself)', () => {
+            it('they may, until something says they cannot: not at the start, not at the end while the connection is open', async () => {
+                const { store } = await setup();
+                void store.explain();
+                expect(store.getState().explanation?.questionsEnded).toBeFalsy();
+                store.stopExplaining();
+                const { store: told2, channels, run } = await told();
+                expect(told2.getState().explanation?.questionsEnded).toBeFalsy();
+                channels[0].push(questionEvent(0));
+                await flush();
+                expect(told2.getState().explanation?.questionsEnded).toBeFalsy();
+                channels[0].close();
+                await run;
+            });
+
+            it('they cannot, when the connection ends (finished, or nothing came)', async () => {
+                const { store, channels, run } = await told();
+                channels[0].push(questionEvent(0));
+                channels[0].close();
+                await run;
+                expect(store.getState().explanation?.questionsEnded).toBe(true);
+                // and what came is still there
+                expect(store.getState().explanation?.questions).toEqual([question('Q1', 1)]);
+            });
+
+            it('they cannot, when the end arrives on a connection that is not kept open', async () => {
+                const { store, run } = await told({});
+                await run;
+                expect(store.getState().explanation?.questionsEnded).toBe(true);
+            });
+
+            it.each([
+                ['the provider fails', new LessonBoardRequestError('Stopped.', undefined, 'provider_error')],
+                ['the connection is lost', new LessonBoardRequestError('Offline.')],
+                ['something else throws', new Error('boom')],
+            ])('they cannot, when after the end %s', async (_what, error) => {
+                const { store, channels, run } = await told();
+                channels[0].push(error);
+                await run;
+                expect(store.getState().explanation?.questionsEnded).toBe(true);
+                expect(store.getState().explanation?.status).toBe('complete');
+            });
+
+            it('they cannot, when none was asked for: the end itself says so, while the connection is still open', async () => {
+                const { store } = await told({ keepOpen: true, questionsOn: () => false });
+                expect(store.getState().explanation).toMatchObject({ status: 'complete', questionsEnded: true });
+            });
+
+            it('they cannot, when the explanation ended with words only (no question is asked for it)', async () => {
+                const { store, channels } = await setup({}, { keepOpen: true });
+                void store.explain();
+                await flush();
+                channels[0].push(plan('One'), stepEvent(0, 'One'), { type: 'done', outcome: 'words', steps: 1 });
+                await flush();
+                expect(store.getState().explanation?.questionsEnded).toBe(true);
+                store.stopExplaining();
+            });
+
+            it('they may, again, for the explanation that replaces a lost one', async () => {
+                const { store, channels } = await setup({}, { keepOpen: true });
+                const first = store.explain();
+                await flush();
+                channels[0].push(plan('One', 'Two'), stepEvent(0, 'One'), new LessonBoardRequestError('Stopped.', undefined, 'provider_error'));
+                await first;
+                expect(store.getState().explanation?.status).toBe('lost');
+                const again = store.explain();
+                await flush();
+                channels[1].push(plan('One', 'Two'), stepEvent(0, 'One'));
+                await flush();
+                expect(store.getState().explanation?.questionsEnded).toBeFalsy();
+                channels[1].push(stepEvent(1, 'Two'), done);
+                await flush();
+                expect(store.getState().explanation?.questionsEnded).toBeFalsy();
+                channels[1].close();
+                await again;
+                expect(store.getState().explanation?.questionsEnded).toBe(true);
+            });
+        });
+
         it('does not let an explanation that ends with its connection change, when no connection is kept open', async () => {
             const { store, run } = await told({});
             await run;
