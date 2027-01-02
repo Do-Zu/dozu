@@ -335,6 +335,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const showTools = !ask.turn && (phase === 'ended' || phase === 'whole' || (phase === 'telling' && state.paused));
     const animate = phase === 'telling' && !state.paused;
 
+    // the part of the board in view, so that a mark is not cut off at its edge
+    const inView = useMemo(() => (camera && size.w > 0 ? visibleRect(camera, { w: size.w, h: size.h, top: 0, bottom: 0, left: 0, right: 0 }) : undefined), [camera, size.w, size.h]);
     const askTargets = useMemo(() => Object.fromEntries(ask.parts.flatMap((part) => (shownLayout.targets[part.id] ? [[part.id, shownLayout.targets[part.id].rect]] : []))) as Record<string, Rect>, [ask.parts, shownLayout]);
     const askQuestion = here ? timeline.questions[here.step] : undefined;
     const askLabels = useMemo(
@@ -360,7 +362,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             content: (
                 <>
                     <SceneView layout={shownLayout} scene={shownScene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} hidden={tiles} />
-                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} avoid={avoid} visible={camera && size.w > 0 ? visibleRect(camera, { w: size.w, h: size.h, top: 0, bottom: 0, left: 0, right: 0 }) : undefined} />
+                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} avoid={avoid} visible={inView} />
                 </>
             ),
             view: { key: viewKey, instant: reduced, compute },
@@ -368,7 +370,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             follow,
             onCamera,
         }),
-        [follow, layout, shownLayout, arrangement, shownScene, avoid, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase, ask, askTargets, camera?.zoom, askLabels, tiles],
+        [follow, layout, shownLayout, arrangement, shownScene, avoid, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase, ask, askTargets, camera?.zoom, askLabels, tiles, inView],
     );
 
     // focus follows what the learner has to do next

@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { nextButton } from '../nextButton';
 
 /** The Next button says only "Next", so that it does not change width when a question opens; its full name is for screen readers and a tooltip. */
-const words: Record<string, string> = { nextShort: 'Next', next: 'Next: {name}', seeWhole: 'See the whole picture', 'arrival.nextStep': 'Next step' };
-const t = (key: string, values?: { name?: string }) => (words[key] ?? key).replace('{name}', values?.name ?? '');
+const words = new Map([
+    ['nextShort', 'Next'],
+    ['next', 'Next: {name}'],
+    ['seeWhole', 'See the whole picture'],
+    ['arrival.nextStep', 'Next step'],
+]);
+const t = (key: string, values?: { name?: string }) => (words.get(key) ?? key).replace('{name}', values?.name ?? '');
 
 describe('the Next button', () => {
     it('says "Next", and has the name of the step as its full name', () => {
