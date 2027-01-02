@@ -416,6 +416,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     // the last step there is: the next one, if there is one, is not written yet
     const lastStep = stepIndex + 1 >= timeline.steps.length;
     const nextName = steps[stepIndex + 1]?.name;
+    // the chip that says where the sentence comes from: not while a question or its reason is told
+    const showSource = !!here && (phase === 'telling' || phase === 'ended') && state.beat !== 'why' && !ask.turn;
     const next = nextButton({ lastStep, more: !!more, nextName, t });
     // a very narrow panel: "Show me again" is its icon only
     const narrow = size.w > 0 && size.w < 400;
@@ -617,13 +619,15 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                         )}
                     </div>
                 )}
-                <div className={cn('flex shrink-0 items-center', tight ? 'min-h-6' : 'min-h-7')}>
-                    {here && (phase === 'telling' || phase === 'ended') && state.beat !== 'why' && !ask.turn && (
-                        <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', capSource?.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
-                            {capSource?.source === 'lesson' ? (capSource.at ? t('fromLesson', { at: capSource.at }) : t('fromLessonPlain')) : tSource('added')}
-                        </span>
-                    )}
-                </div>
+                {(!tight || showSource) && (
+                    <div className={cn('flex shrink-0 items-center', tight ? 'min-h-6' : 'min-h-7')}>
+                        {showSource && (
+                            <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', capSource?.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
+                                {capSource?.source === 'lesson' ? (capSource.at ? t('fromLesson', { at: capSource.at }) : t('fromLessonPlain')) : tSource('added')}
+                            </span>
+                        )}
+                    </div>
+                )}
                 <p role="status" className="sr-only">
                     {announcement}
                 </p>
@@ -722,6 +726,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             percent={reading.percent}
                             downloading={reading.downloading}
                             onClick={() => void reading.model.store.open()}
+                            iconOnly={tight && ask.active}
                         />
                     )}
                     {hasVoice && (phase === 'telling' || phase === 'ended') && (

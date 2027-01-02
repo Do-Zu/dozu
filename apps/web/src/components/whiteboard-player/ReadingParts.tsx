@@ -20,15 +20,18 @@ const Ring = ({ percent }: { percent: number }) => {
  * Where the speaker button is when no voice reads the language: "Get a voice", and during the download the percent that has
  * arrived. Either opens the popup that fits.
  */
-export const GetVoiceButton = ({ label, percent, downloading, onClick }: { label: string; percent: number; downloading: boolean; onClick: () => void }) => (
+export const GetVoiceButton = ({ label, percent, downloading, onClick, iconOnly = false }: { label: string; percent: number; downloading: boolean; onClick: () => void; iconOnly?: boolean }) => (
     <button
         type="button"
         data-testid="player-get-voice"
         onClick={onClick}
-        className={cn('flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-input bg-background px-4 text-[15px] font-medium tabular-nums hover:bg-accent', FOCUS)}
+        // icon only, with its name for a screen reader and a tooltip, where the words would push the buttons beside it to a second row
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
+        className={cn('flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-input bg-background px-4 text-[15px] font-medium tabular-nums hover:bg-accent', iconOnly && 'min-w-11 justify-center px-3', FOCUS)}
     >
         {downloading ? <Ring percent={percent} /> : <VolumeX aria-hidden className="size-5" />}
-        <span>{label}</span>
+        {!iconOnly && <span>{label}</span>}
     </button>
 );
 
