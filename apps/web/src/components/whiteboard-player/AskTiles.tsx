@@ -100,15 +100,15 @@ export const AskTiles = ({ view, width, height, from, labels, onTap, focusToken,
         padding: GRID.pad,
         gap: GRID.gap,
         gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
-        gridAutoRows: `minmax(${Math.round(grid.tileHeight)}px, auto)`,
-        // in the middle of the board when the rows are fewer than it holds
-        alignContent: grid.scrolls ? 'start' : 'center',
+        // the rows share the height: each is as high as its name needs (at least `minHeight`), and the rest is divided, up to `maxHeight` a row
+        gridTemplateRows: `repeat(${grid.rows}, minmax(auto, 1fr))`,
+        minHeight: Math.round(grid.gridHeight),
     };
 
     return (
         // over the whole board: nothing under it can be reached; when the rows do not fit the height they scroll here
-        <div className="absolute inset-px z-20 overflow-y-auto overscroll-contain rounded-[inherit]" data-testid="ask-tiles">
-            <div ref={group} role="group" aria-label={labels.group} onKeyDown={onKeyDown} className="grid min-h-full" style={layout}>
+        <div className="absolute inset-px z-20 flex flex-col overflow-y-auto overscroll-contain rounded-[inherit]" data-testid="ask-tiles">
+            <div ref={group} role="group" aria-label={labels.group} onKeyDown={onKeyDown} className="my-auto grid shrink-0" style={layout}>
                 {view.parts.map((part) => {
                     const disabled = part.status === 'tried';
                     return (
@@ -122,7 +122,7 @@ export const AskTiles = ({ view, width, height, from, labels, onTap, focusToken,
                             onClick={() => {
                                 if (!disabled && part.status === 'open') onTap(part.id);
                             }}
-                            style={{ fontSize: grid.fontSize }}
+                            style={{ fontSize: grid.fontSize, minHeight: GRID.minHeight }}
                             className={`flex items-center justify-center gap-1.5 break-words rounded-[14px] border-2 px-2 py-1 text-center font-semibold leading-tight outline-none [overflow-wrap:anywhere] focus-visible:ring-4 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-blue-400 ${disabled ? 'cursor-default' : part.status === 'open' ? 'cursor-pointer' : 'cursor-default'} ${reduced ? '' : 'motion-safe:transition-colors'} ${TONE[part.status === 'open' || part.status === 'tried' ? part.status : 'locked']}`}
                         >
                             {disabled && <X aria-hidden className="size-4 shrink-0 text-amber-700 dark:text-amber-300" strokeWidth={3} />}

@@ -56,8 +56,23 @@ describe('the tiles', () => {
     it('are at least 56 px high, and the grid scrolls inside the board when the rows do not fit', () => {
         const ten = Array.from({ length: 10 }, (_, i) => part(`p${i}`, 'open'));
         const out = html(view(ten), { width: 334, height: 200 });
-        expect(out).toContain('minmax(56px');
+        expect(out).toContain('min-height:56px');
         expect(out).toContain('overflow-y-auto');
+    });
+
+    it('share the height by rows: each row is as high as its name needs and the rest is divided, so that one long name does not push the grid past the board', () => {
+        const ten = Array.from({ length: 10 }, (_, i) => part(`p${i}`, 'open', i === 4 ? 'a name that needs three lines at this width, or even more' : undefined));
+        const out = html(view(ten), { width: 465, height: 305 });
+        // 3 columns, 4 rows of the same share (at least their content), in a grid that is at least the height of the board
+        expect(out).toContain('grid-template-rows:repeat(4, minmax(auto, 1fr))');
+        expect(out).toContain('min-height:305px');
+        expect(out).not.toContain('grid-auto-rows');
+    });
+
+    it('are no higher than 92 px a row when the board is higher than the rows need', () => {
+        const three = [part('a', 'open'), part('b', 'open'), part('c', 'open')];
+        // 2 rows of 92 px, a gap and the padding: 218 px, not the 600 px of the board
+        expect(html(view(three), { width: 334, height: 600 })).toContain('min-height:218px');
     });
 
     it('mark the part that was tried with a cross, say so to a screen reader, and cannot be tapped', () => {

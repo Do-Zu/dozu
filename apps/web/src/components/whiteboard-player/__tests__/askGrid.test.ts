@@ -52,6 +52,14 @@ describe('the tiles', () => {
         expect(askGrid({ width: 596, height: 330, count: 7 }).scrolls).toBe(false);
     });
 
+    it('share the height: the grid is as high as the board, or as the rows at their highest when that is less', () => {
+        // 10 parts on 3 columns: the board holds less than 4 rows of 92 px
+        expect(askGrid({ width: 465, height: 305, count: 10 }).gridHeight).toBe(305);
+        // 3 parts on 2 columns: 2 rows of 92 px, a gap and the padding of 12 px
+        expect(askGrid({ width: 334, height: 600, count: 3 }).gridHeight).toBe(2 * 92 + 10 + 24);
+        expect(askGrid({ width: 596, height: 330, count: 7 }).gridHeight).toBe(2 * 92 + 10 + 24);
+    });
+
     it('have a name of 16 px, and of 15 px where they are lower than 72 px', () => {
         expect(askGrid({ width: 596, height: 330, count: 7 }).fontSize).toBe(16);
         expect(askGrid({ width: 426, height: 306, count: 10 }).fontSize).toBe(15);

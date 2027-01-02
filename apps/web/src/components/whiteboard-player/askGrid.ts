@@ -29,6 +29,12 @@ export interface AskGrid {
     fontSize: 15 | 16;
     /** The rows do not fit the height of the board at the least height: the grid scrolls inside the board. */
     scrolls: boolean;
+    /**
+     * The least height of the whole grid, padding included, in px: the height of the board, or the height of the rows at their
+     * highest when that is less. The rows share it, each as high as its name needs at least, so that one row with a long name does
+     * not push the grid past the board while the others keep their height.
+     */
+    gridHeight: number;
 }
 
 export const askGrid = ({ width, height, count }: { width: number; height: number; count: number }): AskGrid => {
@@ -46,5 +52,6 @@ export const askGrid = ({ width, height, count }: { width: number; height: numbe
         tileHeight,
         fontSize: tileHeight < GRID.lowHeight ? 15 : 16,
         scrolls: room < GRID.minHeight,
+        gridHeight: Math.min(Math.max(0, height), rows * GRID.maxHeight + gap * (rows - 1) + 2 * pad),
     };
 };
