@@ -481,14 +481,14 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 {tiles && (
                     <AskTiles view={ask} width={size.w - 2} height={size.h - 2} from={askFrom} labels={tileLabels} onTap={(id) => act({ type: 'tap', id })} focusToken={focusToken} reduced={reduced} />
                 )}
-                {!tiles && noVoice === 'quiet' && voiceLang && (
+                {!ask.active && noVoice === 'quiet' && voiceLang && (
                     // over the top margin of the board: it takes no room, so nothing around it moves and the panel gets no wider
                     <p data-testid="player-no-voice-live" className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background/85 px-2 py-0.5 text-sm leading-5 text-muted-foreground">
                         {noVoiceText(voiceLang)}
                     </p>
                 )}
-                {!tiles && trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
-                {!tiles && trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
+                {!ask.active && trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
+                {!ask.active && trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
                     <BoardNote testId="player-voice-given-up" text={tReading(`${reading.given}${voiceSource ? 'Windows' : ''}` as 'slow' | 'slowWindows' | 'broken' | 'brokenWindows')} />
                 )}
                 {!tiles && <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />}
