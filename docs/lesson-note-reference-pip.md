@@ -16,6 +16,8 @@ A paragraph added from the lesson shows a chip in front of it: the time for a vi
 Opened from the Note tab. The note floats in a window at the bottom right of the lesson page, so that the video, the transcript and every tab stay usable.
 
 - The window holds the note and nothing else: it is the same editor, with Save, Size and Dock back.
+- Dragging its top edge, left edge or top left corner resizes it, down to 320 × 240 and up to the screen; the corner also takes arrow keys.
+  Size steps through three set sizes. It opens at the first one.
 - It stays while you change tabs or open the whiteboard. The video is where it always is.
 - The Note tab says the note is floating, so that there is only one editor at a time.
 - Text typed and not saved is shared by the tab and the window, and "Add to note" keeps it.

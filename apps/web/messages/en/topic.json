@@ -12,6 +12,7 @@
                 "title": "Notes",
                 "pip": "Picture-in-Picture",
                 "save": "Save",
+                "resize": "Resize (drag, or use the arrow keys)",
                 "floating": "Your notes are floating. You can use any tab.",
                 "size": "Size",
                 "dock": "Dock back",
