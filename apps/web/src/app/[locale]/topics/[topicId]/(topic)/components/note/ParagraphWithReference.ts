@@ -26,6 +26,23 @@ export const ParagraphWithReference = Paragraph.extend({
         };
     },
 
+    addKeyboardShortcuts() {
+        return {
+            ...this.parent?.(),
+            // Enter before a referenced line opens a plain one above it: splitting would put a chip on the empty line
+            Enter: () => {
+                const { $from, empty } = this.editor.state.selection;
+                if (!empty || $from.parentOffset !== 0 || $from.parent.type.name !== this.name) return false;
+                if (!$from.parent.attrs.dataReference || !$from.parent.content.size) return false;
+                return this.editor.commands.insertContentAt(
+                    $from.before(),
+                    { type: this.name },
+                    { updateSelection: false },
+                );
+            },
+        };
+    },
+
     addNodeView() {
         return ReactNodeViewRenderer(ReferenceNodeView);
     },
