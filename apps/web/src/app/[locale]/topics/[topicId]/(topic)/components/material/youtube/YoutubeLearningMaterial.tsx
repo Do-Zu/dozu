@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef } from 'react';
 import TranscriptViewer from '../common/transcript/TranscriptViewer';
 import YoutubePlayer from './YoutubePlayer';
-import FloatingPlayer from '../common/FloatingPlayer';
 import { useTopicWorkspace } from '../../../context/TopicWorkspaceContext';
 import { isNilOrEmpty } from '@/utils';
 import { ITranscriptSegment } from '../../../types';
@@ -60,9 +59,7 @@ export default function YoutubeLearningMaterial({ videoId, content }: Props) {
 
     return (
         <div className="flex flex-col p-4 h-full">
-            <FloatingPlayer>
-                <YoutubePlayer videoId={videoId} onPlayerReady={registerPlayer} />
-            </FloatingPlayer>
+            <YoutubePlayer videoId={videoId} onPlayerReady={registerPlayer} />
             <StuckButton />
             <Fragment>
                 <SelectMenu refNode={ref} />

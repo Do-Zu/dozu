@@ -31,7 +31,7 @@ import LessonBoardPanel from '../board/LessonBoardPanel';
 import UnsavedBoardNotice from '../board/UnsavedBoardNotice';
 import { useLessonBoardOptional } from '../../context/LessonBoardContext';
 import { KeepAliveTabsContent } from './KeepAliveTab';
-import { cn } from '@/lib/utils';
+import FloatingNotes from '../note/FloatingNotes';
 
 export default function TopicWorkspace(): JSX.Element {
     const tabs = TOPIC_WORKSPACE_TABS;
@@ -105,12 +105,7 @@ export default function TopicWorkspace(): JSX.Element {
     return (
         <div className="h-full w-full overflow-hidden rounded-lg border bg-background">
             <ResizablePanelGroup direction="horizontal" className="h-full min-h-0">
-                {/* in PiP mode the panel takes no room but stays drawn: the floating video lives inside it */}
-                <ResizablePanel
-                    defaultSize={35}
-                    minSize={35}
-                    className={isPipMode ? 'invisible !flex-[0_0_0px]' : isLearningContentFullscreen ? 'hidden' : ''}
-                >
+                <ResizablePanel defaultSize={35} minSize={35} className={isLearningContentFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full flex-col p-4">
                         <LearningMaterial />
                     </div>
@@ -118,14 +113,10 @@ export default function TopicWorkspace(): JSX.Element {
 
                 <ResizableHandle
                     withHandle
-                    className={isPipMode || isLearningContentFullscreen || isPdfViewerFullscreen ? 'hidden' : ''}
+                    className={isLearningContentFullscreen || isPdfViewerFullscreen ? 'hidden' : ''}
                 />
 
-                <ResizablePanel
-                    defaultSize={65}
-                    minSize={35}
-                    className={isPipMode ? '!flex-[1_1_0px]' : isPdfViewerFullscreen ? 'hidden' : ''}
-                >
+                <ResizablePanel defaultSize={65} minSize={35} className={isPdfViewerFullscreen ? 'hidden' : ''}>
                     <div className="flex h-full min-h-0 flex-col overflow-hidden">
                         {!boardOpen && <UnsavedBoardNotice />}
                         {boardOpen ? (
@@ -133,12 +124,7 @@ export default function TopicWorkspace(): JSX.Element {
                         ) : (
                             <Tabs value={tab} onValueChange={handleTabChange} className="flex min-h-0 flex-1 flex-col">
                                 {/* a narrow panel gives the tabs a row of their own */}
-                                <div
-                                    className={cn(
-                                        'relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-4 [container-type:inline-size]',
-                                        isPipMode && 'hidden',
-                                    )}
-                                >
+                                <div className="relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-4 [container-type:inline-size]">
                                     <div className="flex items-center gap-2">
                                         <ScheduleDialog />
                                         <Pomodoro className="mx-0" />
@@ -186,6 +172,7 @@ export default function TopicWorkspace(): JSX.Element {
                     </div>
                 </ResizablePanel>
             </ResizablePanelGroup>
+            {isPipMode && <FloatingNotes />}
         </div>
     );
 }

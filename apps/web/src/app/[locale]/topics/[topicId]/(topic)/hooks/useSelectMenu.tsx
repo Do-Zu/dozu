@@ -53,6 +53,7 @@ export default function useSelectMenu() {
         setTab,
         setFlashcardTab,
         note,
+        noteDraft,
         getContentReference,
     } = useTopicWorkspace();
     const t = useTranslations('generate.selectMenu');
@@ -93,10 +94,11 @@ export default function useSelectMenu() {
             : `<p>${escapedContent}</p>`;
 
         // Append to existing content
-        const currentContent = note?.content || '';
+        // what is typed and not saved yet stays, and is saved with the added line
+        const currentContent = noteDraft ?? note?.content ?? '';
         const newContent = currentContent ? `${currentContent}<p></p>${htmlContent}` : htmlContent;
         await updateNoteAsync({ topicId, content: newContent });
-    }, [note, getCleanedContent, updateNoteAsync, topicId, getContentReference]);
+    }, [note, noteDraft, getCleanedContent, updateNoteAsync, topicId, getContentReference]);
 
     const GenerateFlashcardsComponent = useMemo(
         () => (
@@ -120,11 +122,7 @@ export default function useSelectMenu() {
 
     const AddToNoteComponent = useMemo(
         () => (
-            <Button
-                variant="ghost"
-                className={selectMenuRowClass}
-                onClick={onAddToNoteClick}
-            >
+            <Button variant="ghost" className={selectMenuRowClass} onClick={onAddToNoteClick}>
                 {updateNoteLoading ? (
                     <LoadingNode title={t('saving')} />
                 ) : (

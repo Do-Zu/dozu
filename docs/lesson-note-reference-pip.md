@@ -1,6 +1,6 @@
 # Note references and Picture-in-Picture Learning Mode
 
-Approved from the design canvas: time chips (option B) for references, and the in-page layout (PiP 1).
+Approved from the design canvas: time chips (option B) for references, and floating notes (PiP 4).
 
 ## Note references
 
@@ -13,9 +13,10 @@ A paragraph added from the lesson shows a chip in front of it: the time for a vi
 
 ## Picture-in-Picture Learning Mode
 
-Opened from the Note tab, for YouTube and uploaded video.
+Opened from the Note tab. The note floats in a window at the bottom right of the lesson page, so that the video, the transcript and every tab stay usable.
 
-- The notes take the whole width; on wide screens a list of the noted moments sits beside them.
-- The video floats in the bottom right corner with Play/Pause, back 10 s, Size and Dock back.
-- The player is restyled, never moved in the page: moving an iframe reloads it.
-- Leaving the Note tab, Exit mode and Dock back all return to the normal layout.
+- The window holds the note and nothing else: it is the same editor, with Save, Size and Dock back.
+- It stays while you change tabs or open the whiteboard. The video is where it always is.
+- The Note tab says the note is floating, so that there is only one editor at a time.
+- Text typed and not saved is shared by the tab and the window, and "Add to note" keeps it.
+- It floats inside the lesson page, not over other apps.

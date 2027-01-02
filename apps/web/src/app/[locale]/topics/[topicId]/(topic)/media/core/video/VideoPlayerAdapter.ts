@@ -31,10 +31,6 @@ export class VideoPlayerAdapter implements MediaPlayerController {
         }
     }
 
-    isPlaying(): boolean {
-        return this.playerRef.current ? !this.playerRef.current.paused : false;
-    }
-
     getCurrentTime(): number {
         return this.playerRef.current?.currentTime || 0;
     }

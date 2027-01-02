@@ -13,7 +13,6 @@ export const youtubeEmbedUrl = (videoId: string, pageOrigin: string): string =>
 export class YoutubeEmbedPlayer implements MediaPlayerController {
     private currentTime = 0;
     private answered = false;
-    private playing = false;
 
     constructor(private readonly frame: () => Window | null) {}
 
@@ -34,10 +33,6 @@ export class YoutubeEmbedPlayer implements MediaPlayerController {
         this.command('seekTo', [seconds, true]);
         this.pause();
         this.currentTime = seconds;
-    }
-
-    isPlaying(): boolean {
-        return this.playing;
     }
 
     getCurrentTime(): number {
@@ -63,7 +58,7 @@ export class YoutubeEmbedPlayer implements MediaPlayerController {
     handleMessage({ data, origin, source }: Pick<MessageEvent, 'data' | 'origin' | 'source'>): void {
         if (origin !== YOUTUBE_ORIGIN || source !== this.frame() || typeof data !== 'string') return;
 
-        let message: { info?: { currentTime?: unknown; playerState?: unknown } } | null;
+        let message: { info?: { currentTime?: unknown } } | null;
         try {
             message = JSON.parse(data);
         } catch {
@@ -73,9 +68,6 @@ export class YoutubeEmbedPlayer implements MediaPlayerController {
 
         this.answered = true;
         if (typeof message.info?.currentTime === 'number') this.currentTime = message.info.currentTime;
-        // YouTube's player states: 1 is playing, 3 is buffering on the way to playing
-        const state = message.info?.playerState;
-        if (typeof state === 'number') this.playing = state === 1 || state === 3;
     }
 
     private command(func: string, args: unknown[]): void {

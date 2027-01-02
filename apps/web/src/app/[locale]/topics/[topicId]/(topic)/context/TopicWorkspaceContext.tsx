@@ -12,7 +12,6 @@ import React, {
     ReactNode,
     SetStateAction,
     useCallback,
-    useEffect,
     useContext,
     useMemo,
     useRef,
@@ -87,6 +86,9 @@ interface ContextType {
 
     note: INote | null;
     setNote: Dispatch<SetStateAction<INote | null>>;
+    /** What is typed in the note and not saved yet; null when there is nothing. */
+    noteDraft: string | null;
+    setNoteDraft: Dispatch<SetStateAction<string | null>>;
 
     selectingContentText: string;
     setSelectingContentText: Dispatch<SetStateAction<string>>;
@@ -127,9 +129,8 @@ interface ContextType {
     seekTo: (seconds: number) => void;
     /** Jumps and stays paused: the whiteboard leaves the video where it paused. */
     seekToPaused: (seconds: number) => void;
-    isPlaying: () => boolean;
 
-    /** Picture-in-Picture Learning Mode: the notes take the page and the video floats over them. */
+    /** Picture-in-Picture Learning Mode: the note floats over the lesson page, whichever tab is open. */
     isPipMode: boolean;
     setIsPipMode: Dispatch<SetStateAction<boolean>>;
 
@@ -182,13 +183,9 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
         setIsPdfViewerFullscreen,
         setPageNumber,
     } = usePdfMaterial();
-    const { registerPlayer, play, pause, seekTo, seekToPaused, isPlaying, controllerRef } = useMediaPlayer();
+    const { registerPlayer, play, pause, seekTo, seekToPaused, controllerRef } = useMediaPlayer();
     const [isPipMode, setIsPipMode] = useState<boolean>(false);
 
-    // the mode belongs to the Note tab: leaving the tab leaves the mode
-    useEffect(() => {
-        if (tab !== 'note') setIsPipMode(false);
-    }, [tab]);
     const selectionContentTimestampRef = useRef<number | null>(null);
     const setSelectionContentTimestamp = useCallback((timestamp: number | null) => {
         selectionContentTimestampRef.current = timestamp;
@@ -231,7 +228,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
 
     const { selectedGame, selectGame, resetGame } = useGamesWorkSpace();
 
-    const { note, setNote } = useNoteWorkspace();
+    const { note, setNote, noteDraft, setNoteDraft } = useNoteWorkspace();
 
     const setTopicId = useCallback((topicIdArg: TypeTopicId) => {
         topicIdRef.current = topicIdArg;
@@ -327,6 +324,8 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             resetGame,
             note,
             setNote,
+            noteDraft,
+            setNoteDraft,
             selectingContentText,
             setSelectingContentText,
             isFlashcardTabLoading,
@@ -357,7 +356,6 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             pause,
             seekTo,
             seekToPaused,
-            isPlaying,
             isPipMode,
             setIsPipMode,
             getLearningMaterialContent,
@@ -381,6 +379,7 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             selectGame,
             resetGame,
             note,
+            noteDraft,
             selectingContentText,
             isFlashcardTabLoading,
             flashcardTabError,
@@ -407,7 +406,6 @@ export function TopicWorkspaceProvider({ children, topicIdInit }: IProviderProps
             pause,
             seekTo,
             seekToPaused,
-            isPlaying,
             isPipMode,
             getLearningMaterialContent,
             getContentReference,

@@ -16,11 +16,4 @@ describe('note references', () => {
         expect(noteReferenceUtils.formatPosition(42)).toBe('0:42');
         expect(noteReferenceUtils.formatPosition(3725)).toBe('1:02:05');
     });
-
-    it('lists the timed lines of a note as plain text', () => {
-        const timed = encode({ type: 'youtube', videoId: 'abc', timestamp: 42 });
-        const paged = encode({ type: 'file', page: 3 });
-        const html = `<p data-reference="${timed}">a <strong>b</strong> &amp;lt;</p><p>own</p><p data-reference="${paged}">c</p>`;
-        expect(noteReferenceUtils.getMoments(html)).toEqual([{ timestamp: 42, text: 'a b &lt;' }]);
-    });
 });

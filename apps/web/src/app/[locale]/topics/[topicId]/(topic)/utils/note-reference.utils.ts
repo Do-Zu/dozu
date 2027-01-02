@@ -74,21 +74,6 @@ class NoteReferenceUtils {
         return hours ? `${hours}:${minutes.toString().padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
     }
 
-    /** The lines of a note that point at a time in the lesson, in the order they are written. */
-    getMoments(html: string): { timestamp: number; text: string }[] {
-        const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', '#039': "'" };
-        return Array.from(html.matchAll(/<p\b[^>]*\bdata-reference="([^"]*)"[^>]*>([\s\S]*?)<\/p>/g)).flatMap(
-            (match) => {
-                const timestamp = this.decodeReference(match[1]!)?.timestamp;
-                if (timestamp == null) return [];
-                const text = match[2]!
-                    .replace(/<[^>]*>/g, '')
-                    .replace(/&(amp|lt|gt|quot|nbsp|#039);/g, (_, name: string) => entities[name]!);
-                return [{ timestamp, text }];
-            },
-        );
-    }
-
     /**
      * Get the origin content URL for navigation
      */
