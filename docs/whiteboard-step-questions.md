@@ -12,9 +12,9 @@ One weakness stays. Someone who already knows the subject can answer without lis
 
 ## What the learner sees
 
-1. **The step ends with one short question**, shown where the sentences appear and read aloud when there is a voice. The parts of the board that can be tapped get a blue outline.
+1. **The step ends with one short question**, shown where the sentences appear and read aloud when there is a voice. While it waits, the parts of the board stand as large tiles with their names (without the arrows), and the picture comes back for the help and for the reason.
 2. **Right:** the part turns green, and one sentence says why.
-3. **Not right:** the part is marked "Not this one", and the sentence that helps is told again. The learner gets one more try.
+3. **Not right:** the picture is back, framed close to what the sentence that helps is about, the part is marked "Not this one" if it fits, and the sentence is told again. The learner gets one more try, with the tiles again and the part already tried crossed out.
 4. **Missed twice, or "Show the answer":** the answer lights up with the same reason.
 5. **Next is always there.** Pressing it skips the question. Nothing moves on by itself.
 6. **A small button turns questions off** and is remembered.
@@ -22,7 +22,7 @@ One weakness stays. Someone who already knows the subject can answer without lis
 
 A step without a fair question ends as it does today, with Show me again and Next.
 
-With a keyboard or a screen reader, the parts are a group of choices with their names. Dozu's drawing tools are hidden while a question waits. The view shows every part that can be tapped.
+With a keyboard or a screen reader, the tiles are a group of choices with their names. Dozu's drawing tools and the zoom bar are hidden while a question waits.
 
 ## How it works
 
@@ -66,7 +66,8 @@ A question that fails one is left out, and the explanation is kept. The reason c
 | The packet the page receives | `event: 'question'`, with the step (`index`) and the question, after `completed` |
 | Keeping the questions, the switch | `lessonBoard.service.ts` (`explainStream`), `lessonBoard.store.ts` (`Explanation.questions`) |
 | The rules of playing one | `apps/web/src/components/whiteboard-player/engine.ts` (pure), `questions.ts`, `askView.ts` |
-| What is drawn | `AskLayer.tsx`, `Player.tsx`, `tutorCamera.ts` (`askRects`) |
+| What is drawn | `AskTiles.tsx` (the tiles), `AskLayer.tsx` (the marks on the picture), `Player.tsx`, `tutorCamera.ts` (`frame`) |
+| The size of the tiles, what to frame and dim for the help and the reason, where a mark goes | `askGrid.ts`, `askFrame.ts`, `askMarks.ts` (pure, with tests); `nextButton.ts` (what Next says) |
 | The words, English and Vietnamese | `apps/web/messages/{en,vi}/whiteboard.json`, `whiteboard.player.ask` |
 | The checked sample, with no AI | `samples/immune.ts` (`questions`), on `/whiteboard-sample` |
 
@@ -74,17 +75,17 @@ A question that fails one is left out, and the explanation is kept. The reason c
 
 - A step with a question ends with it, told where the sentences were and read aloud when there is a voice. The tutor then waits: nothing moves on by itself.
 - A question that arrives late opens at the step that ended, if the learner is still there, without moving the keyboard focus or the Next button. If the learner has moved on it is not shown, except when they hear that step again. There is no spinner and no "waiting" text.
-- A wrong tap marks the part "Not this one", tells the sentence that helps again (its place in the lesson is lit), then clears the mark for one more try. A second miss, or "Show the answer", marks the answer and tells the reason.
+- A wrong tap brings the picture back, framed at a readable zoom on what the sentence that helps is about (the missed part is marked "Not this one" if it fits; the rest is dimmed), and tells that sentence again (its place in the lesson is lit). The part tapped is kept (`tried`): for the second try the tiles come back with it crossed out and not tappable, and a tap on it does not use up the last try. A second miss, or "Show the answer", brings the picture back at the answer and what it is joined to, with the rest dimmed, marks the answer and tells the reason.
 - Next always skips. A skipped question leaves no mark and nothing is saved.
-- The camera shows every part that can be tapped, at any panel width (down to zoom 0.1, so nothing is cut). The drawing tools are hidden while a question waits and come back after.
+- While the question waits, the parts are real buttons over the board (in screen pixels, not scaled with the board), in the order they came on the board; the picture behind is hidden and cannot be reached (`inert`). The columns follow the width (`askGrid.ts`). The camera holds still so each tile glides from where its part stood (not with reduced motion). The drawing tools and the zoom bar are hidden while the question waits and while the help is told; the zoom bar is back for the reason.
 - Hearing a step again, jumping to another, pausing, muting, leaving, and trying again after a lost explanation all work with a question open.
 - At the end, steps that took more than one try are offered for hearing again, each as a button; the track marks them with a redo sign, and steps answered at once with a check.
 - A small button next to the voice button turns the questions off (`aria-pressed`). It is remembered on this computer (`localStorage`, key `dozu.whiteboard.questionsOff`) and is sent with the next request.
-- A keyboard or screen reader finds the parts as one group of buttons with names (arrow keys move between them, Enter or Space taps). Right and wrong are said in words on the part and in the announcement, not by colour alone. With reduced motion nothing animates.
+- A keyboard or screen reader finds the tiles as one group of buttons, named with the question (arrow keys move between them, Enter or Space taps; the tried tile says so and cannot be tapped). Right and wrong are said in words on the part and in the announcement, not by colour alone. With reduced motion nothing animates.
 
 ### Larger parts while a question waits
 
-Status: **approved by the user on 2027-01-02, being built.** The screens are on a design canvas kept outside the repo.
+Status: **approved by the user on 2027-01-02, built.** Looked at in the browser on `/whiteboard-sample` (light and dark; 1264×795, 1024×768 and 390 px wide; a wrong tap then a right one, "Show the answer", two wrong taps, keyboard only). Not seen in a browser: reduced motion (the tiles skip their glide in code) and the real lesson page and the Desktop App window, whose panel may differ from the sample page's. One measure to say: at 1024×768 the panel is 361 px wide and its board 240 px high while a question waits, so the tiles are 170×70 px and their names 15 px (rule 1 allows 15 below 72 px high). To make everything fit there, a panel narrower than 480 px sets the sentence at 19 px instead of 21 px. The screens are on a design canvas kept outside the repo.
 
 **The problem.** To show every part at once, the camera shrinks the board: to 30% with 7 parts in a 1264 px window, and to 17% with 10 parts in a 1024 px window. The names to choose from cannot be read, and at 1024×768 Next is below the edge of the window. Arranging the same picture better, with its arrows, only brings 10 names to about 10 px.
 
@@ -110,7 +111,7 @@ Status: **approved by the user on 2027-01-02, being built.** The screens are on 
 
 **What stays as it is:** the questions and how the AI writes them, the checks, the two tries, what is read aloud and when, the final whole picture, and the trial switch.
 
-**Steps, each its own commit:** (1) the grid and what to frame in `help` and `why`, as pure functions with tests; (2) the tiles and the second try; (3) the camera and the dimming for the help and the reason; (4) the caption row and the short Next; (5) this document brought up to date.
+**Steps, each its own commit:** (1) the grid and what to frame in `help` and `why`, as pure functions with tests; (2) the tiles and the second try; (3) the camera and the dimming for the help and the reason; (4) the caption row and the short Next; (5) this document brought up to date. Done in that order: `askGrid.ts`/`askFrame.ts`; the tiles and `tried`; the camera with `frame`, the dimming, `showZoom`, and marks that move below their part when above would cover a label or the head of an arrow; the caption row and `nextButton.ts`.
 
 ## The AI test
 
