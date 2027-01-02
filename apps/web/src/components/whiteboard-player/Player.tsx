@@ -19,6 +19,7 @@ import { arrowObstacles } from './askMarks';
 import { askShow, dimScene } from './askFrame';
 import { AUTO_NEXT_MS, autoNext, questionsSettled } from './autoNext';
 import { boardUnderTiles } from './boardUnderTiles';
+import { countdownRow } from './countdownRow';
 import { nextButton } from './nextButton';
 import { askView, NO_ASK } from './askView';
 import { beatText, beatWords, hearAgain, helpSentence, initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
@@ -462,7 +463,10 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     cancelAuto.current = auto.cancel;
     const autoOn = auto.stage !== 'off';
     // the seconds left, in text (no moving fill), need the room that "Show me again" would take in a narrow panel
-    const againIcon = narrow || (tight && reduced && autoOn);
+    // the voice button, where there is one, leaves less room: its words and then those of "Show me again" give way below measured widths
+    const getVoice = trial && !hasVoice && choice.status === 'none' && reading.known;
+    const countRow = countdownRow({ width: size.w, voiceButton: getVoice, autoOn, seconds: reduced && autoOn });
+    const againIcon = narrow || (tight && reduced && autoOn) || countRow.againIcon;
     /** The learner stays on this step: the countdown ends, and does not come back until a step is told again. */
     const stay = () => {
         auto.cancel();
@@ -816,13 +820,13 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             )}
                         </>
                     )}
-                    {trial && !hasVoice && choice.status === 'none' && reading.known && (phase === 'telling' || phase === 'ended') && (
+                    {getVoice && (phase === 'telling' || phase === 'ended') && (
                         <GetVoiceButton
                             label={reading.downloading ? tReading('downloading', { percent: reading.percent }) : tReading('get')}
                             percent={reading.percent}
                             downloading={reading.downloading}
                             onClick={() => void reading.model.store.open()}
-                            iconOnly={tight && ask.active}
+                            iconOnly={(tight && ask.active) || countRow.voiceIcon}
                         />
                     )}
                     {hasVoice && (phase === 'telling' || phase === 'ended') && (
