@@ -156,6 +156,10 @@ describe('times, dates, fractions and ratios', () => {
         ['tỷ lệ 3:1', 'tỷ lệ ba trên một'],
         ['màn hình 16:9', 'màn hình mười sáu trên chín'],
         ['40/30', 'bốn mươi phần ba mươi'],
+        ['Tăng từ 1/3 lên 2/3.', 'Tăng từ một phần ba lên hai phần ba.'],
+        ['từ 1/3 đến 2/3', 'từ một phần ba đến hai phần ba'],
+        ['Từ ngày 1/3 đến ngày 5/3', 'Từ ngày một tháng ba đến ngày năm tháng ba'],
+        ['trước 1/2 và sau 3/4', 'trước một phần hai và sau ba phần tư'],
     ])('says "%s" in Vietnamese as "%s"', (written, spoken) => {
         expect(said(written, 'vi')).toBe(spoken);
     });
@@ -168,6 +172,10 @@ describe('times, dates, fractions and ratios', () => {
         ['Add 3/4 cup', 'Add three over four cup'],
         ['on 3/4/2025', 'on three four twenty twenty five'],
         ['due 8/15', 'due eight fifteen'],
+        ['Between 1/2 and 3/4 of it, from 1/3 up.', 'Between one over two and three over four of it, from one over three up.'],
+        ['by 1/2 or after 1/4', 'by one over two or after one over four'],
+        ['since 3/4', 'since three four'],
+        ['until 3/4', 'until three four'],
         ['ratio 3:1', 'ratio three to one'],
         ['a 16:9 screen', 'a sixteen to nine screen'],
     ])('says "%s" in English as "%s"', (written, spoken) => {

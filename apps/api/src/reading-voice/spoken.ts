@@ -60,10 +60,10 @@ export interface Around {
 /** Lower case, in composed form, with no marks: the word as a list of words knows it. */
 const plainWord = (word: string | undefined): string => (word ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
-// the word before a day and month ("ngày 15/8") or a date ("on 3/4"), and before a ratio
+// only a word that really points to a day: 1/3 after "từ" or "from" is as likely a fraction, and lessons have many
 const DATE_BEFORE = {
-    vi: /^(ngày|hôm|sáng|tối|trưa|chiều|đêm|từ|đến|vào|hạn|trước|sau|lúc|hết)$/,
-    en: /^(on|by|until|before|after|since|from|date|dated|due|through|between)$/,
+    vi: /^(ngày|hôm|sáng|tối|trưa|chiều|đêm|hạn)$/,
+    en: /^(on|due|dated|date|until|since)$/,
 };
 const RATIO_BEFORE = /^(lệ|ratio|score|odds|versus|vs)$/;
 
