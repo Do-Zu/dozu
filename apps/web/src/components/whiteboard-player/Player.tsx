@@ -421,10 +421,10 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const showSource = !!here && (phase === 'telling' || phase === 'ended') && state.beat !== 'why' && !ask.turn;
     const under = boardUnderTiles(tiles);
     const next = nextButton({ lastStep, more: !!more, nextName, t });
-    // a very narrow panel: "Show me again" is its icon only
-    const narrow = size.w > 0 && size.w < 400;
     // a narrow panel: the sentence a little smaller, and the board gives room to the words while a question waits
     const tight = size.w > 0 && size.w < 480;
+    // a very narrow panel, or a narrow one while a question is in play: "Show me again" is its icon only, so that the buttons stay on one row
+    const narrow = (size.w > 0 && size.w < 400) || (tight && ask.active);
     const waiting = phase === 'ended' && state.waiting;
     // the connection was lost: what is there is told to its end, and the learner is told so where it ends
     const lostNote = arrival?.status === 'lost' && hasSteps && (phase === 'whole' || (phase === 'ended' && lastStep));
