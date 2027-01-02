@@ -21,10 +21,12 @@ function coded(error: unknown): unknown {
     return error;
 }
 
-async function answer<T>(res: Response, work: () => Promise<T>): Promise<void> {
+async function answer<T>(res: Response, work: () => Promise<T>, gone?: AbortSignal): Promise<void> {
     try {
         SuccessResponse.ok(res, await work());
     } catch (error) {
+        // the caller left (Next, mute, close): there is nobody to answer, and that is no error to log
+        if (gone?.aborted) return;
         throw coded(error);
     }
 }
@@ -42,7 +44,10 @@ export const getReadingVoiceStatus = (_req: Request, res: Response) => answer(re
 export const startReadingVoiceDownload = (_req: Request, res: Response) => answer(res, () => readingVoiceService.startDownload());
 export const cancelReadingVoiceDownload = (_req: Request, res: Response) => answer(res, () => readingVoiceService.cancelDownload());
 export const deleteReadingVoiceModel = (_req: Request, res: Response) => answer(res, () => readingVoiceService.deleteModel());
-export const testReadingVoiceSpeed = (_req: Request, res: Response) => answer(res, () => readingVoiceService.speedTest(cancelWhenClientLeaves(res)));
+export const testReadingVoiceSpeed = (_req: Request, res: Response) => {
+    const gone = cancelWhenClientLeaves(res);
+    return answer(res, () => readingVoiceService.speedTest(gone), gone);
+};
 export const loadReadingVoice = (_req: Request, res: Response) => answer(res, () => readingVoiceService.load());
 
 /**
@@ -55,6 +60,8 @@ export const speakReadingVoice = async (req: Request, res: Response) => {
     try {
         speech = await readingVoiceService.speak(req.body, signal);
     } catch (error) {
+        // the caller left (Next, mute, close): there is nobody to answer, and that is no error to log
+        if (signal.aborted) return;
         throw coded(error);
     }
     res.status(200)

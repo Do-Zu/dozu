@@ -124,6 +124,33 @@ describe('POST /speech', () => {
         expect(signal.aborted).toBe(true);
     });
 
+    it('writes nothing to the error log when the caller left: a cancelled request is normal', async () => {
+        const logger = (await import('@/utils/logger')).default;
+        (logger.error as jest.Mock).mockClear();
+        const seen = new Promise<AbortSignal>(resolve => {
+            service.speak.mockImplementation((_body: unknown, s: AbortSignal) => {
+                resolve(s);
+                return new Promise((_ok, fail) => s.addEventListener('abort', () => fail(new SpeakerError('cancelled', 'Cancelled'))));
+            });
+        });
+        const leave = new AbortController();
+        const sent = post('/speech', { text: 'x', language: 'en', voice: 'F1' }, { signal: leave.signal }).catch(() => undefined);
+        await seen;
+        leave.abort();
+        await sent;
+        await new Promise(resolve => setTimeout(resolve, 150));
+        expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it('still logs a failure when the caller is there', async () => {
+        const logger = (await import('@/utils/logger')).default;
+        (logger.error as jest.Mock).mockClear();
+        service.speak.mockRejectedValue(new SpeakerError('failed', 'Broken'));
+        const res = await post('/speech', { text: 'x', language: 'en', voice: 'F1' });
+        expect(res.status).toBe(503);
+        expect(logger.error).toHaveBeenCalled();
+    });
+
     it('does not stop the work of a request that was answered', async () => {
         let signal!: AbortSignal;
         service.speak.mockImplementation(async (_body: unknown, s: AbortSignal) => {
