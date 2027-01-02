@@ -20,7 +20,8 @@ It comes with the whiteboard and is always on.
 - Recording (stops at 1:00), transcription, editable text appended to what is already typed. Text over the box limit is
   kept and sending is off until it is shortened.
 - Microphone denied and nothing heard messages. A warning while recording when no sound arrives.
-- Settings > Voice input: size on disk, speed test, delete.
+- Settings > Voice input: size on disk, speed test, delete. With the "Why it works" trial on, the tab is called "Voice" and
+  the reading voice ([whiteboard-reading-voice.md](whiteboard-reading-voice.md)) is above it; this section is the same.
 - English and Vietnamese interface.
 
 Out of scope: a larger model, transcription by the AI Provider, a spoken tutor reply.
@@ -79,7 +80,8 @@ synthesiser, which the model wrote out exactly. This shows the pipeline works; i
   heard".
 - A recording longer than 30 s is split into windows of at most 30 s.
 - The speed test runs on a sound Dozu makes itself, so it does not need the microphone.
-- Download needs 500 MB free. A computer is "weak" below 8 GB of memory or with fewer than 4 logical processors.
+- Download needs 500 MB free (the reading voice needs 700 MB: the downloader and the device check are shared and take
+  the need as a parameter). A computer is "weak" below 8 GB of memory or with fewer than 4 logical processors.
 - Speed is "good" up to 5 s for 10 s of speech, "fair" up to 10 s, else "slow".
 - The model is unloaded after 2 minutes idle.
 - The microphone uses the browser's default sound processing.

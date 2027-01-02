@@ -41,3 +41,7 @@ _Avoid_: API key, integration, account
 **Voice Input**:
 Speaking instead of typing: speech is turned into text on the Learner's computer and put in a box for the Learner to read, fix and send.
 _Avoid_: dictation, voice chat, transcription (the Provider never gets audio)
+
+**Reading Voice**:
+The voice that reads an explanation aloud on the whiteboard. It is the Dozu voice if the Learner downloaded it, else a voice installed in Windows, else there is no sound and the captions follow a timer. A separate download from Voice Input.
+_Avoid_: narrator, text-to-speech engine, tutor voice
