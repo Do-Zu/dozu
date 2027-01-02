@@ -16,6 +16,7 @@ import { AskLayer } from './AskLayer';
 import { AskTiles } from './AskTiles';
 import { arrowObstacles } from './askMarks';
 import { askShow, dimScene } from './askFrame';
+import { boardUnderTiles } from './boardUnderTiles';
 import { nextButton } from './nextButton';
 import { askView, NO_ASK } from './askView';
 import { beatText, beatWords, hearAgain, helpSentence, initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
@@ -418,6 +419,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const nextName = steps[stepIndex + 1]?.name;
     // the chip that says where the sentence comes from: not while a question or its reason is told
     const showSource = !!here && (phase === 'telling' || phase === 'ended') && state.beat !== 'why' && !ask.turn;
+    const under = boardUnderTiles(tiles);
     const next = nextButton({ lastStep, more: !!more, nextName, t });
     // a very narrow panel: "Show me again" is its icon only
     const narrow = size.w > 0 && size.w < 400;
@@ -475,7 +477,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
             <div ref={boardRef} className={cn('relative flex-1', ask.active && (ask.turn || ask.lead) && tight ? 'min-h-[240px]' : 'min-h-[300px]')}>
                 {/* while the tiles are up nothing behind them can be reached: not with the pointer, the keyboard or a screen reader */}
-                <div className="h-full" {...(tiles ? ({ inert: '' } as Record<string, string>) : {})}>
+                <div className={under.className} {...under.inert}>
                     <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} showZoom={!(ask.active && (ask.turn || ask.lead))} />
                 </div>
                 {tiles && (
