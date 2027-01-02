@@ -51,9 +51,72 @@ const plural = (words: string): string => {
 // a number, with the sign before it and what may stand right after it
 const NUMBER_WITH_UNIT = /(?:(?<![\p{L}\p{N}])([-+]))?(\d+(?:[.,]\d+)*)(%|°[CFcf]?|(?:₫|đ|st|nd|rd|th|s)(?![\p{L}\p{N}]))?/giu;
 
-export function spokenForm(word: string, language: Language): string {
+/** The words on either side of the one that is said: what "15/8" is depends on them. */
+export interface Around {
+    before?: string;
+    after?: string;
+}
+
+/** Lower case, in composed form, with no marks: the word as a list of words knows it. */
+const plainWord = (word: string | undefined): string => (word ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+// the word before a day and month ("ngày 15/8") or a date ("on 3/4"), and before a ratio
+const DATE_BEFORE = {
+    vi: /^(ngày|hôm|sáng|tối|trưa|chiều|đêm|từ|đến|vào|hạn|trước|sau|lúc|hết)$/,
+    en: /^(on|by|until|before|after|since|from|date|dated|due|through|between)$/,
+};
+const RATIO_BEFORE = /^(lệ|ratio|score|odds|versus|vs)$/;
+
+const validDay = (d: string, m: string): boolean => Number(d) >= 1 && Number(d) <= 31 && Number(m) >= 1 && Number(m) <= 12;
+
+/** What replaces a written time or fraction, with a space on a side only where a letter or a digit touches it. */
+const apart = (out: string, match: string, at: number, all: string): string => {
+    const before = at > 0 && letterOrDigit.test(all[at - 1]) ? ' ' : '';
+    const after = letterOrDigit.test(all[at + match.length] ?? '') ? ' ' : '';
+    return `${before}${out}${after}`;
+};
+
+/** 7:30 as a time, 3:1 as a ratio; 15/8 as a date or a fraction, 15/8/2025 as a date. The separators are said, so none is left for the model. */
+function spellTimesAndFractions(w: string, language: Language, around: Around): string {
+    const spell = language === 'vi' ? spellVietnamese : spellEnglish;
+    const before = plainWord(around.before);
+    const ratioBefore = RATIO_BEFORE.test(before);
+    const dateBefore = DATE_BEFORE[language].test(before);
+    const yearAfter = /^\d{4}/.test((around.after ?? '').trim()) || (language === 'vi' && plainWord(around.after) === 'năm');
+
+    w = w.replace(/(?<![\d.,:/])(\d+):(\d+)(?![\d:/])/g, (m: string, h: string, min: string, at: number, all: string) => {
+        const time = !ratioBefore && h.length <= 2 && Number(h) <= 23 && min.length === 2 && Number(min) <= 59;
+        if (!time) return apart(`${spell(h)} ${language === 'vi' ? 'trên' : 'to'} ${spell(min)}`, m, at, all);
+        const minutes = Number(min);
+        if (language === 'vi') return apart(`${spell(h)} giờ${minutes === 0 ? '' : minutes < 10 ? ` ${spell(String(minutes))} phút` : ` ${spell(min)}`}`, m, at, all);
+        return apart(`${spell(h)}${minutes === 0 ? " o'clock" : minutes < 10 ? ` oh ${spell(String(minutes))}` : ` ${spell(min)}`}`, m, at, all);
+    });
+    // 1:30:45 and what else has a colon between digits: the numbers, one after the other
+    w = w.replace(/(\d):(?=\d)/g, '$1 ');
+
+    w = w.replace(/(?<![\d.,:/])(\d{1,4})\/(\d{1,4})(?:\/(\d{1,4}))?(?![\d/])/g, (m: string, a: string, b: string, c: string | undefined, at: number, all: string) => {
+        const apartHere = (out: string) => apart(out, m, at, all);
+        const month = (x: string) => (language === 'vi' && x === '4' ? 'tư' : spell(x));
+        if (c !== undefined) {
+            // a date: day, month, year
+            if (language === 'vi' && validDay(a, b)) return apartHere(`${spell(a)} tháng ${month(b)} năm ${spell(c)}`);
+            return apartHere(`${a} ${b} ${c}`);
+        }
+        if (dateBefore || yearAfter) {
+            if (language === 'vi' && validDay(a, b)) return apartHere(`${spell(a)} tháng ${month(b)}`);
+            // in English the order is not known: the numbers, with no mark between them
+            if (language === 'en') return apartHere(`${a} ${b}`);
+        }
+        if (language === 'vi') return apartHere(`${spell(a)} phần ${b === '4' ? 'tư' : spell(b)}`);
+        return apartHere(`${a} over ${b}`);
+    });
+    return w;
+}
+
+export function spokenForm(word: string, language: Language, around: Around = {}): string {
     const words = WORDS[language];
     let w = word.normalize('NFKD').replace(/[\u2010-\u2015\u2212]/g, '-');
+    w = spellTimesAndFractions(w, language, around);
 
     // the helper's own expressions, here so that the word can be weighed by what is said
     w = w.replaceAll('@', ' at ').replaceAll('e.g.,', 'for example, ').replaceAll('i.e.,', 'that is, ');

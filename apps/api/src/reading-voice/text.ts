@@ -35,7 +35,8 @@ export const MAX_CHUNK_CHARS = 300;
 
 /** What each whitespace-separated word of the text is said as. */
 export function spokenWords(text: string, language: Language): string[] {
-    return (text.match(/\S+/g) ?? []).map(word => spokenForm(word, language));
+    const all = text.match(/\S+/g) ?? [];
+    return all.map((word, i) => spokenForm(word, language, { before: all[i - 1], after: all[i + 1] }));
 }
 
 /** Letters and digits the voice says for one word: the part of the sound that belongs to it. At least 1. */

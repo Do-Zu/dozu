@@ -137,3 +137,51 @@ describe('the plan for a request', () => {
         expect(planSpeech('\u{1F600}', 'en').chunks).toEqual([]);
     });
 });
+
+describe('times, dates, fractions and ratios', () => {
+    const said = (text: string, language: 'en' | 'vi') => spokenWords(text, language).map(w => w.normalize('NFC')).join(' ');
+
+    it.each([
+        ['Lúc 7:30 sáng', 'Lúc bảy giờ ba mươi sáng'],
+        ['Lúc 7:00 sáng', 'Lúc bảy giờ sáng'],
+        ['Lúc 7:05 sáng', 'Lúc bảy giờ năm phút sáng'],
+        ['Lúc 19:45,', 'Lúc mười chín giờ bốn mươi lăm,'],
+        ['ngày 15/8', 'ngày mười lăm tháng tám'],
+        ['hôm 4/4', 'hôm bốn tháng tư'],
+        ['Ngày 15/8/2025.', 'Ngày mười lăm tháng tám năm hai nghìn không trăm hai mươi lăm.'],
+        ['15/8/2025', 'mười lăm tháng tám năm hai nghìn không trăm hai mươi lăm'],
+        ['sinh ngày 15/8 2025', 'sinh ngày mười lăm tháng tám hai nghìn không trăm hai mươi lăm'],
+        ['Uống 3/4 cốc', 'Uống ba phần tư cốc'],
+        ['chia 1/2', 'chia một phần hai'],
+        ['tỷ lệ 3:1', 'tỷ lệ ba trên một'],
+        ['màn hình 16:9', 'màn hình mười sáu trên chín'],
+        ['40/30', 'bốn mươi phần ba mươi'],
+    ])('says "%s" in Vietnamese as "%s"', (written, spoken) => {
+        expect(said(written, 'vi')).toBe(spoken);
+    });
+
+    it.each([
+        ['at 7:30', 'at seven thirty'],
+        ['at 7:00', "at seven o'clock"],
+        ['at 7:05', 'at seven oh five'],
+        ['at 15:30', 'at fifteen thirty'],
+        ['Add 3/4 cup', 'Add three over four cup'],
+        ['on 3/4/2025', 'on three four twenty twenty five'],
+        ['due 8/15', 'due eight fifteen'],
+        ['ratio 3:1', 'ratio three to one'],
+        ['a 16:9 screen', 'a sixteen to nine screen'],
+    ])('says "%s" in English as "%s"', (written, spoken) => {
+        expect(said(written, 'en')).toBe(spoken);
+    });
+
+    it('keeps one weight for each word of the text', () => {
+        const text = 'Lúc 7:30 sáng ngày 15/8.';
+        expect(speechWeights(text, 'vi')).toHaveLength(5);
+        expect(speechWeights(text, 'vi')[1]).toBe('bảy giờ ba mươi'.replace(/\s/g, '').length);
+    });
+
+    it('leaves the prepared text without slashes or a colon between digits', () => {
+        const plan = planSpeech('Lúc 7:30 ngày 15/8 và tỷ lệ 3:1, còn 3/4 cốc.', 'vi');
+        expect(plan.chunks.join(' ')).not.toMatch(/\d/);
+    });
+});
