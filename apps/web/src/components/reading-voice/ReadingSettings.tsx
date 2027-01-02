@@ -25,7 +25,7 @@ export default function ReadingSettings() {
 
     const installed = status?.state === 'installed';
     const rows = (['vi', 'en'] as const).map((language) => {
-        const windowsVoice = windows[language].status === 'ready' ? windows[language].voice.name : null;
+        const windowsVoice = windows[language].status === 'ready' ? windows[language].voice.name.split(' - ')[0] : null;
         const text = installed ? t('settings.dozuVoice', { name: tVoices(chosen) }) : windowsVoice ? t('settings.windowsVoice', { name: windowsVoice }) : t('settings.none');
         const sound = installed || !!windowsVoice;
         const name = tLanguage(language);

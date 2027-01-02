@@ -175,7 +175,15 @@ export default function ReadingVoiceDialog({ model, windows }: { model: ReadingM
         // a download that is running goes on when its popup is closed ("Keep watching"): closing it is never a cancel
         <Dialog open onOpenChange={(open) => !open && store.close()}>
             {/* the designs have no corner cross: each popup has its own way out */}
-            <DialogContent className="max-h-[90dvh] max-w-[520px] overflow-y-auto rounded-2xl [&>button.absolute]:hidden">
+            <DialogContent
+                className="max-h-[90dvh] max-w-[520px] overflow-y-auto rounded-2xl [&>button.absolute]:hidden"
+                // the button that opened it may have been swapped for another while the explanation was paused: focus goes to the one that took its place
+                onCloseAutoFocus={() =>
+                    requestAnimationFrame(() => {
+                        if (document.activeElement === document.body) document.querySelector<HTMLElement>('[data-testid="player-get-voice"], [data-testid="player-voice"]')?.focus();
+                    })
+                }
+            >
                 <DialogTitle className="text-lg">{title}</DialogTitle>
                 {body}
                 {state.unreachable && (
