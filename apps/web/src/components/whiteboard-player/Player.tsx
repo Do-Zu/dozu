@@ -27,6 +27,7 @@ import type { Licence, Session } from './types';
 import ReadingVoiceDialog from '@/components/reading-voice/ReadingVoiceDialog';
 import { isWhiteboardExplainEnabled } from '@/lib/whiteboard-explain';
 import { BoardNote, GetVoiceButton, ReadyNote } from './ReadingParts';
+import { toldKey } from './speechAhead';
 import { useReadingVoice } from './useReadingVoice';
 import { useQuestionsOn, useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
 import { noVoiceNote, type VoiceChoice } from './voice';
@@ -158,11 +159,11 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     // a run of the word source ends when the learner starts the same sentence again, so each of those starts a new one
     const [run, setRun] = useState(0);
     // the sentence (`g`) a voice let down, which has to be announced to a screen reader after all
-    const [lostG, setLostG] = useState(-1);
+    const [lostKey, setLostKey] = useState<string | null>(null);
     const act = useCallback((action: Action) => {
         if (action.type !== 'words' && action.type !== 'finish') {
             setRun((n) => n + 1);
-            setLostG(-1);
+            setLostKey(null);
         }
         dispatch(action);
     }, []);
@@ -216,7 +217,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         // what is told is the sentence, or (after a step with a question) the question, the sentence that helps, or the reason
         const sentence = now.beat === 'sentence';
         const job = { text: sentence ? flat.sentence.say : beatText(timelineRef.current, now), words: sentence ? flat.words.length : beatWords(timelineRef.current, now).length, from: now.shown, settleMs: settleMs(sentence ? flat.sentence : { moves: [] }), rate: now.speed, instant: reduced };
-        const running = words.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }), onFallback: () => setLostG(now.g) });
+        const running = words.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }), onFallback: () => setLostKey(toldKey(now)) });
         return () => running.stop();
     }, [phase, state.paused, state.g, state.beat, state.speed, run, reduced, words]);
 
@@ -399,7 +400,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const capSource = (state.beat === 'help' ? helpSentence(timeline, state) : here)?.sentence ?? here?.sentence;
     const sentenceText = phase === 'whole' ? t('wholeCaption') : (here?.sentence.say ?? '');
     // what the voice reads is not announced as well (it would be heard twice); the end of a step is, and so is a sentence the voice let down
-    const voiceReads = voiceOn && phase === 'telling' && lostG !== state.g;
+    const voiceReads = voiceOn && phase === 'telling' && lostKey !== toldKey(state);
     // while the Dozu voice is being made, what it will say is not announced either: the wait is
     const making = voiceReads && reading.waiting ? tReading('making') : '';
     const partName = (id: string | undefined) => askQuestion?.parts.find((p) => p.id === id)?.name ?? '';
