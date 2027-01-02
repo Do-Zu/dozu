@@ -13,14 +13,12 @@ import { isNil } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { useUpdateNoteAsync } from '../../hooks/useNote';
 import { Loader2, Save } from 'lucide-react';
-import { useNoteReferences } from '../../hooks/useNoteReferences';
 import { useKeepTabMounted } from '../workspace/KeepAliveTab';
 
 import '@/styles/_variables.scss';
 
 export default function NoteTab() {
     const { topicId, tab, note, setNote } = useTopicWorkspace();
-    useNoteReferences();
 
     const {
         data: fetchedNote,

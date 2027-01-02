@@ -11,6 +11,8 @@ export const ParagraphWithReference = Paragraph.extend({
         return {
             dataReference: {
                 default: null,
+                // Enter at the end of a referenced line starts a plain one, not a second chip
+                keepOnSplit: false,
                 parseHTML: (element: HTMLElement) => element.getAttribute('data-reference'),
                 // eslint-disable-next-line @typescript-eslint/naming-convention
                 renderHTML: (attributes: Record<string, unknown>) => {

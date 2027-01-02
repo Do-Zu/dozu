@@ -8,6 +8,25 @@
         "settings": "Settings",
         "addPackage": "Add Package",
         "workspace": {
+            "note": {
+                "title": "Notes",
+                "pip": "Picture-in-Picture",
+                "pipTitle": "Picture-in-Picture Learning Mode",
+                "exit": "Exit mode",
+                "save": "Save",
+                "moments": "{count, plural, one {# moment noted} other {# moments noted}}",
+                "play": "Play",
+                "pause": "Pause",
+                "back": "Back 10s",
+                "size": "Size",
+                "dock": "Dock back",
+                "copyLink": "Copy link",
+                "copied": "Link copied ✓",
+                "openYoutube": "Open on YouTube",
+                "copyFailed": "Could not copy the link",
+                "jumpTo": "Jump to {position}",
+                "page": "Page {page}"
+            },
             "tabs": {
                 "overview": "Overview",
                 "mindmap": "Mindmap",
