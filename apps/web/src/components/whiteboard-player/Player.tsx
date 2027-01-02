@@ -16,6 +16,7 @@ import { AskLayer } from './AskLayer';
 import { AskTiles } from './AskTiles';
 import { arrowObstacles } from './askMarks';
 import { askShow, dimScene } from './askFrame';
+import { nextButton } from './nextButton';
 import { askView, NO_ASK } from './askView';
 import { beatText, beatWords, hearAgain, helpSentence, initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
 import type { Rect } from './geometry';
@@ -413,7 +414,11 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     // the last step there is: the next one, if there is one, is not written yet
     const lastStep = stepIndex + 1 >= timeline.steps.length;
     const nextName = steps[stepIndex + 1]?.name;
-    const nextLabel = lastStep && !more ? t('seeWhole') : nextName ? t('next', { name: nextName }) : t('arrival.nextStep');
+    const next = nextButton({ lastStep, more: !!more, nextName, t });
+    // a very narrow panel: "Show me again" is its icon only
+    const narrow = size.w > 0 && size.w < 400;
+    // a narrow panel: the sentence a little smaller, and the board gives room to the words while a question waits
+    const tight = size.w > 0 && size.w < 480;
     const waiting = phase === 'ended' && state.waiting;
     // the connection was lost: what is there is told to its end, and the learner is told so where it ends
     const lostNote = arrival?.status === 'lost' && hasSteps && (phase === 'whole' || (phase === 'ended' && lastStep));
@@ -464,7 +469,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
 
     return (
         <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
-            <div ref={boardRef} className="relative min-h-[300px] flex-1">
+            <div ref={boardRef} className={cn('relative flex-1', ask.active && (ask.turn || ask.lead) && tight ? 'min-h-[240px]' : 'min-h-[300px]')}>
                 {/* while the tiles are up nothing behind them can be reached: not with the pointer, the keyboard or a screen reader */}
                 <div className="h-full" {...(tiles ? ({ inert: '' } as Record<string, string>) : {})}>
                     <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} showZoom={!(ask.active && (ask.turn || ask.lead))} />
@@ -553,10 +558,10 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 )}
             </div>
 
-            <div className="flex min-h-[72px] shrink-0 flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4" data-testid="player-caption">
+            <div className={cn('flex min-h-[72px] shrink-0 flex-col-reverse gap-1', !tight && 'sm:flex-row sm:items-start sm:justify-between sm:gap-4')} data-testid="player-caption">
                 {phase === 'whole' ? (
                     <div className="min-w-0 flex-1">
-                        <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
+                        <p aria-hidden className={cn('font-medium text-body-foreground', tight ? 'text-[19px] leading-7' : 'text-[21px] leading-8')}>
                             {t('wholeCaption')}
                         </p>
                         {again.length > 0 && (
@@ -573,13 +578,27 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                     </div>
                 ) : (
                     <div className="min-w-0 flex-1">
-                        {ask.turn && (
-                            <span data-testid="ask-turn" className="mb-1 inline-block rounded-full bg-blue-700 px-3 py-0.5 text-sm font-semibold text-white dark:bg-blue-400 dark:text-blue-950">
-                                {t('ask.turn')}
-                            </span>
+                        {/* "Your turn" (or what the help is) at the left and "Show the answer" at the right, on one row */}
+                        {(ask.turn || ask.lead || ask.canShow) && (
+                            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+                                {ask.turn ? (
+                                    <span data-testid="ask-turn" className="inline-block rounded-full bg-blue-700 px-3 py-0.5 text-sm font-semibold text-white dark:bg-blue-400 dark:text-blue-950">
+                                        {t('ask.turn')}
+                                    </span>
+                                ) : ask.lead ? (
+                                    <p className="min-w-0 flex-1 basis-40 text-[16px] font-semibold leading-6 text-amber-800 dark:text-amber-300">{t('ask.helpLead')}</p>
+                                ) : (
+                                    <span />
+                                )}
+                                {ask.canShow && (
+                                    <Button type="button" variant="ghost" data-testid="ask-show" className={cn('-mr-3 min-h-11 shrink-0 gap-2 px-3 text-[16px] underline underline-offset-2', FOCUS)} onClick={() => act({ type: 'showAnswer' })}>
+                                        <Eye aria-hidden className="size-4" />
+                                        {t('ask.showAnswer')}
+                                    </Button>
+                                )}
+                            </div>
                         )}
-                        {ask.lead && <p className="mb-0.5 text-[16px] font-semibold leading-6 text-amber-800 dark:text-amber-300">{t('ask.helpLead')}</p>}
-                        <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
+                        <p aria-hidden className={cn('font-medium text-body-foreground', tight ? 'text-[19px] leading-7' : 'text-[21px] leading-8')}>
                             {phase === 'ready'
                                 ? '\u00a0'
                                 : captionWords.map((w, i) => (
@@ -589,20 +608,14 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                       </span>
                                   ))}
                         </p>
-                        {(ask.hint || ask.canShow) && (
-                            <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[16px] leading-6 text-muted-foreground">
-                                {ask.hint && <p data-testid="ask-hint">{t(ask.hint === 'again' ? 'ask.hintAgain' : 'ask.hint')}</p>}
-                                {ask.canShow && (
-                                    <Button type="button" variant="ghost" data-testid="ask-show" className={cn('-ml-3 min-h-11 gap-2 px-3 text-[16px] underline underline-offset-2', FOCUS)} onClick={() => act({ type: 'showAnswer' })}>
-                                        <Eye aria-hidden className="size-4" />
-                                        {t('ask.showAnswer')}
-                                    </Button>
-                                )}
-                            </div>
+                        {ask.hint && (
+                            <p data-testid="ask-hint" className="mt-1 text-[16px] leading-6 text-muted-foreground">
+                                {t(ask.hint === 'again' ? 'ask.hintAgain' : 'ask.hint')}
+                            </p>
                         )}
                     </div>
                 )}
-                <div className="flex min-h-7 shrink-0 items-center">
+                <div className={cn('flex shrink-0 items-center', tight ? 'min-h-6' : 'min-h-7')}>
                     {here && (phase === 'telling' || phase === 'ended') && state.beat !== 'why' && !ask.turn && (
                         <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', capSource?.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
                             {capSource?.source === 'lesson' ? (capSource.at ? t('fromLesson', { at: capSource.at }) : t('fromLessonPlain')) : tSource('added')}
@@ -730,9 +743,9 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 {(phase === 'telling' || phase === 'ended') && (
                     <div className="flex flex-wrap items-center gap-2">
                         {phase === 'ended' && (
-                            <Button type="button" variant="outline" data-testid="player-again" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'again' })}>
+                            <Button type="button" variant="outline" data-testid="player-again" aria-label={narrow ? t('again') : undefined} title={narrow ? t('again') : undefined} className={cn('min-h-11 gap-2 text-[16px]', FOCUS, narrow && 'min-w-11 px-3')} onClick={() => act({ type: 'again' })}>
                                 <RotateCcw aria-hidden className="size-4" />
-                                {t('again')}
+                                {!narrow && t('again')}
                             </Button>
                         )}
                         {waiting ? (
@@ -742,8 +755,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             </p>
                         ) : (
                             // the same button all the way: outlined while the tutor tells, solid when the step has ended
-                            <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
-                                {nextLabel}
+                            <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" aria-label={next.full} title={next.full} className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
+                                {next.short}
                                 <ArrowRight aria-hidden className="size-4" />
                             </Button>
                         )}

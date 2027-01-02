@@ -64,6 +64,7 @@
             "play": "Play",
             "speed": "Speed {speed}×, change speed",
             "next": "Next: {name}",
+            "nextShort": "Next",
             "seeWhole": "See the whole picture",
             "again": "Show me again",
             "wholeCaption": "That is the whole picture. Tap any step to hear it again.",

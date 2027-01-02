@@ -64,6 +64,7 @@
             "play": "Phát",
             "speed": "Tốc độ {speed}×, đổi tốc độ",
             "next": "Tiếp: {name}",
+            "nextShort": "Tiếp",
             "seeWhole": "Xem toàn cảnh",
             "again": "Xem lại",
             "wholeCaption": "Đó là toàn cảnh. Chạm vào một bước để nghe lại.",
