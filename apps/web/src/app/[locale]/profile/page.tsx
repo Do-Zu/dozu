@@ -2,16 +2,14 @@
 
 import React from 'react';
 import { withAuth } from '@/hoc/withAuth';
-import { ProfileHeader, SettingsTab, LoadingState } from './components';
-import { ProfileData, PasswordData, NotificationSettings, PrivacySettings } from '../../../types/profile';
-import { ProfileService } from '../../../services/profile/profileService';
+import { ProfileHeader, LoadingState } from './components';
+import { ProfileData } from '../../../types/profile';
 import { useProfile } from '../../../hooks/useProfile';
-import { toast } from '@/hooks/use-toast';
 import { isEmpty } from '@/utils';
 import DataStatus from '@/components/errors/DataStatus';
 
 const ProfilePage: React.FC = () => {
-    const { profile, loading, error, updateProfile, uploadAvatar, removeAvatar, changePassword } = useProfile();
+    const { profile, loading, error, updateProfile, uploadAvatar, removeAvatar } = useProfile();
 
     const shouldShowApiWarning = Boolean(error) && !loading;
 
@@ -26,43 +24,6 @@ const ProfilePage: React.FC = () => {
 
     const handleAvatarRemove = async () => {
         await removeAvatar();
-    };
-
-    const handlePasswordChange = async (data: PasswordData) => {
-        await changePassword({
-            currentPassword: data.currentPassword,
-            newPassword: data.newPassword,
-        });
-    };
-
-    const handleSettingsChange = async (notifications: NotificationSettings, privacy: PrivacySettings) => {
-        try {
-            await Promise.all([
-                ProfileService.updateNotificationSettings(notifications),
-                ProfileService.updatePrivacySettings(privacy),
-            ]);
-            toast({ title: 'Settings updated successfully' });
-        } catch (error) {
-            toast({
-                title: 'Failed to update settings',
-                description: 'An error occurred while updating settings',
-                variant: 'destructive',
-            });
-        }
-    };
-
-    const handleDeleteAccount = async () => {
-        try {
-            await ProfileService.deleteAccount();
-            toast({ title: 'Account deleted successfully' });
-            // Redirect to login or logout
-        } catch (error) {
-            toast({
-                title: 'Failed to delete account',
-                description: 'An error occurred while deleting account',
-                variant: 'destructive',
-            });
-        }
     };
 
     return (
@@ -85,14 +46,6 @@ const ProfilePage: React.FC = () => {
                         onAvatarUpdate={handleAvatarUpdate}
                         onAvatarRemove={handleAvatarRemove}
                     />
-
-                    <div className="space-y-6">
-                        <SettingsTab
-                            onPasswordChange={handlePasswordChange}
-                            onSettingsChange={handleSettingsChange}
-                            onDeleteAccount={handleDeleteAccount}
-                        />
-                    </div>
                 </div>
             )}
         </LoadingState>
