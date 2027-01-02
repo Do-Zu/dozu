@@ -34,9 +34,9 @@ export const GetVoiceButton = ({ label, percent, downloading, onClick }: { label
 
 /** At the top left of the board: the voice came while its popup was closed. It takes no room, so nothing around it moves. */
 export const ReadyNote = ({ text, action, onChoose }: { text: string; action: string; onChoose: () => void }) => (
-    <div role="status" data-testid="player-voice-ready" className="absolute left-2 top-0.5 z-10 flex h-11 max-w-[calc(100%-1rem)] items-center gap-2 rounded-md bg-background/90 px-2 text-sm leading-5">
+    <div role="status" data-testid="player-voice-ready" className="absolute left-2 top-0.5 z-10 flex min-h-11 max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 rounded-md bg-background/90 px-2 text-sm leading-5">
         <Check aria-hidden strokeWidth={2.5} className="size-5 shrink-0 text-green-700 dark:text-green-400" />
-        <span className="whitespace-nowrap text-body-foreground">{text}</span>
+        <span className="text-body-foreground">{text}</span>
         <button type="button" onClick={onChoose} className={cn('h-11 whitespace-nowrap rounded-sm px-2 font-semibold text-blue-700 underline underline-offset-2 dark:text-blue-300', FOCUS)}>
             {action}
         </button>
