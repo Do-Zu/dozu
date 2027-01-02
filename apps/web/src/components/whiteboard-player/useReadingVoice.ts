@@ -78,7 +78,20 @@ export const useReadingVoice = ({ enabled, lang, timeline, state, muted, windows
 
     const chosen = useChosenVoice();
     const cache = useMemo(
-        () => (enabled && lang ? createSpeechCache({ api: readingService, language: () => lang, voice: () => voiceChoice.get(), make: browserClip }) : undefined),
+        () =>
+            enabled && lang
+                ? createSpeechCache({
+                      api: readingService,
+                      language: () => lang,
+                      voice: () => voiceChoice.get(),
+                      make: browserClip,
+                      // a sentence made ahead that finds the voice gone: the status says so now, not with the next sentence
+                      onFailure: (error) => {
+                          if (error.failure === 'not_installed') void model.store.refresh();
+                      },
+                  })
+                : undefined,
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [enabled, lang],
     );
     useEffect(() => () => cache?.close(), [cache]);

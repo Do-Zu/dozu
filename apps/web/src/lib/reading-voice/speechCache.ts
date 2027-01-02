@@ -17,6 +17,8 @@ export interface SpeechCacheOptions {
     /** Makes a clip of what the Local Service sent; the browser's own unless a test says otherwise. */
     make: (reply: SpeechReply) => Clip;
     limit?: number;
+    /** A sentence the Local Service could not make (a cancelled request is no failure): the voice may be gone, or cannot load. */
+    onFailure?: (error: SpeechError) => void;
 }
 
 interface Request {
@@ -26,10 +28,12 @@ interface Request {
     done: Promise<Clip>;
 }
 
-export function createSpeechCache({ api, language, voice, make, limit = CACHE_LIMIT }: SpeechCacheOptions) {
+export function createSpeechCache({ api, language, voice, make, limit = CACHE_LIMIT, onFailure }: SpeechCacheOptions) {
     const clips = new Map<string, Clip>();
     const requests = new Map<string, Request>();
     const abandoned = new Set<string>();
+    // sentences the Local Service failed to make: not asked for again by themselves (a voice that is gone or cannot load would be asked for without end)
+    const failed = new Set<string>();
     let nowKey: string | undefined;
     let ahead: string[] = [];
     let closed = false;
@@ -56,12 +60,18 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
                 if (abort.signal.aborted || closed) throw new SpeechError('cancelled', 'Cancelled');
                 if (wavSeconds(reply.wav) === null) throw new SpeechError('failed', 'The Local Service did not send a sound');
                 const clip = make(reply);
+                failed.clear();
                 clips.set(key, clip);
                 evict();
                 return clip;
             })
             .catch((error: unknown) => {
-                throw abort.signal.aborted ? new SpeechError('cancelled', 'Cancelled') : error instanceof SpeechError ? error : new SpeechError('failed', 'The sentence could not be made');
+                const why = abort.signal.aborted ? new SpeechError('cancelled', 'Cancelled') : error instanceof SpeechError ? error : new SpeechError('failed', 'The sentence could not be made');
+                if (why.failure !== 'cancelled' && !closed) {
+                    failed.add(key);
+                    onFailure?.(why);
+                }
+                throw why;
             })
             .finally(() => {
                 if (requests.get(key)?.abort === abort) requests.delete(key);
@@ -76,10 +86,11 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
 
     /** Sentences ahead are made one at a time, so a sentence that is needed never waits behind more than one of them. */
     const pump = () => {
-        if (closed || Array.from(requests.values()).some((r) => r.priority === 'ahead')) return;
+        // nothing is made ahead while the Local Service is failing: one sentence that is needed shows whether it works again
+        if (closed || failed.size > 0 || Array.from(requests.values()).some((r) => r.priority === 'ahead')) return;
         const next = ahead.find((text) => {
             const key = keyOf(text);
-            return !clips.has(key) && !requests.has(key) && !abandoned.has(key);
+            return !clips.has(key) && !requests.has(key) && !abandoned.has(key) && !failed.has(key);
         });
         if (next !== undefined) issue(next, 'ahead');
     };
@@ -105,6 +116,8 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
                 clips.set(key, clip);
                 return Promise.resolve(clip);
             }
+            // a sentence that failed ahead gets one normal try now that it is needed
+            failed.delete(key);
             return (requests.get(key) ?? issue(text, 'now')).done;
         },
 
@@ -116,7 +129,7 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
             nowKey = now === undefined ? undefined : keyOf(now);
             ahead = next;
             dropUnwanted();
-            if (now !== undefined && nowKey !== undefined && !clips.has(nowKey) && !requests.has(nowKey) && !abandoned.has(nowKey)) issue(now, 'now');
+            if (now !== undefined && nowKey !== undefined && !clips.has(nowKey) && !requests.has(nowKey) && !abandoned.has(nowKey) && !failed.has(nowKey)) issue(now, 'now');
             pump();
         },
 
@@ -134,6 +147,7 @@ export function createSpeechCache({ api, language, voice, make, limit = CACHE_LI
         /** The Learner turned the voice on again, or a new explanation begins. */
         forgive(): void {
             abandoned.clear();
+            failed.clear();
         },
 
         close(): void {

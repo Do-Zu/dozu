@@ -242,3 +242,81 @@ describe('the sentences made ahead', () => {
         expect(speech).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('a Local Service that fails', () => {
+    const failing = (code: 'failed' | 'not_installed' = 'failed') => {
+        const speech = vi.fn(() => Promise.reject(new SpeechError(code, 'no')));
+        const failures: string[] = [];
+        const cache = createSpeechCache({ api: { speech }, language: () => 'vi', voice: () => 'F1', make: open(), onFailure: (error) => failures.push(error.failure) });
+        return { cache, speech, failures };
+    };
+    const settle = async () => {
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+
+    it('is asked once for a sentence made ahead, not again and again', async () => {
+        const { cache, speech } = failing();
+        cache.want('one', ['two', 'three', 'four']);
+        await settle();
+        // the sentence told now, and one ahead: each fails once
+        expect(speech).toHaveBeenCalledTimes(2);
+        cache.want('one', ['two', 'three', 'four']);
+        await settle();
+        expect(speech).toHaveBeenCalledTimes(2);
+    });
+
+    it('is asked once for each sentence as the explanation goes on, and never more', async () => {
+        const { cache, speech } = failing();
+        const texts = ['a', 'b', 'c', 'd', 'e'];
+        texts.forEach((text, i) => {
+            cache.want(text, texts.slice(i + 1, i + 2));
+        });
+        await settle();
+        await settle();
+        expect(speech.mock.calls.length).toBeLessThanOrEqual(texts.length + 1);
+    });
+
+    it('gives a sentence that failed ahead one normal try when it is needed', async () => {
+        const { cache, speech } = failing();
+        cache.want('one', ['two']);
+        await settle();
+        const before = speech.mock.calls.length;
+        await expect(cache.need('two')).rejects.toMatchObject({ failure: 'failed' });
+        expect(speech).toHaveBeenCalledTimes(before + 1);
+        await settle();
+        expect(speech).toHaveBeenCalledTimes(before + 1);
+    });
+
+    it('asks again once forgiven', async () => {
+        const { cache, speech } = failing();
+        cache.want('one', ['two']);
+        await settle();
+        const before = speech.mock.calls.length;
+        cache.forgive();
+        cache.want('one', ['two']);
+        await settle();
+        expect(speech.mock.calls.length).toBe(before + 2);
+        expect(speech.mock.calls.length).toBeLessThan(before + 4);
+    });
+
+    it('tells of a failure that is no cancel, so a voice that is gone shows as gone', async () => {
+        const { cache, failures } = failing('not_installed');
+        cache.want('one', ['two']);
+        await settle();
+        expect(failures).toContain('not_installed');
+    });
+
+    it('does not count a cancelled request as a failure', async () => {
+        const { api, calls } = service();
+        const failures: string[] = [];
+        const cache = createSpeechCache({ api, language: () => 'vi', voice: () => 'F1', make: open(), onFailure: (e) => failures.push(e.failure) });
+        cache.want('one', ['two']);
+        cache.want('other', []);
+        await settle();
+        expect(calls[1].signal.aborted).toBe(true);
+        expect(failures).toEqual([]);
+        // and a sentence that was cancelled is asked for when it is wanted again
+        cache.want('one', ['two']);
+        expect(calls.filter((c) => c.request.text === 'two').length).toBe(2);
+    });
+});
