@@ -461,6 +461,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     });
     cancelAuto.current = auto.cancel;
     const autoOn = auto.stage !== 'off';
+    // the seconds left, in text (no moving fill), need the room that "Show me again" would take in a narrow panel
+    const againIcon = narrow || (tight && reduced && autoOn);
     /** The learner stays on this step: the countdown ends, and does not come back until a step is told again. */
     const stay = () => {
         auto.cancel();
@@ -573,8 +575,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                     </p>
                 )}
                 {auto.stage === 'hold' && (
-                    // over the bottom margin of the board: it takes no room, so nothing moves when it comes or goes
-                    <div className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)]">
+                    // over the top right of the board, under its attribution, where nothing else is: it takes no room, so nothing moves when it comes or goes
+                    <div className="pointer-events-none absolute right-2 top-7 z-10 flex max-w-[calc(100%-1rem)] justify-end text-right">
                         <HoldLine text={t('autoNext.hold')} />
                     </div>
                 )}
@@ -844,9 +846,9 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 {(phase === 'telling' || phase === 'ended') && (
                     <div className="flex flex-wrap items-center gap-2">
                         {phase === 'ended' && (
-                            <Button type="button" variant="outline" data-testid="player-again" aria-label={narrow ? t('again') : undefined} title={narrow ? t('again') : undefined} className={cn('min-h-11 gap-2 text-[16px]', FOCUS, narrow && 'min-w-11 px-3')} onClick={() => act({ type: 'again' })}>
+                            <Button type="button" variant="outline" data-testid="player-again" aria-label={againIcon ? t('again') : undefined} title={againIcon ? t('again') : undefined} className={cn('min-h-11 gap-2 text-[16px]', FOCUS, againIcon && 'min-w-11 px-3')} onClick={() => act({ type: 'again' })}>
                                 <RotateCcw aria-hidden className="size-4" />
-                                {!narrow && t('again')}
+                                {!againIcon && t('again')}
                             </Button>
                         )}
                         {waiting ? (
