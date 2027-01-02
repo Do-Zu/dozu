@@ -4,10 +4,17 @@ import { makeTimeline, type Phase } from './engine';
 import { arrowCrossings, layoutSession, ROW_WIDTH, type SceneLayout } from './layout';
 import { boardAt, shownRect, type SceneState } from './scene';
 import type { Licence, Session } from './types';
-import { MIN_ZOOM } from './text';
+import { FONT, MIN_TEXT_PX, MIN_ZOOM } from './text';
 
 /** The least zoom is where the smallest text is 14 px; the most is a close look at one thing. */
 export const ZOOM_RANGE = { min: MIN_ZOOM, max: 1.4 } as const;
+
+/**
+ * While the help or the reason is told, what the sentence is about (or the answer and what it is joined to) may go down to the zoom
+ * where the names of the parts are still 14 px (they are 18 px at 100%), rather than drop a thing that belongs with the others.
+ * Smaller text, such as the label of an arrow, is then a little under 14 px.
+ */
+export const ASK_RANGE = { min: MIN_TEXT_PX / FONT.name, max: ZOOM_RANGE.max } as const;
 
 export interface TutorView {
     layout: SceneLayout;
@@ -18,6 +25,8 @@ export interface TutorView {
     reduced?: boolean;
     /** The camera as it is now (reduced motion keeps it while it still shows what is told). */
     previous?: Camera;
+    /** While the sentence that helps or the reason is told: what to show (`askFrame.ts`), as large as the least zoom allows. It takes the place of what the sentence frames. */
+    frame?: Rect[];
 }
 
 /** The whole picture is an overview: it may go below the readable zoom, as far as it must to show everything. */
@@ -50,14 +59,15 @@ export const lookAt = (view: Pick<TutorView, 'layout' | 'scene' | 'phase'>, view
 
 export const tutorCamera = (view: TutorView): Camera => {
     if (view.phase === 'whole' || view.phase === 'ready') return cameraFor(view.layout.bounds, view.viewport, OVERVIEW);
-    const rect = lookAt(view, view.viewport);
+    const rect = view.frame?.length ? union(view.frame) : lookAt(view, view.viewport);
     if (view.reduced && view.previous) {
         const seen = visibleRect(view.previous, view.viewport);
         if (contains(seen, rect)) return view.previous;
     }
     const room = visibleSize(view.viewport);
-    const fits = rect.w * ZOOM_RANGE.min <= room.w && rect.h * ZOOM_RANGE.min <= room.h;
-    return cameraFor(rect, view.viewport, fits ? ZOOM_RANGE : { min: LOWEST, max: ZOOM_RANGE.max });
+    const range = view.frame?.length ? ASK_RANGE : ZOOM_RANGE;
+    const fits = rect.w * range.min <= room.w && rect.h * range.min <= room.h;
+    return cameraFor(rect, view.viewport, fits ? range : { min: LOWEST, max: ZOOM_RANGE.max });
 };
 
 /** The edges of the free part of a board of this size, as the board's bars and credit leave it. */

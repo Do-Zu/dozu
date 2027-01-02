@@ -1,4 +1,5 @@
 import { appendSpoken } from '@/lib/voice/audio.utils';
+import { isStepQuestion, type StepQuestion } from '@/components/whiteboard-player/questions';
 import type { Step as PlayerStep } from '@/components/whiteboard-player/types';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import { SERVER_ERROR_CODES, type GenerateErrorCode } from '@/hooks/generate/generateStream';
@@ -97,6 +98,8 @@ export interface Explanation {
     plan: string[];
     /** The steps that passed their checks, in order. */
     steps: PlayerStep[];
+    /** The question that closes each step, by step (from 0), as far as they have come. They come after the end and never change the status. */
+    questions: Array<StepQuestion | undefined>;
     /** `arriving`: more may come. `complete`: every step is there. `lost`: it stopped before the end; what came is kept. */
     status: 'arriving' | 'complete' | 'lost';
     /** With `lost`: the provider stopped or the connection was lost (`provider`), or it answered and what came did not pass the checks (`checks`). */
@@ -173,6 +176,8 @@ export interface LessonBoardApi {
 export interface LessonBoardStoreConfig {
     api: LessonBoardApi;
     language: () => BoardLanguage;
+    /** Whether the learner wants the question after each step. The Local Service is told, and asks for none when they are off. On by default. */
+    questionsOn?: () => boolean;
     /** How long after the last change a save is sent. */
     saveDelayMs?: number;
     /** A new id for a question or an objection. */
@@ -465,12 +470,18 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
         let title = '';
         let planned: string[] = [];
         if (kept) update({ error: null, chatReason: null, explanation: { ...kept, retrying: true, retryError: null } });
-        else update({ phase: 'explaining', error: null, chatReason: null, explanation: { id, title: '', plan: [], steps: [], status: 'arriving', lit: '' } });
+        else update({ phase: 'explaining', error: null, chatReason: null, explanation: { id, title: '', plan: [], steps: [], questions: [], status: 'arriving', lit: '' } });
         const current = () => controller === mine && !mine.signal.aborted;
         const change = (patch: Partial<Explanation>) => {
             if (state.explanation?.id === shown) update({ explanation: { ...state.explanation, ...patch } });
         };
-        const body: ExplainBody = { passage: request.passage, kind: request.kind, confusion: request.confusion.trim() || undefined, language: config.language() };
+        const body: ExplainBody = { passage: request.passage, kind: request.kind, confusion: request.confusion.trim() || undefined, language: config.language(), questions: config.questionsOn ? config.questionsOn() !== false : true };
+        /** The end came: the explanation is whole, and whatever happens to the connection after it (the questions still come on it) does not change it. */
+        let finishedTelling = false;
+        const finish = () => {
+            if (state.explanation?.id === shown && state.explanation.retrying) change({ retrying: false });
+            else if (state.explanation?.id === shown && state.explanation.status === 'arriving') change({ status: 'complete' });
+        };
         try {
             for await (const event of config.api.explain(body, mine.signal)) {
                 if (!current()) return;
@@ -485,24 +496,35 @@ export function createLessonBoardStore(config: LessonBoardStoreConfig) {
                         // the first step of the new explanation: it takes the place of the kept one, and the player starts it from its first sentence
                         if (event.index !== 0) continue;
                         shown = id;
-                        update({ explanation: { id, title, plan: planned, steps: [event.step], status: 'arriving', lit: '' } });
+                        update({ explanation: { id, title, plan: planned, steps: [event.step], questions: [], status: 'arriving', lit: '' } });
                     } else if (event.index === have.steps.length) {
                         // a step the writer sent twice, or out of order, is not told twice
                         change({ steps: [...have.steps, event.step] });
                     }
+                } else if (event.type === 'question') {
+                    // only for the explanation of this request, never for the one that is kept while asking again, and one for each step
+                    const { index, question } = event;
+                    if (have.retrying || shown !== id || !Number.isInteger(index) || index < 0 || index >= have.steps.length || !isStepQuestion(question) || have.questions[index]) continue;
+                    const questions = Array.from({ length: Math.max(have.questions.length, index + 1) }, (_, i) => have.questions[i]);
+                    questions[index] = question;
+                    change({ questions });
                 } else if (event.outcome === 'words' && (have.retrying || have.steps.length === 0)) {
                     controller = null;
                     update({ phase: 'chat', chatReason: 'better_chat', explanation: null });
                     return;
-                } else if (!have.retrying) change({ status: 'complete' });
+                } else {
+                    // the request stays open for the questions: it is closed by leaving, closing, asking again or stopping
+                    finishedTelling = true;
+                    finish();
+                }
             }
             if (!current()) return;
             controller = null;
-            if (state.explanation?.id === shown && state.explanation.retrying) change({ retrying: false });
-            else if (state.explanation?.id === shown && state.explanation.status === 'arriving') change({ status: 'complete' });
+            if (!finishedTelling) finish();
         } catch (error) {
             if (!current() || isAborted(error)) return; // stopped, or the page was left
             controller = null;
+            if (finishedTelling) return; // the explanation is whole: a connection that fails now only ends the questions
             const failed = errorOf(error);
             if (state.explanation?.id === shown && state.explanation.retrying) {
                 // the new try gave no step: the steps that were there stay, with the reason, and the learner may try again

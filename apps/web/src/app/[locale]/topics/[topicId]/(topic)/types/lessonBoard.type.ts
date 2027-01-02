@@ -1,3 +1,4 @@
+import type { StepQuestion } from '@/components/whiteboard-player/questions';
 import type { Step as PlayerStep } from '@/components/whiteboard-player/types';
 import type { BoardView, SavedBoard } from '@/components/whiteboard/types';
 import type { BoardPassage } from '../utils/boardPassage.utils';
@@ -127,13 +128,19 @@ export interface ExplainBody {
     kind: BoardKind;
     confusion?: string;
     language: BoardLanguage;
+    /** `false`: the learner turned the questions off, so none are asked for. Absent or `true`: they are asked for. */
+    questions?: boolean;
 }
 
-/** What the stream of an explanation says, in order: the plan, each step once it has passed its checks, and the end. */
+/**
+ * What the stream of an explanation says, in order: the plan, each step once it has passed its checks, and the end. After the end
+ * the same connection may carry the question of each step, one by one, and then closes.
+ */
 export type ExplainEvent =
     | { type: 'plan'; title: string; steps: string[] }
     | { type: 'step'; index: number; step: PlayerStep }
-    | { type: 'done'; outcome: 'complete' | 'words'; steps: number };
+    | { type: 'done'; outcome: 'complete' | 'words'; steps: number }
+    | { type: 'question'; index: number; question: StepQuestion };
 
 /** `GET /topics/:topicId/board`. */
 export interface BoardOverview {

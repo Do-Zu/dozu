@@ -5,7 +5,11 @@ import type { BoardLanguage } from './boardChecks';
 import { kindPromptOf, parseBoardKind, parsePassage, readPassage } from './boardPassage';
 import type { Move } from './explain/format';
 import { explainPrompts } from './explain/prompts';
+import type { StepQuestion } from './explain/questionFormat';
+import { questionPrompts } from './explain/questionPrompts';
+import { runQuestionSession, QUESTIONS_TIMEOUT_MS, type QuestionStreamer, type QuestionSummary } from './explain/questionSession';
 import { runExplainSession, type ExplainStreamer } from './explain/session';
+import logger from '@/utils/logger';
 import { isLanguage, MAX_CONFUSION_LENGTH, optionalText } from './lessonBoard.service';
 
 /**
@@ -14,6 +18,10 @@ import { isLanguage, MAX_CONFUSION_LENGTH, optionalText } from './lessonBoard.se
  * then each step once it has passed its checks. Unchecked text is never handed over. **Nothing is stored**: there is no
  * repository here, and the learner's saved board is never read, replaced or deleted. The trial has no final question, so
  * the request to the Provider stops when every step of the plan is told.
+ *
+ * **The question after each step** (docs/whiteboard-step-questions.md) is written in a request of its own, once every step is
+ * told and the page has been handed `completed`. Whatever goes wrong with it (the Provider fails, the reply is nonsense, it takes
+ * too long) only leaves the steps without a question: it never shows an error and never changes a step.
  */
 
 /** A sentence as the player reads it: its words, where they come from, and what happens on the board while they are told. */
@@ -33,14 +41,22 @@ export type ExplainStreamEvent =
     | { type: 'plan'; title: string; steps: string[] }
     | { type: 'step'; index: number; step: ExplainedStep }
     /** `words`: a few plain words would help the learner more than a board, so the page offers the lesson chat. */
-    | { type: 'completed'; outcome: 'complete' | 'words'; steps: number };
+    | { type: 'completed'; outcome: 'complete' | 'words'; steps: number }
+    /** After `completed`, if at all: the question that closes a step (`index` from 0, as for `step`). Never any error. */
+    | { type: 'question'; index: number; question: StepQuestion };
 
 export interface ExplainDeps {
     llm: Pick<LlmClient, 'stream'>;
     loadSource: (topicId: number) => Promise<LessonSource | null>;
+    /** How long the request for questions may take before it is given up. */
+    questionsTimeoutMs?: number;
+    /** Where the counts of a request for questions go: numbers and reason codes only. */
+    onQuestionSummary?: (summary: QuestionSummary) => void;
 }
 
-const defaultDeps: ExplainDeps = { llm: llmClient, loadSource: loadLessonSource };
+const logQuestions = (summary: QuestionSummary) => logger.info('Explanation questions', summary);
+
+const defaultDeps: ExplainDeps = { llm: llmClient, loadSource: loadLessonSource, onQuestionSummary: logQuestions };
 
 export interface ExplainRequest {
     userId: number;
@@ -51,6 +67,8 @@ export interface ExplainRequest {
     confusion?: unknown;
     language?: unknown;
     model?: unknown;
+    /** Whether the learner wants the question after each step: `false` when they turned questions off, and then none is asked for. */
+    questions?: unknown;
 }
 
 export function createExplainService(deps: ExplainDeps = defaultDeps) {
@@ -73,6 +91,8 @@ export function createExplainService(deps: ExplainDeps = defaultDeps) {
             if (!isLanguage(language)) throw new BadRequest('language must be "en" or "vi"');
             const confusion = optionalText(request.confusion, 'confusion', MAX_CONFUSION_LENGTH);
             const selection = parseModelSelection(request.model);
+            if (request.questions !== undefined && typeof request.questions !== 'boolean') throw new BadRequest('questions must be true or false');
+            const wantsQuestions = request.questions !== false;
 
             const prompts = explainPrompts({ title, kind: kindPromptOf(kind), language, sourceKind: source.kind, excerpts: text.excerpts, confusion: confusion || undefined });
             const streamer: ExplainStreamer = (prompt, options) =>
@@ -85,7 +105,25 @@ export function createExplainService(deps: ExplainDeps = defaultDeps) {
                     reasoningEffort: 'low',
                 });
 
-            return events({ streamer, prompts, context: { units: text.units, language }, signal: abortSignal });
+            const questionStreamer: QuestionStreamer = (prompt, options) =>
+                deps.llm.stream('WHITEBOARD_EXPLAIN_QUESTIONS', prompt, {
+                    system: options.system,
+                    selection,
+                    abortSignal: options.signal,
+                    // the Provider may bill every request, and there is no redo: the questions are asked for once
+                    maxRetries: 0,
+                    reasoningEffort: 'low',
+                });
+            const questions = wantsQuestions
+                ? {
+                      streamer: questionStreamer,
+                      timeoutMs: deps.questionsTimeoutMs ?? QUESTIONS_TIMEOUT_MS,
+                      onSummary: deps.onQuestionSummary,
+                      prompts: (steps: ExplainedStep[]) => questionPrompts({ title, language, sourceKind: source.kind, excerpts: text.excerpts, confusion: confusion || undefined, steps }),
+                  }
+                : undefined;
+
+            return events({ streamer, prompts, context: { units: text.units, language }, signal: abortSignal, questions });
         },
     };
 }
@@ -136,9 +174,18 @@ function createLabels() {
     };
 }
 
-async function* events(input: Parameters<typeof runExplainSession>[0]): AsyncGenerator<ExplainStreamEvent, void, unknown> {
+interface QuestionsAsked {
+    streamer: QuestionStreamer;
+    timeoutMs: number;
+    onSummary?: (summary: QuestionSummary) => void;
+    prompts: (steps: ExplainedStep[]) => { system: string; first: string };
+}
+
+async function* events(input: Parameters<typeof runExplainSession>[0] & { questions?: QuestionsAsked }): AsyncGenerator<ExplainStreamEvent, void, unknown> {
+    const { questions, ...session } = input;
     const board = createLabels();
-    for await (const event of runExplainSession(input)) {
+    const told: ExplainedStep[] = [];
+    for await (const event of runExplainSession(session)) {
         if (event.type === 'plan') {
             yield { type: 'plan', title: event.plan.title, steps: event.plan.steps.map(step => step.name) };
         } else if (event.type === 'step') {
@@ -152,15 +199,31 @@ async function* events(input: Parameters<typeof runExplainSession>[0]): AsyncGen
                 if (move.type === 'search') return { say, source, at, moves: [{ ...move, ...board.through(move.through, move.found) }] };
                 return { say, source, at, moves: [move] };
             });
-            yield { type: 'step', index: event.index, step: { name: event.step.name, sentences } };
+            const step = { name: event.step.name, sentences };
+            told.push(step);
+            yield { type: 'step', index: event.index, step };
         } else if (event.stopped === 'provider') {
             // the Provider's own error, so its code (no provider, over quota, signed out...) is the one `make` gives
             throw event.error;
         } else if (event.stopped === 'redo-failed') {
             throw new StructuredOutputError('The explanation could not be finished: it did not pass the checks of the app.', '', event.problems);
         } else {
-            yield { type: 'completed', outcome: event.better === 'words' ? 'words' : 'complete', steps: event.steps };
+            const outcome = event.better === 'words' ? 'words' : 'complete';
+            // the explanation is finished for the page here, before the request for questions begins
+            yield { type: 'completed', outcome, steps: event.steps };
+            if (questions && outcome === 'complete' && told.length > 0 && !session.signal?.aborted) {
+                yield* askQuestions(told, session.context.language, questions, session.signal);
+            }
         }
+    }
+}
+
+/** The questions of the told steps: a failure of any kind is not thrown, it only ends the questions. */
+async function* askQuestions(steps: ExplainedStep[], language: BoardLanguage, asked: QuestionsAsked, signal?: AbortSignal): AsyncGenerator<ExplainStreamEvent, void, unknown> {
+    try {
+        yield* runQuestionSession({ streamer: asked.streamer, prompts: asked.prompts(steps), steps, language, signal, timeoutMs: asked.timeoutMs, onSummary: asked.onSummary });
+    } catch {
+        // the session does not throw, and this is the last line of defence: the steps stay as they were told
     }
 }
 

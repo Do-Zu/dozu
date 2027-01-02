@@ -105,3 +105,177 @@ describe('explainStream', () => {
         expect(events).toEqual([{ type: 'done', outcome: 'complete', steps: 0 }]);
     });
 });
+
+describe('explainStream: the questions that come after the end', () => {
+    const question = (name: string, stepNumber = 1) => ({ ask: `Which part is ${name}?`, answer: name, why: `${name} is why.`, help: { step: stepNumber, sentence: 1 } });
+    const questionPacket = (index: unknown, given: unknown) => packet({ status: 'connected', event: 'question', index, question: given });
+
+    /** A response whose body stays open until the test ends it, and what the reader has asked for. */
+    const controlled = () => {
+        const encoder = new TextEncoder();
+        let controller!: ReadableStreamDefaultController<Uint8Array>;
+        let cancelled = false;
+        const response = new Response(
+            new ReadableStream<Uint8Array>({
+                start(c) {
+                    controller = c;
+                },
+                cancel() {
+                    cancelled = true;
+                },
+            }),
+            { status: 200 },
+        );
+        return {
+            response,
+            send: (text: string) => controller.enqueue(encoder.encode(text)),
+            end: () => controller.close(),
+            fail: (error: unknown) => controller.error(error),
+            cancelled: () => cancelled,
+        };
+    };
+
+    const collect = async (response: Response, signal: AbortSignal = new AbortController().signal) => {
+        const events: ExplainEvent[] = [];
+        const fetcher = vi.fn(async () => response) as unknown as typeof fetch;
+        let failure: unknown;
+        try {
+            for await (const event of explainStream(body, signal, { url: '/x', fetch: fetcher })) events.push(event);
+        } catch (error) {
+            failure = error;
+        }
+        return { events, failure };
+    };
+
+    it('keeps reading after the end and gives each question with its step', async () => {
+        const text = wire + questionPacket(0, question('A', 1)) + questionPacket(1, question('B', 2));
+        const { events, failure } = await collect(respond([text]));
+        expect(failure).toBeUndefined();
+        expect(events.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done', 'question', 'question']);
+        expect(events[4]).toEqual({ type: 'question', index: 0, question: question('A', 1) });
+        expect(events[5]).toEqual({ type: 'question', index: 1, question: question('B', 2) });
+    });
+
+    it('gives the end at once, before the connection has anything more to say, and does not close it', async () => {
+        const wireBody = controlled();
+        const signal = new AbortController();
+        const fetcher = vi.fn(async () => wireBody.response) as unknown as typeof fetch;
+        const iterator = explainStream(body, signal.signal, { url: '/x', fetch: fetcher });
+        wireBody.send(wire);
+        const seen: ExplainEvent[] = [];
+        for (let i = 0; i < 4; i++) seen.push((await iterator.next()).value as ExplainEvent);
+        expect(seen.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done']);
+        expect(wireBody.cancelled()).toBe(false);
+        // the question is read later, from the same connection
+        const next = iterator.next();
+        wireBody.send(questionPacket(1, question('B', 2)));
+        expect((await next).value).toEqual({ type: 'question', index: 1, question: question('B', 2) });
+        wireBody.end();
+        expect((await iterator.next()).done).toBe(true);
+    });
+
+    it('reads a question whose packet is cut between chunks', async () => {
+        const text = wire + questionPacket(0, question('A', 1));
+        for (let cut = wire.length - 5; cut < text.length; cut += 9) {
+            const { events, failure } = await collect(respond([text.slice(0, cut), text.slice(cut)]));
+            expect(failure).toBeUndefined();
+            expect(events.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done', 'question']);
+        }
+    });
+
+    it('ignores a question that is not whole, whose step is not a number from 0, or that arrives before the end', async () => {
+        const early = questionPacket(0, question('Early'));
+        const text =
+            early +
+            wire +
+            questionPacket(0, { ask: 'Which?' }) +
+            questionPacket(0, null) +
+            questionPacket(0, { ...question('A'), help: { step: 'one', sentence: 1 } }) +
+            questionPacket(-1, question('A')) +
+            questionPacket(0.5, question('A')) +
+            questionPacket('0', question('A')) +
+            questionPacket(undefined, question('A')) +
+            'data: {not json}\n\n' +
+            questionPacket(1, question('B', 2));
+        const { events, failure } = await collect(respond([text]));
+        expect(failure).toBeUndefined();
+        expect(events.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done', 'question']);
+        expect(events[4]).toEqual({ type: 'question', index: 1, question: question('B', 2) });
+    });
+
+    it('does not fail on an error packet after the end, and still gives the question that came before it', async () => {
+        const text = wire + questionPacket(0, question('A')) + packet({ status: 'error', message: 'The provider stopped.', code: 'provider_error' }) + questionPacket(1, question('B', 2));
+        const { events, failure } = await collect(respond([text]));
+        expect(failure).toBeUndefined();
+        expect(events.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done', 'question', 'question']);
+    });
+
+    it('does not fail when the connection fails after the end', async () => {
+        const wireBody = controlled();
+        const done = collect(wireBody.response);
+        wireBody.send(wire + questionPacket(0, question('A')));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        wireBody.fail(new TypeError('network error'));
+        const { events, failure } = await done;
+        expect(failure).toBeUndefined();
+        expect(events.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done', 'question']);
+    });
+
+    it('does not fail when the connection closes in the middle of a question after the end', async () => {
+        const text = wire + questionPacket(0, question('A'));
+        const { events, failure } = await collect(respond([text.slice(0, text.length - 12)]));
+        expect(failure).toBeUndefined();
+        expect(events.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done']);
+    });
+
+    it('ends quietly when the signal is closed while it waits for a question', async () => {
+        const wireBody = controlled();
+        const abort = new AbortController();
+        const fetcher = vi.fn(async () => wireBody.response) as unknown as typeof fetch;
+        const events: ExplainEvent[] = [];
+        const reading = (async () => {
+            for await (const event of explainStream(body, abort.signal, { url: '/x', fetch: fetcher })) events.push(event);
+        })();
+        wireBody.send(wire);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(events.map((e) => e.type)).toEqual(['plan', 'step', 'step', 'done']);
+        abort.abort();
+        wireBody.fail(new DOMException('Aborted', 'AbortError'));
+        await expect(reading).resolves.toBeUndefined();
+    });
+
+    it('still fails with the error of the Local Service when the error comes before the end, and reads nothing after it', async () => {
+        const text =
+            packet({ status: 'connected', event: 'plan', title: 't', steps: ['First'] }) +
+            packet({ status: 'error', message: 'The provider stopped.', code: 'provider_error' }) +
+            packet({ status: 'completed', outcome: 'complete', steps: 0 }) +
+            questionPacket(0, question('A'));
+        const { events, failure } = await collect(respond([text]));
+        expect(events.map((e) => e.type)).toEqual(['plan']);
+        expect(failure).toBeInstanceOf(LessonBoardRequestError);
+        expect(failure).toMatchObject({ errorCode: 'provider_error', message: 'The provider stopped.' });
+    });
+
+    it('still fails when the connection fails or closes before the end', async () => {
+        const wireBody = controlled();
+        const failing = collect(wireBody.response);
+        wireBody.send(packet({ status: 'connected', event: 'plan', title: 't', steps: ['First'] }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        wireBody.fail(new TypeError('network error'));
+        const { events, failure } = await failing;
+        expect(events.map((e) => e.type)).toEqual(['plan']);
+        expect(failure).toBeInstanceOf(TypeError);
+
+        const closed = await collect(respond([packet({ status: 'connected', event: 'plan', title: 't', steps: ['First'] })]));
+        expect(closed.failure).toBeInstanceOf(LessonBoardRequestError);
+    });
+
+    it('sends the choice about questions in the body as it is given', async () => {
+        for (const questions of [true, false]) {
+            const fetcher = vi.fn(async () => respond([wire])) as unknown as typeof fetch;
+            for await (const event of explainStream({ ...body, questions }, new AbortController().signal, { url: '/x', fetch: fetcher })) void event;
+            const [, init] = (fetcher as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0];
+            expect(JSON.parse(init.body as string).questions).toBe(questions);
+        }
+    });
+});

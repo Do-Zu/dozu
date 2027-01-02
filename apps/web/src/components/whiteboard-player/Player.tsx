@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Loader2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Check, CircleHelp, Eye, Loader2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -9,11 +9,20 @@ import { cn } from '@/lib/utils';
 import { Whiteboard, type SceneCamera, type SceneViewport, type WhiteboardScene } from '@/components/whiteboard/Whiteboard';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import type { BoardView } from '@/components/whiteboard/types';
-import { toScreen, type Camera } from './camera';
+import { toScreen, visibleRect, type Camera } from './camera';
 import { arrivingRowWidth, layoutArriving } from './arrivingLayout';
 import { lostNoteKey, trackSteps, type Arrival } from './arrival';
-import { initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
+import { AskLayer } from './AskLayer';
+import { AskTiles } from './AskTiles';
+import { arrowObstacles } from './askMarks';
+import { askShow, dimScene } from './askFrame';
+import { boardUnderTiles } from './boardUnderTiles';
+import { nextButton } from './nextButton';
+import { askView, NO_ASK } from './askView';
+import { beatText, beatWords, hearAgain, helpSentence, initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
+import type { Rect } from './geometry';
 import { creditLine, layoutSession, type PictureNode, type SceneLayout } from './layout';
+import { playableQuestions, type StepQuestion } from './questions';
 import SceneView from './SceneView';
 import { boardAt, shownRect } from './scene';
 import { pickRowWidth, tutorCamera } from './tutorCamera';
@@ -23,8 +32,9 @@ import type { Licence, Session } from './types';
 import ReadingVoiceDialog from '@/components/reading-voice/ReadingVoiceDialog';
 import { isWhiteboardExplainEnabled } from '@/lib/whiteboard-explain';
 import { BoardNote, GetVoiceButton, ReadyNote } from './ReadingParts';
+import { toldKey } from './speechAhead';
 import { useReadingVoice } from './useReadingVoice';
-import { useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
+import { useQuestionsOn, useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
 import { noVoiceNote, type VoiceChoice } from './voice';
 import { createVoiceSource, type Speaker } from './voiceSource';
 import { timerSource, type WordSource } from './wordSource';
@@ -54,6 +64,12 @@ export interface PlayerProps {
      * lays the board out so that nothing moves when a step arrives. Not given, the session is whole and told as it always was.
      */
     arrival?: Arrival;
+    /**
+     * The question that closes each step (from 0), where there is one: the player asks it at the end of the step, in the place of
+     * the sentences, and the learner answers by tapping a part of the board. Given (even empty) the player offers the button that
+     * turns the questions off. They may arrive after the steps: a step that ended waits for its question if the learner is still there.
+     */
+    questions?: Array<StepQuestion | undefined>;
     className?: string;
 }
 
@@ -112,7 +128,7 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
     );
 };
 
-export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, arrival, className }: PlayerProps) => {
+export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, arrival, questions, className }: PlayerProps) => {
     const t = useTranslations('whiteboard.player');
     const tSource = useTranslations('whiteboard.source');
     const tReading = useTranslations('readingVoice.player');
@@ -120,7 +136,10 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
 
     const live = !!arrival;
     const more = arrival?.status === 'arriving';
-    const timeline = useMemo(() => makeTimeline(session, more), [session, more]);
+    const [questionsOn, setQuestionsOn] = useQuestionsOn();
+    const asking = !!questions && questionsOn;
+    const asked = useMemo(() => (asking ? playableQuestions(session, questions) : []), [asking, session, questions]);
+    const timeline = useMemo(() => makeTimeline(session, more, asked), [session, more, asked]);
     // the word source reads the timeline as it is when a sentence starts: a step that arrives does not start the sentence again
     const timelineRef = useRef(timeline);
     timelineRef.current = timeline;
@@ -145,11 +164,11 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     // a run of the word source ends when the learner starts the same sentence again, so each of those starts a new one
     const [run, setRun] = useState(0);
     // the sentence (`g`) a voice let down, which has to be announced to a screen reader after all
-    const [lostG, setLostG] = useState(-1);
+    const [lostKey, setLostKey] = useState<string | null>(null);
     const act = useCallback((action: Action) => {
         if (action.type !== 'words' && action.type !== 'finish') {
             setRun((n) => n + 1);
-            setLostG(-1);
+            setLostKey(null);
         }
         dispatch(action);
     }, []);
@@ -169,6 +188,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const pos = useMemo(() => position(timeline, state), [timeline, state]);
     const scene = useMemo(() => boardAt(session, layout, pos, timeline), [session, layout, pos, timeline]);
     const progress = useMemo(() => stepProgress(timeline, state), [timeline, state]);
+    // the question of the step that is told: the parts that can be tapped, and what is marked
+    const ask = useMemo(() => (phase === 'telling' || phase === 'ended' ? askView(timeline, state) : NO_ASK), [timeline, state, phase]);
 
     // the voice: one installed in Windows for the language of the session, unless the learner muted it
     const choice = useVoiceChoice(voiceLang);
@@ -198,10 +219,12 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         if (phase !== 'telling' || state.paused) return;
         const now = stateRef.current;
         const flat = timelineRef.current.sentences[now.g];
-        const job = { text: flat.sentence.say, words: flat.words.length, from: now.shown, settleMs: settleMs(flat.sentence), rate: now.speed, instant: reduced };
-        const running = words.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }), onFallback: () => setLostG(now.g) });
+        // what is told is the sentence, or (after a step with a question) the question, the sentence that helps, or the reason
+        const sentence = now.beat === 'sentence';
+        const job = { text: sentence ? flat.sentence.say : beatText(timelineRef.current, now), words: sentence ? flat.words.length : beatWords(timelineRef.current, now).length, from: now.shown, settleMs: settleMs(sentence ? flat.sentence : { moves: [] }), rate: now.speed, instant: reduced };
+        const running = words.start(job, { onWords: (shown) => dispatch({ type: 'words', shown }), onFinish: () => dispatch({ type: 'finish' }), onFallback: () => setLostKey(toldKey(now)) });
         return () => running.stop();
-    }, [phase, state.paused, state.g, state.speed, run, reduced, words]);
+    }, [phase, state.paused, state.g, state.beat, state.speed, run, reduced, words]);
 
     // a popup of the reading voice holds the explanation, and lets it go on when it is closed (unless the learner paused it meanwhile)
     const popupOpen = reading.model.state.dialog !== null;
@@ -228,11 +251,17 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     useEffect(() => {
         if (state.waiting) dispatch({ type: 'arrived' });
     }, [state.waiting, timeline]);
+    // a question that arrives (or is turned off) while a step waits: the step that ended opens it, or goes back to as it was
+    useEffect(() => {
+        dispatch({ type: 'sync' });
+    }, [timeline]);
 
+    const helpLit = helpSentence(timeline, state)?.sentence.at;
     useEffect(() => {
         // the whole picture is no sentence of the lesson: no line is lit
-        onLitChange?.(phase === 'whole' ? '' : scene.litAt);
-    }, [scene.litAt, phase, onLitChange]);
+        // while the sentence that helps is told again, its place in the lesson is lit
+        onLitChange?.(phase === 'whole' ? '' : (helpLit ?? scene.litAt));
+    }, [scene.litAt, helpLit, phase, onLitChange]);
 
     useEffect(() => {
         onPhaseChange?.(phase);
@@ -274,31 +303,75 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const follow = useMemo(() => (phase === 'whole' && wholeChoice ? followThings(layout, wholeChoice.layout) : undefined), [phase, layout, wholeChoice]);
     const arrangement = shownLayout === layout ? 'steps' : `whole:${Math.round(shownLayout.bounds.w)}x${Math.round(shownLayout.bounds.h)}`;
 
+    const helpOrReason = ask.active && (state.beat === 'help' || state.beat === 'why');
+    // while the question waits the parts stand as tiles over the board and the camera stays as it was: the tiles glide from where their parts are
+    const tiles = ask.active && ask.turn && ask.parts.length > 0;
     const compute = useCallback(
         (viewport: SceneViewport) => {
             lookedAt(viewport);
-            if (holding && cameraRef.current) return cameraRef.current;
-            return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current });
+            if ((holding || tiles) && cameraRef.current) return cameraRef.current;
+            // the sentence that helps and the reason: what matters, as large as the least zoom allows
+            const frame = helpOrReason ? askShow({ session, layout: shownLayout, timeline, state, scene, viewport })?.frame : undefined;
+            return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current, frame });
         },
-        [shownLayout, scene, phase, reduced, lookedAt, holding],
+        // the state is read when the beat changes (the key of the view), not at every word
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [shownLayout, scene, phase, reduced, lookedAt, holding, tiles, helpOrReason, session, timeline, state.beat, state.g, state.miss],
     );
-    const ownKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}`;
+    // the help and the reason: what is not shown is dimmed, and what is shown is what the camera frames
+    const show = useMemo(
+        () => (helpOrReason && freeView ? askShow({ session, layout: shownLayout, timeline, state, scene, viewport: freeView }) : undefined),
+        // the beat, not every word
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [helpOrReason, freeView, session, shownLayout, timeline, state.beat, state.g, state.miss, scene],
+    );
+    const shownScene = useMemo(() => (show ? dimScene(scene, shownLayout, show) : scene), [show, scene, shownLayout]);
+    const avoid = useMemo(() => (helpOrReason ? arrowObstacles(shownLayout, shownScene) : []), [helpOrReason, shownLayout, shownScene]);
+    const ownKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}|${ask.active ? `${state.beat}${ask.parts.length}` : ''}`;
     const keptKey = useRef(ownKey);
     if (!holding) keptKey.current = ownKey;
     const viewKey = keptKey.current;
 
-    const showTools = phase === 'ended' || phase === 'whole' || (phase === 'telling' && state.paused);
+    // the drawing tools give way while a question waits, and are back once it is answered or skipped
+    const showTools = !ask.turn && (phase === 'ended' || phase === 'whole' || (phase === 'telling' && state.paused));
     const animate = phase === 'telling' && !state.paused;
+
+    // the part of the board in view, so that a mark is not cut off at its edge
+    const inView = useMemo(() => (camera && size.w > 0 ? visibleRect(camera, { w: size.w, h: size.h, top: 0, bottom: 0, left: 0, right: 0 }) : undefined), [camera, size.w, size.h]);
+    const askTargets = useMemo(() => Object.fromEntries(ask.parts.flatMap((part) => (shownLayout.targets[part.id] ? [[part.id, shownLayout.targets[part.id].rect]] : []))) as Record<string, Rect>, [ask.parts, shownLayout]);
+    const askQuestion = here ? timeline.questions[here.step] : undefined;
+    const askLabels = useMemo(
+        () => ({
+            marks: { miss: t('ask.tagMiss'), right: t('ask.tagRight'), answer: t('ask.tagAnswer') },
+            part: (part: { name: string; status: string }) => (part.status === 'tried' ? t('ask.partTried', { name: part.name }) : part.status === 'miss' ? t('ask.partMiss', { name: part.name }) : part.status === 'right' ? t('ask.partRight', { name: part.name }) : part.status === 'answer' ? t('ask.partAnswer', { name: part.name }) : part.name),
+        }),
+        [t],
+    );
+    // the first part takes the focus when the question opens after it was told, or after the help
+    const [focusToken, setFocusToken] = useState(0);
+    const tileLabels = useMemo(() => ({ group: t('ask.group', { question: askQuestion?.ask ?? '' }), part: askLabels.part }), [t, askQuestion, askLabels]);
+    // where each part stands on the screen now, relative to the board: the tiles glide from there
+    const askFrom = useMemo(
+        () => (camera && tiles ? Object.fromEntries(ask.parts.flatMap((part) => (shownLayout.targets[part.id] ? [[part.id, toScreen(shownLayout.targets[part.id].rect, camera)]] : []))) : {}),
+        // the tiles glide once, from where the parts were when they came up
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [tiles],
+    );
 
     const whiteboardScene = useMemo<WhiteboardScene>(
         () => ({
-            content: <SceneView layout={shownLayout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} />,
+            content: (
+                <>
+                    <SceneView layout={shownLayout} scene={shownScene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} hidden={tiles} />
+                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} avoid={avoid} visible={inView} />
+                </>
+            ),
             view: { key: viewKey, instant: reduced, compute },
             bounds: phase === 'whole' ? shownLayout.bounds : shownRect(layout, scene),
             follow,
             onCamera,
         }),
-        [follow, layout, shownLayout, arrangement, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase],
+        [follow, layout, shownLayout, arrangement, shownScene, avoid, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase, ask, askTargets, camera?.zoom, askLabels, tiles, inView],
     );
 
     // focus follows what the learner has to do next
@@ -306,18 +379,30 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const primaryRef = useRef<HTMLButtonElement>(null);
     const pauseRef = useRef<HTMLButtonElement>(null);
     const trackRef = useRef<HTMLOListElement>(null);
-    const before = useRef(phase);
+    const before = useRef({ phase, beat: state.beat });
     useEffect(() => {
         const was = before.current;
-        before.current = phase;
-        if (was === phase) return;
+        before.current = { phase, beat: state.beat };
+        if (was.phase === phase && was.beat === state.beat) return;
         const active = document.activeElement;
-        const lost = !active || active === document.body || !!rootRef.current?.contains(active);
+        const gone = !active || active === document.body;
+        const lost = gone || !!rootRef.current?.contains(active);
         if (!lost) return;
+        if (state.beat === 'ask') {
+            // the question is told to its end: focus stays on the part it is on, and is found again if it was lost
+            if (was.beat === 'ask') {
+                if (gone) setFocusToken((n) => n + 1);
+                return;
+            }
+            // a question that arrived late opens without taking the focus from where it is
+            if (was.beat === 'sentence' && phase === 'ended') return;
+            setFocusToken((n) => n + 1);
+            return;
+        }
         if (phase === 'telling') pauseRef.current?.focus();
         else if (phase === 'ended') primaryRef.current?.focus();
         else if (phase === 'whole') trackRef.current?.querySelector('button')?.focus();
-    }, [phase]);
+    }, [phase, state.beat]);
 
     const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -332,15 +417,39 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     // the last step there is: the next one, if there is one, is not written yet
     const lastStep = stepIndex + 1 >= timeline.steps.length;
     const nextName = steps[stepIndex + 1]?.name;
-    const nextLabel = lastStep && !more ? t('seeWhole') : nextName ? t('next', { name: nextName }) : t('arrival.nextStep');
+    // the chip that says where the sentence comes from: not while a question or its reason is told
+    const showSource = !!here && (phase === 'telling' || phase === 'ended') && state.beat !== 'why' && !ask.turn;
+    const under = boardUnderTiles(tiles);
+    const next = nextButton({ lastStep, more: !!more, nextName, t });
+    // a narrow panel: the sentence a little smaller, and the board gives room to the words while a question waits
+    const tight = size.w > 0 && size.w < 480;
+    // a very narrow panel, or a narrow one while a question is in play: "Show me again" is its icon only, so that the buttons stay on one row
+    const narrow = (size.w > 0 && size.w < 400) || (tight && ask.active);
     const waiting = phase === 'ended' && state.waiting;
     // the connection was lost: what is there is told to its end, and the learner is told so where it ends
     const lostNote = arrival?.status === 'lost' && hasSteps && (phase === 'whole' || (phase === 'ended' && lastStep));
 
+    // the caption is the sentence, or (after a step with a question) the question, the sentence that helps, or the reason
+    const again = phase === 'whole' ? hearAgain(state).filter((step) => step < session.steps.length) : [];
+    const captionWords = here ? beatWords(timeline, state) : [];
+    const capSource = (state.beat === 'help' ? helpSentence(timeline, state) : here)?.sentence ?? here?.sentence;
     const sentenceText = phase === 'whole' ? t('wholeCaption') : (here?.sentence.say ?? '');
     // what the voice reads is not announced as well (it would be heard twice); the end of a step is, and so is a sentence the voice let down
-    const voiceReads = voiceOn && phase === 'telling' && lostG !== state.g;
-    const announcement = phase === 'ready' ? '' : phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: session.steps[stepIndex].name }) : voiceReads ? (reading.waiting ? tReading('making') : '') : sentenceText;
+    const voiceReads = voiceOn && phase === 'telling' && lostKey !== toldKey(state);
+    // while the Dozu voice is being made, what it will say is not announced either: the wait is
+    const making = voiceReads && reading.waiting ? tReading('making') : '';
+    const partName = (id: string | undefined) => askQuestion?.parts.find((p) => p.id === id)?.name ?? '';
+    // a question says what happened to the tap, and then what is told (unless the voice reads it); the end of a step is announced as it always was
+    const askAnnouncement = (): string | undefined => {
+        if (!askQuestion || state.beat === 'sentence') return undefined;
+        const told = voiceReads ? making : ` ${beatText(timeline, state)}`;
+        if (state.beat === 'ask') return phase === 'ended' || !voiceReads ? t('ask.announceAsk', { question: askQuestion.ask }) : making;
+        if (state.beat === 'help') return `${t('ask.announceMiss')}${told ? ` ${told.trim()}` : ''}`.trim();
+        const said = state.result === 'right' ? t('ask.announceRight', { name: partName(askQuestion.answer) }) : t('ask.announceShown', { name: partName(askQuestion.answer) });
+        return `${said}${told ? ` ${told.trim()}` : ''}`.trim();
+    };
+    const announcement =
+        phase === 'ready' ? '' : askAnnouncement() ?? (phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: session.steps[stepIndex].name }) : voiceReads ? making : sentenceText);
 
     const credit = useCallback((node: PictureNode) => (node.image ? creditLine(node.image, licences) : ''), [licences]);
 
@@ -366,19 +475,25 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
 
     return (
         <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
-            <div ref={boardRef} className="relative min-h-[300px] flex-1">
-                <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} />
-                {noVoice === 'quiet' && voiceLang && (
+            <div ref={boardRef} className={cn('relative flex-1', ask.active && (ask.turn || ask.lead) && tight ? 'min-h-[240px]' : 'min-h-[300px]')}>
+                {/* while the tiles are up nothing behind them can be reached: not with the pointer, the keyboard or a screen reader */}
+                <div className={under.className} {...under.inert}>
+                    <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} showZoom={!(ask.active && (ask.turn || ask.lead))} />
+                </div>
+                {tiles && (
+                    <AskTiles view={ask} width={size.w - 2} height={size.h - 2} from={askFrom} labels={tileLabels} onTap={(id) => act({ type: 'tap', id })} focusToken={focusToken} reduced={reduced} />
+                )}
+                {!ask.active && noVoice === 'quiet' && voiceLang && (
                     // over the top margin of the board: it takes no room, so nothing around it moves and the panel gets no wider
                     <p data-testid="player-no-voice-live" className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background/85 px-2 py-0.5 text-sm leading-5 text-muted-foreground">
                         {noVoiceText(voiceLang)}
                     </p>
                 )}
-                {trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
-                {trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
+                {!ask.active && trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
+                {!ask.active && trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
                     <BoardNote testId="player-voice-given-up" text={tReading(`${reading.given}${voiceSource ? 'Windows' : ''}` as 'slow' | 'slowWindows' | 'broken' | 'brokenWindows')} />
                 )}
-                <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />
+                {!tiles && <PictureOverlay layout={layout} openId={scene.pictureOpen} camera={camera} size={size} reduced={reduced} credit={credit} />}
                 {phase === 'ready' && !live && (
                     <div className="absolute inset-0 z-30 grid place-items-center overflow-auto rounded-lg bg-background/95 p-4">
                         <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-body-foreground shadow-lg">
@@ -449,30 +564,72 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 )}
             </div>
 
-            <div className="flex min-h-[72px] flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4" data-testid="player-caption">
+            <div className={cn('flex min-h-[72px] shrink-0 flex-col-reverse gap-1', !tight && 'sm:flex-row sm:items-start sm:justify-between sm:gap-4')} data-testid="player-caption">
                 {phase === 'whole' ? (
-                    <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
-                        {t('wholeCaption')}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                        <p aria-hidden className={cn('font-medium text-body-foreground', tight ? 'text-[19px] leading-7' : 'text-[21px] leading-8')}>
+                            {t('wholeCaption')}
+                        </p>
+                        {again.length > 0 && (
+                            <div data-testid="ask-again" className="mt-2 flex flex-wrap items-center gap-2">
+                                <span className="text-[16px] font-semibold leading-6 text-amber-800 dark:text-amber-300">{t('ask.hearAgainLead')}</span>
+                                {again.map((step) => (
+                                    <Button key={step} type="button" variant="outline" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'jump', step })}>
+                                        <RotateCcw aria-hidden className="size-4" />
+                                        {t('ask.hearAgain', { name: session.steps[step].name })}
+                                    </Button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 ) : (
-                    <p aria-hidden className="text-[21px] font-medium leading-8 text-body-foreground">
-                        {phase === 'ready'
-                            ? '\u00a0'
-                            : here.words.map((w, i) => (
-                                  <span key={i} className={cn(i >= state.shown && phase === 'telling' && 'invisible', i === state.shown - 1 && phase === 'telling' && BLUE)}>
-                                      {w}
-                                      {i < here.words.length - 1 ? ' ' : ''}
-                                  </span>
-                              ))}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                        {/* "Your turn" (or what the help is) at the left and "Show the answer" at the right, on one row */}
+                        {(ask.turn || ask.lead || ask.canShow) && (
+                            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+                                {ask.turn ? (
+                                    <span data-testid="ask-turn" className="inline-block rounded-full bg-blue-700 px-3 py-0.5 text-sm font-semibold text-white dark:bg-blue-400 dark:text-blue-950">
+                                        {t('ask.turn')}
+                                    </span>
+                                ) : ask.lead ? (
+                                    <p className="min-w-0 flex-1 basis-40 text-[16px] font-semibold leading-6 text-amber-800 dark:text-amber-300">{t('ask.helpLead')}</p>
+                                ) : (
+                                    <span />
+                                )}
+                                {ask.canShow && (
+                                    <Button type="button" variant="ghost" data-testid="ask-show" className={cn('-mr-3 min-h-11 shrink-0 gap-2 px-3 text-[16px] underline underline-offset-2', FOCUS)} onClick={() => act({ type: 'showAnswer' })}>
+                                        <Eye aria-hidden className="size-4" />
+                                        {t('ask.showAnswer')}
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                        <p aria-hidden className={cn('font-medium text-body-foreground', tight ? 'text-[19px] leading-7' : 'text-[21px] leading-8')}>
+                            {phase === 'ready'
+                                ? '\u00a0'
+                                : captionWords.map((w, i) => (
+                                      <span key={i} className={cn(i >= state.shown && phase === 'telling' && 'invisible', i === state.shown - 1 && phase === 'telling' && BLUE)}>
+                                          {w}
+                                          {i < captionWords.length - 1 ? ' ' : ''}
+                                      </span>
+                                  ))}
+                        </p>
+                        {ask.hint && (
+                            <p data-testid="ask-hint" className="mt-1 text-[16px] leading-6 text-muted-foreground">
+                                {t(ask.hint === 'again' ? 'ask.hintAgain' : 'ask.hint')}
+                            </p>
+                        )}
+                    </div>
                 )}
-                <div className="flex min-h-7 shrink-0 items-center">
-                    {here && (phase === 'telling' || phase === 'ended') && (
-                        <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', here.sentence.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
-                            {here.sentence.source === 'lesson' ? (here.sentence.at ? t('fromLesson', { at: here.sentence.at }) : t('fromLessonPlain')) : tSource('added')}
-                        </span>
-                    )}
-                </div>
+                {(!tight || showSource) && (
+                    <div className={cn('flex shrink-0 items-center', tight ? 'min-h-6' : 'min-h-7')}>
+                        {showSource && (
+                            <span className={cn('rounded-full px-3 py-0.5 text-sm font-medium', capSource?.source === 'lesson' ? 'bg-info-soft text-info-soft-foreground' : 'bg-muted text-muted-foreground')}>
+                                {capSource?.source === 'lesson' ? (capSource.at ? t('fromLesson', { at: capSource.at }) : t('fromLessonPlain')) : tSource('added')}
+                            </span>
+                        )}
+                    </div>
+                )}
                 <p role="status" className="sr-only">
                     {announcement}
                 </p>
@@ -504,12 +661,19 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                                 <button
                                     type="button"
                                     aria-current={current ? 'step' : undefined}
-                                    aria-label={t('stepLabel', { n: i + 1, total: steps.length, name: s.name })}
+                                    aria-label={t('stepLabel', { n: i + 1, total: steps.length, name: s.name }) + (state.results[i] ? `. ${t(state.results[i] === 'first' ? 'ask.answered' : 'ask.again')}` : '')}
                                     title={s.name}
                                     onClick={() => act({ type: 'jump', step: i })}
                                     className={cn('flex min-h-11 w-full flex-col justify-end gap-1.5 rounded-md px-0.5 pb-1 text-left', FOCUS)}
                                 >
-                                    <span className={cn('truncate text-sm leading-5', current ? 'font-semibold text-body-foreground' : 'text-muted-foreground')}>{s.name}</span>
+                                    <span className="flex min-w-0 items-center gap-1">
+                                        <span className={cn('truncate text-sm leading-5', current ? 'font-semibold text-body-foreground' : 'text-muted-foreground')}>{s.name}</span>
+                                        {state.results[i] && (
+                                            <span data-result={state.results[i]} title={t(state.results[i] === 'first' ? 'ask.answered' : 'ask.again')} className={cn('shrink-0', state.results[i] === 'first' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400')}>
+                                                {state.results[i] === 'first' ? <Check aria-hidden className="size-4" strokeWidth={3} /> : <RotateCcw aria-hidden className="size-4" />}
+                                            </span>
+                                        )}
+                                    </span>
                                     <span aria-hidden className="flex h-1.5 gap-0.5">
                                         {progress[i].map((p, k) => (
                                             <span key={k} className="relative flex-1 overflow-hidden rounded-full bg-border-strong/60">
@@ -547,7 +711,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             {/* in the final picture there is nothing to press here, so the board has the room */}
             {phase !== 'whole' && (
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {phase === 'telling' && (
                         <>
                             <Button ref={pauseRef} type="button" variant="outline" size="icon" className={cn('size-11 rounded-full', FOCUS)} aria-label={state.paused ? t('play') : t('pause')} title={`${state.paused ? t('play') : t('pause')} (${t('keys')})`} onClick={() => act({ type: 'togglePause' })}>
@@ -564,6 +728,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             percent={reading.percent}
                             downloading={reading.downloading}
                             onClick={() => void reading.model.store.open()}
+                            iconOnly={tight && ask.active}
                         />
                     )}
                     {hasVoice && (phase === 'telling' || phase === 'ended') && (
@@ -578,13 +743,18 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             {reading.waiting && !silent ? <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" /> : silent ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
                         </Button>
                     )}
+                    {questions && (phase === 'telling' || phase === 'ended') && (
+                        <Button type="button" variant="outline" size="icon" data-testid="player-questions" aria-pressed={questionsOn} className={cn('size-11 rounded-full', FOCUS, questionsOn && 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300')} aria-label={t('ask.toggle')} title={t('ask.toggle')} onClick={() => setQuestionsOn(!questionsOn)}>
+                            <CircleHelp aria-hidden />
+                        </Button>
+                    )}
                 </div>
                 {(phase === 'telling' || phase === 'ended') && (
                     <div className="flex flex-wrap items-center gap-2">
                         {phase === 'ended' && (
-                            <Button type="button" variant="outline" data-testid="player-again" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'again' })}>
+                            <Button type="button" variant="outline" data-testid="player-again" aria-label={narrow ? t('again') : undefined} title={narrow ? t('again') : undefined} className={cn('min-h-11 gap-2 text-[16px]', FOCUS, narrow && 'min-w-11 px-3')} onClick={() => act({ type: 'again' })}>
                                 <RotateCcw aria-hidden className="size-4" />
-                                {t('again')}
+                                {!narrow && t('again')}
                             </Button>
                         )}
                         {waiting ? (
@@ -594,8 +764,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             </p>
                         ) : (
                             // the same button all the way: outlined while the tutor tells, solid when the step has ended
-                            <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
-                                {nextLabel}
+                            <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" aria-label={next.full} title={next.full} className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
+                                {next.short}
                                 <ArrowRight aria-hidden className="size-4" />
                             </Button>
                         )}

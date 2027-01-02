@@ -139,7 +139,8 @@ describe('explaining a passage', () => {
     it('asks the provider as the test did: the system prompt of the language, no retry, a low effort, the learner\'s model', async () => {
         const { llm, calls } = scriptedLlm([good]);
         const selection = { connectionId: 'c1', modelId: 'm1' };
-        await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en', confusion: 'I do not see why the height matters.', model: selection }));
+        // the questions have their own request (explain.questions.service.test.ts): here only the explanation is asked for
+        await collect(await make(llm).explain({ ...key, passage, kind: 'why', language: 'en', confusion: 'I do not see why the height matters.', model: selection, questions: false }));
         assert.equal(calls.length, 1);
         assert.equal(calls[0].type, 'WHITEBOARD_EXPLAIN');
         assert.equal(calls[0].request?.maxRetries, 0);

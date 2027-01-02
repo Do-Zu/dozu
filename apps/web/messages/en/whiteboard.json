@@ -64,6 +64,7 @@
             "play": "Play",
             "speed": "Speed {speed}×, change speed",
             "next": "Next: {name}",
+            "nextShort": "Next",
             "seeWhole": "See the whole picture",
             "again": "Show me again",
             "wholeCaption": "That is the whole picture. Tap any step to hear it again.",
@@ -103,6 +104,30 @@
                 "cc0": "CC0",
                 "ccBy": "CC BY",
                 "ccBySa": "CC BY-SA"
+            },
+            "ask": {
+                "group": "Question: {question} Choose the part of the board that answers it.",
+                "turn": "Your turn",
+                "hint": "Tap the part of the board that answers it.",
+                "hintAgain": "One more try. Tap the part that answers it.",
+                "helpLead": "Not this one. Here is the part that helps:",
+                "tagRight": "You got it",
+                "tagMiss": "Not this one",
+                "tagAnswer": "The answer",
+                "showAnswer": "Show the answer",
+                "partMiss": "{name}. Not this one.",
+                "partTried": "{name}. Tried already, not this one.",
+                "partRight": "{name}. You got it.",
+                "partAnswer": "{name}. This is the answer.",
+                "announceRight": "You got it: {name}.",
+                "announceMiss": "Not this one. Listen to the part that helps, then try once more.",
+                "announceShown": "The answer is {name}.",
+                "announceAsk": "Your turn. {question}",
+                "toggle": "Ask me questions",
+                "answered": "Answered",
+                "again": "Worth hearing again",
+                "hearAgainLead": "Worth hearing again:",
+                "hearAgain": "Hear “{name}” again"
             }
         }
     }

@@ -9,12 +9,13 @@ import { createSpeechCache } from '@/lib/reading-voice/speechCache';
 import { browserClip } from '@/lib/reading-voice/sound';
 import type { PlayerState, Timeline } from './engine';
 import { createReadingSource, type LetDown, type ReadingSource } from './readingSource';
+import { speechAhead } from './speechAhead';
 import type { WordSource } from './wordSource';
 
 /**
  * The reading voice inside the player: whether it is there, the download as the button shows it, the word source that plays
- * its sounds, and the sentences that are made ahead (the one told now, and the next, so the next one is there when it is
- * needed). None of it exists, and the Local Service is not asked anything, while the trial is off.
+ * its sounds, and what is made ahead (what is told now, and what may be told next: a sentence, the question of a step, the
+ * sentence that helps, the reason; see `speechAhead.ts`) None of it exists, and the Local Service is not asked anything, while the trial is off.
  */
 export interface ReadingVoiceOptions {
     /** The trial is on and the session has a language. */
@@ -58,7 +59,7 @@ export const useReadingVoice = ({ enabled, lang, timeline, state, muted, windows
     const percent = downloading ? percentOf(status) : 0;
 
     // a voice that comes while the explanation is told starts with the next sentence, not in the middle of this one
-    const [hold, setHold] = useState<{ g: number; phase: string } | null>(null);
+    const [hold, setHold] = useState<{ g: number; phase: string; beat: string } | null>(null);
     const busy = useRef(false);
     useEffect(() => {
         if (downloading) busy.current = true;
@@ -66,14 +67,15 @@ export const useReadingVoice = ({ enabled, lang, timeline, state, muted, windows
     useEffect(() => {
         if (installed && busy.current) {
             busy.current = false;
-            setHold({ g: state.g, phase: state.phase });
+            setHold({ g: state.g, phase: state.phase, beat: state.beat });
         }
         // the moment it came is the one that counts
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [installed]);
     useEffect(() => {
-        if (hold && (state.g !== hold.g || state.phase !== hold.phase)) setHold(null);
-    }, [hold, state.g, state.phase]);
+        // a new sentence, or the question, the help or the reason after it, is a new thing told
+        if (hold && (state.g !== hold.g || state.phase !== hold.phase || state.beat !== hold.beat)) setHold(null);
+    }, [hold, state.g, state.phase, state.beat]);
     const usable = installed && !hold;
 
     const chosen = useChosenVoice();
@@ -121,18 +123,17 @@ export const useReadingVoice = ({ enabled, lang, timeline, state, muted, windows
         [cache, store],
     );
 
-    // what is made: the sentence told now and the next, and nothing when the voice is not in use
+    // what is made: what is told now and what may come next (`speechAhead`: a sentence, the question, the help or the reason), and nothing when the voice is not in use
     const active = usable && !muted && given === null;
-    const { phase, g } = state;
-    const here = timeline.sentences[g]?.sentence.say;
-    const next = timeline.sentences[g + 1]?.sentence.say;
+    const ahead = speechAhead(timeline, state);
+    const aheadKey = ahead.next.join('\u0000');
     useEffect(() => {
         if (!cache) return;
-        if (!active || phase === 'whole') cache.want(undefined, []);
-        else if (phase === 'ready') cache.want(timeline.sentences[0]?.sentence.say, []);
-        else if (phase === 'ended') cache.want(undefined, next ? [next] : []);
-        else cache.want(here, next ? [next] : []);
-    }, [cache, active, phase, here, next, timeline, chosen]);
+        if (!active) cache.want(undefined, []);
+        else cache.want(ahead.now, ahead.next);
+        // the texts, not the object: the request that is waited for is kept while the same is wanted
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cache, active, ahead.now, aheadKey, chosen]);
 
     // nothing is waited for when the voice is not in use
     useEffect(() => {
