@@ -82,6 +82,36 @@ A question that fails one is left out, and the explanation is kept. The reason c
 - A small button next to the voice button turns the questions off (`aria-pressed`). It is remembered on this computer (`localStorage`, key `dozu.whiteboard.questionsOff`) and is sent with the next request.
 - A keyboard or screen reader finds the parts as one group of buttons with names (arrow keys move between them, Enter or Space taps). Right and wrong are said in words on the part and in the announcement, not by colour alone. With reduced motion nothing animates.
 
+### Larger parts while a question waits
+
+Status: **approved by the user on 2027-01-02, being built.** The screens are on a design canvas kept outside the repo.
+
+**The problem.** To show every part at once, the camera shrinks the board: to 30% with 7 parts in a 1264 px window, and to 17% with 10 parts in a 1024 px window. The names to choose from cannot be read, and at 1024×768 Next is below the edge of the window. Arranging the same picture better, with its arrows, only brings 10 names to about 10 px.
+
+**What changes.** While the question waits, the parts stand in even rows as large tiles, without arrows. The picture comes back for the help and for the reason.
+
+| Moment | On the board |
+| --- | --- |
+| The question is told, and waits (`ask`) | The parts glide from their places into tiles. Arrows, labels, the zoom bar and the notes over the board are away |
+| A wrong tap (`help`) | The picture is back, close to what the sentence that helps is about, with the missed part marked if it fits. The zoom bar stays away |
+| The second try (`ask`) | Tiles again. The part already tried is marked with a cross, says so to a screen reader, and cannot be tapped |
+| Right, or shown (`why`) | The picture is back, close to the answer and what it is joined to. The rest is dimmed. The zoom bar is back |
+
+**Rules**
+
+1. **Names are 16 px, and 15 px where the tiles are low (under 72 px).** They wrap and are never cut. A tile grows with its name, and is at least 56 px high.
+2. **Columns follow the width of the board:** as many as fit at 130 px or more with 10 px between them, at least 2 and at most 5. That gives 4 at 620 px, 3 at 450 px and 2 at 358 px. If the rows do not fit the height, the tiles scroll inside the board.
+3. **The order is the order in which the parts came on the board,** so it does not hint at the answer.
+4. **In `help` and `why` what is framed is readable** (at least the least zoom of the steps). The sentence's own things and the answer come first; what does not fit beside them is left out of the frame, not made small.
+5. **Everything fits at 1024×768 without scrolling the panel.** "Your turn" and "Show the answer" share a row. Next says only "Next", because the track above already names the steps; its full name stays for screen readers and as a tooltip. At the last step it still says "See the whole picture". In a very narrow panel "Show me again" is its icon only, with its name for screen readers.
+6. **With reduced motion** nothing glides: the tiles and the picture are just there.
+7. **Nothing behind the tiles can be reached** with the mouse, the keyboard or a screen reader while they are up.
+8. **A question that arrives late** still does not take the keyboard focus.
+
+**What stays as it is:** the questions and how the AI writes them, the checks, the two tries, what is read aloud and when, the final whole picture, and the trial switch.
+
+**Steps, each its own commit:** (1) the grid and what to frame in `help` and `why`, as pure functions with tests; (2) the tiles and the second try; (3) the camera and the dimming for the help and the reason; (4) the caption row and the short Next; (5) this document brought up to date.
+
 ## The AI test
 
 It answers one question: can the learner's own AI provider write tap questions that are right, fair and worth answering? It uses the explaining prompts and checks that are on `dev`, and the request that writes the questions. It changes nothing in the app.
