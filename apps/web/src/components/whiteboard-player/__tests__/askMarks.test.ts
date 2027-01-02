@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowObstacles, markShift, markSide, MARK } from '../askMarks';
+import { arrowObstacles, markShift, markSide, partInView, MARK } from '../askMarks';
 import type { Rect } from '../geometry';
 import type { SceneLayout } from '../layout';
 import { emptyScene } from '../scene';
@@ -69,6 +69,33 @@ describe('a mark at the edge of the board', () => {
 
     it('does not move when nothing is known of what is in view', () => {
         expect(markShift({ x: 1100, y: 400, w: 100, h: 60 }, 'above', 1, 120)).toBe(0);
+    });
+});
+
+describe('a mark on a part that is out of view', () => {
+    const view: Rect = { x: 0, y: 0, w: 600, h: 400 };
+
+    it('is drawn when the part is in view', () => {
+        expect(partInView({ x: 200, y: 200, w: 160, h: 60 }, view)).toBe(true);
+    });
+
+    it('is drawn when most of the part is in view', () => {
+        // 120 of 160 px in view
+        expect(partInView({ x: -40, y: 200, w: 160, h: 60 }, view)).toBe(true);
+    });
+
+    it('is not drawn when the part is mostly out of view, so it cannot float over another part', () => {
+        // 30 of 160 px in view
+        expect(partInView({ x: -130, y: 200, w: 160, h: 60 }, view)).toBe(false);
+        expect(partInView({ x: 200, y: -50, w: 160, h: 60 }, view)).toBe(false);
+    });
+
+    it('is not drawn when the part is wholly out of view', () => {
+        expect(partInView({ x: 700, y: 200, w: 160, h: 60 }, view)).toBe(false);
+    });
+
+    it('is drawn when nothing is known of what is in view', () => {
+        expect(partInView({ x: 700, y: 200, w: 160, h: 60 }, undefined)).toBe(true);
     });
 });
 

@@ -13,7 +13,7 @@ const labels: AskLayerLabels = {
 const rects = { a: { x: 0, y: 0, w: 100, h: 40 }, b: { x: 200, y: 0, w: 100, h: 40 }, c: { x: 0, y: 100, w: 100, h: 40 } };
 const part = (id: string, status: AskPart['status'], mark?: AskPart['mark']): AskPart => ({ id, name: id.toUpperCase(), status, mark });
 const view = (parts: AskPart[], over: Partial<AskView> = {}): AskView => ({ ...NO_ASK, active: true, tappable: true, parts, ...over });
-const html = (v: AskView, zoom = 1) => renderToStaticMarkup(createElement(AskLayer, { view: v, rects, zoom, labels }));
+const html = (v: AskView, zoom = 1, visible?: { x: number; y: number; w: number; h: number }) => renderToStaticMarkup(createElement(AskLayer, { view: v, rects, zoom, labels, visible }));
 
 describe('the marks on the parts', () => {
     it('draw nothing when no question is in play', () => {
@@ -30,6 +30,15 @@ describe('the marks on the parts', () => {
         const out = html(view([part('b', 'miss', 'miss')]));
         expect(out).toMatch(/left:\s*195px/);
         expect(out).toMatch(/top:\s*-5px/);
+    });
+
+    it('draw the mark when the part is in view, and none when it is mostly out of view, but still say it in words', () => {
+        const wrong = view([part('b', 'miss', 'miss')]);
+        expect(html(wrong, 1, { x: 0, y: -100, w: 400, h: 300 })).toContain('data-mark="miss"');
+        // the view ends at x = 220: 20 of the 100 px of the part are in it
+        const out = html(wrong, 1, { x: -300, y: -100, w: 520, h: 300 });
+        expect(out).not.toContain('data-mark');
+        expect(out).toContain('B. Not this one.');
     });
 
     it('a part that is tapped wrongly says so in words, and is no button', () => {

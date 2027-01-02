@@ -62,3 +62,19 @@ export const arrowObstacles = (layout: Pick<SceneLayout, 'edges'>, scene: Pick<S
     }
     return out;
 };
+
+/** How much of a part must be in view for a mark on it to be clear about which part is meant. */
+export const MARK_VIEW_SHARE = 0.6;
+
+/**
+ * Whether enough of the part is in the visible part of the board (both in board units) for its mark to be drawn. A mark on a part
+ * that is mostly out of view would float over something else; a screen reader is told about the part in words all the same.
+ */
+export const partInView = (part: Rect, visible: Rect | undefined, share: number = MARK_VIEW_SHARE): boolean => {
+    if (!visible) return true;
+    const w = Math.min(part.x + part.w, visible.x + visible.w) - Math.max(part.x, visible.x);
+    const h = Math.min(part.y + part.h, visible.y + visible.h) - Math.max(part.y, visible.y);
+    if (w <= 0 || h <= 0) return false;
+    const area = part.w * part.h;
+    return area <= 0 ? true : (w * h) / area >= share;
+};
