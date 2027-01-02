@@ -82,6 +82,12 @@
                 "vi": "Vietnamese"
             },
             "keys": "Space pauses and plays.",
+            "autoNext": {
+                "hold": "Seeing if there is a question for this step…",
+                "announce": "Going on to the next step in {seconds} seconds. Press Pause to stay on this step.",
+                "stayed": "Staying on this step.",
+                "left": "Going on in {seconds} s"
+            },
             "arrival": {
                 "reading": "Reading your passage.",
                 "readingHint": "The first step starts in a few seconds.",

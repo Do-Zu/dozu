@@ -16,11 +16,11 @@ One weakness stays. Someone who already knows the subject can answer without lis
 2. **Right:** the part turns green, and one sentence says why.
 3. **Not right:** the picture is back, framed close to what the sentence that helps is about, the part is marked "Not this one" if it fits, and the sentence is told again. The learner gets one more try, with the tiles again and the part already tried crossed out.
 4. **Missed twice, or "Show the answer":** the answer lights up with the same reason.
-5. **Next is always there.** Pressing it skips the question. Nothing moves on by itself.
+5. **Next is always there.** Pressing it skips the question. A step with a question never moves on by itself: not while the question waits, not in the help, not after the reason. (A step without a question does, see [A step without a question](#a-step-without-a-question).)
 6. **A small button turns questions off** and is remembered.
 7. **At the end**, the steps that took more than one try are suggested for hearing again. A skipped question leaves no mark.
 
-A step without a fair question ends as it does today, with Show me again and Next.
+A step without a fair question ends with Show me again and Next, and goes on to the next step by itself after 5 seconds.
 
 With a keyboard or a screen reader, the tiles are a group of choices with their names. Dozu's drawing tools and the zoom bar are hidden while a question waits.
 
@@ -73,8 +73,8 @@ A question that fails one is left out, and the explanation is kept. The reason c
 
 ### What the player does
 
-- A step with a question ends with it, told where the sentences were and read aloud when there is a voice. The tutor then waits: nothing moves on by itself.
-- A question that arrives late opens at the step that ended, if the learner is still there, without moving the keyboard focus or the Next button. If the learner has moved on it is not shown, except when they hear that step again. There is no spinner and no "waiting" text.
+- A step with a question ends with it, told where the sentences were and read aloud when there is a voice. The tutor then waits: a step with a question never moves on by itself.
+- A question that arrives late opens at the step that ended, if the learner is still there, without moving the keyboard focus or the Next button. If the learner has moved on it is not shown, except when they hear that step again. Opening it shows no spinner. The one wait there is, a step that ended without a question and may still get one, is described under [A step without a question](#a-step-without-a-question).
 - A wrong tap brings the picture back, framed at a readable zoom on what the sentence that helps is about (the missed part is marked "Not this one" if it fits; the rest is dimmed), and tells that sentence again (its place in the lesson is lit). The part tapped is kept (`tried`): for the second try the tiles come back with it crossed out and not tappable, and a tap on it does not use up the last try. A second miss, or "Show the answer", brings the picture back at the answer and what it is joined to, with the rest dimmed, marks the answer and tells the reason.
 - Next always skips. A skipped question leaves no mark and nothing is saved.
 - While the question waits, the parts are real buttons over the board (in screen pixels, not scaled with the board), in the order they came on the board; the picture behind is hidden and cannot be reached (`inert`). The columns follow the width (`askGrid.ts`). The camera holds still so each tile glides from where its part stood (not with reduced motion). The drawing tools and the zoom bar are hidden while the question waits and while the help is told; the zoom bar is back for the reason.
@@ -112,6 +112,26 @@ Status: **approved by the user on 2027-01-02, built.** Looked at in the browser 
 **What stays as it is:** the questions and how the AI writes them, the checks, the two tries, what is read aloud and when, the final whole picture, and the trial switch.
 
 **Steps, each its own commit:** (1) the grid and what to frame in `help` and `why`, as pure functions with tests; (2) the tiles and the second try; (3) the camera and the dimming for the help and the reason; (4) the caption row and the short Next; (5) this document brought up to date. Done in that order: `askGrid.ts`/`askFrame.ts`; the tiles and `tried`; the camera with `frame`, the dimming, `showZoom`, and marks that move below their part when above would cover a label or the head of an arrow; the caption row and `nextButton.ts`.
+
+
+## A step without a question
+
+The user's words on 2027-01-03: "Each step explain, if not contain question, auto next step after 5 seconds". This replaces "nothing moves on by itself" for steps that have no question, and only for them.
+
+**When.** A step that has ended (`phase: 'ended'`, `beat: 'sentence'`, not `waiting`) and has no question goes on 5 seconds later (`AUTO_NEXT_MS`, one value, not scaled by the speed button) by doing exactly what Next does: the next step; from the last step of a complete explanation the whole picture; from the last ready step while more is written, the same "still writing" wait as Next, which continues when the step arrives. With questions turned off no step has one, so every step goes on. An explanation that was lost, at its last step (the "Try again" note shows), does not go on: the learner decides.
+
+**A question that may still come.** The questions arrive on the same connection after all the steps, in step order (`questionSession.ts` hands over each as soon as it passes its checks and drops one that is out of order), so a step can end before its question exists. Going on at 5 seconds would lose it silently. So the page knows whether a question may still come for the step (`questionsSettled` in `autoNext.ts`): no, when the step has one, when a question for a later step has arrived, or when the questions are over. "Over" is `Explanation.questionsEnded` in the store: set when the connection ends after `done` (finished, failed or cut), or at `done` when no question was asked for (turned off, or words only). While it may still come, the step holds, for at most 15 seconds from its end (`QUESTION_HOLD_MS`), and then the 5 seconds start anyway (at most 20 seconds in all). A question that arrives in the hold or in the countdown opens as it does today, and the countdown is gone. While holding, one short quiet line says so at the top right of the board ("Seeing if there is a question for this step…"); it takes no room and has no spinner.
+
+**The learner can always stay.**
+
+- The round Pause button is shown in its usual place during the hold and the countdown. Pressing it, or Space or K, stays on the step: the countdown ends and does not come back until a step is told again (Show me again, Next, a jump). K also works when the focus is on Next, where it is when a step ends; Space there is Next's own. If the focus was on Pause it moves to Next.
+- Touching the board (pointer down, the wheel, a key that writes or moves) stays as well, so no drawing or half-written note is lost to a step that moved.
+- An open reading-voice popup holds the countdown, and the 5 seconds start again when it closes; the same while the page or window is hidden (`visibilitychange`). The wait for a question keeps what was waited.
+- Mute changes nothing. The first sentence of the next step is already made ahead by `speechAhead.ts` while the step waits, so there is no silence after the 5 seconds.
+
+**What it looks like.** A calm fill runs across the Next button over the 5 seconds (a Web Animation); the label stays, so the button keeps its width. With reduced motion there is no moving fill: the seconds left are text beside the button ("Going on in 3 s"), and in a narrow panel "Show me again" is its icon only meanwhile so the row does not wrap. A screen reader hears one polite announcement when the countdown starts (that it goes on in 5 seconds and how to stay), not one per second, and "Staying on this step." when the learner stays. The focus is never moved by the step that starts by itself beyond what the focus rule already does.
+
+**Where it is.** `autoNext.ts` (the decision: `off`, `hold` or `count`, and `questionsSettled`), `autoNextClock.ts` (the timer: one countdown per end of a step, cleared at once by anything the learner does, so Next at 4.99 seconds cannot be followed by a second step), `useAutoNext.ts` (the hook), `AutoNextParts.tsx` (fill, seconds, wait line). On `/whiteboard-sample` step 1 has no question and goes on; steps 2 to 4 wait for the learner.
 
 ## The AI test
 

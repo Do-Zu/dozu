@@ -82,6 +82,12 @@
                 "vi": "tiếng Việt"
             },
             "keys": "Phím cách để tạm dừng và phát.",
+            "autoNext": {
+                "hold": "Đang xem bước này có câu hỏi không…",
+                "announce": "Sẽ chuyển sang bước tiếp theo sau {seconds} giây. Nhấn Tạm dừng để ở lại bước này.",
+                "stayed": "Ở lại bước này.",
+                "left": "Tiếp tục sau {seconds} giây"
+            },
             "arrival": {
                 "reading": "Đang đọc đoạn bạn chọn.",
                 "readingHint": "Bước đầu tiên bắt đầu sau vài giây.",

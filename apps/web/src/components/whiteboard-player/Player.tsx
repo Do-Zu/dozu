@@ -13,9 +13,11 @@ import { toScreen, visibleRect, type Camera } from './camera';
 import { arrivingRowWidth, layoutArriving } from './arrivingLayout';
 import { lostNoteKey, trackSteps, type Arrival } from './arrival';
 import { AskLayer } from './AskLayer';
+import { HoldLine, NextFill, SecondsLeft } from './AutoNextParts';
 import { AskTiles } from './AskTiles';
 import { arrowObstacles } from './askMarks';
 import { askShow, dimScene } from './askFrame';
+import { AUTO_NEXT_MS, autoNext, questionsSettled } from './autoNext';
 import { boardUnderTiles } from './boardUnderTiles';
 import { nextButton } from './nextButton';
 import { askView, NO_ASK } from './askView';
@@ -34,6 +36,7 @@ import { isWhiteboardExplainEnabled } from '@/lib/whiteboard-explain';
 import { BoardNote, GetVoiceButton, ReadyNote } from './ReadingParts';
 import { toldKey } from './speechAhead';
 import { useReadingVoice } from './useReadingVoice';
+import { useAutoNext, usePageHidden } from './useAutoNext';
 import { useQuestionsOn, useVoiceChoice, useVoiceMute, browserSynth } from './useVoice';
 import { noVoiceNote, type VoiceChoice } from './voice';
 import { createVoiceSource, type Speaker } from './voiceSource';
@@ -70,6 +73,12 @@ export interface PlayerProps {
      * turns the questions off. They may arrive after the steps: a step that ended waits for its question if the learner is still there.
      */
     questions?: Array<StepQuestion | undefined>;
+    /**
+     * No more questions will come (with `arrival`: the request for them ended, failed or was never made). Until then a step that ended
+     * without a question waits a little, at most `QUESTION_HOLD_MS`, before it goes on by itself, so that a question is not lost.
+     * Not given, the questions are all there.
+     */
+    questionsEnded?: boolean;
     className?: string;
 }
 
@@ -78,6 +87,12 @@ const EMPTY_BOARD: BoardView = { shape: 'map', question: '', parts: [], links: [
 const SETTLE_MS = 160;
 const BLUE = 'text-blue-700 dark:text-blue-300';
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-blue-400';
+
+/** Whether a key press is text for something that is written in, or belongs to a link or a thing on the board. */
+const writes = (target: EventTarget | null): boolean => !!(target as HTMLElement | null)?.closest?.('a, input, textarea, select, [contenteditable="true"], .react-flow__node');
+
+/** Keys that only move about the page: they are no touch of the board. */
+const NOT_TOUCHING = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape']);
 
 /** Whether a key press belongs to something that uses it itself. */
 const takesKeys = (target: EventTarget | null): boolean => !!(target as HTMLElement | null)?.closest?.('button, a, input, textarea, select, [contenteditable="true"], .react-flow__node');
@@ -128,7 +143,7 @@ const PictureOverlay = ({ layout, openId, camera, size, reduced, credit }: Pictu
     );
 };
 
-export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, arrival, questions, className }: PlayerProps) => {
+export const Player = ({ session, store: given, onLitChange, onPhaseChange, source = timerSource, voiceLang, arrival, questions, questionsEnded, className }: PlayerProps) => {
     const t = useTranslations('whiteboard.player');
     const tSource = useTranslations('whiteboard.source');
     const tReading = useTranslations('readingVoice.player');
@@ -165,8 +180,11 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const [run, setRun] = useState(0);
     // the sentence (`g`) a voice let down, which has to be announced to a screen reader after all
     const [lostKey, setLostKey] = useState<string | null>(null);
+    // the timer of a step that goes on by itself: what the learner does ends it at once, before anything is rendered
+    const cancelAuto = useRef<() => void>(() => undefined);
     const act = useCallback((action: Action) => {
         if (action.type !== 'words' && action.type !== 'finish') {
+            cancelAuto.current();
             setRun((n) => n + 1);
             setLostKey(null);
         }
@@ -404,14 +422,6 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         else if (phase === 'whole') trackRef.current?.querySelector('button')?.focus();
     }, [phase, state.beat]);
 
-    const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-        if ((e.key === ' ' || e.key.toLowerCase() === 'k') && !takesKeys(e.target) && phase === 'telling') {
-            e.preventDefault();
-            act({ type: 'togglePause' });
-        }
-    };
-
     const steps = trackSteps(timeline, session.steps.map((st) => st.name), arrival);
     const stepIndex = here ? here.step : 0;
     // the last step there is: the next one, if there is one, is not written yet
@@ -428,6 +438,68 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const waiting = phase === 'ended' && state.waiting;
     // the connection was lost: what is there is told to its end, and the learner is told so where it ends
     const lostNote = arrival?.status === 'lost' && hasSteps && (phase === 'whole' || (phase === 'ended' && lastStep));
+
+    // a step that ends without a question goes on by itself after a few seconds (autoNext.ts): what Next does. It waits first, a little, for a
+    // question that may still come. Pausing, touching the board, an open popup and a hidden page all keep it from going on.
+    const [stayedRun, setStayedRun] = useState<number | null>(null);
+    const stayed = stayedRun === run;
+    const pageHidden = usePageHidden();
+    const heldAuto = popupOpen || pageHidden;
+    const questionsOver = questionsEnded !== false || arrival?.status === 'lost';
+    const questionKnown = questionsSettled({ questions: asking ? questions : undefined, step: stepIndex, over: questionsOver });
+    const decision = autoNext({ timeline, state, settled: questionKnown, stayed, lostHere: !!lostNote });
+    const decisionRef = useRef(decision);
+    decisionRef.current = decision;
+    const auto = useAutoNext({
+        stage: decision,
+        held: heldAuto,
+        stepKey: `${state.g}:${run}`,
+        tickMs: reduced ? 1000 : 0,
+        onGo: () => {
+            if (decisionRef.current !== 'off') act({ type: 'next' });
+        },
+    });
+    cancelAuto.current = auto.cancel;
+    const autoOn = auto.stage !== 'off';
+    // the seconds left, in text (no moving fill), need the room that "Show me again" would take in a narrow panel
+    const againIcon = narrow || (tight && reduced && autoOn);
+    /** The learner stays on this step: the countdown ends, and does not come back until a step is told again. */
+    const stay = () => {
+        auto.cancel();
+        setStayedRun(run);
+    };
+    const pressPause = () => {
+        if (phase === 'telling') {
+            act({ type: 'togglePause' });
+            return;
+        }
+        // the button is gone with the countdown: the focus goes to the button that is left to press
+        if (document.activeElement === pauseRef.current) primaryRef.current?.focus();
+        stay();
+    };
+    // touching the board (the pointer, the wheel, a key that writes or moves) keeps the step as it is: no drawing or half-written note is lost to a step that moved
+    const touchBoard = () => {
+        if (autoOn) stay();
+    };
+
+    const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+        const key = e.key.toLowerCase();
+        if (e.key !== ' ' && key !== 'k') return;
+        if (!takesKeys(e.target)) {
+            if (phase === 'telling') {
+                e.preventDefault();
+                act({ type: 'togglePause' });
+            } else if (autoOn) {
+                e.preventDefault();
+                stay();
+            }
+        } else if (autoOn && key === 'k' && !writes(e.target)) {
+            // the focus is on Next (where it is when a step ends): Space is its own, but K does no harm there and stays on the step
+            e.preventDefault();
+            stay();
+        }
+    };
 
     // the caption is the sentence, or (after a step with a question) the question, the sentence that helps, or the reason
     const again = phase === 'whole' ? hearAgain(state).filter((step) => step < session.steps.length) : [];
@@ -448,8 +520,13 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         const said = state.result === 'right' ? t('ask.announceRight', { name: partName(askQuestion.answer) }) : t('ask.announceShown', { name: partName(askQuestion.answer) });
         return `${said}${told ? ` ${told.trim()}` : ''}`.trim();
     };
-    const announcement =
-        phase === 'ready' ? '' : askAnnouncement() ?? (phase === 'ended' ? t('stepEnded', { n: stepIndex + 1, name: session.steps[stepIndex].name }) : voiceReads ? making : sentenceText);
+    // the end of a step is announced once, and once more when it goes on by itself (when the countdown starts, not every second), or when the learner stays
+    const endedText = () => {
+        const over = t('stepEnded', { n: stepIndex + 1, name: session.steps[stepIndex].name });
+        if (auto.stage === 'count') return `${over} ${t('autoNext.announce', { seconds: AUTO_NEXT_MS / 1000 })}`;
+        return stayed ? t('autoNext.stayed') : over;
+    };
+    const announcement = phase === 'ready' ? '' : askAnnouncement() ?? (phase === 'ended' ? endedText() : voiceReads ? making : sentenceText);
 
     const credit = useCallback((node: PictureNode) => (node.image ? creditLine(node.image, licences) : ''), [licences]);
 
@@ -475,7 +552,15 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
 
     return (
         <section ref={rootRef} aria-label={t('label')} onKeyDown={onKeyDown} className={cn('flex h-full min-h-0 flex-col gap-3', className)} data-testid="player" data-phase={phase}>
-            <div ref={boardRef} className={cn('relative flex-1', ask.active && (ask.turn || ask.lead) && tight ? 'min-h-[240px]' : 'min-h-[300px]')}>
+            <div
+                ref={boardRef}
+                className={cn('relative flex-1', ask.active && (ask.turn || ask.lead) && tight ? 'min-h-[240px]' : 'min-h-[300px]')}
+                onPointerDownCapture={touchBoard}
+                onWheelCapture={touchBoard}
+                onKeyDownCapture={(e) => {
+                    if (!NOT_TOUCHING.has(e.key)) touchBoard();
+                }}
+            >
                 {/* while the tiles are up nothing behind them can be reached: not with the pointer, the keyboard or a screen reader */}
                 <div className={under.className} {...under.inert}>
                     <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} showZoom={!(ask.active && (ask.turn || ask.lead))} />
@@ -488,6 +573,12 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                     <p data-testid="player-no-voice-live" className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background/85 px-2 py-0.5 text-sm leading-5 text-muted-foreground">
                         {noVoiceText(voiceLang)}
                     </p>
+                )}
+                {auto.stage === 'hold' && (
+                    // over the top right of the board, under its attribution, where nothing else is: it takes no room, so nothing moves when it comes or goes
+                    <div className="pointer-events-none absolute right-2 top-7 z-10 flex max-w-[calc(100%-1rem)] justify-end text-right">
+                        <HoldLine text={t('autoNext.hold')} />
+                    </div>
                 )}
                 {!ask.active && trial && (phase === 'telling' || phase === 'ended') && reading.model.state.note && <ReadyNote text={tReading('ready')} action={tReading('chooseVoice')} onChoose={() => reading.model.store.chooseVoice()} />}
                 {!ask.active && trial && (phase === 'telling' || phase === 'ended') && reading.given !== null && !muted && (
@@ -712,14 +803,17 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             {phase !== 'whole' && (
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                    {phase === 'telling' && (
+                    {(phase === 'telling' || autoOn) && (
                         <>
-                            <Button ref={pauseRef} type="button" variant="outline" size="icon" className={cn('size-11 rounded-full', FOCUS)} aria-label={state.paused ? t('play') : t('pause')} title={`${state.paused ? t('play') : t('pause')} (${t('keys')})`} onClick={() => act({ type: 'togglePause' })}>
-                                {state.paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+                            {/* while a step waits to go on by itself the same button stays on the step */}
+                            <Button ref={pauseRef} type="button" variant="outline" size="icon" className={cn('size-11 rounded-full', FOCUS)} aria-label={phase === 'telling' && state.paused ? t('play') : t('pause')} title={`${phase === 'telling' && state.paused ? t('play') : t('pause')} (${t('keys')})`} onClick={pressPause}>
+                                {phase === 'telling' && state.paused ? <Play aria-hidden /> : <Pause aria-hidden />}
                             </Button>
-                            <Button type="button" variant="outline" className={cn('min-h-11 min-w-12 rounded-full px-3 text-[16px] tabular-nums', FOCUS)} aria-label={t('speed', { speed: state.speed })} onClick={() => act({ type: 'faster' })}>
-                                {state.speed}×
-                            </Button>
+                            {phase === 'telling' && (
+                                <Button type="button" variant="outline" className={cn('min-h-11 min-w-12 rounded-full px-3 text-[16px] tabular-nums', FOCUS)} aria-label={t('speed', { speed: state.speed })} onClick={() => act({ type: 'faster' })}>
+                                    {state.speed}×
+                                </Button>
+                            )}
                         </>
                     )}
                     {trial && !hasVoice && choice.status === 'none' && reading.known && (phase === 'telling' || phase === 'ended') && (
@@ -752,9 +846,9 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                 {(phase === 'telling' || phase === 'ended') && (
                     <div className="flex flex-wrap items-center gap-2">
                         {phase === 'ended' && (
-                            <Button type="button" variant="outline" data-testid="player-again" aria-label={narrow ? t('again') : undefined} title={narrow ? t('again') : undefined} className={cn('min-h-11 gap-2 text-[16px]', FOCUS, narrow && 'min-w-11 px-3')} onClick={() => act({ type: 'again' })}>
+                            <Button type="button" variant="outline" data-testid="player-again" aria-label={againIcon ? t('again') : undefined} title={againIcon ? t('again') : undefined} className={cn('min-h-11 gap-2 text-[16px]', FOCUS, againIcon && 'min-w-11 px-3')} onClick={() => act({ type: 'again' })}>
                                 <RotateCcw aria-hidden className="size-4" />
-                                {!narrow && t('again')}
+                                {!againIcon && t('again')}
                             </Button>
                         )}
                         {waiting ? (
@@ -764,10 +858,17 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
                             </p>
                         ) : (
                             // the same button all the way: outlined while the tutor tells, solid when the step has ended
-                            <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" aria-label={next.full} title={next.full} className={cn('min-h-11 gap-2 text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
-                                {next.short}
-                                <ArrowRight aria-hidden className="size-4" />
-                            </Button>
+                            <>
+                                {reduced && auto.stage === 'count' && !heldAuto && auto.left > 0 && <SecondsLeft text={t('autoNext.left', { seconds: auto.left })} />}
+                                <Button ref={primaryRef} type="button" variant={phase === 'ended' ? 'default' : 'outline'} data-testid="player-next" aria-label={next.full} title={next.full} className={cn('relative min-h-11 gap-2 overflow-hidden text-[16px]', FOCUS)} onClick={() => act({ type: 'next' })}>
+                                    {/* the countdown runs across the button as a calm fill: the label stays, so the button keeps its width */}
+                                    {!reduced && auto.stage === 'count' && !heldAuto && <NextFill run={auto.run} />}
+                                    <span className="relative inline-flex items-center gap-2">
+                                        {next.short}
+                                        <ArrowRight aria-hidden className="size-4" />
+                                    </span>
+                                </Button>
+                            </>
                         )}
                     </div>
                 )}
