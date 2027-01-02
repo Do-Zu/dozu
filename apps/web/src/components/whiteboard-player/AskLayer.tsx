@@ -3,7 +3,7 @@
 import { Check, X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { AskPart, AskView } from './askView';
-import { markSide, MARK } from './askMarks';
+import { markShift, markSide, MARK } from './askMarks';
 import type { Rect } from './geometry';
 
 /**
@@ -28,6 +28,8 @@ export interface AskLayerProps {
     labels: AskLayerLabels;
     /** What a mark must not cover: the labels and the heads of the arrows that are drawn, in board coordinates. */
     avoid?: Rect[];
+    /** The part of the board in view (board coordinates): a mark stays inside it. */
+    visible?: Rect;
 }
 
 const TONE: Record<'miss' | 'right' | 'answer', string> = {
@@ -44,7 +46,7 @@ const MARK_TONE = {
 
 const place = (rect: Rect, pad: number): CSSProperties => ({ position: 'absolute', left: rect.x - pad, top: rect.y - pad, width: rect.w + pad * 2, height: rect.h + pad * 2 });
 
-export const AskLayer = ({ view, rects, zoom, labels, avoid = [] }: AskLayerProps) => {
+export const AskLayer = ({ view, rects, zoom, labels, avoid = [], visible }: AskLayerProps) => {
     const scale = 1 / Math.max(zoom, 0.05);
     if (!view.active) return null;
 
@@ -57,12 +59,14 @@ export const AskLayer = ({ view, rects, zoom, labels, avoid = [] }: AskLayerProp
                 const line = Math.max(2, 3 * scale);
                 const box = { ...place(rect, pad), borderWidth: line, borderRadius: 16 * Math.max(1, scale * 0.6) } satisfies CSSProperties;
                 // above the part, or below it when that would cover the label or the head of an arrow
-                const below = !!part.mark && markSide(rect, avoid, zoom, 48 + 9 * labels.marks[part.mark].length) === 'below';
+                const width = part.mark ? 48 + 9 * labels.marks[part.mark].length : 0;
+                const below = !!part.mark && markSide(rect, avoid, zoom, width, visible) === 'below';
+                const shift = part.mark ? markShift(rect, below ? 'below' : 'above', zoom, width, visible) : 0;
                 const mark = part.mark ? (
                     <span
                         className={`pointer-events-none absolute left-1/2 ${below ? 'bottom-0' : 'top-0'} inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-[16px] font-semibold leading-5 shadow-md ${MARK_TONE[part.mark]}`}
                         data-side={below ? 'below' : 'above'}
-                        style={{ height: MARK.height, transform: below ? `translate(-50%, calc(100% + ${MARK.gap}px)) scale(${scale})` : `translate(-50%, calc(-100% - ${MARK.gap}px)) scale(${scale})`, transformOrigin: below ? 'top center' : 'bottom center' }}
+                        style={{ height: MARK.height, transform: below ? `translate(calc(-50% + ${shift * scale}px), calc(100% + ${MARK.gap * scale}px)) scale(${scale})` : `translate(calc(-50% + ${shift * scale}px), calc(-100% - ${MARK.gap * scale}px)) scale(${scale})`, transformOrigin: below ? 'top center' : 'bottom center' }}
                         data-mark={part.mark}
                     >
                         {part.mark === 'miss' ? <X aria-hidden className="size-4" strokeWidth={3} /> : <Check aria-hidden className="size-4" strokeWidth={3} />}

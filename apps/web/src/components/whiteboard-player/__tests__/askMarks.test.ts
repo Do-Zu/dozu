@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowObstacles, markSide, MARK } from '../askMarks';
+import { arrowObstacles, markShift, markSide, MARK } from '../askMarks';
 import type { Rect } from '../geometry';
 import type { SceneLayout } from '../layout';
 import { emptyScene } from '../scene';
@@ -35,6 +35,40 @@ describe('the side of a part a mark goes on', () => {
         expect(markSide(part, [near], 1, 120)).toBe('above');
         expect(markSide(part, [near], 0.5, 120)).toBe('below');
         expect(MARK.height).toBeGreaterThan(20);
+    });
+});
+
+describe('a mark at the edge of the board', () => {
+    const view: Rect = { x: 0, y: 0, w: 600, h: 400 };
+
+    it('goes below a part at the top edge, where above would be out of view', () => {
+        expect(markSide({ x: 200, y: 10, w: 160, h: 60 }, [], 1, 120, view)).toBe('below');
+    });
+
+    it('stays above when there is room', () => {
+        expect(markSide({ x: 200, y: 200, w: 160, h: 60 }, [], 1, 120, view)).toBe('above');
+    });
+
+    it('is above, and not moved, when neither side is in view', () => {
+        expect(markSide({ x: 200, y: 0, w: 160, h: 400 }, [], 1, 120, view)).toBe('above');
+    });
+
+    it('moves along so that it is not cut at the right or at the left edge', () => {
+        const right = markShift({ x: 540, y: 200, w: 60, h: 60 }, 'above', 1, 120, view);
+        expect(right).toBeLessThan(0);
+        expect(570 + right + 60).toBeLessThanOrEqual(600);
+        const left = markShift({ x: 0, y: 200, w: 40, h: 60 }, 'above', 1, 120, view);
+        expect(left).toBeGreaterThan(0);
+        expect(markShift({ x: 200, y: 200, w: 160, h: 60 }, 'above', 1, 120, view)).toBe(0);
+    });
+
+    it('counts the shift in px on the screen, whatever the zoom', () => {
+        const wide: Rect = { x: 0, y: 0, w: 1200, h: 800 };
+        expect(markShift({ x: 1100, y: 400, w: 100, h: 60 }, 'above', 0.5, 120, wide)).toBeLessThan(0);
+    });
+
+    it('does not move when nothing is known of what is in view', () => {
+        expect(markShift({ x: 1100, y: 400, w: 100, h: 60 }, 'above', 1, 120)).toBe(0);
     });
 });
 

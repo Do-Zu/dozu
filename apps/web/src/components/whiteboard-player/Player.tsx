@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { Whiteboard, type SceneCamera, type SceneViewport, type WhiteboardScene } from '@/components/whiteboard/Whiteboard';
 import { createBoardStore, type BoardStore } from '@/components/whiteboard/boardStore';
 import type { BoardView } from '@/components/whiteboard/types';
-import { toScreen, type Camera } from './camera';
+import { toScreen, visibleRect, type Camera } from './camera';
 import { arrivingRowWidth, layoutArriving } from './arrivingLayout';
 import { lostNoteKey, trackSteps, type Arrival } from './arrival';
 import { AskLayer } from './AskLayer';
@@ -360,7 +360,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             content: (
                 <>
                     <SceneView layout={shownLayout} scene={shownScene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} hidden={tiles} />
-                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} avoid={avoid} />
+                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} avoid={avoid} visible={camera && size.w > 0 ? visibleRect(camera, { w: size.w, h: size.h, top: 0, bottom: 0, left: 0, right: 0 }) : undefined} />
                 </>
             ),
             view: { key: viewKey, instant: reduced, compute },
