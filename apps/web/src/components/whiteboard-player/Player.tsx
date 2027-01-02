@@ -14,6 +14,8 @@ import { arrivingRowWidth, layoutArriving } from './arrivingLayout';
 import { lostNoteKey, trackSteps, type Arrival } from './arrival';
 import { AskLayer } from './AskLayer';
 import { AskTiles } from './AskTiles';
+import { arrowObstacles } from './askMarks';
+import { askShow, dimScene } from './askFrame';
 import { askView, NO_ASK } from './askView';
 import { beatText, beatWords, hearAgain, helpSentence, initialState, makeTimeline, type Phase, position, reduce, settleMs, stepProgress, type Action } from './engine';
 import type { Rect } from './geometry';
@@ -299,16 +301,30 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
     const follow = useMemo(() => (phase === 'whole' && wholeChoice ? followThings(layout, wholeChoice.layout) : undefined), [phase, layout, wholeChoice]);
     const arrangement = shownLayout === layout ? 'steps' : `whole:${Math.round(shownLayout.bounds.w)}x${Math.round(shownLayout.bounds.h)}`;
 
+    const helpOrReason = ask.active && (state.beat === 'help' || state.beat === 'why');
     // while the question waits the parts stand as tiles over the board and the camera stays as it was: the tiles glide from where their parts are
     const tiles = ask.active && ask.turn && ask.parts.length > 0;
     const compute = useCallback(
         (viewport: SceneViewport) => {
             lookedAt(viewport);
             if ((holding || tiles) && cameraRef.current) return cameraRef.current;
-            return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current });
+            // the sentence that helps and the reason: what matters, as large as the least zoom allows
+            const frame = helpOrReason ? askShow({ session, layout: shownLayout, timeline, state, scene, viewport })?.frame : undefined;
+            return tutorCamera({ layout: shownLayout, scene, phase, viewport, reduced, previous: cameraRef.current, frame });
         },
-        [shownLayout, scene, phase, reduced, lookedAt, holding, tiles],
+        // the state is read when the beat changes (the key of the view), not at every word
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [shownLayout, scene, phase, reduced, lookedAt, holding, tiles, helpOrReason, session, timeline, state.beat, state.g, state.miss],
     );
+    // the help and the reason: what is not shown is dimmed, and what is shown is what the camera frames
+    const show = useMemo(
+        () => (helpOrReason && freeView ? askShow({ session, layout: shownLayout, timeline, state, scene, viewport: freeView }) : undefined),
+        // the beat, not every word
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [helpOrReason, freeView, session, shownLayout, timeline, state.beat, state.g, state.miss, scene],
+    );
+    const shownScene = useMemo(() => (show ? dimScene(scene, shownLayout, show) : scene), [show, scene, shownLayout]);
+    const avoid = useMemo(() => (helpOrReason ? arrowObstacles(shownLayout, shownScene) : []), [helpOrReason, shownLayout, shownScene]);
     const ownKey = `${phase}|${state.g}|${scene.focus.join(',')}|${scene.focusRects.length}|${arrangement}|${ask.active ? `${state.beat}${ask.parts.length}` : ''}`;
     const keptKey = useRef(ownKey);
     if (!holding) keptKey.current = ownKey;
@@ -342,8 +358,8 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
         () => ({
             content: (
                 <>
-                    <SceneView layout={shownLayout} scene={scene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} hidden={tiles} />
-                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} />
+                    <SceneView layout={shownLayout} scene={shownScene} animate={animate} reduced={reduced} speed={state.speed} arrangement={arrangement} hidden={tiles} />
+                    <AskLayer view={ask} rects={askTargets} zoom={camera?.zoom ?? 1} labels={askLabels} avoid={avoid} />
                 </>
             ),
             view: { key: viewKey, instant: reduced, compute },
@@ -351,7 +367,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             follow,
             onCamera,
         }),
-        [follow, layout, shownLayout, arrangement, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase, ask, askTargets, camera?.zoom, askLabels, tiles],
+        [follow, layout, shownLayout, arrangement, shownScene, avoid, scene, animate, reduced, state.speed, viewKey, compute, onCamera, phase, ask, askTargets, camera?.zoom, askLabels, tiles],
     );
 
     // focus follows what the learner has to do next
@@ -451,7 +467,7 @@ export const Player = ({ session, store: given, onLitChange, onPhaseChange, sour
             <div ref={boardRef} className="relative min-h-[300px] flex-1">
                 {/* while the tiles are up nothing behind them can be reached: not with the pointer, the keyboard or a screen reader */}
                 <div className="h-full" {...(tiles ? ({ inert: '' } as Record<string, string>) : {})}>
-                    <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} />
+                    <Whiteboard board={EMPTY_BOARD} store={store} scene={whiteboardScene} showTools={showTools} showZoom={!(ask.active && (ask.turn || ask.lead))} />
                 </div>
                 {tiles && (
                     <AskTiles view={ask} width={size.w - 2} height={size.h - 2} from={askFrom} labels={tileLabels} onTap={(id) => act({ type: 'tap', id })} focusToken={focusToken} reduced={reduced} />

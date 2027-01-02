@@ -119,6 +119,8 @@ export interface WhiteboardProps {
     scene?: WhiteboardScene;
     /** The drawing tools. They are hidden while the tutor speaks, and the chosen tool goes back to select. */
     showTools?: boolean;
+    /** The zoom bar. The tutor hides it while a question waits and while the sentence that helps is told. */
+    showZoom?: boolean;
     className?: string;
 }
 
@@ -143,7 +145,7 @@ const makeDraft = (tool: Tool, color: ItemColor, from: Point, to: Point, points:
     };
 };
 
-const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTools = true, className }: WhiteboardProps) => {
+const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTools = true, showZoom = true, className }: WhiteboardProps) => {
     const t = useTranslations('whiteboard');
     const rf = useReactFlow();
     const stored = useStore(store, (s) => s.items);
@@ -823,7 +825,7 @@ const Board = ({ board, store, filledWith, onAskAboutPart, litIds, scene, showTo
                         ) : (
                             <span />
                         )}
-                        <ZoomPanel compact={compact} percent={zoomPercent} onIn={() => zoom(1)} onOut={() => zoom(-1)} onFit={fit} />
+                        {showZoom && <ZoomPanel compact={compact} percent={zoomPercent} onIn={() => zoom(1)} onOut={() => zoom(-1)} onFit={fit} />}
                     </Panel>
                 </ReactFlow>
             </BoardUiProvider>
