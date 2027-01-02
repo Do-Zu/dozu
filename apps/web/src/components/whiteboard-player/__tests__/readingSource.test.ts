@@ -78,7 +78,11 @@ const setup = (options: { seconds?: number; ready?: boolean; late?: number } = {
             if (have) return Promise.resolve(have);
             return new Promise<Clip>((resolve, reject) => waiting.set(text, { resolve, reject }));
         }),
-        abandon: vi.fn(),
+        // the real cache stops the request it gave up on, and the one waiting for it is told so
+        abandon: vi.fn((text: string) => {
+            waiting.get(text)?.reject({ failure: 'cancelled' });
+            waiting.delete(text);
+        }),
     };
     if (options.ready !== false) {
         for (const text of ['alpha beta gamma', 'alpha beta gamma delta']) made.set(text, clipOf(text));
@@ -401,6 +405,18 @@ describe('the reading source', () => {
             await wait(WORD_MS * 3 + 400);
             expect(l.shown.at(-1)).toBe(3);
             expect(l.onFinish).toHaveBeenCalledTimes(1);
+        });
+
+        it('counts one let-down, and starts the next voice once, when the request it gave up on is cancelled', async () => {
+            const { source, fallbackStarts, onGiveUp, clips } = setup({ ready: false });
+            const l = listen();
+            source.start(job({ settleMs: 300 }), l);
+            await wait(FIRST_LATE_MS);
+            await wait(10);
+            expect(clips.abandon).toHaveBeenCalledTimes(1);
+            expect(fallbackStarts).toHaveLength(1);
+            expect(l.onFallback).toHaveBeenCalledTimes(1);
+            expect(onGiveUp).not.toHaveBeenCalled();
         });
 
         it('later sentences have less time than the first', async () => {

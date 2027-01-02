@@ -94,6 +94,8 @@ export const createReadingSource = (options: ReadingSourceOptions): ReadingSourc
             /** When the last word was shown: the board's time to settle counts from then. */
             let lastWordAt: number | undefined = shown >= job.words ? begun : undefined;
             let over = false;
+            // the next voice has the sentence: what the cache says of the request that was given up on is no let-down
+            let handed = false;
             let waiting = false;
             let timer: ReturnType<typeof setTimeout> | undefined;
             let ticker: ReturnType<typeof setInterval> | undefined;
@@ -147,7 +149,8 @@ export const createReadingSource = (options: ReadingSourceOptions): ReadingSourc
                 stopAll();
             };
             const handOver = (reason: LetDown) => {
-                if (over) return;
+                if (over || handed) return;
+                handed = true;
                 // the next voice goes on from the word shown, and keeps what is left of the board's time
                 const spent = lastWordAt === undefined ? 0 : (performance.now() - lastWordAt) * rate;
                 const rest: WordJob = { ...job, from: shown, settleMs: Math.max(0, settleLeft - spent) };
@@ -285,12 +288,12 @@ export const createReadingSource = (options: ReadingSourceOptions): ReadingSourc
             setWaiting(true);
             watch(madeOne ? (options.lateMs ?? LATE_MS) : (options.firstLateMs ?? FIRST_LATE_MS), () => handOver('slow'));
             const got = (clip: Clip) => {
-                if (over) return;
+                if (over || handed) return;
                 clearTimeout(timer);
                 play(clip);
             };
             asked.then(got, (error: { failure?: string }) => {
-                if (over) return;
+                if (over || handed) return;
                 if (error?.failure === 'not_installed') onGone?.();
                 handOver('broken');
             });
